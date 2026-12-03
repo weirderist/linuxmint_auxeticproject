@@ -8,13 +8,15 @@
 
 A campaign is the folder campaigns/<name>/ with spec.json, manifest.json, results.csv, STOP (only while a stop is requested) and runs/<NNNN>/.
 Behaviour after a power cut, the metric definitions and the spec format are in campaigns/README.md.
-Standard library plus numpy (numpy only for the fold metrics). Paths: ROOT (default ~/auxetic_project, override with CAMPAIGN_ROOT or LADDER_ROOT) and
+Standard library plus numpy (numpy only for the fold metrics). Paths: ROOT (default: the repository holding this file; ~/auxetic_project for a frozen copy; override with CAMPAIGN_ROOT or LADDER_ROOT) and
 LOG_DIR (default ROOT/logs, override with CAMPAIGN_LOG_DIR or LADDER_LOG_DIR); CAMPAIGN_DIR (default ROOT/campaigns) and CAMPAIGN_SCRIPTS (default ROOT/scripts) move the campaigns and the solver scripts.
 """
 import argparse, csv, glob, hashlib, json, math, os, random, re, signal, socket, subprocess, sys, time
 
 HOME = os.path.expanduser('~')
-ROOT = os.environ.get('CAMPAIGN_ROOT') or os.environ.get('LADDER_ROOT') or os.path.join(HOME, 'auxetic_project')
+_UP = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(os.path.dirname(_UP)) if os.path.basename(os.path.dirname(_UP)) == 'scripts' else os.path.join(HOME, 'auxetic_project')          # flat frozen copy: the old rule
+ROOT = os.environ.get('CAMPAIGN_ROOT') or os.environ.get('LADDER_ROOT') or _REPO
 LOG_DIR = os.environ.get('CAMPAIGN_LOG_DIR') or os.environ.get('LADDER_LOG_DIR') or os.path.join(ROOT, 'logs')
 SCRIPTS = os.environ.get('CAMPAIGN_SCRIPTS') or os.path.join(ROOT, 'scripts')
 CAMPAIGNS = os.environ.get('CAMPAIGN_DIR') or os.path.join(ROOT, 'campaigns')

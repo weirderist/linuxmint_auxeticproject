@@ -7,7 +7,7 @@ For every target (shell_features.TARGETS: scale-free fold descriptors) it regres
   2. a shallow regression tree (depth <= 3, at least 10 runs per leaf) as a cross-check, with its cross-validated R^2 and the rules as text.
 Symbolic regression is NOT done (it needs an extra package: K decides). Nothing is reported from fewer than MIN_RUNS = 100 finished runs (a rule from fewer is not shown: status 'waiting').
 Every rule carries the label: learned from the shell, not confirmed on real fabric. Controls and rejected runs are excluded. The thresholds in the features are UNSOURCED (shell_features.py).
-Usage: python3 shell_rules.py <campaign> [--once] [--every N] [--poll-s 300] [--originals-only]
+Usage: python3 shell_rules.py <campaign> [--once] [--every N] [--poll-s 300] [--originals-only] [--random-folds]
 Writes also analysis/rules_readable.md and analysis/rules_model.json (shell_rules_model.py).   (the loop lowers its priority with os.nice(19))"""
 import json, math, os, sys, time
 import numpy as np
@@ -58,6 +58,36 @@ def baseline_mse(y, k=5, seed=0, groups=None):
     return float(np.mean(out))
 
 
+def ungrouped(rows):
+    """The same rows without their source, so every run is its own family: the old random-fold validation (kept to reproduce earlier results)."""
+    return [dict(r, source='') for r in rows]
+
+
+def lasso_fit_predict(X_tr, y_tr, X_te, groups=None):
+    """analyse_target's lasso (CV by group, 1-SE rule) fitted on the training rows only: (predictions for X_te, standardised coefficients)."""
+    Z, m, s = standardise(X_tr); n = len(y_tr); g = max(np.abs(Z.T @ (y_tr - y_tr.mean())).max() / n, 1e-9); lams = np.geomspace(g, 1e-3 * g, 12); cvm, cvse = cv_lasso(X_tr, y_tr, lams, groups=groups)
+    i0 = int(np.argmin(cvm)); i1 = next(i for i in range(len(lams)) if cvm[i] <= cvm[i0] + cvse[i0]); b = lasso(Z, y_tr, lams[i1])
+    return (X_te - m) / s @ b + y_tr.mean(), b
+
+
+def scores(y, pred, train_mean):
+    """r2 = 1 - SSE / SSE of predicting the training mean (the tools' baseline); r2_own_mean uses the test rows' own mean."""
+    sse = float(((y - pred) ** 2).sum()); base = float(((y - train_mean) ** 2).sum()); own = float(((y - y.mean()) ** 2).sum())
+    return dict(n=len(y), rmse=math.sqrt(sse / len(y)), r2=1 - sse / base if base > 0 else None, r2_own_mean=1 - sse / own if own > 0 else None)
+
+
+def lofo(y, groups, fit_predict):
+    """Leave-one-seed-family-out: for every family 'seed:<id>', fit on all other rows (random patterns included) and predict that family. fit_predict(train_idx, test_idx) -> predictions.
+    Pooled R^2 against the training mean; None with fewer than 2 seed families."""
+    g = np.asarray(groups); fam = sorted({x for x in g if str(x).startswith('seed:')})
+    if len(fam) < 2: return None
+    sse = base = 0.0; n = 0; per = {}
+    for f in fam:
+        te = np.flatnonzero(g == f); tr = np.flatnonzero(g != f); e = float(((y[te] - fit_predict(tr, te)) ** 2).sum()); b = float(((y[te] - y[tr].mean()) ** 2).sum())
+        sse += e; base += b; n += len(te); per[f] = dict(n=len(te), rmse=math.sqrt(e / len(te)), r2=1 - e / b if b > 0 else None)
+    return dict(r2=1 - sse / base if base > 0 else None, rmse=math.sqrt(sse / n), n=n, n_families=len(fam), per_family=per)
+
+
 def fit_tree(X, y, depth=3, min_leaf=10):
     if depth == 0 or len(y) < 2 * min_leaf or np.ptp(y) < 1e-12: return dict(leaf=float(y.mean()), n=int(len(y)))
     best = None
@@ -98,13 +128,23 @@ def analyse_target(rows, target, boots=40, seed=0):
     tree = fit_tree(X, y)
     out.update(status='ok', label=LABEL, lasso=dict(lambda_=float(lam), intercept=float(y.mean()), coefficients=coef, cv_mse=float(cvm[i1]), baseline_cv_mse=base, cv_r2=float(1 - cvm[i1] / base), support=n, n_selected=len(coef)),
                tree=dict(rules=tree_rules(tree, names), cv_mse=float(np.mean(tmse)), cv_r2=float(1 - np.mean(tmse) / base), support=n), target_mean=float(y.mean()), target_std=float(y.std()))
+    grp = np.asarray(groups); sel_in = np.zeros(len(names))
+    def fp_lasso(tr, te):
+        p, bb = lasso_fit_predict(X[tr], y[tr], X[te], grp[tr]); sel_in[:] += bb != 0; return p
+    lf = lofo(y, grp, fp_lasso)
+    if lf:
+        lf['selection_share'] = {names[j]: float(sel_in[j] / lf['n_families']) for j in range(len(names)) if sel_in[j]}
+        out['lasso']['lofo'] = lf
+        def fp_tree(tr, te): t = fit_tree(X[tr], y[tr]); return np.array([predict_tree(t, X[i]) for i in te])
+        out['tree']['lofo'] = lofo(y, grp, fp_tree)
     return out
 
 
-def run(camp, originals_only=False):
+def run(camp, originals_only=False, random_folds=False):
     """originals_only (2026-11-28, K): leave out the runs the GP proposer chose (source 'proposer:...'); the GP proposer itself still learns from every run."""
     rows = [r for r in sf.dataset(camp) if not r['control'] and not (originals_only and str(r.get('source', '')).startswith('proposer'))]
-    res = dict(campaign=camp.name, generated=time.strftime('%Y-%m-%dT%H:%M:%S'), n_finished=len(rows), originals_only=bool(originals_only), min_runs=MIN_RUNS, label=LABEL,
+    if random_folds: rows = ungrouped(rows)
+    res = dict(random_folds=bool(random_folds), campaign=camp.name, generated=time.strftime('%Y-%m-%dT%H:%M:%S'), n_finished=len(rows), originals_only=bool(originals_only), min_runs=MIN_RUNS, label=LABEL,
                                                                       method='lasso (CV by seed family, 1-SE rule, bootstrap stability) and a depth-3 tree (CV by seed family); no symbolic regression (needs an extra package, K decides)', method_version=2, features=list(sf.FEATURES),
                                                                       targets=[analyse_target(rows, t) for t in sf.TARGETS])
     d = os.path.join(camp.d, 'analysis'); os.makedirs(d, exist_ok=True)
@@ -125,7 +165,7 @@ def main():
     while True:
         n = sum(1 for x in camp.index_last().values() if x.get('status') == 'done')
         if n - last >= every or once:
-            res = run(camp, orig); last = n; print('%s rules: %d finished runs, %s' % (time.strftime('%F %T'), n, ', '.join('%s %s' % (t['target'], t['status']) for t in res['targets'])), flush=True)
+            res = run(camp, orig, '--random-folds' in a); last = n; print('%s rules: %d finished runs, %s' % (time.strftime('%F %T'), n, ', '.join('%s %s' % (t['target'], t['status']) for t in res['targets'])), flush=True)
         if once: break
         time.sleep(poll)
 

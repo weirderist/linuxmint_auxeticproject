@@ -17,6 +17,7 @@ Limits (stated in the output): the SE describes the spread over seed subsets and
 are new pattern edits, here it may only pick among runs that already exist (pool-based test, the standard offline form of an active-learning test).
 Usage: python3 shell_proposer_eval.py [campaign] [--repeats 30] [--start 10] [--step 10] [--batch 3] [--test-frac 0.25] [--split-seed 0] [--seed 0] [--min-runs 100] [--out PATH]"""
 import argparse, hashlib, json, math, os, sys, time
+for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS'): os.environ.setdefault(_v, '1')          # task 53b: one thread per worker; must be set before numpy is imported
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 _S = os.path.dirname(HERE)
@@ -103,8 +104,9 @@ def evaluate_rows(rows, repeats=30, start=10, step=10, batch=3, test_frac=0.25, 
     return out
 
 
-def run(camp, out_path=None, **kw):
+def run(camp, out_path=None, random_folds=False, **kw):
     rows = [r for r in sf.dataset(camp) if not r['control']]
+    if random_folds: rows = [dict(r, source='') for r in rows]          # the old split: every run its own family
     res = dict(campaign=camp.name, generated=time.strftime('%Y-%m-%dT%H:%M:%S')); res.update(evaluate_rows(rows, **kw))
     path = out_path or os.path.join(camp.d, 'analysis', 'proposer_eval.json'); os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     tmp = path + '.tmp'
@@ -115,13 +117,13 @@ def run(camp, out_path=None, **kw):
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('campaign', nargs='?', default='shell1')
     for k, t, d in (('--repeats', int, 30), ('--start', int, 10), ('--step', int, 10), ('--batch', int, 3), ('--test-frac', float, 0.25), ('--split-seed', int, 0), ('--seed', int, 0), ('--min-runs', int, MIN_RUNS)): a.add_argument(k, type=t, default=d)
-    a.add_argument('--out', default=None); g = a.parse_args()
+    a.add_argument('--out', default=None); a.add_argument('--random-folds', action='store_true'); a.add_argument('--max-budget', type=int, default=MAX_BUDGET); g = a.parse_args()
     import shell_campaign as sc
     camp = sc.Camp(g.campaign)
     if not camp.exists(): sys.exit('no such shell campaign: %s' % g.campaign)
     try: os.nice(19)
     except (AttributeError, OSError): pass
-    res, path = run(camp, g.out, repeats=g.repeats, start=g.start, step=g.step, batch=g.batch, test_frac=g.test_frac, split_seed=g.split_seed, seed=g.seed, min_runs=g.min_runs)
+    res, path = run(camp, g.out, g.random_folds, max_budget=g.max_budget, repeats=g.repeats, start=g.start, step=g.step, batch=g.batch, test_frac=g.test_frac, split_seed=g.split_seed, seed=g.seed, min_runs=g.min_runs)
     print('%s: %s' % (path, res.get('verdict') or res.get('note') or res['status']))
 
 

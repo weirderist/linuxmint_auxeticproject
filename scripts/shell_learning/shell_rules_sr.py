@@ -236,9 +236,7 @@ def select(Xb, nb, y_sel, sel, P, rng):
 # ---------------------------------------------------------------- (e) baseline and guards
 def linear_baseline(F_sel, y_sel, F_test, groups=None):
     """The existing linear rules (shell_rules.analyse_target's lasso: 5-fold CV by seed family, 1-SE rule) fitted on the selection rows only; predictions for the held-out rows."""
-    Z, m, s = rl.standardise(F_sel); n = len(y_sel); g = max(np.abs(Z.T @ (y_sel - y_sel.mean())).max() / n, 1e-9); lams = np.geomspace(g, 1e-3 * g, 12); cvm, cvse = rl.cv_lasso(F_sel, y_sel, lams, groups=groups)
-    i0 = int(np.argmin(cvm)); i1 = next(i for i in range(len(lams)) if cvm[i] <= cvm[i0] + cvse[i0]); b = rl.lasso(Z, y_sel, lams[i1])
-    return (F_test - m) / s @ b + y_sel.mean()
+    return rl.lasso_fit_predict(F_sel, y_sel, F_test, groups)[0]
 
 
 def support(col):
@@ -249,12 +247,26 @@ def is_test(run_id, frac, split_seed=0):
     h = hashlib.sha1(('%s|%d' % (run_id, split_seed)).encode()).hexdigest(); return int(h[:12], 16) / float(16 ** 12) < frac
 
 
-def search_target(rows, target, X0, names0, P=None, min_runs=MIN_RUNS):
+def lofo_search(Xb, names0, y, fam, P):
+    """Leave-one-seed-family-out of the WHOLE rule search (selection repeated without the family, no permutation test), then the least-squares refit on its supported stable terms."""
+    count = {}
+    def fp(tr, te):
+        sel = np.zeros(len(y), bool); sel[tr] = True; X0, nb, _ = clean(Xb, list(names0), [CPLX['base']] * len(names0), sel)
+        X, names, _, prob, _ = select(X0, nb, y[sel], sel, P, np.random.default_rng(P['seed'])); st = [j for j in range(len(names)) if prob[j] >= P['pi_thr'] and support(X[sel][:, j]) >= P['min_support']]
+        for j in st: count[names[j]] = count.get(names[j], 0) + 1
+        A = np.c_[np.ones(len(tr)), X[tr][:, st]]; return np.c_[np.ones(len(te)), X[te][:, st]] @ np.linalg.lstsq(A, y[tr], rcond=None)[0]
+    r = rl.lofo(y, fam, fp)
+    if r: r['selection_share'] = {k: v / r['n_families'] for k, v in sorted(count.items(), key=lambda kv: -kv[1])}
+    return r
+
+
+def search_target(rows, target, X0, names0, P=None, min_runs=MIN_RUNS, test_runs=None, with_lofo=False):
     P = dict(PARAMS, **(P or {})); rng = np.random.default_rng(P['seed'])
     ok = [i for i, r in enumerate(rows) if r['targets'].get(target) is not None and math.isfinite(r['targets'][target])]; out = dict(target=target, n_runs=len(ok), label=LABEL)
     if len(ok) < min_runs: out.update(status='waiting', note='fewer than %d finished runs with this descriptor: no rule is reported' % min_runs); return out
-    rr = [rows[i] for i in ok]; Xb = X0[ok]; y = np.array([r['targets'][target] for r in rr], float); test = np.array([is_test(sf.family(r.get('source', ''), r['run']), P['test_frac'], P['split_seed']) for r in rr]); sel = ~test          # task 53a: held out by seed family
+    rr = [rows[i] for i in ok]; Xb = X0[ok]; y = np.array([r['targets'][target] for r in rr], float); test = np.array([r['run'] in test_runs if test_runs is not None else is_test(sf.family(r.get('source', ''), r['run']), P['test_frac'], P['split_seed']) for r in rr]); sel = ~test          # task 53a: held out by seed family
     fam_sel = [sf.family(r.get('source', ''), r['run']) for r, t in zip(rr, test) if not t]
+    if with_lofo: out['lofo'] = lofo_search(Xb, names0, y, [sf.family(r.get('source', ''), r['run']) for r in rr], P)
     Xb, nb, _ = clean(Xb, list(names0), [CPLX['base']] * len(names0), sel)
     X, names, cx, prob, qm = select(Xb, nb, y[sel], sel, P, rng); p = len(names); stable_all = [j for j in range(p) if prob[j] >= P['pi_thr']]
     stable = [j for j in stable_all if support(X[sel][:, j]) >= P['min_support']]                 # the support guard is per term: an unsupported stable term is removed (and listed), never reported
@@ -287,24 +299,25 @@ def search_target(rows, target, X0, names0, P=None, min_runs=MIN_RUNS):
     return out
 
 
-def run_rows(rows, targets=sf.TARGETS, P=None, user_path=USER_FILE, min_runs=MIN_RUNS):
+def run_rows(rows, targets=sf.TARGETS, P=None, user_path=USER_FILE, min_runs=MIN_RUNS, test_runs=None, with_lofo=False):
     rows = [r for r in rows if not r.get('control')]; X0, names0, notes = feature_table(rows, user_path) if rows else (np.zeros((0, 0)), [], {})
     P_ = dict(PARAMS, **(P or {}))
     return dict(generated=time.strftime('%Y-%m-%dT%H:%M:%S'), n_finished=len(rows), min_runs=min_runs, label=LABEL, params=P_, param_sources=PARAM_SOURCES, complexity_weights=CPLX, n_base_features=len(names0),
                 base_features=names0, notes=notes, method_version=2, heldout='by seed family (task 53a)', method='feature registry + degree-2 derived terms + complexity-weighted stability selection (lasso); OLS refit on stable terms; held-out by run id; permutation test',
-                targets=[search_target(rows, t, X0, names0, P_, min_runs) for t in targets])
+                targets=[search_target(rows, t, X0, names0, P_, min_runs, test_runs, with_lofo) for t in targets])
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('campaign', nargs='?', default='shell1'); a.add_argument('--targets', default=','.join(sf.TARGETS))
     a.add_argument('--boots', type=int, default=PARAMS['boots']); a.add_argument('--perms', type=int, default=PARAMS['perms']); a.add_argument('--seed', type=int, default=0)
-    a.add_argument('--user-features', default=USER_FILE); a.add_argument('--out', default=None); g = a.parse_args()
+    a.add_argument('--user-features', default=USER_FILE); a.add_argument('--out', default=None); a.add_argument('--random-folds', action='store_true'); g = a.parse_args()
     import shell_campaign as sc
     camp = sc.Camp(g.campaign)
     if not camp.exists(): sys.exit('no such shell campaign: %s' % g.campaign)
     try: os.nice(19)
     except (AttributeError, OSError): pass
-    res = dict(campaign=camp.name); res.update(run_rows(sf.dataset(camp), [t for t in g.targets.split(',') if t], dict(boots=g.boots, perms=g.perms, seed=g.seed), g.user_features))
+    res = dict(campaign=camp.name); rows = sf.dataset(camp); rows = rl.ungrouped(rows) if g.random_folds else rows
+    res.update(run_rows(rows, [t for t in g.targets.split(',') if t], dict(boots=g.boots, perms=g.perms, seed=g.seed), g.user_features, with_lofo=not g.random_folds))
     path = g.out or os.path.join(camp.d, 'analysis', 'rules_sr.json'); os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True); tmp = path + '.tmp'
     with open(tmp, 'w') as f: json.dump(res, f, indent=1)
     os.replace(tmp, path)

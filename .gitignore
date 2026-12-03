@@ -95,3 +95,7 @@ K_COMMANDS.txt
 campaigns/shell_runs_legacy/
 webui/cache/
 webui/results_shell/
+scratch/
+exports/
+_from_server/
+_from_server_conflicts/
