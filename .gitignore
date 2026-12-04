@@ -99,3 +99,7 @@ scratch/
 exports/
 _from_server/
 _from_server_conflicts/
+
+# local only, not tracked (K 2026-12-04)
+CLAUDE.md
+Geogebra/
