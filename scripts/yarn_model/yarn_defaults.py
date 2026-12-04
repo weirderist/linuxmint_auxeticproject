@@ -13,7 +13,11 @@ STANDARD = dict(
     E=500.0,            # yarn modulus, MPa (K's choice 2026-11-26; Xiong et al. 2026 give 480-880 MPa for cotton yarns; source note in webui/main.py CONFIG)
     mu=0.49,            # yarn-yarn friction coefficient (the Simulate page default)
     kc_ratio=30.0,      # contact stiffness as a multiple of EA/R (numerical choice, the Simulate page since 13 Nov 2026). NEVER pass an absolute number: it does not scale with the yarn
-    ref_scale=1.0,      # stress-free curvature = the knitted loop shape (0 = straight yarn: the loops unravel, measured 2026-11-27 and 2026-11-28)
+    ref_scale=0.95,     # stress-free curvature = ref_scale x knitted loop curvature (1 = no drive, 0 = straight yarn: the loops unravel). UNSOURCED (K 2026-12-04: a weak drive towards straight).
+                        # Sweep 2026-12-04, flat S000617 patch 6 x 6, 10 cN, stopped at 52 outer rounds, energy still falling slowly (not stalled). size x / y, median / max vertex move, max strain:
+                        # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
+                        # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
+                        # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
     curl=0.0,           # stored curl, rad per vertex (off)
     tension_cN=10.0,    # feeder tension, cN (mm builds only; source note in webui/main.py CONFIG)
     perturb=0.02,       # out-of-plane symmetry-breaking amplitude, x R (numerical device)
@@ -24,10 +28,8 @@ STANDARD = dict(
     stall_move=0.01,    # largest vertex move per outer round allowed for the stall rule, x R. UNSOURCED
 )
 
-# Yarn stretch (K 2026-11-28: "yarn stretching must be so low it is invisible to the eye; yarn must not break or be cut off merely due to folding").
-# The largest axial strain |l - l0| / l0 of any segment is reported every round and at the end; a run above STRAIN_FLAG is flagged. 1 % is UNSOURCED (K to choose):
-# a correctly relaxed S000617 build stays at 0.30 %, the broken runs reached 6-13 %.
-STRAIN_FLAG = 0.01
+# Yarn stretch (K 2026-11-28: invisible to the eye). The limit is per run (K 2026-12-04, replaces the fixed 1 %): strain_report compares the largest segment strain with the strain the
+# yarn has under its own knitting tension, T / EA (10 cN, EA 26.9 N: 0.37 %).
 
 
 def k_contact(E, R, kc_ratio=STANDARD['kc_ratio'], EA=None):
@@ -45,3 +47,14 @@ def max_strain(yarns):
         n = min(len(X) - 1, len(l0)); e = np.linalg.norm(np.diff(X[:n + 1], axis=0), axis=1) / l0[:n] - 1.0
         hi = max(hi, float(e.max())); lo = min(lo, float(e.min()))
     return max(hi, -lo), hi, lo
+
+
+def strain_report(yarns, tension_cN, EA, strain_at=None):
+    """Largest segment strain against the expected strain T / EA (strain_at: relax_state.strain_at for a measured stretch law). ok = the largest does not exceed the expected.
+    Tension 0 gives no expected strain (every run would fail), so the STANDARD tension is used for the limit only and the record says so (tension_assumed)."""
+    t = tension_cN or STANDARD['tension_cN']; expected = float((strain_at or (lambda x: x))(0.01 * t / EA)); m, hi, lo = max_strain(yarns)
+    return dict(max_abs=m, max_stretch=hi, max_compression=lo, expected=expected, ratio=m / expected, ok=bool(m <= expected), tension_cN=t, tension_assumed=not tension_cN)
+
+def strain_text(r):
+    return 'yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%), expected T/EA %.3f%% (%g cN%s), ratio %.2f -> %s' % (100 * r['max_abs'], 100 * r['max_stretch'], 100 * r['max_compression'],
+        100 * r['expected'], r['tension_cN'], ', assumed: no tension given' if r['tension_assumed'] else '', r['ratio'], 'ok' if r['ok'] else 'ABOVE THE EXPECTED STRAIN')

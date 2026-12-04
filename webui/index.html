@@ -454,7 +454,7 @@ function setupSim() {
     $('#simBox').dataset.for = rec.id;
     $('#fE').value = mm ? CFG.yarn_E_MPa : 1;
     $('#lE').textContent = mm ? 'Yarn modulus E (MPa)' : 'Yarn modulus E (relative; R-unit result)';
-    $('#fCurl').value = 0; $('#fAniso').checked = false; $('#fRef').value = 1; $('#fTen').value = mm ? CFG.tension_cN : 0; $('#fTau').value = 0; $('#fHours').value = 0; $('#fTen').disabled = !mm;
+    $('#fCurl').value = 0; $('#fAniso').checked = false; $('#fRef').value = CFG.ref_scale; $('#fTen').value = mm ? CFG.tension_cN : 0; $('#fTau').value = 0; $('#fHours').value = 0; $('#fTen').disabled = !mm;
     $('#fShell').checked = true; $('#fShellW').value = CFG.shell_w; $('#fShellTile').checked = false; $('#fTileRef').value = 0.5; $('#fKScale').value = 1; $('#fStretch').value = 1; $('#fSeedOnly').checked = false; $('#fStr').value = CFG.straight; $('#fShellF').checked = true; $('#fBend').value = 0.003; $('#fLenRatio').value = 1; $('#fRamp').value = CFG.ramp || 0; $('#fRampIt').value = CFG.ramp_iter || 200; $('#fSeedSt').value = CFG.seed_stitch || 0; $('#fStall').value = CFG.stall_tol || 0; $('#fFold').value = 0; $('#fFoldIt').value = 200; $('#fFoldD').value = 0; $('#fMacro').checked = false; $('#fWarpX').value = 0; $('#fWarpY').value = 0; $('#fEA').value = 0; $('#fEI').value = 0; $('#fLaw').value = '';
     $('#fGrade').value = 0; $('#fGradeT').value = 'both'; $('#fGradeS').value = 0.2;
     $('#fSlipFL').value = 0; $('#fSlipD').value = 0; $('#fTpi').value = 0; $('#fTwDir').value = 'Z'; $('#fTwLive').value = 0; $('#fDevice').value = 'cpu'; $('#fWhere').value = 'server'; $('#fSlipDec').value = 0; $('#fDiag').checked = false;

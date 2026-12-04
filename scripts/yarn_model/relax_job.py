@@ -201,7 +201,7 @@ def main():
     a.add_argument('--sides', type=int, default=8)
     a.add_argument('--curl', type=float, default=0.0, help='stored curl, turning angle (rad) per vertex, front loops +, back loops -')
     a.add_argument('--curl-aniso', action='store_true', help='anticlastic curl: course-direction yarn opposite to wale-direction yarn')
-    a.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='stress-free curvature = ref_scale x baseline loop curvature: 1 knitted loop shape (default since 2026-11-28), 0 straight yarn (the loops unravel)')
+    a.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='stress-free curvature = ref_scale x baseline loop curvature: 1 knitted loop shape, 0 straight yarn (the loops unravel); default in yarn_defaults.py')
     a.add_argument('--tension', type=float, default=0.0, help='feeder tension in cN (mm results only); the yarn is knitted stretched by this force')
     a.add_argument('--creep-tau', type=float, default=0.0, help='creep relaxation time in hours (0 = no creep). NOTE: creep moves every rest length toward its current length each round and does NOT conserve the total, so it can partly erase a starting --loop-grade'); a.add_argument('--hours', type=float, default=0.0, help='simulated duration in hours (with creep)')
     a.add_argument('--shell', action='store_true', help='run the shell model first and relax the loops toward its folded shape')
@@ -409,8 +409,7 @@ def main():
     e1 = sv.energy_parts(sim, g.k_contact, g.E); d1 = sv.min_axis_distance(sim)
     tot_l0 = sum(float(y.l0.sum()) for y in sim.yarns)
     print('end (%s, %.0f s): E %.6g (stretch %.4g bend %.4g contact %.4g), min axis distance %.4f = %.1f%% of 2R, total rest length %.6g' % (sim.state.value, time.time()-t0, e1['total'], e1['stretch'], e1['bend'], e1['contact'], d1, 100*d1/(2*sim.R), tot_l0))
-    st_max, st_hi, st_lo = YD.max_strain(sim.yarns); strain_ok = st_max <= YD.STRAIN_FLAG
-    print('yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%) -> %s (flag above %.1f%%, UNSOURCED limit)' % (100*st_max, 100*st_hi, 100*st_lo, 'ok, invisible' if strain_ok else 'VISIBLE STRETCH: check the settings', 100*YD.STRAIN_FLAG), flush=True)
+    strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at); print(YD.strain_text(strain), flush=True)
     ext1 = extent(sim); nst = len(meta['matrix'])*len(meta['matrix'][0])*meta['tiles']**2 if meta.get('matrix') and meta.get('tiles') else None
     dims = dict(shrink_x=float(ext1[0]/ext0[0] - 1), shrink_y=float(ext1[1]/ext0[1] - 1), z_range_over_R_start=float(ext0[2]/sim.R), z_range_over_R_end=float(ext1[2]/sim.R), rest_length_per_stitch=(tot_l0/nst if nst else None))
     print('relaxed size against the built size: x %+.1f%%, y %+.1f%% (folding also shrinks these); thickness (z range) %.2f R -> %.2f R; rest length per stitch %s' % (100*dims['shrink_x'], 100*dims['shrink_y'], dims['z_range_over_R_start'], dims['z_range_over_R_end'], '%.5g' % dims['rest_length_per_stitch'] if nst else 'n/a'), flush=True)
@@ -429,7 +428,7 @@ def main():
     d = json.load(open(os.path.join(g.folder, 'state.json'))); d['summary'] = dict(start=e0, end=e1, min_dist_over_2R_start=d0/(2*sim.R), min_dist_over_2R_end=d1/(2*sim.R), wale_length_change=wale)
     if dv: d['summary']['shell'] = dict(w=g.shell_w, rms_dev_over_R=dv['rms']/sim.R, max_dev_over_R=dv['max']/sim.R)
     d['summary']['dims'] = dims; d['summary']['settled_by'] = (sim.history[-1].get('note', '') if sim.state == rs.S.SETTLED else '')
-    d['summary']['yarn_strain'] = dict(max_abs=st_max, max_stretch=st_hi, max_compression=st_lo, flag_above=YD.STRAIN_FLAG, ok=bool(strain_ok))
+    d['summary']['yarn_strain'] = strain
     if ramp_rec: d['summary']['ramp'] = ramp_rec
     if fold_rec: d['summary']['fold_search'] = fold_rec
     json.dump(d, open(os.path.join(g.folder, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(g.folder, 'state.json.tmp'), os.path.join(g.folder, 'state.json'))

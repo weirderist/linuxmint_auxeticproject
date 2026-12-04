@@ -29,7 +29,7 @@ Section properties of a solid circular rod of radius R and effective modulus E: 
 """
 import numpy as np
 import jax, jax.numpy as jnp
-from scipy.optimize import minimize
+from scipy.optimize import minimize, Bounds
 from scipy.spatial import cKDTree
 jax.config.update('jax_enable_x64', True)
 
@@ -224,7 +224,11 @@ def fire_min(x0, args, maxit=20000, gtol=None, seed=1):
     g = np.asarray(F['gfun'](x, *args), float)
     return np.asarray(x, float), float(_vg(x, *args)[0]), float(np.abs(g).max()), steps, conv
 
-def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False):
+# The contact list holds the pairs closer than 1.5 x 2R = 3R and is fixed during one solve. With every coordinate of a vertex moving at most R/(2 sqrt 3), a pair that is NOT listed
+# stays farther than 3R - 2R/2 = 2R, so no contact is missed. Without the bound a large move takes yarns through each other (measured 2026-12-04: moves of 15 R per solve in the shell fold).
+CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geometry)
+
+def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
     """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move)."""
     EA, EI = bend_stiffness(sim, E)
     for r in range(rounds):
@@ -247,10 +251,11 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False):
                 res = type('R', (), dict(x=xf, fun=Ef, nit=done, message=('FIRE converged' if conv else 'FIRE step cap'), gmax=gmax, conv=conv))(); X = xf.reshape(-1, 3)
             else:
                 f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *args))
-                res = minimize(f, x0, jac=True, method='L-BFGS-B', options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9)); X = res.x.reshape(-1, 3)
+                box = None if step is None else Bounds(x0 - step*sim.R, x0 + step*sim.R)          # step (x R, L-BFGS only): see CONTACT_STEP
+                res = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=box, options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9)); X = res.x.reshape(-1, 3)
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)
-        if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter): break          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
+        if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
 
 def min_axis_distance(sim, skip=6):
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.concatenate([np.arange(len(y.X)) for y in sim.yarns])

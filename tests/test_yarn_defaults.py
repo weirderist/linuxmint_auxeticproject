@@ -24,7 +24,7 @@ try: rj.main()
 except SystemExit: pass
 argparse.ArgumentParser.parse_args = real_parse
 g = cap['g']
-check('relax_job defaults = STANDARD (perturb, outer, maxiter, ref-scale 1, stall rule on)', (g.perturb, g.outer, g.maxiter, g.ref_scale, g.stall_tol, g.stall_rounds, g.stall_move) ==
+check('relax_job defaults = STANDARD (perturb, outer, maxiter, ref-scale, stall rule on)', (g.perturb, g.outer, g.maxiter, g.ref_scale, g.stall_tol, g.stall_rounds, g.stall_move) ==
       (S['perturb'], S['outer'], S['maxiter'], S['ref_scale'], S['stall_tol'], S['stall_rounds'], S['stall_move']), str(vars(g))[:200])
 
 import shell_fold as sfo, shell_target as sta, main
@@ -36,6 +36,7 @@ d = dict(zip(sta.DEFAULTS[0::2], sta.DEFAULTS[1::2]))
 check('shell_target passes the STANDARD settings to relax_job and no absolute --k-contact in its defaults', '--k-contact' not in d and float(d['--ref-scale']) == S['ref_scale'] and float(d['--perturb']) == S['perturb'] and float(d['--curl']) == S['curl'] and int(d['--outer']) == S['outer'] and "'--k-contact', repr(kc)" in src_tgt)
 C = main.CONFIG
 check('Simulate page CONFIG = STANDARD', (C['yarn_E_MPa'], C['kc_ratio'], C['perturb'], C['outer'], C['maxiter'], C['stall_tol'], C['tension_cN']) == (S['E'], S['kc_ratio'], S['perturb'], S['outer'], S['maxiter'], S['stall_tol'], S['tension_cN']))
+check('ref_scale is the weak drive (below 1, not far) and the Simulate form takes it from CONFIG', 0.9 <= S['ref_scale'] < 1.0 and C['ref_scale'] == S['ref_scale'] and "$('#fRef').value = CFG.ref_scale" in open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(), S['ref_scale'])
 B = main.SimBody(E=500, mu=0.49, kc_ratio=30)
 check('Simulate API defaults (fields omitted in a POST) = STANDARD: ref-scale, stall rule, outer, maxiter, perturb', (B.ref_scale, B.stall_tol, B.outer, B.maxiter, B.perturb) == (S['ref_scale'], S['stall_tol'], S['outer'], S['maxiter'], S['perturb']))
 check('no absolute contact constant of 40 is left in the fold path', not re.search(r"k_contact\s*=\s*40|'--k-contact',\s*'40'", src_fold + src_tgt))
@@ -46,6 +47,10 @@ check('k_contact = 30 EA/R = 6170 N/mm for Ne 12 (E 500 MPa)', abs(YD.k_contact(
 y = types.SimpleNamespace(X=np.array([[0, 0, 0], [1.01, 0, 0], [2.0, 0, 0]], float), l0=np.array([1.0, 1.0]))
 m, hi, lo = YD.max_strain([y])
 check('max_strain: +1 % stretch and -1 % compression found, largest |strain| 1 %', abs(hi - 0.01) < 1e-12 and abs(lo + 0.01) < 1e-12 and abs(m - 0.01) < 1e-12, (m, hi, lo))
+r = YD.strain_report([y], 10.0, 26.9)
+check('strain_report: expected = T/EA (10 cN, 26.9 N: 0.37 %), ratio max/expected, flagged when above', abs(r['expected'] - 0.1/26.9) < 1e-12 and abs(r['ratio'] - 0.01*26.9/0.1) < 1e-9 and not r['ok'] and not r['tension_assumed'], r)
+r0 = YD.strain_report([y], 0.0, 26.9); r2 = YD.strain_report([y], 100.0, 5.0)
+check('strain_report: tension 0 uses the STANDARD tension and says so; a run below its expected strain is ok', r0['tension_assumed'] and r0['expected'] == r['expected'] and r2['ok'], (r0, r2))
 src_rj = open(rj.__file__, encoding='utf8').read()
-check('relax_job reports the largest strain every round and at the end, with the flag', 'max_strain=YD.max_strain(sim.yarns)[0]' in src_rj and "d['summary']['yarn_strain']" in src_rj and 'VISIBLE STRETCH' in src_rj)
+check('relax_job reports the largest strain every round and at the end, with the flag', 'max_strain=YD.max_strain(sim.yarns)[0]' in src_rj and "d['summary']['yarn_strain'] = strain" in src_rj and 'YD.strain_report(' in src_rj)
 print('\n' + ('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad))); sys.exit(1 if bad else 0)

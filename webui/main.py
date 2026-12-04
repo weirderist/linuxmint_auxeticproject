@@ -39,7 +39,7 @@ CONFIG = {
     "shell_w": 1.0,                          # hold on the shell fold, x EA/R per vertex. Numerical choice, not tested on the real solver.
 }
 CONFIG.update(yarn_E_MPa=YD.STANDARD['E'], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
-              stall_tol=YD.STANDARD['stall_tol'], tension_cN=YD.STANDARD['tension_cN'])          # one source: scripts/yarn_model/yarn_defaults.py
+              stall_tol=YD.STANDARD['stall_tol'], tension_cN=YD.STANDARD['tension_cN'], ref_scale=YD.STANDARD['ref_scale'])          # one source: scripts/yarn_model/yarn_defaults.py
 
 def _orphan(d):
     """The job recorded in d/job.json if that process is still alive although this web service did not start it (the service was restarted while the job ran:
@@ -217,7 +217,7 @@ class SimBody(BaseModel):
     maxiter: int = Field(YD.STANDARD['maxiter'], ge=10, le=3000)
     curl: float = Field(0.0, ge=0, le=0.5, description="stored curl, turning angle (rad) per vertex")
     curl_aniso: bool = False
-    ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="stress-free curvature = ref_scale x baseline loop curvature (1 = knitted loop shape, the standard)")
+    ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="stress-free curvature = ref_scale x baseline loop curvature (1 = knitted loop shape; the standard is in yarn_defaults.py)")
     tension_cN: float = Field(0.0, ge=0, le=200)
     creep_tau_h: float = Field(0.0, ge=0)
     device: str = Field("cpu", pattern="^(cpu|gpu)$", description="cpu = SciPy L-BFGS (the default, faster on CPU); gpu = FIRE on the JAX device (2026-11-27). This machine has no GPU: gpu is refused here")
