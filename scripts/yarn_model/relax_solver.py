@@ -78,7 +78,7 @@ def _torsion(X, tri, kb, tq, tau0):
 STRAIN_LIMIT = None      # axial STRETCH beyond which the yarn is much stiffer (None = off); call set_limit(). The drivers pass yarn_defaults.BREAK_STRAIN
 STRAIN_STIFF = 100.0     # extra axial stiffness beyond the limit, x EA (numerical penalty, UNSOURCED)
 SPACING = None           # loop-shape limit: (cell of every vertex, vertices per cell, neighbour pairs, built distance, tolerance, stiffness); set_spacing()
-def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0):
+def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None):
     X = x.reshape(-1, 3)
     e = X[seg[:, 1]] - X[seg[:, 0]]; l = jnp.sqrt(jnp.sum(e*e, 1) + 1e-30)
     if LAW is None: Es = 0.5*EA*jnp.sum((l - l0)**2/l0)
@@ -99,6 +99,9 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, R2 - d)**2)
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
+    if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
+        X0f, nrm, muFn, eps = fr; u = (X[pairs[:, 0]] - X0f[pairs[:, 0]]) - (X[pairs[:, 1]] - X0f[pairs[:, 1]]); ut = u - jnp.sum(u*nrm, 1)[:, None]*nrm
+        Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
     if tq is None: return Es + Eb + Ec + Esh          # twist drive off: exactly the energy used before 2026-11-27
     return Es + Eb + Ec + Esh + 0.5*GJ*_torsion(X, tri, kb, tq, tau0)[0]
 _vg = jax.jit(jax.value_and_grad(_energy))
@@ -193,6 +196,15 @@ def watch(sim, X0, X1, seg, off):
     """Adds the pass-throughs of one move to sim.crossings (only when sim.crossings exists)."""
     if hasattr(sim, 'crossings'): sim.crossings += crossings(X0, X1, seg, np.repeat(np.arange(len(sim.yarns)), np.diff(off)), sim.R)
 
+FRICTION = True          # tangential friction in the contact solve (coefficient: sim.params.mu)
+def friction_args(sim, x0, pairs, pmask, kc):
+    """() -> the fr argument of _energy, from the state at the START of a solve: contact normal and normal force kc x overlap of every listed pair. A contact slides only when the pull along it
+    beats mu x normal force (incremental lagged friction, as in Li et al. 2020, Incremental Potential Contact). The smoothing length 0.01 R is numerical (UNSOURCED)."""
+    mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
+    if not FRICTION or not mu: return None
+    X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
+    return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*kc*pmask*np.maximum(0.0, 2*sim.R - d), 0.01*sim.R)
+
 def pack(sim):
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; seg, tri, l0, lbar = [], [], [], []
     for y, o in zip(sim.yarns, off):
@@ -246,6 +258,9 @@ def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0):
         old = np.concatenate(l_old); new = np.concatenate([y.l0 for y in sim.yarns]); tl = np.clip(sim.set_l + (new/old - 1.0), -cap, cap); fin = old*(1.0 + tl - sim.set_l); sim.set_l = tl
         o = 0
         for y in sim.yarns: y.l0 = fin[o:o + len(y.l0)].copy(); o += len(y.l0)
+    # no yarn is made or lost: plastic flow and creep may only MOVE rest length along a course, so the knitting tension stays and pulls the loops into free space.
+    # shortcut: the correction is one factor per course, so a segment can end a little past the cap; use a constrained redistribution if that ever matters
+    for y, old in zip(sim.yarns, l_old): y.l0 = y.l0*(old.sum()/y.l0.sum())
     return mx
 
 def near_pairs(sim, off, skin=1.5, skip=6, pad=8192):
@@ -316,7 +331,7 @@ def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None):
     """Minimise the yarn energy from x0 with FIRE. Returns (x, E, max|grad|, steps, converged). The time step limit dt_max = 1.5/sqrt(lambda_max), lambda_max of the Hessian by 30 power
     iterations at x0 (explicit stability needs dt < 2/sqrt(lambda_max); 1.5 is UNSOURCED). Steps are counted in multiples of FIRE_CHUNK.
     box: largest move of any coordinate from x0; returns early once one reaches it (the caller rebuilds the contact list)."""
-    F = _fire_fns(); args = tuple(jnp.asarray(a) for a in args); x = jnp.asarray(x0, float)
+    F = _fire_fns(); args = jax.tree_util.tree_map(jnp.asarray, tuple(args)); x = jnp.asarray(x0, float)
     w = jnp.asarray(np.random.default_rng(seed).standard_normal(x.shape[0]))
     for _ in range(30):
         w = F['hvp'](x, w, *args); lmax = float(jnp.sqrt(w @ w)); w = w/lmax
@@ -341,7 +356,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
-        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta)
+        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc))
         if MACRO:       # variables: three scaled bending modes (unit = the edge of the sheet moves by about one yarn radius) + the positions, re-referenced to the current shape every round
             P = x0.reshape(-1, 3); c = 0.5*(P.max(0) + P.min(0)); L = np.maximum(P.max(0) - P.min(0), 10*sim.R); sc = np.array([8*sim.R/L[0]**2, 8*sim.R/L[1]**2, 4*sim.R/(L[0]*L[1])])
             f = lambda v: tuple(np.asarray(t, float) for t in _vgm(v, c, sc, *args)); res = minimize(f, np.r_[np.zeros(3), x0], jac=True, method='L-BFGS-B', options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9))
@@ -353,8 +368,8 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
                     xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R); done += steps          # always bounded: the list is only valid that far
                     watch(sim, np.vstack([y.X for y in sim.yarns]), xf.reshape(-1, 3), seg, off)
                     for y, o in zip(sim.yarns, off): y.X = xf.reshape(-1, 3)[o:o+len(y.X)].copy()
-                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta)
-                    gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *(jnp.asarray(a) for a in args)))).max()); Ef = float(_vg(xf, *args)[0])
+                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, xf, pairs, pm, kc))
+                    gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *jax.tree_util.tree_map(jnp.asarray, args)))).max()); Ef = float(_vg(xf, *args)[0])
                     if gmax < gtol: conv = True; break          # converged WITH the rebuilt contact list
                     conv = False
                 res = type('R', (), dict(x=xf, fun=Ef, nit=done, message=('FIRE converged' if conv else 'FIRE step cap'), gmax=gmax, conv=conv))(); X = xf.reshape(-1, 3)

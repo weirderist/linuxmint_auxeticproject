@@ -37,7 +37,10 @@ for a_ in ('set_kb', 'set_l'):
     if hasattr(sim, a_): delattr(sim, a_)
 y.X = np.array([[0.0, 0, 0], [1.5, 0, 0], [1.5, 1.5, 0]]); y.l0 = np.ones(2); sim.kb0 = np.zeros((1, 3))
 for _ in range(5): sv.permanent(sim, 0.01, 0.5, 0.07)
-assert np.allclose(y.l0, 1.07) and abs(sim.R*np.linalg.norm(sim.kb0)/1.07 - 0.07) < 1e-9, (y.l0, sim.kb0)
+assert abs(y.l0.sum() - 2.0) < 1e-12 and abs(sim.R*np.linalg.norm(sim.kb0)/1.0 - 0.07) < 0.006, (y.l0, sim.kb0)          # yarn conserved; bending set held at the cap
+y.X = np.array([[0.0, 0, 0], [1.2, 0, 0], [2.0, 0, 0]]); y.l0 = np.ones(2); del sim.set_kb, sim.set_l; sim.kb0 = np.zeros((1, 3))
+sv.permanent(sim, 0.01, 0.5, 0.07)
+assert y.l0[0] > 1.0 > y.l0[1] and abs(y.l0.sum() - 2.0) < 1e-12, y.l0          # length moves from the slack side to the stretched side
 
 # pass-through detector: a segment moving through a crossing one is seen, a move that stays on its side is not
 seg = np.array([[0, 1], [2, 3]]); yid = np.array([0, 0, 1, 1])
@@ -66,4 +69,9 @@ en = lambda X, kc: float(sv._energy(X.ravel(), np.ones(2), np.array([[0, 1], [0,
 sv.set_spacing(lay, 0.10, 100.0); near = Q.copy(); near[1, 0] = 1.55; far = Q.copy(); far[1, 0] = 1.8
 assert en(near, 1.0) == 0.0 and abs(en(far, 1.0) - 0.5*100*0.2**2) < 1e-9 and en(far, 0.0) == 0.0
 sv.set_spacing(None); assert en(far, 1.0) == 0.0
+# friction: resists sliding along a contact (mu x normal force x distance), not a common move and not moving apart
+Z = np.array([[0.0, 0, 0], [0.0, 0, 0.15]]); fs = NS(R=0.1, params=NS(mu=0.5)); pr = np.array([[0, 1]]); fr = sv.friction_args(fs, Z.ravel(), pr, np.ones(1), 10.0)
+ef = lambda X: float(sv._energy(X.ravel(), np.ones(1), np.array([[0, 1]]), np.zeros((0, 3), int), np.ones(0), np.zeros((0, 3)), pr, np.zeros(1), 0.0, 0.0, 0.0, 0.0, np.zeros(2, int), np.zeros((1, 3)), np.ones(1), 0.0, None, 0.0, 0.0, fr))
+slide = Z.copy(); slide[1, 0] = 0.02; apart = Z.copy(); apart[1, 2] = 0.2
+assert abs((ef(slide) - ef(Z)) - 0.5*10*0.05*(np.hypot(0.02, 0.001) - 0.001)) < 1e-9 and abs(ef(Z + 0.3) - ef(Z)) < 1e-9 and abs(ef(apart) - ef(Z)) < 1e-9
 print('ALL OK')
