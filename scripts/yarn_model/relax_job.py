@@ -204,6 +204,10 @@ def main():
     a.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='stress-free curvature = ref_scale x baseline loop curvature: 1 knitted loop shape, 0 straight yarn (the loops unravel); default in yarn_defaults.py')
     a.add_argument('--tension', type=float, default=0.0, help='feeder tension in cN (mm results only); the yarn is knitted stretched by this force')
     a.add_argument('--creep-tau', type=float, default=0.0, help='creep relaxation time in hours (0 = no creep). NOTE: creep moves every rest length toward its current length each round and does NOT conserve the total, so it can partly erase a starting --loop-grade'); a.add_argument('--hours', type=float, default=0.0, help='simulated duration in hours (with creep)')
+    a.add_argument('--yield-strain', type=float, default=0.0, help='permanent set: elastic strain (axial or bending) beyond this becomes plastic after every outer round (0 = off). UNSOURCED')
+    a.add_argument('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer (default: the breaking strain, yarn_defaults.py; 0 = off)')
+    a.add_argument('--set-cap', type=float, default=YD.SET_CAP, help='largest strain that plastic flow plus creep may add to the stress-free state (0 = no cap)')
+    a.add_argument('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit: allowed change of the distance between neighbouring loop centres (0 = no limit)')
     a.add_argument('--shell', action='store_true', help='run the shell model first and relax the loops toward its folded shape')
     a.add_argument('--shell-w', type=float, default=1.0, help='hold strength on each stitch cell, x EA/R per vertex (0 = start from the fold only)')
     a.add_argument('--shell-kappa', choices=('guess', 'tile'), default='guess', help='shell curvature: the fixed guess of Niu et al. (kx = -k, ky = +k, k = 1.2/C) or the natural curvature computed by tile_sim.py from the yarn energy')
@@ -251,6 +255,7 @@ def main():
     sv.MACRO = bool(g.macro)
     try: EA, EI = yarn_inputs(g, meta['R'])
     except ValueError as err: sys.exit(str(err))
+    sv.set_limit(g.strain_limit)
     print('yarn: EA %.4g N, EI %.4g N mm^2 (%.3g x the solid rod of modulus E; EA %.3g x), stretch law %s' % (EA, EI, EI/(g.E*math.pi*meta['R']**4/4.0), EA/(g.E*math.pi*meta['R']**2), ('measured, %d points' % (len(rs.LAW['K']) - 1)) if rs.LAW else 'Hooke'), flush=True)
     if g.tension and meta.get('structure', {}).get('units') != 'mm': sys.exit('feeder tension needs a result built in mm (--ne --cpi --wpi)')
     if g.curl and 'matrix' not in meta: sys.exit('curl needs the stitch matrix in meta.json (result built by an older pipeline)')
@@ -288,6 +293,10 @@ def main():
     # creep: each outer round moves every rest length (and reference curvature) a fraction a_creep toward the current state; the total rest length is NOT conserved, so a starting --loop-grade can be partly erased
     a_creep = 1.0 - math.exp(-(g.hours/g.outer)/g.creep_tau) if g.creep_tau else 0.0
     sim = rs.load(g.folder, p)
+    st_ = meta.get('structure', {})
+    sv.set_spacing(sv.loop_spacing(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if g.spacing_tol and 'W' in st_ and 'C' in st_ else None, g.spacing_tol, YD.SPACING_STIFF*EA)          # from the FLAT build
+    sim.crossings = 0          # interlooping watch (relax_solver.crossings)
+    if sv.SPACING is None: print('note: the loop-spacing limit is OFF (tolerance 0, or no stitch size in meta.json)', flush=True)
     grade_rec = None
     if g.loop_grade:        # opt-in starting loop-length field (scripts/yarn_model/loop_grade.py, numpy only). With 0 this block does not run: l0 is exactly the uniform ratio of load(). It also works together with --shell:
         import loop_grade as lg      # the grade only changes l0, from the AS-BUILT loop geometry read here, before the shell moves the vertices; the shell hold acts on positions, not on rest lengths
@@ -348,6 +357,8 @@ def main():
         if ck is None: sys.exit('--resume: no usable checkpoint (%s)' % '; '.join(why))
         k0 = int(ck['k'])
         for i, y in enumerate(sim.yarns): y.X[:] = ck['X%d' % i]; y.l0[:] = ck['l%d' % i]
+        if 'crossings' in ck: sim.crossings = int(ck['crossings'])
+        if 'set_kb' in ck: sim.set_kb, sim.set_l = ck['set_kb'].copy(), ck['set_l'].copy()
         sim.kb0 = ck['kb0'].copy(); sim.energy_log = json.loads(str(ck['elog']))
         print('resume: %s loaded%s, continuing at outer iteration %d of %d' % (os.path.basename(used), (' (newer one unusable: %s)' % why[0]) if why else '', k0 + 1, g.outer), flush=True)
     print('curl %g, feeder tension %g cN (strain %.3g), creep tau %g h over %g h' % (g.curl, g.tension, ten_strain, g.creep_tau, g.hours), flush=True)
@@ -365,12 +376,15 @@ def main():
     except Exception: run_entry['tightness'] = None
     if ext_rec: run_entry['params'].update(slip_friction_load=g.slip_friction_load, slip_drive=g.slip_drive, slip_drive_decay=g.slip_drive_decay); run_entry['slip_ext'] = ext_rec          # only when an extension is on
     if diag: run_entry['params']['diagnostics'] = True
+    if g.yield_strain or g.strain_limit != YD.BREAK_STRAIN: run_entry['params'].update(yield_strain=g.yield_strain, strain_limit=g.strain_limit)
     if grade_rec: run_entry['params'].update(loop_grade=g.loop_grade, loop_grade_target=g.loop_grade_target, loop_grade_min_strength=g.loop_grade_min_strength); run_entry['loop_grade'] = grade_rec          # recorded only when the option is on, so a run without it writes exactly what it wrote before
     meta_update(lambda m: m.__setitem__('simulations', (m.get('simulations') or []) + [run_entry]))
     def save_checkpoint(knext):
         """Atomic: positions, rest lengths, reference curvature and energy log after outer iteration knext-1. A power cut loses at most one outer iteration."""
         d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
         tmp = os.path.join(g.folder, 'checkpoint.tmp.npz')
+        if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
+        d.update(crossings=sim.crossings)
         with open(tmp, 'wb') as fh: np.savez(fh, k=knext, kb0=sim.kb0, elog=json.dumps(sim.energy_log), **d); fh.flush(); os.fsync(fh.fileno())          # durable before the rename (task 12)
         if os.path.exists(ck_path):          # keep the previous checkpoint as the fallback; a hard link keeps checkpoint.npz present all the time (campaign.py and the web UI look for that name)
             try:
@@ -396,8 +410,8 @@ def main():
     t0 = time.time()
     def relax(s):
         if diag: s.slip_stats = dict(n=0, total=0.0, max=0.0)          # filled by relax_state.migrate this round
-        sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, verbose=True)
-        if a_creep: sv.creep(s, a_creep)
+        sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, verbose=True, step=sv.CONTACT_STEP)          # bounded: yarns must not jump through each other
+        if g.yield_strain or a_creep: sv.permanent(s, g.yield_strain, a_creep, g.set_cap)
     energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
     if g.seed_only:
         if not g.shell: sys.exit('--seed-only needs --shell')
@@ -409,7 +423,7 @@ def main():
     e1 = sv.energy_parts(sim, g.k_contact, g.E); d1 = sv.min_axis_distance(sim)
     tot_l0 = sum(float(y.l0.sum()) for y in sim.yarns)
     print('end (%s, %.0f s): E %.6g (stretch %.4g bend %.4g contact %.4g), min axis distance %.4f = %.1f%% of 2R, total rest length %.6g' % (sim.state.value, time.time()-t0, e1['total'], e1['stretch'], e1['bend'], e1['contact'], d1, 100*d1/(2*sim.R), tot_l0))
-    strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at); print(YD.strain_text(strain), flush=True)
+    strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at, mm=stc.get('units') == 'mm'); print(YD.strain_text(strain), flush=True)
     ext1 = extent(sim); nst = len(meta['matrix'])*len(meta['matrix'][0])*meta['tiles']**2 if meta.get('matrix') and meta.get('tiles') else None
     dims = dict(shrink_x=float(ext1[0]/ext0[0] - 1), shrink_y=float(ext1[1]/ext0[1] - 1), z_range_over_R_start=float(ext0[2]/sim.R), z_range_over_R_end=float(ext1[2]/sim.R), rest_length_per_stitch=(tot_l0/nst if nst else None))
     print('relaxed size against the built size: x %+.1f%%, y %+.1f%% (folding also shrinks these); thickness (z range) %.2f R -> %.2f R; rest length per stitch %s' % (100*dims['shrink_x'], 100*dims['shrink_y'], dims['z_range_over_R_start'], dims['z_range_over_R_end'], '%.5g' % dims['rest_length_per_stitch'] if nst else 'n/a'), flush=True)
@@ -429,13 +443,19 @@ def main():
     if dv: d['summary']['shell'] = dict(w=g.shell_w, rms_dev_over_R=dv['rms']/sim.R, max_dev_over_R=dv['max']/sim.R)
     d['summary']['dims'] = dims; d['summary']['settled_by'] = (sim.history[-1].get('note', '') if sim.state == rs.S.SETTLED else '')
     d['summary']['yarn_strain'] = strain
+    _, sp_max, sp_over = sv.spacing_state(sim); d['summary']['loop_shape'] = dict(tol=g.spacing_tol, largest_change=sp_max, share_beyond=sp_over); d['summary']['interlooping'] = dict(crossings=sim.crossings, ok=sim.crossings == 0)
+    print('loop spacing: largest change %.1f %%, %.2f %% of neighbour pairs beyond %.0f %%; yarns through each other: %d' % (100*sp_max, 100*sp_over, 100*g.spacing_tol, sim.crossings), flush=True)
+    if sv.SPACING is None: d['summary']['loop_shape'] = dict(off=True)
+    failures = [] if g.seed_only else YD.run_checks(strain['max_stretch'], strain['max_compression'], sp_max, g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, getattr(sim, 'last_converged', True))
+    d['summary']['checks'] = dict(ok=not failures, failures=failures)
+    if failures: d['state'] = 'failed'; print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
     if ramp_rec: d['summary']['ramp'] = ramp_rec
     if fold_rec: d['summary']['fold_search'] = fold_rec
     json.dump(d, open(os.path.join(g.folder, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(g.folder, 'state.json.tmp'), os.path.join(g.folder, 'state.json'))
     for f in ('checkpoint.npz', 'checkpoint.prev.npz', 'checkpoint.json', 'job_stage.json'):
         try: os.remove(os.path.join(g.folder, f))
         except OSError: pass
-    sys.exit(0 if sim.state == rs.S.SETTLED else 2)
+    sys.exit(0 if sim.state == rs.S.SETTLED and not failures else 2)
 
 if __name__ == '__main__':
     main()

@@ -32,6 +32,31 @@ STANDARD = dict(
 # yarn has under its own knitting tension, T / EA (10 cN, EA 26.9 N: 0.37 %).
 
 
+# Breaking strain, the physical ceiling. Read by Claude from the graph (2026-12-05, about +-0.002): Xiong et al. 2026, Materials 19, 560, Figure 7a, yarn Y4 (cotton ring-spun, 36.9 tex,
+# 50 mm gauge, 1 mm/s): peak about 44.5 MPa at strain 0.070, linear up to the peak. Used for Ne 12 (49.2 tex), the nearest tested count: an extrapolation.
+BREAK_STRAIN = 0.070
+
+# LOOP SHAPE limit: the distance between neighbouring loop centres (along a course and between courses) may differ from the built value by at most this share before a stiff penalty acts.
+# From Spencer, Knitting Technology, p. 281: Munden / Knapton constants kc 5.0 -> 5.5 and kw 3.8 -> 4.2 from dry to fully relaxed, i.e. about 10 % in either spacing, loop shape factor 1.3 unchanged.
+# Measured on PLAIN WOOL: using it for cotton knit/purl fabric is an assumption.
+LOOP_SPACING_TOL = 0.10
+SPACING_STIFF = 10.0          # penalty stiffness beyond the tolerance, x EA (numerical, UNSOURCED)
+# Cap on what plastic flow plus creep may ADD to the stress-free state, as axial or surface bending strain. The breaking strain is used: a yarn cannot be permanently set further than it
+# can be stretched. For bending this transfer is an assumption.
+SET_CAP = BREAK_STRAIN
+
+
+def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossings, converged):
+    """What makes a run unacceptable, as plain sentences (empty list = passed). The 2 percentage points above the spacing tolerance allow for the soft penalty (UNSOURCED)."""
+    out = []
+    if crossings: out.append('INTERLOOPING CHANGED: yarn passed through yarn %d times' % crossings)
+    if max_stretch > BREAK_STRAIN: out.append('stretch %.1f %% is above the breaking strain' % (100 * max_stretch))
+    if -max_compression > BREAK_STRAIN: out.append('compression %.1f %% is beyond %.0f %%' % (-100 * max_compression, 100 * BREAK_STRAIN))
+    if spacing_tol and spacing_change > spacing_tol + 0.02: out.append('loop spacing changed by %.1f %%, limit %.0f %%' % (100 * spacing_change, 100 * spacing_tol))
+    if not converged: out.append('the last solve stopped at its step or iteration limit')
+    return out
+
+
 def k_contact(E, R, kc_ratio=STANDARD['kc_ratio'], EA=None):
     """Contact stiffness in the solver's units: kc_ratio x EA / R, with EA = E pi R^2 unless a measured EA is given (the same rule as webui/main.py _sim_cmd)."""
     return kc_ratio * (EA if EA else E * math.pi * R ** 2) / R
@@ -49,12 +74,17 @@ def max_strain(yarns):
     return max(hi, -lo), hi, lo
 
 
-def strain_report(yarns, tension_cN, EA, strain_at=None):
+def strain_report(yarns, tension_cN, EA, strain_at=None, mm=True):
     """Largest segment strain against the expected strain T / EA (strain_at: relax_state.strain_at for a measured stretch law). ok = the largest does not exceed the expected.
-    Tension 0 gives no expected strain (every run would fail), so the STANDARD tension is used for the limit only and the record says so (tension_assumed)."""
-    t = tension_cN or STANDARD['tension_cN']; expected = float((strain_at or (lambda x: x))(0.01 * t / EA)); m, hi, lo = max_strain(yarns)
-    return dict(max_abs=m, max_stretch=hi, max_compression=lo, expected=expected, ratio=m / expected, ok=bool(m <= expected), tension_cN=t, tension_assumed=not tension_cN)
+    Tension 0 gives no expected strain (every run would fail), so the STANDARD tension is used for the limit only and the record says so (tension_assumed).
+    mm=False (relative-unit build): cN against a dimensionless EA means nothing, so there is no expected strain and ok only says the yarn is below its breaking strain."""
+    m, hi, lo = max_strain(yarns); br = dict(breaking=BREAK_STRAIN, over_breaking=bool(hi > BREAK_STRAIN))
+    if not mm: return dict(br, max_abs=m, max_stretch=hi, max_compression=lo, expected=None, ratio=None, ok=not br['over_breaking'], tension_cN=None, tension_assumed=False)
+    t = tension_cN or STANDARD['tension_cN']; expected = float((strain_at or (lambda x: x))(0.01 * t / EA))
+    return dict(br, max_abs=m, max_stretch=hi, max_compression=lo, expected=expected, ratio=m / expected, ok=bool(m <= expected), tension_cN=t, tension_assumed=not tension_cN)
 
 def strain_text(r):
+    br = '; %s the breaking strain %.1f%%' % ('ABOVE' if r['over_breaking'] else 'below', 100 * r['breaking'])
+    if r['expected'] is None: return 'yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%), relative-unit build: no expected strain' % (100 * r['max_abs'], 100 * r['max_stretch'], 100 * r['max_compression']) + br
     return 'yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%), expected T/EA %.3f%% (%g cN%s), ratio %.2f -> %s' % (100 * r['max_abs'], 100 * r['max_stretch'], 100 * r['max_compression'],
-        100 * r['expected'], r['tension_cN'], ', assumed: no tension given' if r['tension_assumed'] else '', r['ratio'], 'ok' if r['ok'] else 'ABOVE THE EXPECTED STRAIN')
+        100 * r['expected'], r['tension_cN'], ', assumed: no tension given' if r['tension_assumed'] else '', r['ratio'], 'ok' if r['ok'] else 'ABOVE THE EXPECTED STRAIN') + br

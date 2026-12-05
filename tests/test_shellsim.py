@@ -43,6 +43,9 @@ check('strain colours and legend served', c.status_code == 200 and len(c.content
 check('list shows the run with its name and state', [x['name'] for x in cl.get('/api/shellsim').json()] [-1:] == ['blocks'] or any(x['name'] == 'blocks' and x['state'] == 'done' for x in cl.get('/api/shellsim').json()))
 check('bad ids are 404', cl.get('/api/shellsim/..%2F..').status_code in (404, 422) and cl.get('/api/shellsim/20260101-000000').status_code == 404)
 check('cancel of a finished run is refused (409)', cl.post('/api/shellsim/%s/cancel' % rid).status_code == 409)
+for _ in range(120):          # one shell run at a time: posting while the second is still running gave 409 and then KeyError 'id'
+    if not any(x['state'] == 'running' for x in cl.get('/api/shellsim').json()): break
+    time.sleep(0.5)
 r_del = cl.post('/api/shellsim', json=dict(name='to delete', matrix=M, cpi=22, wpi=16, tiles=2)).json()['id']
 for _ in range(120):
     if cl.get('/api/shellsim/' + r_del).json()['state'] != 'running': break
@@ -91,14 +94,23 @@ main.GZ_CACHE = Path(TMP) / "gz"; g = main._gz_copy(Path(f)); check('mesh gzip c
 # ---- Run on: Kaggle (tasks 56/58): the Simulate command becomes scripts/kaggle/yarn_kaggle.py run with the same relax_job arguments
 from fastapi import HTTPException
 mk = lambda **kw: main.SimBody(E=500, mu=0.49, kc_ratio=30, **kw)
-c1, _ = main._sim_cmd(Path('RES'), mk(where='kaggle', device='gpu'), 0.13); c2, _ = main._sim_cmd(Path('RES'), mk(where='kaggle', device='cpu'), 0.13); c0, _ = main._sim_cmd(Path('RES'), mk(), 0.13)
-check('Kaggle + GPU: yarn_kaggle.py run <folder> --job sim "<the same relax_job arguments, solver fire>"', c1[2].endswith('yarn_kaggle.py') and c1[3:5] == ['run', 'RES'] and c1[5:7] == ['--job', 'sim'] and '--solver fire' in c1[7] and c1[7].replace('--solver fire', '--solver lbfgs').split() == c0[4:] and '--cpu' not in c1)
-check('Kaggle + CPU: L-BFGS on a Kaggle CPU session (--cpu)', '--solver lbfgs' in c2[7] and c2[-1] == '--cpu')
-check('this machine (server) unchanged: relax_job.py with --solver lbfgs', c0[1].endswith('relax_job.py') and c0[c0.index('--solver') + 1] == 'lbfgs')
-def refused(**kw):
-    try: main._sim_cmd(Path('RES'), mk(**kw), 0.13); return False
-    except HTTPException as e: return e.status_code == 422
-check('refused: workstation (not built), and GPU on this machine', refused(where='workstation') and refused(device='gpu'))
+c1, _ = main._sim_cmd(Path('RES'), mk(where='kaggle'), 0.13); c2, _ = main._sim_cmd(Path('RES'), mk(solver='fire'), 0.13); c0, _ = main._sim_cmd(Path('RES'), mk(), 0.13)
+check('Kaggle: GPU only, yarn_kaggle.py run <folder> --job sim "<the same relax_job arguments, solver fire>"', c1[2].endswith('yarn_kaggle.py') and c1[3:5] == ['run', 'RES'] and c1[5:7] == ['--job', 'sim'] and '--solver fire' in c1[7] and c1[7].replace('--solver fire', '--solver lbfgs').split() == c0[4:] and '--cpu' not in c1)
+check('ThinkPad + FIRE: relax_job.py with --solver fire', c2[1].endswith('relax_job.py') and c2[c2.index('--solver') + 1] == 'fire')
+check('ThinkPad default: relax_job.py with --solver lbfgs', c0[1].endswith('relax_job.py') and c0[c0.index('--solver') + 1] == 'lbfgs')
+check('old saved settings (server / workstation, device) load as ThinkPad', mk(where='server').where == mk(where='workstation', device='gpu').where == 'thinkpad')
+import json as _json
+rd = Path(TMP) / 'kres'; rd.mkdir(); (rd / 'job_request.json').write_text(_json.dumps(dict(where='kaggle')))
+check('queue notice: uploading before kaggle.json exists', main._kaggle_state(rd, True)['state'] == 'uploading')
+(rd / 'kaggle.json').write_text(_json.dumps(dict(state='queued', slug='s', user='u')))
+check('queue notice: state queued passed to the page', main._kaggle_state(rd, True)['state'] == 'queued')
+(rd / 'job_request.json').write_text(_json.dumps(dict(where='server')))
+check('queue notice: none for a run that was not on Kaggle', main._kaggle_state(rd, True) is None)
+seen = []; real_popen = main.subprocess.Popen
+main.subprocess.Popen = lambda cmd, **kw: (seen.append(cmd), type('P', (), {'pid': 0})())[1]
+main._launch('x', rd, c1, resume=True); main._launch('x', rd, c0, resume=True); main.subprocess.Popen = real_popen; main.JOBS.pop('x', None)
+check('resume: --resume goes inside the Kaggle job arguments; appended for a ThinkPad run', seen[0][-1].endswith(' --resume') and seen[0][5:7] == ['--job', 'sim'] and seen[1][-1] == '--resume')
+check('the page has the Kaggle notice', 'id="kagState"' in open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read())
 kg = open(os.path.join(ROOT, 'scripts', 'kaggle', 'yarn_kaggle.py'), encoding='utf8').read()
 fl = kg.split('FETCH_PREFIX = ')[1].splitlines()[0]; il = kg.split('INPUT_FILES = ')[1].splitlines()[0]
 check('yarn_kaggle: kernel name differs from its dataset (409 otherwise), fetch never overwrites the built fab_* files, no .env uploaded', "ks = slug + '-k'" in kg and 'fab_' not in fl and '.env' not in il)

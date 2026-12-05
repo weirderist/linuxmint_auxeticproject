@@ -1,6 +1,6 @@
 # Tests for the web UI, the run viewer and the loop-length colouring
 
-None of these starts a server, a simulation or a campaign. The API tests use FastAPI's `TestClient`; the viewer tests read fixtures under `smoke_test/` (git-ignored). Nothing writes to `campaigns/` or `scripts/`.
+None of these starts a service, a simulation or a campaign. The API tests use FastAPI's `TestClient`; the viewer tests read fixtures under `smoke_test/` (git-ignored). Nothing writes to `campaigns/` or `scripts/`.
 
 ## Set up once
 
@@ -47,7 +47,7 @@ Needs the fixtures: the finished fidelity runs 0001 (Pattern 1, tiles 1) and 000
 - That the solver, the shell hold, creep or migration behave sensibly from a graded start, or that the grade produces the curl it is meant to drive.
 - That the field is physically right: every constant is UNSOURCED.
 - The web page in a browser (the HTML and script blocks are parsed and the field ids checked, never rendered).
-- Anything on the server.
+- Anything on Kaggle.
 
 ## `test_slip_ext.py`: what it proves and what it does not
 
@@ -64,7 +64,7 @@ Needs the fixtures: the finished fidelity runs 0001 (Pattern 1, tiles 1) and 000
 - That the extensions or the diagnostics run inside the real solver (needs JAX): in a real run the relaxation re-equilibrates positions between rounds, which the tests replace by a no-op.
 - That the drive produces a persistent chain or the loop-length gradient, how the sign of the feedback comes out, or that any value of `mu_n`, `e` or `N` is right: all are UNSOURCED.
 - That the fold descriptor equals `campaign.py`'s on real data (same definition, not compared).
-- Anything in a browser or on the server.
+- Anything in a browser or on Kaggle.
 
 ## Pure shell only runs (no solver; the shell is replaced by a stub)
 
@@ -80,8 +80,8 @@ Needs the fixtures: the finished fidelity runs 0001 (Pattern 1, tiles 1) and 000
 | `python tests/test_shell_strain.py` | `scripts/shell_model/shell_strain.py`: flat sheet, uniform stretch and an isometric cylinder give the exact strains; the colour and legend contract of the shell viewer |
 | (`tests/scriptdirs.py`) | not a test: puts scripts/ and its purpose folders on `sys.path`; every test that imports a script module imports it right after its `sys.path` line |
 | `python tests/test_shell_target.py` | `scripts/shell_derived_target/shell_target.py`: stretch of a flat sheet, an isometric cylinder, a uniform stretch and a rigid rotation; per-course conservation; the sign of the factors |
-| `venv/bin/python tests/test_shell_plate.py` | NEEDS JAX (run on the server): the plate bending term of `shell_sim.py` (`bending='plate'`, 2026-11-26) against the exact Kirchhoff plate energy for a cylinder, sphere, aligned saddle and 45-degree twist at three mesh sizes (all 0.977-0.983, mesh-independent; the old hinge term 2-10 x), the sign convention, and a free sheet relaxing to its rest curvature |
-| `venv/bin/python tests/test_shell_newton.py` | NEEDS JAX (run on the server): the Newton, FIRE and FIRE+Newton solvers and the stability check of `shell_sim.py` (2026-11-27): FIRE+Newton reaches the Newton energy, no negative eigenvalue beyond the rigid modes; sparse element Hessian against the JAX Hessian-vector product (hinge and plate, with and without springs), every growth step converged, energy not above a 20000-iteration L-BFGS run, default solver unchanged |
+| `venv/bin/python tests/test_shell_plate.py` | NEEDS JAX (project venv): the plate bending term of `shell_sim.py` (`bending='plate'`, 2026-11-26) against the exact Kirchhoff plate energy for a cylinder, sphere, aligned saddle and 45-degree twist at three mesh sizes (all 0.977-0.983, mesh-independent; the old hinge term 2-10 x), the sign convention, and a free sheet relaxing to its rest curvature |
+| `venv/bin/python tests/test_shell_newton.py` | NEEDS JAX (project venv): the Newton, FIRE and FIRE+Newton solvers and the stability check of `shell_sim.py` (2026-11-27): FIRE+Newton reaches the Newton energy, no negative eigenvalue beyond the rigid modes; sparse element Hessian against the JAX Hessian-vector product (hinge and plate, with and without springs), every growth step converged, energy not above a 20000-iteration L-BFGS run, default solver unchanged |
 | `python tests/test_shell_fold.py` | `scripts/shell_derived_target/shell_fold.py` (progressive fold, no JAX: a stand-in relax_solver and a stub relaxation): vertex fractions, blocked test, freezing, per-course conservation at every stage, signs of the loop change, the spacing and loop-length measurement, files and aggregation |
 | `python tests/test_shell_learning.py` | pattern features, the rule job (lasso, tree, 100-run minimum, label) and the Gaussian-process proposer (tier 5, policy-enforced, fixed test against random) on synthetic finished runs |
 | `python tests/test_shell_proposer_gate.py` | the proposer gate and hard cap (`scripts/shell_learning/shell_proposer.py`): closed at 799 and open at 800 finished original runs, failed / timed-out / rejected / needs_approval runs, controls and proposer runs not counted, already-queued tier-5 entries left byte-identical on disk, cap of 100 (200 existing: nothing added; 98: only 2 added), unreadable or missing files keep the gate closed. Does NOT test the runner, which is frozen code and still dispatches queued tier-5 entries (about 3.5 min) |

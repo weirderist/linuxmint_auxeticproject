@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""probe_push.py - on the server: upload the frozen code of a campaign as a PRIVATE Kaggle dataset and push the probe kernel (CPU and GPU variants), then wait and download the outputs.
+"""probe_push.py - upload the frozen code of a campaign as a PRIVATE Kaggle dataset and push the probe kernel (CPU and GPU variants), then wait and download the outputs.
     python3 scripts/kaggle/probe_push.py shell2
 Work folder ~/kaggle_work (outside the repository). Credentials from .env through kaggle_cli (never printed)."""
 import json, os, shutil, sys, time

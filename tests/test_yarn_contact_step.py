@@ -11,7 +11,8 @@ def check(name, cond, info=''):
 R, E, n = 0.1, 100.0, 41
 EA = E*np.pi*R**2; kc = 30*EA/R
 
-def run(step):
+def run(step, solver='lbfgs'):
+    sv.SOLVER = solver
     s = np.linspace(-2.0, 2.0, n)
     A = np.c_[s, np.zeros(n), np.zeros(n)]; B = np.c_[np.zeros(n), s, np.full(n, 0.3)]          # B crosses above A, 3 R away: just outside contact
     yarns = [rs.Yarn(k, X.copy(), np.linalg.norm(np.diff(X, axis=0), axis=1), np.zeros(n - 1), np.zeros(n, bool), None) for k, X in enumerate((A, B))]
@@ -25,4 +26,6 @@ def run(step):
 free, bounded = run(None), run(sv.CONTACT_STEP)
 check('without the step bound the yarn passes through (the failure being guarded)', free < 0, free)
 check('with CONTACT_STEP the yarns stay on their sides at contact', bounded > 0.7, bounded)
+fire = run(None, 'fire')          # FIRE is bounded with or without step
+check('FIRE: the yarns stay on their sides', fire > 0.7, fire)
 print('ALL OK' if ok else 'FAILURES'); sys.exit(0 if ok else 1)

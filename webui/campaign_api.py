@@ -414,7 +414,7 @@ def shell_start(name: str):
         c.set_control("run", why="page: start"); return {"started": name, "message": "The runner is already alive; control set to run."}
     _shell_guard(name)
     script = Path(c.code_dir()) / "campaign.py"          # the runner always starts from the campaign's FROZEN copy of the code, so a later git pull cannot change it
-    if not script.is_file(): raise HTTPException(409, "Not started: this shell campaign has no frozen code folder (code/). Run  campaign.py shell-freeze %s  on the server first." % name)
+    if not script.is_file(): raise HTTPException(409, "Not started: this shell campaign has no frozen code folder (code/). Run  campaign.py shell-freeze %s  first." % name)
     with _start_lock:
         if time.time() - _last_start.get("shell:" + name, 0) < START_GUARD_S: raise HTTPException(409, "Not started: a start for this campaign was requested a moment ago. Reload in a few seconds.")
         _last_start["shell:" + name] = time.time()
@@ -442,21 +442,23 @@ def shell_stop(name: str):
     sc, c = _shell(name); c.set_control("stop", why="page: stop after current run")
     return {"control": "stop", "message": "Stop requested: the run in progress finishes, then the runner exits. Nothing is killed."}
 
-# ---- workers of a shell campaign (2026-11-27): server runner, Kaggle controller, workstation (not built yet). Colours on the page: server green, Kaggle orange, workstation blue.
+# ---- workers of a shell campaign: ThinkPad runner, Kaggle controller, workstation agent; "server" = past runs only. Colours: ThinkPad purple, Kaggle orange, workstation blue, old server green.
 def _kdir(c): return Path(c.d) / "kaggle"
 
 def _kaggle_info(sc, c):
     cm = sc.cm; d = _kdir(c); cfg = cm.rjson(str(d / "config.json"), {}) or {}; st = cm.rjson(str(d / "state.json"), {}) or {}; ctl = cm.rjson(str(d / "controller.json"), {}) or {}
     try: alive = bool(ctl.get("pid") and cm.alive(ctl))
     except Exception: alive = False
-    slots = {k: {kk: v.get(kk) for kk in ("status", "slug", "gpu", "t_push_iso", "last", "t_last")} | {"n_runs": len(v.get("ids") or [])} for k, v in st.items() if not k.startswith("_") and isinstance(v, dict)}
+    slots = {k: {kk: v.get(kk) for kk in ("status", "kaggle", "slug", "gpu", "t_push_iso", "last", "t_last")} | {"n_runs": len(v.get("ids") or [])} for k, v in st.items() if not k.startswith("_") and isinstance(v, dict)}
     return {"enabled": bool(cfg.get("enabled")), "controller_alive": alive, "controller": {k: ctl.get(k) for k in ("pid", "started", "t", "poll_s")}, "last_tick": st.get("_tick"), "slots": slots,
-            "configured_slots": cfg.get("slots"), "credentials": "from .env on the server (never shown)"}
+            "configured_slots": cfg.get("slots"), "credentials": "Kaggle token file on this machine (never shown)"}
 
 @router.get("/api/shell/{name}/workers")
 def shell_workers(name: str):
     sc, c = _shell(name); st = _status(c); rn = st.get("runner") or {}
-    return {"server": {"runner_alive": st["runner_alive"], "state": rn.get("state"), "current": rn.get("current"), "control": st["control"], "done": (st.get("done_by_worker") or {}).get("server", 0)},
+    by = st.get("done_by_worker") or {}
+    return {"thinkpad": {"runner_alive": st["runner_alive"], "state": rn.get("state"), "current": rn.get("current"), "control": st["control"], "done": by.get("thinkpad", 0)},
+            "server": {"done": by.get("server", 0)},          # record only: runs the dismantled server finished
             "kaggle": dict(_kaggle_info(sc, c), done=(st.get("done_by_worker") or {}).get("kaggle", 0), leased=(st.get("leased_by_worker") or {}).get("kaggle", 0)),
             "workstation": dict(_ws_info(sc, c), done=(st.get("done_by_worker") or {}).get("workstation", 0), leased=(st.get("leased_by_worker") or {}).get("workstation", 0))}
 
@@ -476,7 +478,7 @@ class WsSet(BaseModel):
 
 @router.post("/api/shell/{name}/workstation")
 def shell_workstation(name: str, b: WsSet):
-    """K's decision for the workstation: enabled with n runs (and optionally specific run ids first), or enabled false = Cancel (the agent stops its run; the run goes back to the server and Kaggle)."""
+    """K's decision for the workstation: enabled with n runs (and optionally specific run ids first), or enabled false = Cancel (the agent stops its run; the run goes back to the queue)."""
     sc, c = _shell(name); cm = sc.cm; d = Path(c.d) / "workstation"; d.mkdir(exist_ok=True)
     if not (0 <= b.n <= 2000): raise HTTPException(422, "n must be 0 to 2000")
     ids = [x.strip() for x in b.ids if x.strip()]
@@ -487,7 +489,7 @@ def shell_workstation(name: str, b: WsSet):
     else: cf.update(enabled=False, t_cancel=cm.now())
     cm.wjson(str(d / "config.json"), cf)
     return {"config": cf, "message": ("Workstation allowed: %d run(s)%s." % (cf["n"], (" starting with " + ", ".join(ids[:5]) + ("..." if len(ids) > 5 else "")) if ids else "")) if b.enabled else
-            "Workstation cancelled: its run in progress stops at the next poll (about a minute) and goes back to the server and Kaggle."}
+            "Workstation cancelled: its run in progress stops at the next poll (about a minute) and goes back to the queue."}
 
 class KaggleSet(BaseModel):
     enabled: bool

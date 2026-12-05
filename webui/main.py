@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.middleware.gzip import GZipMiddleware
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 app = FastAPI()
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -59,12 +59,25 @@ def _any_running():
     try: return any(_orphan(j.parent) for j in RESULTS.glob("*/job.json") if j.parent.name not in JOBS)
     except OSError: return False
 
+sys.path.insert(0, str(HERE.parent / "scripts" / "campaigns"))
 sys.path.insert(0, str(HERE)); import campaign_api          # Campaigns page and its API (webui/campaign_api.py)
 campaign_api.setup(app, _any_running)
 import shellsim                                              # single shell runs from the Simulator page (webui/shellsim.py, 2026-11-28)
 shellsim.setup(app, campaign_api, _any_running)
 import runview                                              # read-only run viewer: path-safe run lookup, loop / strain colours, tube on demand (webui/runview.py)
 runview.setup(app, RESULTS)
+
+def _no_fold(d, what):
+    """Folders written by shell_fold.py (command line) must not be re-simulated or resumed here: that deletes their result files."""
+    if (d / "fold_source.json").exists(): raise HTTPException(409, "this is a shell-fold run made from the command line: %s would destroy its results" % what)
+
+def _heavy_job():
+    """Campaign runners AND any solver process started outside this page (for example a command-line shell fold)."""
+    why = campaign_api.runner_busy()
+    if why: return why
+    import campaign
+    why = campaign.busy_reason()
+    return "another solver job is running on this PC (%s): wait for it to finish" % why if why else ""
 
 def _read_json(path):
     try:
@@ -78,9 +91,10 @@ def _sim_summary(d):
         return None
     st = s.get("state")
     if st in RUNNING and not _alive(d.name):
-        st = "interrupted"                   # the job process is gone but never reached a final state
+        st = "fold" if (d / "fold_source.json").exists() else "interrupted"          # interrupted: the job process is gone but never reached a final state
+    failures = ((s.get("summary") or {}).get("checks") or {}).get("failures") or []
     t = next((p for p in (d / "relaxed_tube.bin", d / "relaxed_tube.obj") if p.exists()), None)      # the .bin is the one the viewer reads; the text OBJ is optional
-    return {"state": st, "has_relaxed": t is not None and (d / "relaxed_axis.csv").exists(),
+    return {"state": st, "failures": failures, "has_relaxed": t is not None and (d / "relaxed_axis.csv").exists(),
             "relaxed_at": int(t.stat().st_mtime) if t is not None else 0}
 
 def _matrix_text(m):
@@ -220,8 +234,13 @@ class SimBody(BaseModel):
     ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="stress-free curvature = ref_scale x baseline loop curvature (1 = knitted loop shape; the standard is in yarn_defaults.py)")
     tension_cN: float = Field(0.0, ge=0, le=200)
     creep_tau_h: float = Field(0.0, ge=0)
-    device: str = Field("cpu", pattern="^(cpu|gpu)$", description="cpu = SciPy L-BFGS (the default, faster on CPU); gpu = FIRE on the JAX device (2026-11-27). This machine has no GPU: gpu is refused here")
-    where: str = Field("server", pattern="^(server|workstation|kaggle)$", description="where the run executes: server (this machine) or kaggle (scripts/kaggle/yarn_kaggle.py, 2026-11-28); workstation is not built")
+    solver: str = Field("lbfgs", pattern="^(lbfgs|fire)$", description="ThinkPad runs only: L-BFGS (default) or FIRE; which is faster on a real patch is not yet measured. Kaggle runs always use FIRE")
+    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle)$", description="where the relaxation runs: thinkpad (this PC, CPU) or kaggle (GPU, scripts/kaggle/yarn_kaggle.py)")
+
+    @field_validator("where", mode="before")
+    @classmethod
+    def _old_where(cls, v):          # saved presets and job_request.json from before 2026-12-05 say server / workstation: both mean "the machine running this page"; the files are not rewritten
+        return "thinkpad" if v in ("server", "workstation") else v
     tpi: float = Field(0.0, ge=0, le=50, description="yarn twist, turns per inch (a yarn property). Drives skew only with twist_live > 0 (relax_solver twist drive, 2026-11-27)")
     twist_dir: str = Field("Z", pattern="^(Z|S)$", description="twist direction; which sign skews which way is not yet verified against a fabric")
     twist_live: float = Field(0.0, ge=0, le=1, description="share of the twist that still acts (0..1): a FOLD property, to be fitted. UNSOURCED. 0 = off")
@@ -282,14 +301,12 @@ def _law_points(s):
     return p
 
 def _sim_cmd(d, b, R):
-    if b.where == "workstation": raise HTTPException(422, "where = workstation is not built: run here (server) or on Kaggle")
-    if b.device == "gpu" and b.where != "kaggle": raise HTTPException(422, "no GPU on this machine (JAX sees the CPU only): choose cpu, or Run on: Kaggle")
     cmd, kc = _relax_cmd(d, b, R)
-    if b.where == "kaggle":          # tasks 56/58 (2026-11-28): the same relax_job arguments, run on a Kaggle session by scripts/kaggle/yarn_kaggle.py (push, wait, fetch into this folder)
+    if b.where == "kaggle":          # the same relax_job arguments, run on a Kaggle GPU session by scripts/kaggle/yarn_kaggle.py (push, wait, fetch into this folder)
         args = cmd[4:]                # everything after  python relax_job.py --folder <d>
-        if b.device == "gpu": args[args.index("--solver") + 1] = "fire"          # FIRE is the GPU solver; L-BFGS stays on a CPU session
+        args[args.index("--solver") + 1] = "fire"          # Kaggle is GPU only, and the GPU solver is FIRE (K, task 74)
         if any(" " in a for a in args): raise HTTPException(422, "a setting contains a space, which the Kaggle job line cannot carry")
-        cmd = [sys.executable, "-u", str(SCRIPTS / "kaggle" / "yarn_kaggle.py"), "run", str(d), "--job", "sim", " ".join(args)] + ([] if b.device == "gpu" else ["--cpu"])
+        cmd = [sys.executable, "-u", str(SCRIPTS / "kaggle" / "yarn_kaggle.py"), "run", str(d), "--job", "sim", " ".join(args)]
     return cmd, kc
 
 def _relax_cmd(d, b, R):
@@ -297,7 +314,7 @@ def _relax_cmd(d, b, R):
     kc = b.kc_ratio * (EA_in if EA_in else b.E * math.pi * R**2) / R          # kc = ratio * EA / R; EA = E pi R^2 unless EA or a stretch law is entered (then the entered EA)
     cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "relax_job.py"), "--folder", str(d), "--E", repr(b.E), "--mu", repr(b.mu),
            "--k-contact", repr(kc), "--perturb", repr(b.perturb), "--outer", str(b.outer), "--maxiter", str(b.maxiter),
-           "--curl", repr(b.curl), "--tension", repr(b.tension_cN), "--creep-tau", repr(b.creep_tau_h), "--hours", repr(b.hours), "--solver", "lbfgs"] + (["--curl-aniso"] if b.curl_aniso else []) + ["--ref-scale", repr(b.ref_scale)]
+           "--curl", repr(b.curl), "--tension", repr(b.tension_cN), "--creep-tau", repr(b.creep_tau_h), "--hours", repr(b.hours), "--solver", b.solver] + (["--curl-aniso"] if b.curl_aniso else []) + ["--ref-scale", repr(b.ref_scale)]
     if b.shell:
         cmd += ["--shell", "--shell-w", repr(b.shell_w), "--shell-kappa", b.shell_kappa, "--kappa-scale", repr(b.kappa_scale), "--tile-ref", repr(b.tile_ref)]
         if b.seed_only: cmd += ["--seed-only"]
@@ -335,7 +352,10 @@ def _one_start(fn):
 def _launch(rid, d, cmd, resume=False):
     log = open(d / "job.log", "a" if resume else "w")
     t0 = time.time(); (d / "job.json").write_text(json.dumps({"started": t0, "boot_id": _boot_id()}))          # before the job starts, so it can always read it; boot_id as in campaign runner.lock
-    p = JOBS[rid] = subprocess.Popen(cmd + (["--resume"] if resume else []), stdout=log, stderr=subprocess.STDOUT, cwd=str(SCRIPTS), **campaign_api._cm().pc.child_group_kwargs())
+    if resume:
+        if "--job" in cmd: i = cmd.index("--job") + 2; cmd = cmd[:i] + [cmd[i] + " --resume"] + cmd[i + 1:]          # Kaggle: --resume belongs inside the job's relax_job arguments
+        else: cmd = cmd + ["--resume"]
+    p = JOBS[rid] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(SCRIPTS), **campaign_api._cm().pc.child_group_kwargs())
     try:          # pid and start ticks: a later web service (after a restart) still recognises the job as running (2026-11-26)
         pi = campaign_api._cm().proc_info(p.pid)
         (d / "job.json").write_text(json.dumps({"started": t0, "boot_id": _boot_id(), "pid": p.pid, "start_ticks": pi[0] if pi else ""}))
@@ -345,9 +365,10 @@ def _launch(rid, d, cmd, resume=False):
 @_one_start
 def simulate(rid: str, b: SimBody):
     d = _folder(rid)
+    _no_fold(d, "Simulate")
     if _any_running():
         raise HTTPException(409, "a simulation is already running")
-    busy = campaign_api.runner_busy()
+    busy = _heavy_job()
     if busy:
         raise HTTPException(409, busy)
     meta = _read_json(d / "meta.json")
@@ -386,7 +407,7 @@ def simulate(rid: str, b: SimBody):
         try: _law_points(b.stretch_law)
         except (ValueError, ZeroDivisionError) as e: raise HTTPException(422, "stretch curve: %s (format strain:cN,strain:cN with both rising)" % e)
     cmd, kc = _sim_cmd(d, b, R)
-    for f in ("relaxed_axis.csv", "relaxed_l0.csv", "relaxed_axis.view.csv", "relaxed_tube.obj", "relaxed_tube.bin", "state.json", "job.json", STAGE_FILE, "shell.npz", "diagnostics.csv") + CKPT_FILES:          # diagnostics.csv is appended to, so a new run must not continue the old rows
+    for f in ("relaxed_axis.csv", "relaxed_l0.csv", "relaxed_axis.view.csv", "relaxed_tube.obj", "relaxed_tube.bin", "state.json", "job.json", STAGE_FILE, "shell.npz", "diagnostics.csv", "kaggle.json") + CKPT_FILES:          # diagnostics.csv is appended to, so a new run must not continue the old rows
         (d / f).unlink(missing_ok=True)          # never leave a previous run's files next to a new one
     (d / "job_request.json").write_text(json.dumps(b.model_dump()))      # lets a power cut be resumed with exactly these settings
     _preset_write("_last", b.model_dump())
@@ -420,9 +441,10 @@ def _resume(rid):
 @_one_start
 def resume(rid: str):
     d = _folder(rid)
+    _no_fold(d, "Resume")
     if _any_running():
         raise HTTPException(409, "a simulation is already running")
-    busy = campaign_api.runner_busy()
+    busy = _heavy_job()
     if busy:
         raise HTTPException(409, busy)
     if not _resumable(d):
@@ -436,7 +458,7 @@ def auto_resume():
     """After a power cut or reboot: continue the most recent interrupted run from its checkpoint (AUX_AUTORESUME=0 turns this off)."""
     if os.environ.get("AUX_AUTORESUME", "1") == "0":
         return
-    busy = campaign_api.runner_busy()
+    busy = _heavy_job()
     if busy:
         logging.getLogger("uvicorn.error").warning("auto-resume skipped: %s", busy)      # a second solver job next to a campaign run must not start by itself; resume by hand later
         return
@@ -462,7 +484,7 @@ def tile_start(rid: str, b: TileBody):
     d = _folder(rid)
     if _any_running():
         raise HTTPException(409, "a job is already running")
-    busy = campaign_api.runner_busy()
+    busy = _heavy_job()
     if busy:
         raise HTTPException(409, busy)
     meta = _read_json(d / "meta.json") or {}
@@ -517,7 +539,15 @@ def state(rid: str):
             "summary": s.get("summary"), "has_relaxed": bool(sim and sim["has_relaxed"]),
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
-            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None}
+            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid))}
+
+def _kaggle_state(d, alive):
+    """What the last Simulate press is doing on Kaggle (None = it was not a Kaggle run). state: uploading (no kaggle.json yet), then what yarn_kaggle.py last saw
+    (pushed, queued, running, complete, fetched, error, cancelled, push failed). watching = the local process that polls and fetches is alive."""
+    if (_read_json(d / "job_request.json") or {}).get("where") != "kaggle": return None
+    k = _read_json(d / "kaggle.json")
+    if not k: return {"state": "uploading" if alive else "not pushed", "watching": alive}
+    return {"state": k.get("state"), "watching": alive, "pushed": k.get("pushed"), "checked": k.get("checked"), "slug": k.get("slug"), "user": k.get("user")}
 
 @app.get("/api/results/{rid}/log")
 def sim_log(rid: str):
@@ -632,6 +662,9 @@ def delete_result(rid: str):
     d = _folder(rid)
     if _alive(rid) or _tile_alive(rid):
         raise HTTPException(409, "cannot delete while a job is running on this result")
+    if (d / "fold_source.json").exists():
+        import campaign
+        if "shell_fold.py" in campaign.busy_reason(): raise HTTPException(409, "a command-line shell fold is running: delete this fold after it has finished")
     shutil.rmtree(d)
     JOBS.pop(rid, None); JOBS.pop(rid + "#tile", None)
     return {"deleted": rid}
@@ -769,13 +802,13 @@ def build_status():
     except Exception: log = ""
     return {"running": p.poll() is None, "id": BUILD["id"], "name": BUILD["name"], "done": BUILD["done"], "error": BUILD["error"], "log": log}
 
-# ---------------------------------------------------------------- server status strip
+# ---------------------------------------------------------------- machine status strip
 @app.get("/api/status")
 def sys_status():
     out = {"load": os.getloadavg()[0] if hasattr(os, "getloadavg") else None, "sim_running": _any_running(), "classify": True}
     try:
         import psutil
-        v = psutil.virtual_memory(); du = psutil.disk_usage("/")
+        v = psutil.virtual_memory(); du = psutil.disk_usage(str(HERE))
         out.update(cpu=psutil.cpu_percent(interval=None), ram_pct=v.percent, disk_free_gb=round(du.free / 2**30, 1), uptime_h=round((time.time() - psutil.boot_time()) / 3600, 1))
         t = psutil.sensors_temperatures() if hasattr(psutil, "sensors_temperatures") else {}
         for k in ("coretemp", "k10temp"):

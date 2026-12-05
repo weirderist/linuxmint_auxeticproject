@@ -1,3 +1,4 @@
+# OBSOLETE (2026-12-05): the server is dismantled and its data was copied (26896 files verified). Do not run. Kept until K approves removal.
 # pull_from_server.ps1 - copy the project's DATA from the server to the workstation, for the switch to the workstation (2026-11-27). Code comes from git; this copies what git does not hold.
 # Run it ONLY when K decides to switch and nothing runs on the server (stop the runners, the Kaggle controller and the analysis jobs there first; the web page shows them):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\pull_from_server.ps1 [-WhatIf]

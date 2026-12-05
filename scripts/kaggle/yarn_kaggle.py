@@ -19,7 +19,7 @@ if os.name == 'nt': os.environ.setdefault('AUXETIC_ENV', os.path.join(os.path.ex
 import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
-INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz')
+INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json')
 FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_')
 ACCELERATOR = 'NvidiaTeslaT4'          # 2026-11-28: a GPU kernel pushed WITHOUT --accelerator stayed QUEUED for hours (it waited for a retired default type) and blocked one of the 2 GPU session slots
 BUDGET_S = 8 * 3600          # stop starting jobs after this (Kaggle GPU sessions end at 12 h; UNSOURCED margin)
@@ -38,10 +38,7 @@ itar = sorted(glob.glob('/kaggle/input/**/input.tar', recursive=True)); iax = so
 def put_input(d):
     if itar:
         with tarfile.open(itar[0]) as tf: tf.extractall(d)
-    elif iax:
-        for f in os.listdir(os.path.dirname(iax[0])):
-            q = os.path.join(os.path.dirname(iax[0]), f)
-            if os.path.isfile(q): shutil.copy2(q, os.path.join(d, f))
+    elif iax: shutil.copytree(os.path.dirname(iax[0]), d, dirs_exist_ok=True)          # with sub-folders (shellrun/)
     else: raise SystemExit('no input.tar and no fab_axis.csv under /kaggle/input')
 try:
     import jax; man['jax'] = jax.__version__; man['devices'] = [str(d) for d in jax.devices()]
@@ -55,7 +52,8 @@ for j in JOBS:
     d = os.path.join(W, 'run_' + j['name']); os.makedirs(d, exist_ok=True)
     put_input(d)
     cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'relax_job.py'), '--folder', d] + j['args']
-    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w'); p = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT); log.close()
+    if j.get('script') == 'fold': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py'), '--run', os.path.join(d, 'shellrun'), '--out', d] + j['args']
+    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w'); p = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d); log.close()
     man['jobs'][j['name']] = dict(status='done' if p.returncode == 0 else 'failed', exit=p.returncode, seconds=round(time.time() - t1, 1), args=j['args']); save()
     with tarfile.open(os.path.join(W, 'out_%s.tar' % j['name']), 'w') as tf: tf.add(d, arcname='run')
     shutil.rmtree(d, ignore_errors=True)
@@ -79,6 +77,15 @@ def _tar(path, items):
         for arc, src in items: tf.add(src, arcname=arc)
 
 
+def fold_inputs(folder):
+    """Extra files of a shell-guided fold built here with shell_fold --build-only: the shell run it came from (as shellrun/), the fold marker and, if present, rules_model.json and the cached path."""
+    src = _rj(os.path.join(folder, 'fold_source.json'))
+    if not src: raise SystemExit('not a fold folder: build it first with shell_fold.py --run ... --out ... --build-only')
+    items = [('shellrun/' + f, os.path.join(src['source_run'], f)) for f in ('settings.json', 'metrics.json', 'shell.npz')]
+    items += [(f, os.path.join(folder, f)) for f in ('fold_source.json', 'shell_path.npz', 'rules_model.json') if os.path.isfile(os.path.join(folder, f))]
+    return items
+
+
 def push(folder, jobs, gpu=True, log=print):
     user = kc.username()
     if not user: raise SystemExit('no KAGGLE_USERNAME in %s' % kc.ENV)
@@ -86,7 +93,9 @@ def push(folder, jobs, gpu=True, log=print):
     wd = os.path.join(pc.ws_home(), 'kaggle_yarn', slug); dsd = os.path.join(wd, 'dataset'); kd = os.path.join(wd, 'kernel'); os.makedirs(dsd); os.makedirs(kd)
     skip = lambda tarinfo: None if ('__pycache__' in tarinfo.name or tarinfo.name.endswith('.pyc') or '/legacy' in tarinfo.name) else tarinfo
     with tarfile.open(os.path.join(dsd, 'code.tar'), 'w') as tf: tf.add(SCRIPTS, arcname='scripts', filter=skip)
-    _tar(os.path.join(dsd, 'input.tar'), [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))])
+    items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
+    if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
+    _tar(os.path.join(dsd, 'input.tar'), items)
     json.dump(dict(title=slug, id='%s/%s' % (user, slug), licenses=[dict(name='CC0-1.0')]), open(os.path.join(dsd, 'dataset-metadata.json'), 'w'))
     rc, o = kc.run(['datasets', 'create', '-p', dsd, '-q'], timeout=1800); log('dataset:', rc, o.strip()[-200:])
     if rc != 0: raise SystemExit('dataset upload failed: ' + o.strip()[-300:])
@@ -123,8 +132,9 @@ def fetch(folder, into=None, log=print):
         except TypeError: tf.extractall(ex)
     run = os.path.join(ex, 'run'); copied = []
     for f in sorted(os.listdir(run)):
-        if f.startswith(FETCH_PREFIX) and os.path.isfile(os.path.join(run, f)): shutil.copy2(os.path.join(run, f), os.path.join(folder, f)); copied.append(f)
-    rec.update(state='fetched', fetched=time.strftime('%Y-%m-%dT%H:%M:%S'), fetched_job=name, manifest=man, copied=copied); _wj(os.path.join(folder, 'kaggle.json'), rec)
+        if f.startswith(FETCH_PREFIX) and f != 'fold_source.json' and os.path.isfile(os.path.join(run, f)): shutil.copy2(os.path.join(run, f), os.path.join(folder, f)); copied.append(f)
+    job = man.get('jobs', {}).get(name, {})
+    rec.update(state='fetched' if job.get('status') == 'done' else 'job %s (exit %s)' % (job.get('status', 'unknown'), job.get('exit')), fetched=time.strftime('%Y-%m-%dT%H:%M:%S'), fetched_job=name, manifest=man, copied=copied); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return rec
 
 
@@ -152,7 +162,10 @@ def main():
     if cmd in ('push', 'run'):
         jobs = _jobs(a[2:])
         if not jobs: sys.exit('give at least one --job NAME "relax_job arguments"')
+        if '--fold' in a:          # shell-guided fold: the arguments are shell_fold.py's (without --run / --out; rules as --rules rules_model.json, copied into the folder)
+            for j in jobs: j['script'] = 'fold'
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
+        if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
     elif cmd == 'fetch': print(json.dumps(fetch(folder, a[a.index('--into') + 1] if '--into' in a else None).get('copied')))
     else: sys.exit(__doc__)

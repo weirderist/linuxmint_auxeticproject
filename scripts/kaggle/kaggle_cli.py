@@ -7,7 +7,8 @@ Only lines that start with KAGGLE_ are read from .env; the key is removed from e
 import os, subprocess, sys
 
 ROOT = os.environ.get('AUXETIC_ROOT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ENV = os.environ.get('AUXETIC_ENV') or os.path.join(ROOT, '.env')
+_HOME_ENV = os.path.join(os.path.expanduser('~'), '.auxetic_kaggle.env')          # the ThinkPad's token file; a repository .env is used otherwise (as on Linux before)
+ENV = os.environ.get('AUXETIC_ENV') or (_HOME_ENV if os.name == 'nt' and os.path.isfile(_HOME_ENV) else os.path.join(ROOT, '.env'))
 BIN = os.environ.get('KAGGLE_BIN') or (os.path.expanduser('~/kaggle_venv/bin/kaggle') if os.name != 'nt' else
        next((p for p in (os.path.join(ROOT, 'venv', 'Scripts', 'kaggle.exe'), os.path.expanduser(r'~\auxetic_ws_venv\Scripts\kaggle.exe')) if os.path.isfile(p)), 'kaggle'))          # Windows (workstation), 2026-11-27
 

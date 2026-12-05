@@ -1,5 +1,7 @@
 # Campaigns
 
+> **2026-12-05: the server is dismantled.** Every `ssh server ...` command below, and the yarn campaign runner (`campaign.py run`, Linux only, retired), is history and does not work. It is kept as the record of how past runs were made. Shell campaigns run on the ThinkPad: `venv\Scripts\python.exe scripts\campaigns\campaign.py shell-status <name>` (and the other `shell-*` commands), services through `scripts\windows\start_services.ps1`. Past records keep their worker name (`server`, `workstation`, `kaggle`); new local runner results record `thinkpad`.
+
 ## Quick commands
 
 Paste these into PowerShell on the ThinkPad. Each is one line and works without Claude Code. Replace `fidelity` with the name of a folder in `campaigns/` (`fidelity`, `fidelity_large`, `screen1`, `shell_ref`, ...).

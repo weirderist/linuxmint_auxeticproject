@@ -57,13 +57,13 @@
   <label title="relative energy change per round; 0 = off"><span>Stop when stalled</span><input id="fStall" type="number" step="any" min="0" max="0.01"></label>
   <label class="row" title="shell fold + 3 short rounds"><input id="fSeedOnly" type="checkbox"><span>Quick mode</span></label>
   <label class="row" title="writes diagnostics.csv every round; no effect on the result"><input id="fDiag" type="checkbox"><span>Diagnostics</span></label>
-  <label title="GPU = FIRE on a Kaggle GPU (choose Run on: Kaggle); this machine and the server have no GPU. Kaggle + CPU = L-BFGS on a Kaggle CPU session"><span>Device</span><select id="fDevice"><option value="cpu">CPU (L-BFGS)</option><option value="gpu">GPU (FIRE)</option></select></label>
-  <label><span>Run on</span><select id="fWhere"><option value="server">This machine</option><option value="workstation" disabled>Workstation (not built)</option><option value="kaggle">Kaggle</option></select></label>
+  <label title="ThinkPad = this PC (CPU). Kaggle = a Kaggle GPU session; it may wait in Kaggle's queue first (shown below the Simulate button)"><span>Run on</span><select id="fWhere"><option value="thinkpad">ThinkPad (this PC)</option><option value="kaggle">Kaggle GPU (FIRE)</option></select></label>
+  <label title="ThinkPad runs only; Kaggle always uses FIRE. Which is faster on a real patch is not yet measured"><span>Solver on ThinkPad</span><select id="fSolver"><option value="lbfgs">L-BFGS</option><option value="fire">FIRE</option></select></label>
  </div>
  <div class="grid"><label><span>Saved settings</span><select id="pSel"></select></label><label><span>Save as</span><input id="pName" maxlength="60" placeholder="name"></label></div>
  <div><button id="pLoad">Load</button> <button id="pSave">Save</button> <button id="pDel">Delete</button></div>
  <div><button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
- <div id="simState">Select a result.</div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
+ <div id="simState">Select a result.</div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
 <details id="tileBox"><summary title="one periodic repeat of the stitch matrix: natural curvature and Poisson's ratio; one job at a time">Tile analysis</summary>
@@ -302,9 +302,9 @@ function entry(id) {
   return e;
 }
 
-const BADGE = { loaded: 'running', armed: 'running', released: 'running', relaxing: 'running', settled: 'settled', failed: 'not settled', cancelled: 'cancelled', interrupted: 'interrupted' };   // the first three exist only while a job is starting (tile / shell stages)
+const BADGE = { loaded: 'running', armed: 'running', released: 'running', relaxing: 'running', settled: 'settled', failed: 'not settled', cancelled: 'cancelled', interrupted: 'interrupted', fold: 'command-line fold' };   // the first three exist only while a job is starting (tile / shell stages)
 const STAGE = { tile: 'computing the yarn tile (shell curvature)', shell: 'folding the shell model', prepare: 'preparing the loops', ramp: 'growing the stress-free state (growth stages)', fold: 'searching for a fold (bending trials)', relax: 'relaxing' };
-const FINAL = { none: 'not simulated', settled: 'settled', failed: 'finished without settling (iteration limit)', cancelled: 'cancelled', interrupted: 'interrupted (the job stopped without finishing; Resume if a checkpoint exists)' };
+const FINAL = { fold: 'shell fold from the command line: running, or stopped before the end', none: 'not simulated', settled: 'settled', failed: 'finished without settling (iteration limit)', cancelled: 'cancelled', interrupted: 'interrupted (the job stopped without finishing; Resume if a checkpoint exists)' };
 function stateLabel(s) {
   if (!s) return '';
   if (s.running) {                                   // a live job: say what it is doing, whatever internal state the solver is in (loaded / armed / released / relaxing)
@@ -312,6 +312,7 @@ function stateLabel(s) {
     if (s.stage === 'ramp') { const m = [...(s.log || '').matchAll(/ramp (\d+)\/(\d+)/g)].pop(); if (m) t += ' ' + m[1] + '/' + m[2]; }
     return t;
   }
+  if (s.failures && s.failures.length) return 'FAILED CHECKS: ' + s.failures.join('; ');
   return FINAL[s.state] || (s.state === 'loaded' || s.state === 'armed' || s.state === 'released' || s.state === 'relaxing' ? FINAL.interrupted : s.state);
 }
 const fmt = r => r.created ? new Date(r.created).toLocaleString() : r.id;
@@ -457,7 +458,7 @@ function setupSim() {
     $('#fCurl').value = 0; $('#fAniso').checked = false; $('#fRef').value = CFG.ref_scale; $('#fTen').value = mm ? CFG.tension_cN : 0; $('#fTau').value = 0; $('#fHours').value = 0; $('#fTen').disabled = !mm;
     $('#fShell').checked = true; $('#fShellW').value = CFG.shell_w; $('#fShellTile').checked = false; $('#fTileRef').value = 0.5; $('#fKScale').value = 1; $('#fStretch').value = 1; $('#fSeedOnly').checked = false; $('#fStr').value = CFG.straight; $('#fShellF').checked = true; $('#fBend').value = 0.003; $('#fLenRatio').value = 1; $('#fRamp').value = CFG.ramp || 0; $('#fRampIt').value = CFG.ramp_iter || 200; $('#fSeedSt').value = CFG.seed_stitch || 0; $('#fStall').value = CFG.stall_tol || 0; $('#fFold').value = 0; $('#fFoldIt').value = 200; $('#fFoldD').value = 0; $('#fMacro').checked = false; $('#fWarpX').value = 0; $('#fWarpY').value = 0; $('#fEA').value = 0; $('#fEI').value = 0; $('#fLaw').value = '';
     $('#fGrade').value = 0; $('#fGradeT').value = 'both'; $('#fGradeS').value = 0.2;
-    $('#fSlipFL').value = 0; $('#fSlipD').value = 0; $('#fTpi').value = 0; $('#fTwDir').value = 'Z'; $('#fTwLive').value = 0; $('#fDevice').value = 'cpu'; $('#fWhere').value = 'server'; $('#fSlipDec').value = 0; $('#fDiag').checked = false;
+    $('#fSlipFL').value = 0; $('#fSlipD').value = 0; $('#fTpi').value = 0; $('#fTwDir').value = 'Z'; $('#fTwLive').value = 0; $('#fSolver').value = 'lbfgs'; $('#fWhere').value = 'thinkpad'; $('#fSlipDec').value = 0; $('#fDiag').checked = false;
     $('#fKc').value = CFG.kc_ratio; $('#fPert').value = CFG.perturb; $('#fOuter').value = CFG.outer; $('#fMax').value = CFG.maxiter;
     DEF_BODY = getBody();          // the form defaults: a preset without a key resets that field to them, not to the previous preset's value (2026-11-26)
     applyBody(PRES._last, mm);
@@ -465,13 +466,29 @@ function setupSim() {
   }
   updateSimButtons();
 }
+let kagWas = '';
+function showKaggle(k) {
+  const key = k ? current + ' ' + k.state : ''; if (k && k.state === 'queued' && key !== kagWas) toast('Kaggle run is queued: waiting for a GPU.'); kagWas = key;
+  const el = $('#kagState'), t = k && kaggleText(k); el.hidden = !t; el.textContent = t || ''; el.classList.toggle('warn', !!k && k.state === 'queued');
+}
+function kaggleText(k) {
+  const when = k.checked ? ' (checked ' + k.checked.replace('T', ' ') + ')' : '';
+  const txt = { uploading: 'Kaggle: uploading the code and the fabric…', pushed: 'Kaggle: submitted; first status check within a minute.',
+    queued: 'Kaggle run is QUEUED: no GPU has started it yet' + when + '.', running: 'Kaggle: running on a GPU' + when + '.',
+    complete: 'Kaggle: finished, downloading the result…', error: 'Kaggle: the run ended with an error' + when + '.', cancelled: 'Kaggle: the run was cancelled' + when + '.',
+    'push failed': 'Kaggle: the push was refused (see job.log).', 'not pushed': 'Kaggle: nothing was submitted (see job.log).' }[k.state];
+  if (!txt) return k.state === 'fetched' ? '' : 'Kaggle: ' + k.state;
+  const lost = !k.watching && ['pushed', 'queued', 'running', 'complete'].includes(k.state);
+  return txt + (lost ? ' This PC is no longer watching it: check kernel ' + k.user + '/' + k.slug + ' on kaggle.com.' : '');
+}
 function updateSimButtons() {
   const busy = st && st.busy, mine = st && st.running;
   const ok = current && $('#fMu').value !== '' && $('#fE').value !== '';
   $('#bSim').disabled = !ok || !!busy; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
   const el = $('#simState'), pr = $('#simProg');
+  showKaggle(st && st.kaggle);
   if (!st) { el.textContent = current ? '' : 'Select a result.'; pr.hidden = true; return; }
-  el.textContent = 'Simulation: ' + stateLabel(st) + (st.running && st.outer && st.stage === 'relax' ? '  (outer iteration ' + st.iter + '/' + st.outer + ')' : '') + (busy && !mine ? '  \u2014 another result is being simulated' : '');
+  el.textContent = 'Simulation: ' + (st.running && st.kaggle ? 'on Kaggle' : stateLabel(st)) + (st.running && st.outer && st.stage === 'relax' ? '  (outer iteration ' + st.iter + '/' + st.outer + ')' : '') + (busy && !mine ? '  \u2014 another result is being simulated' : '');
   $('#bResume').hidden = !(st.resumable && !busy); if (st.checkpoint && !st.running && st.state !== 'settled') el.textContent += '  \u2014 checkpoint at outer iteration ' + st.checkpoint.next_outer_iteration + '/' + st.checkpoint.outer;
   $('#bRename').disabled = !current || !!mine;
   pr.hidden = !(st.running && st.outer && st.stage === 'relax'); if (!pr.hidden) { pr.max = st.outer; pr.value = st.iter; }
@@ -480,13 +497,14 @@ const FLD = { E: ['#fE', 'n'], mu: ['#fMu', 'n'], kc_ratio: ['#fKc', 'n'], pertu
   tension_cN: ['#fTen', 'n'], creep_tau_h: ['#fTau', 'n'], hours: ['#fHours', 'n'], shell: ['#fShell', 'b'], shell_w: ['#fShellW', 'n'], shell_kappa: ['#fShellTile', 'k'], tile_ref: ['#fTileRef', 'n'],
   kappa_scale: ['#fKScale', 'n'], stretch_scale: ['#fStretch', 'n'], bend_scale: ['#fBend', 'n'], straight: ['#fStr', 'n'], shell_frame: ['#fShellF', 'b'], length_ratio: ['#fLenRatio', 'n'], seed_only: ['#fSeedOnly', 'b'],
   loop_grade: ['#fGrade', 'n'], loop_grade_target: ['#fGradeT', 's'], loop_grade_min_strength: ['#fGradeS', 'n'],
-  slip_friction_load: ['#fSlipFL', 'n'], slip_drive: ['#fSlipD', 'n'], slip_drive_decay: ['#fSlipDec', 'n'], diagnostics: ['#fDiag', 'b'], device: ['#fDevice', 's'], where: ['#fWhere', 's'], tpi: ['#fTpi', 'n'], twist_dir: ['#fTwDir', 's'], twist_live: ['#fTwLive', 'n'],
+  slip_friction_load: ['#fSlipFL', 'n'], slip_drive: ['#fSlipD', 'n'], slip_drive_decay: ['#fSlipDec', 'n'], diagnostics: ['#fDiag', 'b'], solver: ['#fSolver', 's'], where: ['#fWhere', 's'], tpi: ['#fTpi', 'n'], twist_dir: ['#fTwDir', 's'], twist_live: ['#fTwLive', 'n'],
   ramp: ['#fRamp', 'n'], ramp_iter: ['#fRampIt', 'n'], seed_stitch: ['#fSeedSt', 'n'], stall_tol: ['#fStall', 'n'], fold_search: ['#fFold', 'n'], fold_iter: ['#fFoldIt', 'n'], fold_delta: ['#fFoldD', 'n'], macro: ['#fMacro', 'b'], warp_kx: ['#fWarpX', 'n'], warp_ky: ['#fWarpY', 'n'], ea: ['#fEA', 'n'], ei: ['#fEI', 'n'], stretch_law: ['#fLaw', 's'] };
 function getBody() { const o = {}; for (const [k, [id, t]] of Object.entries(FLD)) o[k] = t === 'n' ? +$(id).value : t === 'b' ? $(id).checked : t === 's' ? $(id).value.trim() : ($(id).checked ? 'tile' : 'guess'); return o; }
 let DEF_BODY = null;
 function applyBody(b, mm) {
   if (!b) return;
   b = Object.assign({}, DEF_BODY || {}, b);
+  if (b.where !== 'kaggle') b.where = 'thinkpad';          // older saved settings say server
   for (const [k, [id, t]] of Object.entries(FLD)) { if (!(k in b) || (!mm && (k === 'E' || k === 'tension_cN'))) continue; if (t === 'n') $(id).value = b[k]; else if (t === 'b') $(id).checked = !!b[k]; else if (t === 's') $(id).value = b[k]; else $(id).checked = b[k] === 'tile'; }
   updateSimButtons();
 }
@@ -560,7 +578,7 @@ async function pollBuild() {
   if (b.done) { $('#nState').textContent = 'built ' + b.id; buildSeen = b.id; await poll(); if ($('#newDlg').open) $('#newDlg').close(); toast('Built "' + b.name + '" (' + b.id + ').', 'Open', () => show(b.id, true)); } else { $('#nState').textContent = b.error; }
 }
 let buildSeen = null;
-// ---- server status strip
+// ---- machine status strip
 let srvFail = 0, srvDown = false, jobOn = false;
 function markSrv(ok) {                                    // two failed requests in a row = disconnected; any success = active
   const el = $('#srv');

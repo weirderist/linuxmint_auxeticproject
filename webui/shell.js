@@ -136,7 +136,7 @@ function anStatus(a, ms) {
   const sch = a.scheduler || {}, due = (a.due || []).filter(m => !a.milestones.some(x => x.milestone === m));
   let h = "<div>Finished runs counted: <b>" + a.finished + "</b> (status done, control runs excluded, as the tools count them). Next analysis at " + a.next_milestone + " finished runs." +
     (due.length ? " Reached but not yet started: " + due.join(", ") + "." : "") + '</div><div class="mut">Scheduled job: ' +
-    (sch.alive ? "running (pid " + esc(sch.pid) + "), last check " + esc(sch.last_check || "") : sch.last_check ? "not running; last check " + esc(sch.last_check) : "not running and never run (it is installed on the server; this page cannot start it)") + "</div>";
+    (sch.alive ? "running (pid " + esc(sch.pid) + "), last check " + esc(sch.last_check || "") : sch.last_check ? "not running; last check " + esc(sch.last_check) : "not running and never run (start it with scripts/windows/start_services.ps1; this page cannot start it)") + "</div>";
   h += '<div class="an-tools">' + ["proposer_eval", "rules_sr"].map(t => '<div class="an-tool"><b>' + esc(a.tools[t]) + "</b><br>" + (ms ? "run count " + esc(ms.milestone) + ": " : "") + anToolText(a, ms, t) + "</div>").join("") + "</div>";
   $("#anstat").innerHTML = h;
 }
@@ -209,14 +209,14 @@ $("#bDel").onclick = async () => {
   } catch (e) { msg(e.message, true); }
   refresh();
 };
-function wkind(w) { w = String(w || ""); return w.startsWith("kaggle") ? "kaggle" : w.startsWith("workstation") ? "workstation" : w === "server" ? "server" : ""; }
+function wkind(w) { w = String(w || ""); return w.startsWith("kaggle") ? "kaggle" : w.startsWith("workstation") ? "workstation" : w === "thinkpad" ? "thinkpad" : w === "server" ? "server" : ""; }
 function wclass(r) { const k = wkind(r.worker); return k && (r.status === "done" || r.leased || r.status === "running") ? " w-" + k : ""; }          // queued runs stay uncoloured
 async function workers() {
   const box = $("#workers"); let w;
   try { w = await api("/api/shell/" + encodeURIComponent(cur) + "/workers"); } catch (e) { box.innerHTML = '<div class="small mut">' + esc(e.message) + "</div>"; return; }
-  const s = w.server, k = w.kaggle, ws = w.workstation;
-  const sv = "<div class=\"wbox server\"><h3>Server</h3><div class=\"small\">" + (s.runner_alive ? "runner " + esc(s.state || "alive") + (s.current ? ", running " + esc(s.current) : "") : "no runner") + "<br>control " + esc(s.control) + ", finished here " + s.done + "</div></div>";
-  const sl = Object.entries(k.slots || {}).map(([n, v]) => esc(n) + (v.gpu ? " (GPU)" : " (CPU)") + ": " + esc(v.status) + (v.status === "running" ? ", " + v.n_runs + " runs, pushed " + esc(v.t_push_iso || "") : "")).join("<br>");
+  const s = w.thinkpad, k = w.kaggle, ws = w.workstation;
+  const sv = "<div class=\"wbox thinkpad\"><h3>ThinkPad runner</h3><div class=\"small\">" + (s.runner_alive ? "runner " + esc(s.state || "alive") + (s.current ? ", running " + esc(s.current) : "") : "no runner") + "<br>control " + esc(s.control) + ", finished here " + s.done + (w.server.done ? "<br>record: " + w.server.done + " finished on the old server" : "") + "</div></div>";
+  const sl = Object.entries(k.slots || {}).map(([n, v]) => esc(n) + (v.gpu ? " (GPU)" : " (CPU)") + ": " + (v.status === "running" && v.kaggle === "queued" ? "<b>QUEUED on Kaggle (not started)</b>" : esc(v.status)) + (v.status === "running" ? ", " + v.n_runs + " runs, pushed " + esc(v.t_push_iso || "") : "")).join("<br>");
   const kg = "<div class=\"wbox kaggle\"><h3>Kaggle</h3><div class=\"small\">" + (k.enabled ? "on" : "off") + ", controller " + (k.controller_alive ? "running" : "not running") + (k.last_tick ? ", last check " + esc(k.last_tick) : "") +
     "<br>" + (sl || "no session yet") + "<br>runs on Kaggle now " + k.leased + ", finished there " + k.done + "</div><div class=\"btnrow\"><button id=\"bKag\" title=\"off: no new sessions; sessions on Kaggle finish and are imported\">" + (k.enabled ? "Turn Kaggle off" : "Turn Kaggle on") + "</button></div>" +
     "</div>";

@@ -49,10 +49,10 @@ check('status counts done runs by worker', c.status()['done_by_worker'].get('kag
 check('rows carry the worker', next(r for r in c.rows() if r['run'] == rid)['worker'] == 'kaggle:1' and next(r for r in c.rows() if r['run'] == ida[2])['leased'])
 
 # the server runner: leases what it runs, skips leased runs, releases stale server leases at start
-c2 = sc.Camp.create('L2'); j = [c2.enqueue(S(seed=100 + i)) for i in range(3)]; c2.claim('kaggle:1', 1, 3600); c2.claim('server', 1, 3600)          # j[1] has a stale server lease
+c2 = sc.Camp.create('L2'); j = [c2.enqueue(S(seed=100 + i)) for i in range(3)]; c2.claim('kaggle:1', 1, 3600); c2.claim('thinkpad', 1, 3600)          # j[1] has a stale runner lease
 c2.set_control('run'); sc.serve(c2, poll_s=0.1, stop_when_empty=True, lock=False, run_poll=0.05)
 st = {r['run']: r['status'] for r in c2.rows()}
 check('server runner skipped the Kaggle-leased run', st[j[0]] == 'queued' and st[j[1]] == 'done' and st[j[2]] == 'done', st)
-check('server runner left no server lease behind', not [r for r, L in c2.active_leases().items() if L['worker'] == 'server'])
-check('server results record worker server', c2.index_last()[j[2]].get('worker') == 'server')
+check('server runner left no server lease behind', not [r for r, L in c2.active_leases().items() if L['worker'] == 'thinkpad'])
+check('local runner results record worker thinkpad', c2.index_last()[j[2]].get('worker') == 'thinkpad')
 print('ALL OK' if not bad else 'FAILED: %s' % bad); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

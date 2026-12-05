@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""campaign.py - run many relax_job.py simulations one after another and record every result in one table (runs on the server).
+"""campaign.py - run many relax_job.py simulations one after another and record every result in one table (Linux only: the yarn campaign runner was written for the dismantled server and is retired).
 
     campaign.py plan   <name>              write manifest.json (numbered runs with exact parameter values) from spec.json
     campaign.py run    <name> [--dry-run] [--detach] [--poll-s 60] [--ignore-spec-change]

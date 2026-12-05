@@ -1,12 +1,12 @@
 # start_services.ps1 - start the project's background services on the WORKSTATION (Windows), hidden, each only if it is not already running (2026-11-27).
-# It replaces, on Windows, what systemd (auxetic_webui.service) and the @reboot lines of deploy/crontab_shell.txt do on the server. Safe to run again: every service has its own
+# These are all the project's services (the dismantled server's systemd unit and crontab lines are obsolete). Safe to run again: every service has its own
 # single-instance guard (port in use, runner lock, controller lock, agent lock). Logs: <repo>\logs\win_<service>_<time>.log
 # Run by hand when wanted (K 2026-12-04). -Stop stops what it started. -Proposer also starts the proposer (it CREATES new runs, up to the campaign cap).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1 [-Campaign shell2] [-NoWeb] [-NoKaggle] [-NoAgent] [-Hub local|server] [-AnalysisCampaigns shell1,shell2]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1 [-Campaign shell2] [-NoWeb] [-NoKaggle] [-NoAgent] [-AnalysisCampaigns shell1,shell2]
 # What it starts:
-#   web service     uvicorn main:app on 127.0.0.1:8080 from webui\ (the same app as the server; view it here, or from the phone through Tailscale, see CLAUDE.md)
+#   web service     uvicorn main:app on 127.0.0.1:8080 from webui\ (view it here, or from the phone through Tailscale, see CLAUDE.md)
 #   Kaggle          scripts\kaggle\kaggle_controller.py <Campaign>: pushes sessions only while the Kaggle box on /shell says on
-#   workstation     scripts\workstation\ws_agent.py --host <Hub>: runs shells only while the Workstation box on /shell allows it (Hub = local: queue and results on THIS machine)
+#   workstation     scripts\workstation\ws_agent.py --host <Hub>: runs shells only while the Workstation box on /shell allows it (queue and results on this machine)
 #   analysis        scripts\shell_learning\shell_analysis_job.py <c> for each campaign in -AnalysisCampaigns (proposer evaluation and rule search every 100 runs) plus the rules job, both --originals-only; "" = neither
 param([string]$Campaign = "shell2", [switch]$NoWeb, [switch]$NoKaggle, [switch]$NoAgent, [string]$Hub = "local", [string]$AnalysisCampaigns = "shell2", [switch]$Proposer, [switch]$Stop)
 $ErrorActionPreference = "Stop"

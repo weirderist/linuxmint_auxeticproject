@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""kaggle_controller.py - runs ON THE SERVER: keeps Kaggle sessions working on a pure-shell campaign through the shared queue with leases (shell_campaign.Camp.claim / import_result), 2026-11-27.
+"""kaggle_controller.py - runs on the machine that holds the campaign (since task 74: the ThinkPad): keeps Kaggle sessions working on a pure-shell campaign through the shared queue with leases (shell_campaign.Camp.claim / import_result), 2026-11-27.
 
     python3 scripts/kaggle/kaggle_controller.py <campaign> [--once] [--poll-s 300]
 
@@ -10,7 +10,7 @@ Loop (every poll): for every slot
               import_result: settings, frozen-code provenance), mark failed runs in the index, release every other lease of the batch (those runs go back to the queue).
   idle     -> if enabled and the campaign's control is not 'stop' and runs are queued: claim a batch that fits the session budget (estimated time from the stitch count), push the worker kernel.
 Network outages: every Kaggle call may fail; nothing is changed then and the same step is tried at the next poll. A lease expires by itself (budget + 3 h), so a lost session never blocks runs for good.
-Power cut on the server: the state file is written atomically; on restart a 'running' slot is polled again and its output downloaded. Credentials: kaggle_cli (.env, never printed).
+Power cut: the state file is written atomically; on restart a 'running' slot is polled again and its output downloaded. Credentials: kaggle_cli (.env, never printed).
 The frozen code is uploaded once per campaign as the private dataset <user>/auxetic-<campaign>-code-<8 hex of the manifest>; the worker runs exactly those files (provenance is checked on import)."""
 import argparse, json, os, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -85,7 +85,7 @@ s.worker(slot['name']), len(chosen), budget + cf['lease_margin_s'], 'kaggle %s' 
         say('pushed %s: %d runs (est %.1f h on %d lane(s))' % (slug, len(got), tot / 3600, lanes)); s.log(event='pushed', slot=slot['name'], ids=ent['ids'], gpu=gpu); return ent
 
     def renew(s, name, ent, cf):
-        """Extend the leases of a session that Kaggle still reports running or queued (to now + lease margin), so the server never takes a run that is still being worked on."""
+        """Extend the leases of a session that Kaggle still reports running or queued (to now + lease margin), so no other worker takes a run that is still being worked on."""
         with sc.xlock(os.path.join(s.c.d, 'queue.lock')):
             for rid in ent['ids']:
                 p = os.path.join(s.c.leases, rid + '.json'); x = cm.rjson(p)
@@ -94,7 +94,7 @@ s.worker(slot['name']), len(chosen), budget + cf['lease_margin_s'], 'kaggle %s' 
 
     def finish(s, name, ent, cf, why, timeout=3600):
         od = os.path.join(s.d, 'downloads', '%s_%d' % (name, int(ent['t_push']))); os.makedirs(od, exist_ok=True)
-        if os.path.isfile(os.path.join(od, 'COMPLETE')): rc, o = 0, 'downloaded on the workstation (fetch_on_workstation.py)'          # the server's own internet is slow / often down (2026-11-27)
+        if os.path.isfile(os.path.join(od, 'COMPLETE')): rc, o = 0, 'downloaded on the workstation (fetch_on_workstation.py)'          # output fetched by hand (server era, 2026-11-27)
         else: rc, o = kc.run(['kernels', 'output', '%s/%s' % (s.user, ent['slug']), '-p', od], timeout=timeout)          # no -o: files already here are skipped, so a retry resumes (one file at a time is slow: 31 runs in 20 min, 2026-11-27)
         tarp = os.path.join(od, 'out.tar')
         if rc == 0 and os.path.isfile(tarp) and not os.path.isdir(os.path.join(od, 'out')):          # workers since 2026-11-27 pack the run folders into one file
@@ -141,6 +141,7 @@ s.worker(slot['name']), len(chosen), budget + cf['lease_margin_s'], 'kaggle %s' 
             if ent.get('status') == 'running':
                 rc, o = kc.run(['kernels', 'status', '%s/%s' % (s.user, ent['slug'])]); low = o.lower(); age = time.time() - ent['t_push']
                 alive = rc == 0 and any(w in low for w in ('running', 'queued'))
+                if alive: ent['kaggle'] = 'queued' if 'running' not in low else 'running'; st[name] = ent; s.save(st)          # shown on the /shell page
                 if ent.get('gpu') and rc == 0 and 'queued' in low and 'running' not in low and age > cf.get('queue_max_s', 3600):          # 2026-11-28: a GPU kernel pushed without --accelerator stayed QUEUED for 5 h and held one
                     rd, od = kc.run(['kernels', 'delete', '%s/%s' % (s.user, ent['slug']), '-y'])                         # of the 2 GPU slots: never started, so nothing to import; delete it on Kaggle,
                     if rd != 0: say('%s: queued %.1f h, delete failed (%s): kept, retried next tick' % (name, age / 3600, od.strip()[-80:])); s.log(event='queue_stuck_delete_failed', slot=name, slug=ent['slug']); s.renew(name, ent, cf); continue          # ECC review: never release runs of a kernel that may still start

@@ -18,13 +18,13 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 async function get(p) { const r = await fetch(p); if (!r.ok) throw new Error(p + ": HTTP " + r.status); return r.json(); }
 function card(c, w) {
   const n = c.counts || {}, total = Object.values(n).reduce((a, b) => a + (b || 0), 0) || 1, fail = (n.failed || 0) + (n.timeout || 0);
-  const by = { server: (w && w.server.done) || 0, kaggle: (w && w.kaggle.done) || 0, workstation: (w && w.workstation.done) || 0 };
+  const by = { thinkpad: (w && w.thinkpad.done) || 0, server: (w && w.server.done) || 0, kaggle: (w && w.kaggle.done) || 0, workstation: (w && w.workstation.done) || 0 };
   const seg = (k, v) => v ? '<span class="b-' + k + '" style="width:' + (100 * v / total).toFixed(2) + '%" title="' + k + " " + v + '"></span>' : "";
-  const on = w ? [w.server.runner_alive ? "server" : "", w.kaggle.enabled ? "Kaggle " + Object.values(w.kaggle.slots || {}).filter(s => s.status === "running").length : "", w.workstation.enabled ? "workstation" : ""].filter(Boolean) : [];
+  const on = w ? [w.thinkpad.runner_alive ? "ThinkPad" : "", w.kaggle.enabled ? "Kaggle " + Object.values(w.kaggle.slots || {}).filter(s => s.status === "running").length : "", w.workstation.enabled ? "workstation" : ""].filter(Boolean) : [];
   return '<a class="card tile" href="/shell?c=' + encodeURIComponent(c.name) + '"><div class="card-h"><span class="card-t">' + esc(c.name) + '</span><span class="open">Open</span></div>' +
     '<div class="bignum">' + (n.done || 0) + ' <span class="small mut">/ ' + total + '</span></div>' +
-    '<div class="wbar">' + seg("server", by.server) + seg("kaggle", by.kaggle) + seg("workstation", by.workstation) + seg("failed", fail) + "</div>" +
-    '<div class="wleg"><span><i class="b-server"></i>' + by.server + '</span><span><i class="b-kaggle"></i>' + by.kaggle + '</span><span><i class="b-workstation"></i>' + by.workstation +
+    '<div class="wbar">' + seg("thinkpad", by.thinkpad) + seg("server", by.server) + seg("kaggle", by.kaggle) + seg("workstation", by.workstation) + seg("failed", fail) + "</div>" +
+    '<div class="wleg">' + (by.thinkpad ? '<span title="ThinkPad runner"><i class="b-thinkpad"></i>' + by.thinkpad + '</span>' : '') + '<span title="old server (record)"><i class="b-server"></i>' + by.server + '</span><span><i class="b-kaggle"></i>' + by.kaggle + '</span><span><i class="b-workstation"></i>' + by.workstation +
     '</span>' + (fail ? '<span><i class="b-failed"></i>' + fail + '</span>' : '') + '<span>queued ' + (n.queued || 0) + '</span></div>' +
     '<div class="small mut mt-s">' + esc(c.control) + (on.length ? " · " + esc(on.join(", ")) : "") + "</div></a>";
 }

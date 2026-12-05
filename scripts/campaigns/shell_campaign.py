@@ -491,8 +491,10 @@ def reconcile(c):
     for rid in sorted(x for x in os.listdir(c.runs) if ID_RE.match(x)) if os.path.isdir(c.runs) else []:      # published but not indexed (cut between rename and index line)
         if rid not in c.index_last():
             st = cm.rjson(os.path.join(c.runs, rid, 'status.json'), {}) or {}; m = cm.rjson(os.path.join(c.runs, rid, 'metrics.json'), {}) or {}
-            append_line(c.index, dict(id=rid, status='done', t=cm.now(), metrics=m, wall_s=st.get('wall_s'), recovered=True, code=st.get('code')))          # code = provenance, as on a normal publish (was missing, 2026-11-26); c.write_results()
+            append_line(c.index, dict(id=rid, status='done', t=cm.now(), metrics=m, wall_s=st.get('wall_s'), recovered=True, code=st.get('code'), worker=st.get('worker')))          # code = provenance, as on a normal publish (was missing, 2026-11-26); c.write_results()
     return ''
+
+LOCAL = 'thinkpad'          # the name the local runner records from 2026-12-05; older records say 'server' (or nothing, read as 'server') and stay so
 
 def run_one(c, item, poll=1.0):
     rid = item['id']; s = item['settings']; lim = c.limits(); att = 1 + len(glob.glob(os.path.join(c.quar, rid + '.*'))) + len(glob.glob(os.path.join(c.tmp, rid + '.*')))
@@ -509,7 +511,7 @@ def run_one(c, item, poll=1.0):
         time.sleep(poll)
     log.close(); wall = round(time.monotonic() - m0, 1)
     if killed: c.fail(tmp, rid, 'timeout', 'timeout after %.0f s (limit %.0f s, UNSOURCED rule)' % (wall, tmo), wall)
-    elif p.returncode == 0 and os.path.exists(os.path.join(tmp, 'metrics.json')): c.publish(tmp, rid, dict(wall_s=wall, attempt=att, worker='server')); cm.say('run %s done in %.0f s' % (rid, wall))
+    elif p.returncode == 0 and os.path.exists(os.path.join(tmp, 'metrics.json')): c.publish(tmp, rid, dict(wall_s=wall, attempt=att, worker=LOCAL)); cm.say('run %s done in %.0f s' % (rid, wall))
     else: c.fail(tmp, rid, 'failed', 'exit %s: %s' % (p.returncode, last_line(os.path.join(tmp, 'shell.log')) or 'no output'), wall); cm.say('run %s failed (exit %s)' % (rid, p.returncode))
     c.set_runner(state='between', current=None)
 
@@ -525,8 +527,8 @@ def serve(c, poll_s=5.0, stop_when_empty=False, lock=True, run_poll=1.0):
     if not c.exists(): sys.exit('no such shell campaign: %s' % c.name)
     lk = acquire_lock(c) if lock else None
     cm.say('shell runner started for %s (pid %d)' % (c.name, os.getpid())); c.set_runner(state='starting', current=None)
-    old = c.release_worker('server', 'runner restart')          # this runner holds the lock, so a server lease left by an earlier runner (power cut) is stale; reconcile handles its folder
-    if old: cm.say('released %d stale server lease(s): %s' % (len(old), old))
+    old = c.release_worker(LOCAL, 'runner restart')          # this runner holds the lock, so a server lease left by an earlier runner (power cut) is stale; reconcile handles its folder
+    if old: cm.say('released %d stale runner lease(s): %s' % (len(old), old))
     while True:
         ctl = c.get_control()
         if ctl == 'stop': break
@@ -545,11 +547,11 @@ def serve(c, poll_s=5.0, stop_when_empty=False, lock=True, run_poll=1.0):
         if bad: c.set_runner(state='guard_stopped', current=None, reason='frozen code: ' + bad); c.set_control('stop', why='frozen code check: ' + bad); cm.say('guard: frozen code: ' + bad); break
         why = cm.busy_reason()
         if why: c.set_runner(state='waiting', current=None, reason='another job is running: ' + why); time.sleep(poll_s); continue
-        got = c.claim('server', 1, timeout_for(item['settings'], c.limits()) + 3600, 'server runner')          # leased under the queue lock just before the start, so no other worker takes it (2026-11-27)
+        got = c.claim(LOCAL, 1, timeout_for(item['settings'], c.limits()) + 3600, 'server runner')          # leased under the queue lock just before the start, so no other worker takes it (2026-11-27)
         if not got: continue
-        if got[0]['id'] != item['id']: c.release([got[0]['id']], 'server', 'queue changed'); continue
+        if got[0]['id'] != item['id']: c.release([got[0]['id']], LOCAL, 'queue changed'); continue
         try: run_one(c, item, run_poll)
-        finally: c.release([item['id']], 'server', 'run finished')
+        finally: c.release([item['id']], LOCAL, 'run finished')
     if c.get_runner_state() != 'guard_stopped': c.set_runner(state='stopped', current=None)
     cm.say('shell runner finished'); return lk
 

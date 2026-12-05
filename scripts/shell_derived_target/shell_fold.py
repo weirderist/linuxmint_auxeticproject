@@ -205,6 +205,14 @@ class Ctx:
         self.cell, self.uniq, self.nc = cell_layout(self.P0, sh); self.cnt = np.bincount(self.cell, minlength=self.nc).astype(float)
         self.kb0_flat = None if kb0_flat is None else np.array(kb0_flat, float); self.sh_t = None; self.tgt = None; self.factors = None; self.Fx = self.Fy = None
 
+    def fold_limit(self, shrink_xy, n=40):
+        """(fold fraction whose own plan shrink (x, y) is closest to shrink_xy, that shrink, the shrink at full fold). The guide may only choose HOW FAR the sheet folds: scaling the targets in plan
+        squeezed the loops themselves (2026-12-05: loop spacing 0.60 of built, while the shell keeps its surface length)."""
+        rj = _rj(); gy, gx = np.asarray(self.sh['X']).shape[:2]; flat = np.ptp(self.P0[:, :2], axis=0); out = []
+        for t in np.linspace(0, 1, n + 1)[1:]:
+            sh_t = shell_at(self.sh, np.full((gy, gx), t)); U, N = rj.shell_field(sh_t); out.append(np.ptp(rj.shell_targets(sh_t, U, N, self.P0)[:, :2], axis=0)/flat - 1.0)
+        i = int(np.argmin([np.sum((o - np.asarray(shrink_xy, float))**2) for o in out])); return (i + 1)/n, out[i], out[-1]
+
     def apply(self, frac_cells, t_default, ks, set_rest=True, set_kb0=True):
         rj = _rj(); sh_t = shell_at(self.sh, grid_fraction(frac_cells, self.uniq, self.sh, t_default))
         self.Fx, self.Fy = deformation_at(self.sh, to_grid(frac_cells, self.uniq, self.sh['nx'], self.sh['ny'], fill=t_default))
@@ -230,11 +238,11 @@ def substeps(sh, t0, t1, move):
     gy, gx = np.asarray(sh['X']).shape[:2]; X = [shell_at(sh, np.full((gy, gx), t))['X'] for t in np.linspace(t0, t1, 9)]
     return max(1, int(math.ceil(sum(float(np.linalg.norm(b - a, axis=-1).max()) for a, b in zip(X, X[1:]))/move)))
 
-def run_stages(ctx, state, n_stages, ks_stage, relax_fn, thresh, dmin_fn=None, on_stage=None, move=None):
+def run_stages(ctx, state, n_stages, ks_stage, relax_fn, thresh, dmin_fn=None, on_stage=None, move=None, t_max=1.0):
     """Stages state.stage_done + 1 .. n_stages (a resumed run continues). relax_fn(sim) relaxes; dmin_fn() (default ctx.min_distance) gives the closest axis distance per cell. Returns the stage records."""
     recs = []
     for s in range(state.stage_done + 1, n_stages + 1):
-        t = s/n_stages; t0 = time.time(); ta = (s - 1)/n_stages; n = substeps(ctx.sh, ta, t, move) if move else 1; new = 0; low = np.inf
+        t = t_max*s/n_stages; t0 = time.time(); ta = t_max*(s - 1)/n_stages; n = substeps(ctx.sh, ta, t, move) if move else 1; new = 0; low = np.inf
         for k in range(1, n + 1):
             tk = ta + (t - ta)*k/n; state.frac[~state.frozen] = tk
             ctx.apply(state.targets(tk), tk, ks_stage)
@@ -335,6 +343,14 @@ def parse(argv):
     A('--stage-iter', type=int, default=STAGE_ITER, help='UNSOURCED'); A('--stage-rounds', type=int, default=STAGE_ROUNDS); A('--stage-move', type=float, default=STAGE_MOVE, help='largest hold-target motion per sub-step, x R (UNSOURCED)'); A('--stage-shell-w', type=float, default=STAGE_SHELL_W, help='hold during the stages, x EA/R (UNSOURCED)')
     A('--shell-w', type=float, default=FINAL_SHELL_W, help='hold in the final relaxation, x EA/R'); A('--ref-scale', type=float, default=YD.STANDARD['ref_scale']); A('--no-shell-frame', action='store_true')
     for k, v in RELAX_DEFAULTS.items(): A('--' + k.replace('_', '-'), type=type(v), default=v)
+    A('--rules', help='rules_model.json of a shell campaign: its shrink_x / shrink_y prediction for this pattern is blended into the hold targets')
+    A('--rules-weight', type=float, default=0.5, help='0 = the shell alone, 1 = the rules alone (UNSOURCED)')
+    A('--yield-strain', type=float, default=0.0, help='final relaxation: elastic strain beyond this becomes plastic after every outer round (0 = off, UNSOURCED)')
+    A('--creep-tau', type=float, default=0.0, help='final relaxation: creep time in hours (0 = off, UNSOURCED)'); A('--hours', type=float, default=0.0, help='simulated hours, spread over --outer rounds')
+    A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
+    A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
+    A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
+    A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='fire for a Kaggle GPU'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
     A('--seed', type=int, default=0); A('--sides', type=int, default=8); A('--length-ratio', type=float, default=1.0); A('--stretch-scale', type=float, default=1.0)
     A('--bend-scale', type=float, default=1.0); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
@@ -345,6 +361,8 @@ def parse(argv):
 
 def save_checkpoint(path, sim, ctx, state, phase, k):
     d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
+    if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
+    d.update(crossings=getattr(sim, 'crossings', 0))
     tmp = path + '.tmp.npz'; np.savez(tmp, phase=phase, k=k, kb0=sim.kb0, elog=json.dumps(sim.energy_log), frac=state.frac, frozen=state.frozen, last_clear=state.last_clear, frozen_stage=state.frozen_stage, stage_done=state.stage_done, **d)
     os.replace(tmp, path)
 
@@ -358,7 +376,8 @@ def run_fold(g, out, sh, meta):
     g.k_contact = YD.k_contact(g.E, meta['R'], g.kc_ratio, EA if (g.ea or g.stretch_law) else None)          # kc_ratio x EA/R (2026-11-28; never an absolute number)
     if g.ref_scale == 0: print('note: --ref-scale 0 (straight-yarn reference): the loops tend to unravel (measured 2026-11-27/28); the standard is in yarn_defaults.py', flush=True)
     ten_strain = rs.strain_at(0.01*g.tension/EA); ratio = g.length_ratio/(1.0 + ten_strain)
-    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_scale=g.ref_scale, stall_tol=g.stall_tol)
+    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_scale=g.ref_scale, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours)
+    sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/g.outer)/g.creep_tau) if g.creep_tau else 0.0
     sim = rs.load(folder, p)
     if g.loop_grade:
         import loop_grade as lg
@@ -366,13 +385,25 @@ def run_fold(g, out, sh, meta):
         except ValueError as e: sys.exit('--loop-grade: %s' % e)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None
-    if not g.resume and not g.no_preclear:          # task 52 option (b), K 2026-11-28: clear the build's own overlaps flat, with contact only, before any fold stage
+    sim.crossings = 0          # counted from the very first move, pre-clear included
+    if not g.no_preclear:          # also on resume: it is deterministic and sets the flat reference (targets, loop spacing)          # task 52 option (b), K 2026-11-28: clear the build's own overlaps flat, with contact only, before any fold stage
         dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear = dict(start=dmin, rounds=0)
         while dmin < PRECLEAR_TARGET and preclear['rounds'] < PRECLEAR_ROUNDS:
             sv.relax(sim, g.E, g.k_contact, maxiter=g.maxiter, rounds=1, verbose=False, step=sv.CONTACT_STEP); sim.contacts = rs.build_contacts(sim); dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear['rounds'] += 1
         preclear.update(end=dmin, reached=bool(dmin >= PRECLEAR_TARGET)); print('pre-clear (flat, contact only): closest axes %.3f -> %.3f x 2R in %d rounds' % (preclear['start'], dmin, preclear['rounds']), flush=True)
         e0 = sv.energy_parts(sim, g.k_contact, g.E)
     ctx = Ctx(sim, sh, g.sign, g.gain, not g.no_shell_frame, kb0_flat=sim.kb0); R = sim.R; thresh = g.blocked_frac*2*R; ks_stage = g.stage_shell_w*(EA/g.stretch_scale)/R; ks_final = g.shell_w*(EA/g.stretch_scale)/R
+    guide = None; t_max = g.fold_to
+    if g.rules:
+        import shell_rules_model as srm
+        s0 = json.load(open(os.path.join(g.run, 'settings.json'))); pred = srm.predict(srm.load(g.rules), s0['matrix'], s0['tiles'], s0['cpi'], s0['wpi'])
+        own = ctx.fold_limit((0.0, 0.0))[2]; rule = np.array([pred.get('shrink_x', own[0]), pred.get('shrink_y', own[1])]); want = (1 - g.rules_weight)*own + g.rules_weight*rule
+        t_max, got, _ = ctx.fold_limit(want)
+        guide = dict(rules=os.path.abspath(g.rules), weight=g.rules_weight, shrink_shell=own.tolist(), shrink_rule=rule.tolist(), shrink_wanted=want.tolist(), fold_fraction=t_max, shrink_at_fraction=got.tolist())
+        print('guide: plan shrink x / y: shell %+.1f / %+.1f %%, rules %+.1f / %+.1f %%; the shell is folded to %.2f of its path (%+.1f / %+.1f %%)%s' % (*(100*own), *(100*rule), t_max, *(100*got), ': the rules ask for more than the shell holds' if t_max >= 1 and want[0] < got[0] - 0.01 else ''), flush=True)
+    sv.set_spacing(sv.loop_spacing(ctx.P0, sh['W'], sh['C']) if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
+    if sv.SPACING is None: print('note: the loop-spacing limit is OFF', flush=True)
+    sv.SOLVER = g.solver; sv.FIRE_MAXIT = g.fire_stage_steps          # FIRE ignores maxiter: the stages get their own step cap
     d0 = ctx.min_distance()
     if np.isfinite(d0).any() and float(d0[np.isfinite(d0)].min()) < thresh: sys.exit('the flat start already has axes closer than the blocked threshold (%.3f x 2R < %.3f x 2R): lower --blocked-frac' % (d0[np.isfinite(d0)].min()/(2*R), g.blocked_frac))
     before = measure_state(ctx.flatX, ctx.flatX, ctx.l0_start, sh, ctx.cell, ctx.uniq)
@@ -382,12 +413,20 @@ def run_fold(g, out, sh, meta):
         ck = np.load(ck_path, allow_pickle=False); phase, k0 = str(ck['phase']), int(ck['k'])
         state = FoldState(ck['frac'].copy(), ck['frozen'].copy(), ck['last_clear'].copy(), ck['frozen_stage'].copy(), int(ck['stage_done']))
         for i, y in enumerate(sim.yarns): y.X[:] = ck['X%d' % i]; y.l0[:] = ck['l%d' % i]
-        sim.energy_log = json.loads(str(ck['elog'])); ck.close(); print('resume: phase %s, k %d, %d stages done' % (phase, k0, state.stage_done), flush=True)
+        sim.energy_log = json.loads(str(ck['elog']));
+        if 'crossings' in ck.files: sim.crossings = int(ck['crossings'])
+        if 'set_kb' in ck.files: sim.set_kb, sim.set_l = ck['set_kb'].copy(), ck['set_l'].copy()
+        ck.close(); print('resume: phase %s, k %d, %d stages done' % (phase, k0, state.stage_done), flush=True)
         if phase == 'done': sys.exit('%s is already finished' % out)
     else:
         rng = np.random.default_rng(g.seed)
         for y in sim.yarns: y.X[:, 2] += g.perturb*R*rng.standard_normal(len(y.X))
-    stage_csv = os.path.join(out, 'fold_stage_log.csv'); relax_stage = lambda s: sv.relax(s, g.E, g.k_contact, maxiter=g.stage_iter, rounds=g.stage_rounds, step=sv.CONTACT_STEP)
+    stage_csv = os.path.join(out, 'fold_stage_log.csv'); 
+    def relax_stage(s):
+        sv.relax(s, g.E, g.k_contact, maxiter=g.stage_iter, rounds=g.stage_rounds, step=sv.CONTACT_STEP)
+        if YD.max_strain(s.yarns)[0] > YD.BREAK_STRAIN:          # the pull of the shell forced yarn past its limit: let go for a moment (measured 2026-12-05: 31.6 % -> 2.8 %). Rounds UNSOURCED
+            ks, s.shell['ks'] = s.shell['ks'], 0.0
+            sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, rounds=2, step=sv.CONTACT_STEP); s.shell['ks'] = ks
     def on_stage(s, rec):
         e = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim); rec.update(E=e['total'], E_shell=e['shell'], shell_rms_over_R=(dv['rms']/R if dv else None))
         new = not os.path.exists(stage_csv)
@@ -395,11 +434,13 @@ def run_fold(g, out, sh, meta):
             w = csv.writer(fh); new and w.writerow(['stage', 't', 'frozen', 'newly_frozen', 'dmin_min_over_2R', 'conservation_err', 'E', 'E_shell', 'shell_rms_over_R', 'seconds'])
             w.writerow([s, rec['t'], rec['frozen'], rec['newly_frozen'], '' if rec['dmin_min'] is None else rec['dmin_min']/(2*R), rec['conservation_err'], rec['E'], rec['E_shell'], rec['shell_rms_over_R'], rec['seconds']])
         print('stage %d/%d (fold %.2f, %d sub-steps): %d cells frozen (+%d), closest axes %.3f x 2R, largest yarn strain %.2f %%, E %.6g, shell rms %.3f R, %.0f s' % (s, g.stages, rec['t'], rec['substeps'], rec['frozen'], rec['newly_frozen'], (rec['dmin_min'] or 0)/(2*R), 100*rec['yarn_strain'], rec['E'], rec['shell_rms_over_R'] or 0, rec['seconds']), flush=True)
+        print('   loop spacing: largest change %.1f %%, %.2f %% of pairs beyond the limit; yarns through each other so far: %d' % (100*sv.spacing_state(sim)[1], 100*sv.spacing_state(sim)[2], sim.crossings), flush=True)
         save_checkpoint(ck_path, sim, ctx, state, 'stage', s)
     stages = []
-    if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R)
+    if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max)
     # ---- final relaxation
-    ctx.apply(state.targets(1.0), 1.0, ks_final, set_rest=(phase == 'stage'), set_kb0=(phase == 'stage'))
+    sv.FIRE_MAXIT = 20000
+    ctx.apply(state.targets(t_max), t_max, ks_final, set_rest=(phase == 'stage'), set_kb0=(phase == 'stage'))
     if phase == 'final':
         with np.load(ck_path) as z: sim.kb0 = z['kb0'].copy()
     status = 'stages only'
@@ -407,7 +448,10 @@ def run_fold(g, out, sh, meta):
         save_checkpoint(ck_path, sim, ctx, state, 'final', k0 if phase == 'final' else 0)
         def on_round(k, E, dmax):
             print('outer round %d: E %.6g, largest rest-length change %.3g, largest yarn strain %.2f %%' % (k + 1, E, dmax, 100*YD.max_strain(sim.yarns)[0]), flush=True); save_checkpoint(ck_path, sim, ctx, state, 'final', k + 1)
-        relax_final = lambda s: sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP); energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
+        def relax_final(s):
+            sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP)
+            if g.yield_strain or a_creep: print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap), 100*g.set_cap), flush=True)
+        energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
         rs.run(sim, relax_final, energy, on_round, k0=(k0 if phase == 'final' else 0)); status = sim.state.value
     dmin_f = ctx.min_distance(); e1 = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim)
     after = measure_state(ctx.flatX, [y.X for y in sim.yarns], [y.l0 for y in sim.yarns], sh, ctx.cell, ctx.uniq)
@@ -415,18 +459,21 @@ def run_fold(g, out, sh, meta):
     chk, cells = direction_check(before, after, dict(course=ts, wale=tw), ec, ew, g.sign)
     write_cells_csv(os.path.join(out, 'fold_cell_metrics.csv'), cells, nx, ny); json.dump(dict(schema=SCHEMA, sign=g.sign, gain=g.gain, eps=EPS, relations=chk, state=status), open(os.path.join(out, 'fold_check.json'), 'w'), indent=1, default=_jd)
     write_fraction_csv(os.path.join(out, 'fold_fraction.csv'), state, ctx.uniq, nx, dmin_f/(2*R), g.blocked_frac)
-    strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at); print(YD.strain_text(strain), flush=True)
-    extra = dict(state=status, preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
+    strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at, mm=meta.get('structure', {}).get('units') == 'mm'); print(YD.strain_text(strain), flush=True)
+    sp = sv.spacing_state(sim); failures = YD.run_checks(strain['max_stretch'], strain['max_compression'], sp[1], g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, g.stages_only or getattr(sim, 'last_converged', True))
+    if failures: print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
+    print('end: loop spacing largest change %.1f %%, %.2f %% of pairs beyond; yarns through each other: %d%s' % (100*sp[1], 100*sp[2], sim.crossings, '  INTERLOOPING CHANGED' if sim.crossings else ''), flush=True)
+    extra = dict(state=status, guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
                  shell_frame=not g.no_shell_frame, E=g.E, mu=g.mu, k_contact=g.k_contact, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, curl=g.curl, tension_cN=g.tension, loop_grade=g.loop_grade),
                  end=dict(e1, min_dist_over_2R=float(sv.min_axis_distance(sim)/(2*R))), shell_rms_over_R=(dv['rms']/R if dv else None), seconds=round(time.time() - t_all, 1), start=dict(e0))
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
     np.savetxt(os.path.join(out, 'relaxed_axis.csv'), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savetxt(os.path.join(out, 'relaxed_l0.csv'), np.vstack([np.c_[np.full(len(y.l0), y.course), np.arange(len(y.l0)), y.l0] for y in sim.yarns]), delimiter=',', header='course,seg,l0', comments='', fmt=['%d', '%d', '%.10g'])
     from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
-    sd = json.load(open(os.path.join(out, 'state.json'))); sd['summary'] = dict(start=e0, end=e1, method='shell_fold', fold_summary='fold_summary.json'); json.dump(sd, open(os.path.join(out, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(out, 'state.json.tmp'), os.path.join(out, 'state.json'))
+    sd = json.load(open(os.path.join(out, 'state.json'))); sd['summary'] = dict(start=e0, end=e1, method='shell_fold', fold_summary='fold_summary.json', checks=dict(ok=not failures, failures=failures)); sd['state'] = 'failed' if failures or status not in ('settled', 'stages only') else 'settled'; json.dump(sd, open(os.path.join(out, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(out, 'state.json.tmp'), os.path.join(out, 'state.json'))
     if not g.stages_only: save_checkpoint(ck_path, sim, ctx, state, 'done', g.outer)
     print('fold done (%s): %d of %d cells frozen, minimum fraction %.2f, %d cells still blocked at the end; checks in fold_check.json' % (status, state.frozen.sum(), ctx.nc, state.frac.min(), int((dmin_f < thresh).sum())), flush=True)
-    sys.exit(0 if status in ('settled', 'stages only') else 2)
+    sys.exit(0 if status in ('settled', 'stages only') and not failures else 2)
 
 def main():
     if '--aggregate' not in sys.argv: st.refuse_if_busy(sys.argv)          # one solver job at a time (the aggregate pass only reads files)
@@ -435,11 +482,18 @@ def main():
     if not g.run or not g.out: sys.exit('--run and --out are required (or --aggregate DIR ...)')
     if not 0.0 < g.blocked_frac <= 1.0: sys.exit('--blocked-frac must be in (0, 1]')
     if g.stages < 1: sys.exit('--stages must be >= 1')
+    if g.creep_tau and g.hours <= 0: sys.exit('creep needs --hours > 0')
+    if not 0.0 < g.fold_to <= 1.0: sys.exit('--fold-to must be in (0, 1]')
     s = json.load(open(os.path.join(g.run, 'settings.json'))); shp = os.path.join(g.run, 'shell.npz')
     if not os.path.isfile(os.path.join(g.run, 'metrics.json')) or not os.path.isfile(shp): sys.exit('%s is not a finished shell run (metrics.json and shell.npz needed)' % g.run)
     marker = os.path.join(g.out, 'fold_source.json')
+    if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
+        old = json.load(open(marker)).get('args', {})
+        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
+        if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):
-        if not g.resume and not g.build_only: sys.exit('%s already holds a fold; never overwritten (use --resume to continue it)' % g.out)
+        if not g.resume and not g.build_only and any(os.path.exists(os.path.join(g.out, f)) for f in ('fold_checkpoint.npz', 'relaxed_axis.csv')): sys.exit('%s already holds a fold; never overwritten (use --resume to continue it)' % g.out)
     else:
         if os.path.exists(g.out) and os.listdir(g.out): sys.exit('%s exists and is not empty; never overwritten' % g.out)
         if g.resume: sys.exit('--resume: %s holds no fold to resume' % g.out)
@@ -448,7 +502,8 @@ def main():
     if not g.build_only and not g.linear_path:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)
         pth = shell_path(g.run, sh, g.out); sh['path'] = (pth['fractions'], pth['sheets'])
     if not os.path.exists(os.path.join(g.out, 'shell.npz')): shutil.copy2(shp, os.path.join(g.out, 'shell.npz'))
-    json.dump(dict(source_run=os.path.abspath(g.run), settings=s, args={k: v for k, v in vars(g).items() if k not in ('aggregate',)}, t=time.strftime('%Y-%m-%dT%H:%M:%S')), open(marker, 'w'), indent=1, default=str)
+    if g.rules and not os.path.exists(os.path.join(g.out, 'rules_model.json')): shutil.copy2(g.rules, os.path.join(g.out, 'rules_model.json'))          # travels to Kaggle with the folder
+    if not g.resume: json.dump(dict(source_run=os.path.abspath(g.run), settings=s, args={k: v for k, v in vars(g).items() if k not in ('aggregate',)}, t=time.strftime('%Y-%m-%dT%H:%M:%S')), open(marker, 'w'), indent=1, default=str)
     if g.build_only: print('build only: %s ready (mesh and shell match)' % g.out); return
     run_fold(g, g.out, sh, meta)
 

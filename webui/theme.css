@@ -16,7 +16,7 @@
   --chart-1: #8ab4f8; --chart-2: #d9a45b; --chart-3: #e0786f; --chart-4: #9a9a94; --chart-5: #8fd0b0; --chart-6: #c3a2e6; --chart-7: #e6d58a; --chart-8: #7fc6d9;
   --chart-line: #7f9fd6; --chart-grid: #3d3d39; --chart-axis: #8a8a84; --chart-text: #c4c4be;
   --knit: #e8575b; --purl: #57c27e;          /* stitch cells of the pattern editor: 1 = knit red, 2 = purl green (K's colours) */
-  --w-server: #2e9e5b; --w-kaggle: #e0832f; --w-workstation: #3b7ddd; --w-failed: #c0392b;          /* workers (K 2026-11-26): server green, Kaggle orange, workstation blue; failed red */
+  --w-thinkpad: #8a63d2; --w-server: #2e9e5b; --w-kaggle: #e0832f; --w-workstation: #3b7ddd; --w-failed: #c0392b;          /* workers (K 2026-11-26): server green, Kaggle orange, workstation blue; failed red */
   /* size and spacing */
   --radius: 8px; --radius-s: 6px; --pad: 16px; --gap: 16px; --btn-h: 36px; --ctl-h: 32px;
   --fs: 16px; --fs-sm: 14px; --fs-xs: 13px;
@@ -281,3 +281,10 @@ dialog#newDlg::backdrop { background: color-mix(in srgb, var(--bg) 60%, transpar
 .mat.on-a { border-color: var(--chart-1); } .mat.on-b { border-color: var(--chart-2); } .mat.on-a.on-b { border-color: var(--fg); }
 .mat canvas { display: block; image-rendering: pixelated; }
 .mat-h { font-size: var(--fs-sm); }
+
+/* Kaggle notice under the Simulate button (task 74) */
+.banner { margin: .4rem 0; padding: .4rem .6rem; border-left: 4px solid var(--w-kaggle); }
+.banner.warn { font-weight: 700; background: color-mix(in srgb, var(--w-kaggle) 22%, transparent); }
+.wbox.thinkpad { border-left-color: var(--w-thinkpad); } .wbox.thinkpad h3 { color: var(--w-thinkpad); }
+tbody tr.w-thinkpad td:first-child { box-shadow: inset 5px 0 0 var(--w-thinkpad); } tbody tr.w-thinkpad { background: color-mix(in srgb, var(--w-thinkpad) 10%, transparent); }
+.b-thinkpad { background: var(--w-thinkpad); }

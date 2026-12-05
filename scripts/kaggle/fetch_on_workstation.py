@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""fetch_on_workstation.py - download finished Kaggle sessions on the WORKSTATION (good internet) and hand them to the server's controller (2026-11-27).
+"""OBSOLETE (2026-12-05): the server is dismantled, so nothing needs handing to it; kaggle_controller.py downloads itself. Kept until K approves removal.
+fetch_on_workstation.py - download finished Kaggle sessions on the WORKSTATION (good internet) and hand them to the server's controller (2026-11-27).
 
     python fetch_on_workstation.py shell2            (Kaggle token in %USERPROFILE%\\.auxetic_kaggle.env, KAGGLE_* lines; never printed)
 

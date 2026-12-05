@@ -75,6 +75,9 @@ def _torsion(X, tri, kb, tq, tau0):
     tau = jnp.arctan2(s, c)/lt; w = na2*nz2/(na2*nz2 + TOR_EPS**4)
     return jnp.sum(w*(tau - tau0)**2*lt), tau, w
 
+STRAIN_LIMIT = None      # axial STRETCH beyond which the yarn is much stiffer (None = off); call set_limit(). The drivers pass yarn_defaults.BREAK_STRAIN
+STRAIN_STIFF = 100.0     # extra axial stiffness beyond the limit, x EA (numerical penalty, UNSOURCED)
+SPACING = None           # loop-shape limit: (cell of every vertex, vertices per cell, neighbour pairs, built distance, tolerance, stiffness); set_spacing()
 def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0):
     X = x.reshape(-1, 3)
     e = X[seg[:, 1]] - X[seg[:, 0]]; l = jnp.sqrt(jnp.sum(e*e, 1) + 1e-30)
@@ -83,6 +86,11 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
         K, T, S, W = (jnp.asarray(LAW[k]) for k in ('K', 'T', 'S', 'W')); eps = (l - l0)/l0
         k = jnp.clip(jnp.searchsorted(K, eps, side='right') - 1, 0, K.shape[0] - 1); d = eps - K[k]
         Es = EA*jnp.sum(l0*(W[k] + T[k]*d + 0.5*S[k]*d*d))
+    if STRAIN_LIMIT is not None: Es = Es + 0.5*EA*STRAIN_STIFF*jnp.sum(l0*jnp.maximum(0.0, (l - l0)/l0 - STRAIN_LIMIT)**2)
+    if SPACING is not None:       # jnp.sign(kc): left out of the stretch / bend / shell splits of energy_parts (they pass kc = 0)
+        sc, sn, pr, d0, tol, ksp = SPACING; m = jax.ops.segment_sum(X, sc, num_segments=len(sn))/sn[:, None]
+        r = jnp.sqrt(jnp.sum((m[pr[:, 0]] - m[pr[:, 1]])**2, 1) + 1e-30)/d0 - 1.0
+        Es = Es + jnp.sign(kc)*0.5*ksp*jnp.sum(d0*jnp.maximum(0.0, jnp.abs(r) - tol)**2)
     e1 = X[tri[:, 1]] - X[tri[:, 0]]; e2 = X[tri[:, 2]] - X[tri[:, 1]]
     n1 = jnp.sqrt(jnp.sum(e1*e1, 1) + 1e-30); n2 = jnp.sqrt(jnp.sum(e2*e2, 1) + 1e-30)
     kb = 2.0*jnp.cross(e1, e2)/(n1*n2 + jnp.sum(e1*e2, 1) + 1e-12)[:, None]
@@ -115,6 +123,76 @@ def set_law(law):
     LAW = law; _vg = jax.jit(jax.value_and_grad(_energy)); _vgm = jax.jit(jax.value_and_grad(_energy_macro))
     _FIRE.clear()          # the FIRE functions trace _vg: rebuild them with the new law (review 2026-11-27)
 
+def set_limit(lim):
+    """Strain limit (None or 0 = off). Rebuilds the compiled energy (jax reads module globals only when it traces)."""
+    global STRAIN_LIMIT
+    STRAIN_LIMIT = lim or None; set_law(LAW)
+
+def loop_spacing(P, W, C):
+    """(cell of every vertex, vertices per cell, neighbour pairs, built centre distance) of the stitch loops of the FLAT build P (n x 3): loop = stitch cell W x C, neighbours along x and y."""
+    ij = np.c_[np.floor(P[:, 0]/W), np.floor(P[:, 1]/C)].astype(int); uniq, cell = np.unique(ij, axis=0, return_inverse=True); cell = cell.ravel()
+    cnt = np.bincount(cell).astype(float); m = np.c_[[np.bincount(cell, weights=P[:, k])/cnt for k in range(3)]].T; at = {tuple(c): n for n, c in enumerate(uniq)}
+    pr = np.array([(n, at[(i + a, j + b)]) for (i, j), n in at.items() for a, b in ((1, 0), (0, 1)) if (i + a, j + b) in at], int).reshape(-1, 2)
+    if len(pr): pr = pr[(cnt[pr] >= 0.25*np.median(cnt)).all(1)]          # slivers at the fabric edge are not loops
+    return cell, cnt, pr, np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1)
+
+def set_spacing(layout, tol=0.0, k=0.0):
+    """Loop-shape limit on (loop_spacing result), or None = off. Rebuilds the compiled energy."""
+    global SPACING
+    SPACING = None if layout is None or not len(layout[2]) else (*layout, tol, k); set_law(LAW)
+
+def spacing_state(sim):
+    """(energy of the limit, largest |distance / built - 1|, share of neighbour pairs beyond the tolerance); zeros when off."""
+    if SPACING is None: return 0.0, 0.0, 0.0
+    sc, sn, pr, d0, tol, k = SPACING; X = np.vstack([y.X for y in sim.yarns]); m = np.c_[[np.bincount(sc, weights=X[:, a])/sn for a in range(3)]].T
+    r = np.abs(np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1)/d0 - 1.0)
+    return float(0.5*k*np.sum(d0*np.maximum(0.0, r - tol)**2)), float(r.max()), float((r > tol + 0.005).mean())
+
+def _closest(p, u, q, v):
+    """Closest points of the segments p + s u and q + t v (rows): (s, t, vector from the first to the second)."""
+    w = p - q; a = np.sum(u*u, 1); b = np.sum(u*v, 1); c = np.sum(v*v, 1); d = np.sum(u*w, 1); e = np.sum(v*w, 1); D = a*c - b*b
+    s = np.clip(np.where(D > 1e-12*a*c, (b*e - c*d)/np.maximum(D, 1e-300), 0.0), 0, 1); t = np.clip((b*s + e)/np.maximum(c, 1e-300), 0, 1); s = np.clip((b*t - d)/np.maximum(a, 1e-300), 0, 1)
+    return s, t, (q + t[:, None]*v) - (p + s[:, None]*u)
+
+def crossings(X0, X1, seg, yid, R, skip=6):
+    """Segment pairs that CROSS while the vertices move in straight lines from X0 to X1 (continuous edge-edge collision test): the four end points become coplanar at a time in (0, 1]
+    (a root of a cubic) and the segments touch there, ends included. Exact for that straight-line motion, whatever the size of the move; not a statement about the path inside a solver."""
+    big = float(np.linalg.norm(X1 - X0, axis=1).max()); n = max(1, int(np.ceil(big/(0.5*R))))
+    if n > 1: return sum(_crossings1(X0 + (X1 - X0)*(i/n), X0 + (X1 - X0)*((i + 1)/n), seg, yid, R, skip) for i in range(n))          # same straight path, cut up to keep the pair search small
+    return _crossings1(X0, X1, seg, yid, R, skip)
+
+def _crossings1(X0, X1, seg, yid, R, skip):
+    mid = 0.5*(X0[seg[:, 0]] + X0[seg[:, 1]]); L = np.linalg.norm(X0[seg[:, 1]] - X0[seg[:, 0]], axis=1); mv = float(np.linalg.norm(X1 - X0, axis=1).max())
+    if mv == 0.0: return 0
+    pr = cKDTree(mid).query_pairs(float(L.max()) + 2*mv + 0.1*R, output_type='ndarray')
+    if not len(pr): return 0
+    a, b = seg[pr[:, 0]], seg[pr[:, 1]]; pr = pr[(yid[a[:, 0]] != yid[b[:, 0]]) | (np.abs(a[:, 0] - b[:, 0]) > skip)]; a, b = seg[pr[:, 0]], seg[pr[:, 1]]
+    ix = np.c_[a, b]; P, D = X0[ix], X1[ix] - X0[ix]
+    s0, t0, g0 = _closest(P[:, 0], P[:, 1] - P[:, 0], P[:, 2], P[:, 3] - P[:, 2]); near = np.linalg.norm(g0, axis=1) <= 2*mv + 0.01*R
+    ix, P, D = ix[near], P[near], D[near]
+    if not len(ix): return 0
+    def vol(t):          # signed volume of the four end points at time t (one t per pair)
+        Q = P + D*t[:, None, None]; return np.einsum('ij,ij->i', np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), Q[:, 3] - Q[:, 0])
+    m = len(ix); f = np.stack([vol(np.full(m, t)) for t in (0.0, 1/3, 2/3, 1.0)])
+    c = np.linalg.solve(np.vander([0.0, 1/3, 2/3, 1.0], 4), f)          # cubic coefficients, highest first
+    A, B, C = 3*c[0], 2*c[1], c[2]; disc = np.sqrt(np.maximum(B*B - 4*A*C, 0.0))
+    with np.errstate(divide='ignore', invalid='ignore'):
+        r1 = np.where(np.abs(A) > 1e-300, (-B - disc)/(2*A), -C/B); r2 = np.where(np.abs(A) > 1e-300, (-B + disc)/(2*A), -C/B)
+    cuts = np.sort(np.stack([np.zeros(m), np.clip(np.nan_to_num(r1), 0, 1), np.clip(np.nan_to_num(r2), 0, 1), np.ones(m)]), axis=0)
+    hit = np.zeros(m, bool)
+    for k in range(3):          # monotone pieces: at most one root each
+        lo, hi = cuts[k].copy(), cuts[k + 1].copy(); flo, fhi = vol(lo), vol(hi); has = (flo*fhi < 0) | ((fhi == 0) & (flo != 0))
+        if not has.any(): continue
+        for _ in range(40):
+            md = 0.5*(lo + hi); fm = vol(md); left = flo*fm <= 0; hi = np.where(left, md, hi); lo = np.where(left, lo, md); flo = np.where(left, flo, fm)
+        Q = P + D*hi[:, None, None]; _, _, g = _closest(Q[:, 0], Q[:, 1] - Q[:, 0], Q[:, 2], Q[:, 3] - Q[:, 2])
+        hit |= has & (np.linalg.norm(g, axis=1) < 1e-3*R)
+    return int(hit.sum())
+
+def watch(sim, X0, X1, seg, off):
+    """Adds the pass-throughs of one move to sim.crossings (only when sim.crossings exists)."""
+    if hasattr(sim, 'crossings'): sim.crossings += crossings(X0, X1, seg, np.repeat(np.arange(len(sim.yarns)), np.diff(off)), sim.R)
+
 def pack(sim):
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; seg, tri, l0, lbar = [], [], [], []
     for y, o in zip(sim.yarns, off):
@@ -145,6 +223,31 @@ def creep(sim, a):
     off, seg, tri, l0, lbar = pack(sim); kb0 = baseline_curvature(sim, tri); kb, _ = _kb_np(sim, tri); sim.kb0 = kb0 + a*(kb - kb0)
     for y in sim.yarns: y.l0 = y.l0 + a*(np.linalg.norm(np.diff(y.X, axis=0), axis=1) - y.l0)
 
+def plastic(sim, eps_y):
+    """Permanent set: elastic strain beyond eps_y (axial, and surface bending strain R x |kb - kb0| / lbar) moves into the stress-free state at once; what stays below eps_y stays stored
+    (and creeps, see creep). One yield strain for both, no hardening: a modelling choice, UNSOURCED. Returns the largest strain that was set."""
+    off, seg, tri, l0, lbar = pack(sim); kd = _kb_np(sim, tri)[0] - baseline_curvature(sim, tri); eb = sim.R*np.linalg.norm(kd, axis=1)/lbar
+    sim.kb0 = sim.kb0 + kd*np.maximum(0.0, 1.0 - eps_y/np.maximum(eb, 1e-30))[:, None]; mx = max(0.0, float((eb - eps_y).max())) if len(eb) else 0.0
+    for y in sim.yarns:
+        l = np.linalg.norm(np.diff(y.X, axis=0), axis=1); e = l/y.l0 - 1.0; ex = np.sign(e)*np.maximum(0.0, np.abs(e) - eps_y)
+        y.l0 = l/(1.0 + e - ex); mx = max(mx, float(np.abs(ex).max()))
+    return mx
+
+def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0):
+    """Plastic set (eps_y > 0) then creep (a_creep > 0), with the TOTAL they add to the stress-free state held within cap (axial and surface bending strain; 0 = no cap). Slip between
+    segments is not counted. Returns the largest strain set by the plastic step."""
+    off, seg, tri, l0, lbar = pack(sim); k_old = baseline_curvature(sim, tri).copy(); l_old = [y.l0.copy() for y in sim.yarns]
+    if not hasattr(sim, 'set_kb'): sim.set_kb = np.zeros_like(k_old); sim.set_l = np.zeros(len(l0))
+    mx = plastic(sim, eps_y) if eps_y else 0.0
+    if a_creep: creep(sim, a_creep)
+    if cap:
+        tot = sim.set_kb + (sim.kb0 - k_old); n = sim.R*np.linalg.norm(tot, axis=1)/lbar; tot = tot*np.minimum(1.0, cap/np.maximum(n, 1e-30))[:, None]
+        sim.kb0 = k_old + (tot - sim.set_kb); sim.set_kb = tot
+        old = np.concatenate(l_old); new = np.concatenate([y.l0 for y in sim.yarns]); tl = np.clip(sim.set_l + (new/old - 1.0), -cap, cap); fin = old*(1.0 + tl - sim.set_l); sim.set_l = tl
+        o = 0
+        for y in sim.yarns: y.l0 = fin[o:o + len(y.l0)].copy(); o += len(y.l0)
+    return mx
+
 def near_pairs(sim, off, skin=1.5, skip=6, pad=8192):
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)])
     pr = cKDTree(P).query_pairs(skin*2*sim.R, output_type='ndarray')
@@ -174,7 +277,8 @@ def energy_parts(sim, kc, E):
     st = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, 0.0, 0.0, 0.0, *s0)); bd = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, EI, 0.0, 0.0, *s0))
     sh = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, 0.0, 0.0, 0.0, *sa))
     tw = float(0.5*ta[1]*_torsion(jnp.asarray(x).reshape(-1, 3), tri, _kb_np(sim, tri)[0], ta[0], ta[2])[0]) if ta else 0.0
-    return dict(total=tot, stretch=st, bend=bd, shell=sh, torsion=tw, contact=tot - st - bd - sh - tw)
+    lim = spacing_state(sim)[0] if kc else 0.0
+    return dict(total=tot, stretch=st, bend=bd, shell=sh, torsion=tw, limits=lim, contact=tot - st - bd - sh - tw - lim)
 
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
 # The same minimiser as shell_sim.make_fire, applied to the yarn energy _energy. The whole loop runs inside JAX (lax.scan, jitted once per array shape), so it runs on a GPU without a host
@@ -182,11 +286,11 @@ def energy_parts(sim, kc, E):
 SOLVER = 'lbfgs'          # 'lbfgs' (default) or 'fire'
 FIRE_CHUNK = 200          # steps per jitted call (UNSOURCED numerical choice)
 FIRE_MAXIT = 20000         # step cap per relaxation round (UNSOURCED)
-FIRE_REBUILD = 1000        # FIRE steps between rebuilds of the contact pair list (UNSOURCED; review 2026-11-27: one list for a whole 20000-step solve let yarns pass through each other)
+FIRE_REBUILD = 1000        # most FIRE steps between rebuilds of the contact pair list (UNSOURCED; review 2026-11-27: one list for a whole 20000-step solve let yarns pass through each other)
 FIRE_GTOL_REL = 1e-6      # converged when max |grad| < FIRE_GTOL_REL x EA (dimensionless strain 1e-6; UNSOURCED)
 _FIRE = {}
 
-def _fire_chunk_impl(x, v, dt, a, npos, dtmax, *args):
+def _fire_chunk_impl(x, v, dt, a, npos, dtmax, lo, hi, *args):          # lo, hi: bounds on every coordinate
     def body(c, _):
         x, v, dt, a, npos, dtmax = c
         E, g = _vg(x, *args); F = -g; P = F @ v
@@ -196,31 +300,35 @@ def _fire_chunk_impl(x, v, dt, a, npos, dtmax, *args):
         npos = jnp.where(up, npos + 1, 0); grow = up & (npos > 5)
         dt = jnp.where(grow, jnp.minimum(dt*1.1, dtmax), jnp.where(up, dt, dt*0.5)); a = jnp.where(grow, a*0.99, jnp.where(up, a, 0.1))
         v = v + dt*F; x = x + dt*v
+        xc = jnp.clip(x, lo, hi); v = jnp.where(xc == x, v, 0.0); x = xc          # stopped at the bound: no speed into it
         return (x, v, dt, a, npos, dtmax), E
     (x, v, dt, a, npos, dtmax), Es = jax.lax.scan(body, (x, v, dt, a, npos, dtmax), None, length=FIRE_CHUNK)
     return x, v, dt, a, npos, Es[-1]
 
 def _fire_fns():
     if 'run' not in _FIRE:
-        _FIRE['run'] = jax.jit(_fire_chunk_impl)
+        _FIRE['run'] = jax.jit(lambda *a: _fire_chunk_impl(*a))          # a NEW function each time: jax.jit of the same function reuses its old trace (and the old limits)
         _FIRE['gfun'] = jax.jit(lambda x, *a: _vg(x, *a)[1])
         _FIRE['hvp'] = jax.jit(lambda x, w, *a: jax.jvp(lambda q: _FIRE['gfun'](q, *a), (x,), (w,))[1])
     return _FIRE
 
-def fire_min(x0, args, maxit=20000, gtol=None, seed=1):
+def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None):
     """Minimise the yarn energy from x0 with FIRE. Returns (x, E, max|grad|, steps, converged). The time step limit dt_max = 1.5/sqrt(lambda_max), lambda_max of the Hessian by 30 power
-    iterations at x0 (explicit stability needs dt < 2/sqrt(lambda_max); 1.5 is UNSOURCED). Steps are counted in multiples of FIRE_CHUNK."""
+    iterations at x0 (explicit stability needs dt < 2/sqrt(lambda_max); 1.5 is UNSOURCED). Steps are counted in multiples of FIRE_CHUNK.
+    box: largest move of any coordinate from x0; returns early once one reaches it (the caller rebuilds the contact list)."""
     F = _fire_fns(); args = tuple(jnp.asarray(a) for a in args); x = jnp.asarray(x0, float)
     w = jnp.asarray(np.random.default_rng(seed).standard_normal(x.shape[0]))
     for _ in range(30):
         w = F['hvp'](x, w, *args); lmax = float(jnp.sqrt(w @ w)); w = w/lmax
+    lim = np.inf if box is None else box; x_start = x; lo, hi = x - lim, x + lim
     dtmax = 1.5/np.sqrt(max(lmax, 1e-30)); EA = float(np.asarray(args[7])) if len(args) > 7 else 1.0
     if gtol is None: gtol = FIRE_GTOL_REL*max(EA, 1e-30)
     v = jnp.zeros_like(x); dt = jnp.asarray(0.1*dtmax); a = jnp.asarray(0.1); npos = jnp.asarray(0); dmax = jnp.asarray(dtmax); steps = 0; conv = False
     while steps < maxit:
-        x, v, dt, a, npos, E = F['run'](x, v, dt, a, npos, dmax, *args); steps += FIRE_CHUNK
+        x, v, dt, a, npos, E = F['run'](x, v, dt, a, npos, dmax, lo, hi, *args); steps += FIRE_CHUNK
         g = np.asarray(F['gfun'](x, *args), float)
         if np.abs(g).max() < gtol: conv = True; break
+        if box is not None and float(jnp.abs(x - x_start).max()) >= 0.999*box: break
     g = np.asarray(F['gfun'](x, *args), float)
     return np.asarray(x, float), float(_vg(x, *args)[0]), float(np.abs(g).max()), steps, conv
 
@@ -230,7 +338,7 @@ CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geome
 
 def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
     """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move)."""
-    EA, EI = bend_stiffness(sim, E)
+    EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
         ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta)
@@ -242,7 +350,8 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
             if SOLVER == 'fire':          # FIRE needs thousands of steps (the L-BFGS maxiter does not apply); the contact list is rebuilt every FIRE_REBUILD steps
                 xf, done, conv, gtol = x0, 0, False, FIRE_GTOL_REL*max(EA, 1e-30)
                 while done < FIRE_MAXIT:
-                    xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol); done += steps
+                    xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R); done += steps          # always bounded: the list is only valid that far
+                    watch(sim, np.vstack([y.X for y in sim.yarns]), xf.reshape(-1, 3), seg, off)
                     for y, o in zip(sim.yarns, off): y.X = xf.reshape(-1, 3)[o:o+len(y.X)].copy()
                     pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta)
                     gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *(jnp.asarray(a) for a in args)))).max()); Ef = float(_vg(xf, *args)[0])
@@ -253,9 +362,10 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
                 f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *args))
                 box = None if step is None else Bounds(x0 - step*sim.R, x0 + step*sim.R)          # step (x R, L-BFGS only): see CONTACT_STEP
                 res = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=box, options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9)); X = res.x.reshape(-1, 3)
+        if SOLVER != 'fire' or MACRO: watch(sim, x0.reshape(-1, 3), X, seg, off)
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)
-        if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
+        if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
 
 def min_axis_distance(sim, skip=6):
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.concatenate([np.arange(len(y.X)) for y in sim.yarns])
