@@ -508,7 +508,7 @@ def main():
     if os.path.exists(marker):
         if not g.resume and not g.build_only and any(os.path.exists(os.path.join(g.out, f)) for f in ('fold_checkpoint.npz', 'relaxed_axis.csv')): sys.exit('%s already holds a fold; never overwritten (use --resume to continue it)' % g.out)
     else:
-        if os.path.exists(g.out) and os.listdir(g.out): sys.exit('%s exists and is not empty; never overwritten' % g.out)
+        if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json'}: sys.exit          # job.log / job.json: written by the web page's Short simulate before the job starts('%s exists and is not empty; never overwritten' % g.out)
         if g.resume: sys.exit('--resume: %s holds no fold to resume' % g.out)
         st.build(g.run, g.out, s, g.ne)
     sh = st.load_shell(shp); meta = json.load(open(os.path.join(g.out, 'meta.json'))); st.check_match(meta, sh)

@@ -317,6 +317,29 @@ def tube_layout(curves, R, nv):
     idx = np.concatenate([np.concatenate([np.repeat(k, sides), [k[0], k[-1]]]) for k in kept])
     return idx, sides
 
+def mesh_layout(curves, mf, nv, R):
+    """Source-vertex index of every tube vertex, read from the mesh itself (2026-12-06, K: loop colour failed on large meshes): for meshes whose rings tube_layout cannot
+    re-derive (build_knit coarsens large baseline tubes from its own curve; shell_fold draws at the effective radius, which changes the decimation). The faces split the
+    mesh into one block per course (no triangle joins two courses); each block is n rings of `sides` vertices + 2 cap vertices (build_knit.sweep_tube); each ring maps to the
+    nearest axis point of ITS OWN course, so touching yarns are never confused."""
+    from scipy.spatial import cKDTree
+    with open(mf, "rb") as fh: nf = int(np.frombuffer(fh.read(16)[12:16], "<u4")[0])
+    V = np.memmap(mf, dtype="<f4", mode="r", offset=16, shape=(nv, 3)); F = np.memmap(mf, dtype="<u4", mode="r", offset=16 + 12 * nv, shape=(nf, 3))
+    lo, hi = F.min(1).astype(np.int64), F.max(1).astype(np.int64)
+    cover = np.cumsum(np.bincount(lo + 1, minlength=nv + 1) - np.bincount(hi + 1, minlength=nv + 1))          # faces spanning the gap between vertex b-1 and b
+    cuts = np.r_[0, np.flatnonzero(cover[1:nv] == 0) + 1, nv]
+    if len(cuts) - 1 != len(curves): raise HTTPException(409, "the mesh has %d separate yarns, the axis %d courses" % (len(cuts) - 1, len(curves)))
+    sides = int((F[(lo < cuts[1]) & (hi >= cuts[1] - 1)] == cuts[1] - 1).any(1).sum())          # triangles of the end-cap fan of the first yarn
+    offs = np.cumsum([0] + [len(c) for c in curves]); out, far = [], []
+    for k, c in enumerate(curves):
+        s, e = cuts[k], cuts[k + 1]
+        if sides < 3 or (e - s - 2) % sides: raise HTTPException(409, "the mesh vertex count does not fit a tube layout")
+        cen = np.asarray(V[s:e - 2], float).reshape(-1, sides, 3).mean(1)
+        dist, j = cKDTree(c).query(cen); far.append(np.median(dist))
+        out.append(np.concatenate([np.repeat(j, sides), [j[0], j[-1]]]) + offs[k])
+    if float(np.median(far)) > 0.5 * R: raise HTTPException(409, "the mesh does not match this axis (ring centres are far from the yarn centre)")
+    return np.concatenate(out)
+
 def _check_layout(V, idx, pts, R):
     """Sanity check: the vertices must lie one yarn radius from their source point (guards against a mesh that was built from another axis)."""
     n = len(idx); sel = np.linspace(0, n - 1, min(n, 400)).astype(int)
@@ -333,9 +356,14 @@ def colour_bytes(rid, field, variant, kind, flip, clip):
         if not mf.exists(): raise HTTPException(404, "no tube mesh yet; open the view first")
         with open(mf, "rb") as fh:
             head = fh.read(16); nv = int(np.frombuffer(head[8:12], "<u4")[0])
-        idx, sides = tube_layout(curves, f.R, nv)
         V = np.memmap(mf, dtype="<f4", mode="r", offset=16, shape=(nv, 3))
-        _check_layout(V, idx, pts, f.R)
+        try: idx, _ = tube_layout(curves, f.R, nv); _check_layout(V, idx, pts, f.R)
+        except HTTPException:
+            try: idx = mesh_layout(curves, mf, nv, f.R)          # coarsened or effective-radius tubes: read the layout from the mesh
+            except HTTPException:          # shortcut: legacy meshes of another writer (no per-course blocks): nearest axis point per vertex; may bleed between courses exactly where yarns touch
+                from scipy.spatial import cKDTree
+                dist, idx = cKDTree(pts).query(np.asarray(V, float))
+                if float(np.median(dist)) > 1.5 * f.R: raise HTTPException(409, "the mesh does not match this axis")
         return rgb[idx].tobytes(), legend
     if kind == "axis":
         keeps, o = [], 0

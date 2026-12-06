@@ -220,6 +220,29 @@ def axis(rid: str, v: str = "baseline", view: int = 0):
         tmp = out.with_suffix(".tmp"); np.savetxt(tmp, np.vstack(rows), delimiter=",", header="course,x,y,z", comments="", fmt=["%d", "%.5f", "%.5f", "%.5f"]); os.replace(tmp, out)
     return FileResponse(out, media_type="text/plain")
 
+_COUNTS = {}          # path -> (mtime, rows): the large axis files are counted once per change
+def _rows(p):
+    try: mt = p.stat().st_mtime
+    except OSError: return None
+    if _COUNTS.get(p, (None,))[0] != mt:
+        with open(p, "rb") as f: n = sum(b.count(b"\n") for b in iter(lambda: f.read(1 << 20), b""))
+        _COUNTS[p] = (mt, n - 1)          # minus the header line
+    return _COUNTS[p][1]
+
+def _mesh_nv(p):
+    with open(p, "rb") as f: return int.from_bytes(f.read(12)[8:12], "little")
+
+@app.get("/api/results/{rid}/counts")
+def counts(rid: str):
+    """Vertex counts shown on top of the viewer (K 2026-12-06): yarn axis points (what the solver moves) and tube-mesh vertices, baseline and relaxed. null = no such file yet."""
+    d = runview.view_dir(rid); out = {}
+    for v in ("baseline", "relaxed"):
+        rel = v == "relaxed"
+        ax = next((h for h in sorted(d.glob("*_axis.csv")) if h.name.startswith("relaxed_") == rel and ".view." not in h.name), None)
+        tb = next((h for h in sorted(d.glob("*_tube.bin")) if h.name.startswith("relaxed_") == rel and runview.kmsh_ok(h)), None)
+        out[v] = {"axis": _rows(ax) if ax else None, "tube": _mesh_nv(tb) if tb else None}
+    return out
+
 # ---------------------------------------------------------------- simulation
 class SimBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)          # pydantic v2 accepts inf/nan in float fields by default; an Infinity saved in job_request.json then broke every later resume (2026-11-26)
@@ -415,6 +438,31 @@ def simulate(rid: str, b: SimBody):
     hist.append({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "settings": b.model_dump()}); sl.write_text(json.dumps(hist, indent=1))
     _launch(rid, d, cmd)
     return {"started": rid, "k_contact": kc}
+
+@app.post("/api/results/{rid}/short-simulate")
+@_one_start
+def short_simulate(rid: str):
+    """Short simulate (K 2026-12-06): no yarn parameters. A shell run of this model's pattern (as New -> Shell), then shell_fold with the r6c settings
+    (scripts/shell_derived_target/short_fold.py) into a NEW result folder short-<rid>-<time>; this model's own folder is not changed."""
+    d = _folder(rid); meta = _read_json(d / "meta.json") or {}; st = meta.get("structure") or {}
+    if _any_running(): raise HTTPException(409, "a simulation is already running")
+    busy = _heavy_job() or (shellsim._running() and "a shell run is running")
+    if busy: raise HTTPException(409, busy)
+    cpi, wpi, ne = (st.get(k) or meta.get(k) for k in ("cpi", "wpi", "ne"))
+    if st.get("units") != "mm" or not (meta.get("matrix") and meta.get("tiles") and cpi and wpi and ne):
+        raise HTTPException(422, "short simulate needs a model built in mm from Ne, CPI and WPI with its stitch matrix in meta.json")
+    if st.get("swap_types"): raise HTTPException(422, "this model was built with the loop types swapped; short simulate rebuilds from the matrix and would not match it")
+    try: s, n = shellsim._settings(shellsim.ShellBody(name=(meta.get("name") or rid)[:80], matrix="/".join(" ".join(str(int(v)) for v in r) for r in meta["matrix"]), cpi=cpi, wpi=wpi, tiles=meta["tiles"]))
+    except ValidationError as e: raise HTTPException(422, "this model is outside the shell run limits: %s" % "; ".join("%s %s (%s)" % (x["loc"][0], x["msg"].lower(), x.get("input")) for x in e.errors()))
+    t = time.strftime("%Y%m%d-%H%M%S"); sid, oid = t, ("short-%s-%s" % (rid, t))[-64:]
+    sd, od = shellsim.DIR / sid, RESULTS / oid
+    if sd.exists() or od.exists(): raise HTTPException(409, "pressed twice within a second: try again")
+    sd.mkdir(parents=True); od.mkdir()
+    (sd / "request.json").write_text(json.dumps(dict(name="short simulate of %s" % (meta.get("name") or rid), created=time.strftime("%Y-%m-%dT%H:%M:%S"), stitches=n, settings=s), indent=1), encoding="utf8")
+    (sd / "settings.json").write_text(json.dumps(s), encoding="utf8")
+    cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(od), "--ne", repr(float(ne))]
+    _launch(oid, od, cmd)
+    return {"started": oid, "shell": sid, "stitches": n}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}

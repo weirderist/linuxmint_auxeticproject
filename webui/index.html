@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulator</title>
 <link rel="stylesheet" href="/theme.css"></head><body class="sim">
-<header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
+<header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85" title="vertex counts: axis = yarn centre-line points the solver moves; mesh = tube vertices drawn; - = not made yet"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
 <span class="seg"><button id="bBase" class="on">Baseline</button><button id="bRelax" disabled>Relaxed</button></span>
 <span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="plain colour">Plain</button><button id="bColLoop" title="loop length / as-built mean: rest length where the run saved it (relaxed_l0.csv), otherwise geometric arc length (does not show migration)">Loop length</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
 <button id="bReset">Reset view</button></header>
@@ -62,7 +62,7 @@
  </div>
  <div class="grid"><label><span>Saved settings</span><select id="pSel"></select></label><label><span>Save as</span><input id="pName" maxlength="60" placeholder="name"></label></div>
  <div><button id="pLoad">Load</button> <button id="pSave">Save</button> <button id="pDel">Delete</button></div>
- <div><button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
+ <div><button id="bShort" disabled title="No settings needed: a shell run of this model's pattern, then the yarn fold with the settings of fold-S000617-r6c (two-phase contact, half fold, plastic set and creep). Writes a NEW result short-&lt;id&gt;-&lt;time&gt; (appears in the list after the shell run, a few minutes); this model is not changed. A full run took about 3 h for 576 stitches">Short simulate</button> <button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
  <div id="simState">Select a result.</div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
@@ -390,8 +390,17 @@ async function show(id, refit) {
     shown = obj; scene.add(obj); const nvx = vertsOf(obj); if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } $('#vinfo').textContent = nvx ? (nvx >= 1e5 ? (nvx / 1e6).toFixed(2) + ' M' : nvx) + ' vertices' : '';
     if (refit) fit(obj);
     invalidate();
-    paint(obj, id, v, m);
+    paint(obj, id, v, m); showCounts(id);          // after the load: a baseline tube may only now have been built
   } catch (e) { if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } cache.delete(ckey(id)); $('#info').textContent += '\nCould not load: ' + e; }
+}
+async function showCounts(id) {          // baseline and relaxed vertex counts in the top bar (K 2026-12-06)
+  const el = $('#vcount');
+  try {
+    const r = await fetch('/api/results/' + encodeURIComponent(id) + '/counts'); if (!r.ok) throw new Error(r.status);
+    const c = await r.json(); if (current !== id) return;
+    const f = n => n == null ? '-' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e4 ? (n / 1e3).toFixed(0) + ' k' : String(n);
+    el.textContent = 'baseline ' + f(c.baseline.axis) + ' axis / ' + f(c.baseline.tube) + ' mesh · relaxed ' + f(c.relaxed.axis) + ' axis / ' + f(c.relaxed.tube) + ' mesh';
+  } catch (e) { el.textContent = ''; }
 }
 function toast(text, label, fn) {
   const t = $('#toast'); const host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.append(t); t.hidden = false; t.textContent = '';
@@ -484,7 +493,7 @@ function kaggleText(k) {
 function updateSimButtons() {
   const busy = st && st.busy, mine = st && st.running;
   const ok = current && $('#fMu').value !== '' && $('#fE').value !== '';
-  $('#bSim').disabled = !ok || !!busy; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
+  $('#bSim').disabled = !ok || !!busy; $('#bShort').disabled = !current || !!busy || !!mine; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
   const el = $('#simState'), pr = $('#simProg');
   showKaggle(st && st.kaggle);
   if (!st) { el.textContent = current ? '' : 'Select a result.'; pr.hidden = true; return; }
@@ -604,6 +613,15 @@ $('#bSim').onclick = async () => {
     if (!r.ok) { const e = await r.json().catch(() => ({})); toast('Could not start: ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || r.status))); return; }
   } catch (e) { toast('Could not start: ' + e); }
   prevRun = true; pollState();
+};
+$('#bShort').onclick = async () => {
+  if (!confirm('Short simulate "' + ((recOf(current) || {}).name || current) + '"? It runs a shell, then the yarn fold with the r6c settings, into a new result (hours for a large model).')) return;
+  $('#bShort').disabled = true;
+  try {
+    const r = await fetch('/api/results/' + current + '/short-simulate', { method: 'POST' }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) return toast('Could not start: ' + (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status)));
+    toast('Short simulate started (' + j.stitches + ' stitches): result ' + j.started + ' appears in the list once the shell run ' + j.shell + ' has finished.');
+  } catch (e) { toast('Could not start: ' + e); } finally { updateSimButtons(); }
 };
 $('#bCancel').onclick = async () => { $('#bCancel').disabled = true; await fetch('/api/results/' + current + '/cancel', { method: 'POST' }).catch(() => {}); pollState(); poll(); };
 let prevRun = null;

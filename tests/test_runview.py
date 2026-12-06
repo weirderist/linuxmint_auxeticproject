@@ -73,6 +73,10 @@ check("colours span yellow ... dark blue", tuple(rgb[rgb.sum(1).argmax()]) != tu
 # per-vertex truth: the colour of ring vertex k must be the colour of loop value at its source vertex
 Xr = f.Xr; idx, sides = rv.tube_layout(Xr, f.R, nvr); vals = rv._vertex_values(f, "looplen", "relaxed")[0]; exp, _ = rv.colour_values("looplen", vals, False, 98.0)
 check("per-vertex colours equal the loop-length colour of each vertex's source point (independent recomputation)", np.array_equal(rgb, exp[idx]))
+from build_knit import write_obj          # 2026-12-06: a tube drawn at another radius and side count (shell_fold's effective radius) is mapped from the mesh's own faces
+import tempfile; tmpd = pathlib.Path(tempfile.mkdtemp()); nv2, _ = write_obj(str(tmpd / "t.obj"), Xr, 1.28 * f.R, 16, "test")
+idx2 = rv.mesh_layout(Xr, tmpd / "t.bin", nv2, f.R); exp2, _ = rv.tube_layout(Xr, 1.28 * f.R, nv2)
+check("mesh_layout: vertices of a 1.28 R, 16-sided tube map to the source points the writer used", np.array_equal(idx2, exp2), (len(idx2), nv2))
 r = c.get(f"/api/results/{ID1}/colors?field=looplen&variant=relaxed&kind=axis"); nrows = sum(1 for _ in open(vw)) - 1
 check("axis colours: one RGB triple per row of the served axis view file", r.status_code == 200 and int(r.headers["X-Count"]) == nrows, (r.headers.get("X-Count"), nrows))
 r = c.get(f"/api/results/{ID1}/colors?field=looplen&variant=baseline&kind=tube"); check("looplen baseline tube (generated mesh)", r.status_code == 200 and int(r.headers["X-Count"]) == int(np.frombuffer(fab1.read_bytes()[8:12], "<u4")[0]), r.text[:200])
