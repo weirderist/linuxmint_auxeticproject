@@ -349,6 +349,9 @@ def parse(argv):
     A('--creep-tau', type=float, default=0.0, help='final relaxation: creep time in hours (0 = off, UNSOURCED)'); A('--hours', type=float, default=0.0, help='simulated hours, spread over --outer rounds')
     A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
     A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
+    A('--contact-outer', default='off', help="two-phase contact (Sperl et al. 2022, Sec. 6.3 / 7.3.2): soft contact out to the effective yarn radius r_est = the radius at which the BUILT yarns touch (percentile --outer-pct); 'auto', 'off' or a radius in units of R")
+    A('--outer-pct', type=float, default=90.0, help='percentile of the built axis spacing that defines r_est (UNSOURCED; Sperl uses all segments, free edges here never touch)')
+    A('--outer-stiff', type=float, default=0.0, help='soft-phase contact stiffness, x EA/R; 0 = from the knitting tension: the soft layer is fully pressed (2R reached) by a force equal to the tension T, so taut yarn squeezes the bulky layer and loops close (UNSOURCED rule; Sperl fits it)')
     A('--settle-rounds', type=int, default=0, help='final relaxation: the first N outer rounds are elastic only (no plastic set, no creep) so the knitting tension is kept while the yarn settles; the set and creep then act in the remaining rounds (UNSOURCED; 0 = from the first round, as before)')
     A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
     A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='fire for a Kaggle GPU'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
@@ -384,6 +387,13 @@ def run_fold(g, out, sh, meta):
         import loop_grade as lg
         try: lg.apply_start_grade(sim, folder, meta, g.loop_grade, g.loop_grade_target, g.loop_grade_min_strength, with_shell=True)
         except ValueError as e: sys.exit('--loop-grade: %s' % e)
+    r_out = None
+    if g.contact_outer != 'off':          # from the built geometry, before anything moves (Sperl et al. 2022: r_est of the registered geometry)
+        r_out = sv.effective_radius([y.X for y in sim.yarns], meta['R'], g.outer_pct) if g.contact_outer == 'auto' else float(g.contact_outer)*meta['R']
+        ea_r = g.k_contact/g.kc_ratio          # EA/R of this build
+        k_out = g.outer_stiff*ea_r if g.outer_stiff else (ten_strain*EA)/max(2*(r_out - meta['R']), 1e-12)          # 0: fully pressed by the knitting tension
+        sv.set_outer(r_out, k_out); g.outer_stiff_used = k_out/ea_r
+        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R%s; the stiff phase stays at 2R; tubes drawn at the outer radius' % (r_out/meta['R'], r_out, k_out/ea_r, '' if g.outer_stiff else ' (from the knitting tension)'), flush=True)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None
     sim.crossings = 0          # counted from the very first move, pre-clear included
@@ -466,13 +476,13 @@ def run_fold(g, out, sh, meta):
     sp = sv.spacing_state(sim); failures = YD.run_checks(strain['max_stretch'], strain['max_compression'], sp[1], g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, g.stages_only or getattr(sim, 'last_converged', True))
     if failures: print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
     print('end: loop spacing largest change %.1f %%, %.2f %% of pairs beyond; yarns through each other: %d%s' % (100*sp[1], 100*sp[2], sim.crossings, '  INTERLOOPING CHANGED' if sim.crossings else ''), flush=True)
-    extra = dict(state=status, guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
+    extra = dict(state=status, contact_outer=(None if r_out is None else dict(radius_over_R=r_out/R, stiff_over_EA_R=g.outer_stiff_used, from_tension=not g.outer_stiff, pct=g.outer_pct)), guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
                  shell_frame=not g.no_shell_frame, E=g.E, mu=g.mu, k_contact=g.k_contact, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, curl=g.curl, tension_cN=g.tension, loop_grade=g.loop_grade),
                  end=dict(e1, min_dist_over_2R=float(sv.min_axis_distance(sim)/(2*R))), shell_rms_over_R=(dv['rms']/R if dv else None), seconds=round(time.time() - t_all, 1), start=dict(e0))
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
     np.savetxt(os.path.join(out, 'relaxed_axis.csv'), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savetxt(os.path.join(out, 'relaxed_l0.csv'), np.vstack([np.c_[np.full(len(y.l0), y.course), np.arange(len(y.l0)), y.l0] for y in sim.yarns]), delimiter=',', header='course,seg,l0', comments='', fmt=['%d', '%d', '%.10g'])
-    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
+    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], r_out or R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
     sd = json.load(open(os.path.join(out, 'state.json'))); sd['summary'] = dict(start=e0, end=e1, method='shell_fold', fold_summary='fold_summary.json', checks=dict(ok=not failures, failures=failures)); sd['state'] = 'failed' if failures or status not in ('settled', 'stages only') else 'settled'; json.dump(sd, open(os.path.join(out, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(out, 'state.json.tmp'), os.path.join(out, 'state.json'))
     if not g.stages_only: save_checkpoint(ck_path, sim, ctx, state, 'done', g.outer)
     print('fold done (%s): %d of %d cells frozen, minimum fraction %.2f, %d cells still blocked at the end; checks in fold_check.json' % (status, state.frozen.sum(), ctx.nc, state.frac.min(), int((dmin_f < thresh).sum())), flush=True)
@@ -492,7 +502,7 @@ def main():
     marker = os.path.join(g.out, 'fold_source.json')
     if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
         old = json.load(open(marker)).get('args', {})
-        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

@@ -97,6 +97,8 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     kd = kb - kb0; Eb = 0.5*EI*jnp.sum(jnp.sum(kd*kd, 1)/lbar)
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, R2 - d)**2)
+    if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
+        Ec = Ec + jnp.sign(kc)*0.5*OUTER[1]*jnp.sum(pmask*jnp.maximum(0.0, 2.0*OUTER[0] - d)**2)
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
     if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
@@ -125,6 +127,22 @@ def set_law(law):
     global _vgm
     LAW = law; _vg = jax.jit(jax.value_and_grad(_energy)); _vgm = jax.jit(jax.value_and_grad(_energy_macro))
     _FIRE.clear()          # the FIRE functions trace _vg: rebuild them with the new law (review 2026-11-27)
+
+OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off
+def set_outer(r_out, k_out):
+    """Soft outer contact phase (None or r_out <= R = off). Rebuilds the compiled energy."""
+    global OUTER
+    OUTER = (float(r_out), float(k_out)) if r_out and k_out and r_out > 0 else None; set_law(LAW)
+
+def effective_radius(yarns, R, pct=90.0, ds=0.25):
+    """Sperl et al. 2022 (Sec. 7.3.2): r_est = the smallest radius at which the yarn segments of the given geometry are in contact. Here: half the distance from each axis point
+    (resampled every ds x R) to the nearest point of ANOTHER course, at percentile pct; free edges and slack ends never touch, so not the maximum (pct UNSOURCED)."""
+    P = []
+    for X in yarns:
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = np.arange(0, s[-1], ds*R)
+        P.append(np.c_[[np.interp(u, s, X[:, k]) for k in range(3)]].T)
+    d = np.concatenate([cKDTree(np.vstack(P[:i] + P[i+1:])).query(p)[0] for i, p in enumerate(P)]) if len(P) > 1 else np.array([2*R])
+    return max(R, 0.5*float(np.percentile(d, pct)))
 
 def set_limit(lim):
     """Strain limit (None or 0 = off). Rebuilds the compiled energy (jax reads module globals only when it traces)."""
@@ -203,7 +221,8 @@ def friction_args(sim, x0, pairs, pmask, kc):
     mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
     if not FRICTION or not mu: return None
     X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
-    return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*kc*pmask*np.maximum(0.0, 2*sim.R - d), 0.01*sim.R)
+    Fn = kc*np.maximum(0.0, 2*sim.R - d) + (0.0 if OUTER is None else OUTER[1]*np.maximum(0.0, 2*OUTER[0] - d))          # both contact phases press (Cirio et al.: friction limited by the normal compression)
+    return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*pmask*Fn, 0.01*sim.R)
 
 def pack(sim):
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; seg, tri, l0, lbar = [], [], [], []
@@ -263,7 +282,8 @@ def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0):
     for y, old in zip(sim.yarns, l_old): y.l0 = y.l0*(old.sum()/y.l0.sum())
     return mx
 
-def near_pairs(sim, off, skin=1.5, skip=6, pad=8192):
+def near_pairs(sim, off, skin=None, skip=6, pad=8192):
+    if skin is None: skin = 1.5 if OUTER is None else max(1.5, OUTER[0]/sim.R + 0.5)          # listed out to 2 r_out + R: with moves bounded by CONTACT_STEP no outer contact is missed
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)])
     pr = cKDTree(P).query_pairs(skin*2*sim.R, output_type='ndarray')
     keep = (yid[pr[:, 0]] != yid[pr[:, 1]]) | (np.abs(pr[:, 0] - pr[:, 1]) > skip); pr = pr[keep]
