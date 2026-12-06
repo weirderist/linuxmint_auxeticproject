@@ -98,7 +98,8 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, R2 - d)**2)
     if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
-        Ec = Ec + jnp.sign(kc)*0.5*OUTER[1]*jnp.sum(pmask*jnp.maximum(0.0, 2.0*OUTER[0] - d)**2)
+        wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # yarn length per vertex: the pair sum is Sperl's double integral over the two yarns, so the force no longer grows with the number of vertex pairs
+        Ec = Ec + jnp.sign(kc)*0.5*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*jnp.maximum(0.0, 2.0*OUTER[0] - d)**2)
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
     if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
@@ -133,6 +134,15 @@ def set_outer(r_out, k_out):
     """Soft outer contact phase (None or r_out <= R = off). Rebuilds the compiled energy."""
     global OUTER
     OUTER = (float(r_out), float(k_out)) if r_out and k_out and r_out > 0 else None; set_law(LAW)
+
+def outer_stiffness(F, R, r_out):
+    """k_out (force / length^3) such that two straight yarns crossing at right angles, pressed to axis distance D = 2R, push each other with force F. With the length-weighted soft
+    energy k/2 (2 r_out - d)^2 per unit length of each yarn: F = k pi D (2 r_out - D)^2 (integral over the crossing, d^2 = D^2 + s^2 + t^2)."""
+    return F/(np.pi*2*R*(2*r_out - 2*R)**2)
+
+def vertex_weights(sim):
+    """Yarn rest length represented by each vertex (half of each adjacent segment), stacked over all yarns."""
+    return np.concatenate([np.r_[0.5*y.l0, 0.0] + np.r_[0.0, 0.5*y.l0] for y in sim.yarns])
 
 def effective_radius(yarns, R, pct=90.0, ds=0.25):
     """Sperl et al. 2022 (Sec. 7.3.2): r_est = the smallest radius at which the yarn segments of the given geometry are in contact. Here: half the distance from each axis point
@@ -221,7 +231,8 @@ def friction_args(sim, x0, pairs, pmask, kc):
     mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
     if not FRICTION or not mu: return None
     X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
-    Fn = kc*np.maximum(0.0, 2*sim.R - d) + (0.0 if OUTER is None else OUTER[1]*np.maximum(0.0, 2*OUTER[0] - d))          # both contact phases press (Cirio et al.: friction limited by the normal compression)
+    if OUTER is None: Fn = kc*np.maximum(0.0, 2*sim.R - d)
+    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*np.maximum(0.0, 2*OUTER[0] - d)          # both contact phases press (Cirio et al.: friction limited by the normal compression)
     return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*pmask*Fn, 0.01*sim.R)
 
 def pack(sim):
