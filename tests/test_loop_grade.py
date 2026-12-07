@@ -92,8 +92,10 @@ def guarded_by(node, name):
     return False
 calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "apply_start_grade"]
 check("relax_job.py calls apply_start_grade exactly once, only inside 'if g.loop_grade:' (so with 0 nothing runs)", len(calls) == 1 and guarded_by(calls[0], "loop_grade"))
+def ancestors(node):
+    while node in par: node = par[node]; yield node
 upd = [n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "update" and isinstance(n.value, ast.Subscript) and "params" in ast.dump(n.value)]
-check("the meta.json record (params and loop_grade block) is written only inside 'if grade_rec:'; the slip-extension record only inside 'if ext_rec:' (a run without the options writes what it wrote before)", len(upd) >= 2 and sum(guarded_by(u, "grade_rec") for u in upd) == 1 and sum(guarded_by(u, "ext_rec") for u in upd) == 1 and all(guarded_by(u, "grade_rec") or guarded_by(u, "ext_rec") for u in upd) and "run_entry['loop_grade'] = grade_rec" in src)
+check("the meta.json record (params and loop_grade block) is written only inside 'if grade_rec:'; the slip-extension record only inside 'if ext_rec:' (a run without the options writes what it wrote before; every other params.update, e.g. the plastic options, is also behind an if)", len(upd) >= 2 and sum(guarded_by(u, "grade_rec") for u in upd) == 1 and sum(guarded_by(u, "ext_rec") for u in upd) == 1 and all(any(isinstance(a, ast.If) for a in ancestors(u)) for u in upd) and "run_entry['loop_grade'] = grade_rec" in src)
 adds = {a.args[0].value: a for a in ast.walk(tree) if isinstance(a, ast.Call) and getattr(a.func, "attr", "") == "add_argument" and a.args and isinstance(a.args[0], ast.Constant)}
 check("--loop-grade defaults to 0.0, --loop-grade-target to 'both' (choices boundary/tm/both), --loop-grade-min-strength to 0.2",
       all(k in adds for k in ("--loop-grade", "--loop-grade-target", "--loop-grade-min-strength")) and ast.literal_eval({k.arg: k.value for k in adds["--loop-grade"].keywords}["default"]) == 0.0
@@ -168,6 +170,7 @@ if loaded:
 
 # ---------------------------------------------------------------- 8. web UI backend: SimBody, _sim_cmd, job_request.json round trip, presets
 main.PRESET_FILE = SM / "presets_grade.json"; main.RESULTS = SM / "results_grade"; main.RESULTS.mkdir(exist_ok=True); rv.RESULTS = main.RESULTS
+import campaign; campaign.busy_reason = lambda: ""          # the one-job guard reads the real process table: a fold running on this PC must not fail the test
 launched = []; main._launch = lambda rid, d, cmd, resume=False: launched.append((rid, cmd, resume))
 rg = main.RESULTS / "rg"; rg.mkdir(exist_ok=True); shutil.copy(FID / "0020" / "meta.json", rg / "meta.json"); shutil.copy(FID / "0020" / "fab_axis.csv", rg / "fab_axis.csv")
 body0 = {"E": 3700, "mu": 0.49, "kc_ratio": 30}; sb0 = main.SimBody(**body0)

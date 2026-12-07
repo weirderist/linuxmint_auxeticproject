@@ -347,6 +347,7 @@ def parse(argv):
     A('--rules-weight', type=float, default=0.5, help='0 = the shell alone, 1 = the rules alone (UNSOURCED)')
     A('--yield-strain', type=float, default=0.0, help='final relaxation: elastic strain beyond this becomes plastic after every outer round (0 = off, UNSOURCED)')
     A('--creep-tau', type=float, default=0.0, help='final relaxation: creep time in hours (0 = off, UNSOURCED)'); A('--hours', type=float, default=0.0, help='simulated hours, spread over --outer rounds')
+    A('--bend-min', type=float, default=0.0, help='smallest bend radius of the yarn axis, x R (0 = off, the default). The rest curvature is capped at it too. Measured 2026-12-07 at 1 R on S000617: the built loop heads bend tighter (0.64 R), so the fold could not follow the shell (stage 1 energy x7.5, shell rms 1.19 R vs 0.32 R); real yarn flattens there')
     A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
     A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
     A('--contact-outer', default='off', help="two-phase contact (Sperl et al. 2022, Sec. 6.3 / 7.3.2): soft contact out to the effective yarn radius r_est = the radius at which the BUILT yarns touch (percentile --outer-pct); 'auto', 'off' or a radius in units of R")
@@ -383,6 +384,7 @@ def run_fold(g, out, sh, meta):
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_scale=g.ref_scale, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p)
+    sv.set_bend_min(g.bend_min*sim.R)
     if g.loop_grade:
         import loop_grade as lg
         try: lg.apply_start_grade(sim, folder, meta, g.loop_grade, g.loop_grade_target, g.loop_grade_min_strength, with_shell=True)

@@ -77,6 +77,9 @@ def _torsion(X, tri, kb, tq, tau0):
 
 STRAIN_LIMIT = None      # axial STRETCH beyond which the yarn is much stiffer (None = off); call set_limit(). The drivers pass yarn_defaults.BREAK_STRAIN
 STRAIN_STIFF = 100.0     # extra axial stiffness beyond the limit, x EA (numerical penalty, UNSOURCED)
+BEND_MIN = None          # smallest bend radius of the yarn axis (model length units; None = off); call set_bend_min(). Geometry, not a fitted value: an axis bent tighter than the yarn's
+                         # own radius R would put the fibres on the inside of the bend through each other (and the drawn tube folds over itself, K 2026-12-07: 'crimped fold')
+BEND_STIFF = 100.0       # extra bending stiffness beyond that curvature, x EI (numerical penalty like STRAIN_STIFF, UNSOURCED)
 SPACING = None           # loop-shape limit: (cell of every vertex, vertices per cell, neighbour pairs, built distance, tolerance, stiffness); set_spacing()
 def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None):
     X = x.reshape(-1, 3)
@@ -95,6 +98,7 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     n1 = jnp.sqrt(jnp.sum(e1*e1, 1) + 1e-30); n2 = jnp.sqrt(jnp.sum(e2*e2, 1) + 1e-30)
     kb = 2.0*jnp.cross(e1, e2)/(n1*n2 + jnp.sum(e1*e2, 1) + 1e-12)[:, None]
     kd = kb - kb0; Eb = 0.5*EI*jnp.sum(jnp.sum(kd*kd, 1)/lbar)
+    if BEND_MIN is not None: Eb = Eb + 0.5*EI*BEND_STIFF*jnp.sum(lbar*jnp.maximum(0.0, jnp.sqrt(jnp.sum(kb*kb, 1) + 1e-30)/lbar - 1.0/BEND_MIN)**2)          # curvature |kb|/lbar
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, R2 - d)**2)
     if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
@@ -153,6 +157,11 @@ def effective_radius(yarns, R, pct=90.0, ds=0.25):
         P.append(np.c_[[np.interp(u, s, X[:, k]) for k in range(3)]].T)
     d = np.concatenate([cKDTree(np.vstack(P[:i] + P[i+1:])).query(p)[0] for i, p in enumerate(P)]) if len(P) > 1 else np.array([2*R])
     return max(R, 0.5*float(np.percentile(d, pct)))
+
+def set_bend_min(r):
+    """Smallest axis bend radius (None or 0 = off). Rebuilds the compiled energy. Call before the first baseline_curvature, which caps the rest curvature at it."""
+    global BEND_MIN
+    BEND_MIN = float(r) if r else None; set_law(LAW)
 
 def set_limit(lim):
     """Strain limit (None or 0 = off). Rebuilds the compiled energy (jax reads module globals only when it traces)."""
@@ -257,6 +266,8 @@ def baseline_curvature(sim, tri):
             b = np.cross(t, [0.0, 0.0, 1.0]); nb = np.linalg.norm(b, axis=1)[:, None]
             dsg = np.where(np.abs(t[:, 1]) >= np.abs(t[:, 0]), 1.0, -1.0) if getattr(sim.params, 'curl_aniso', False) else 1.0      # anticlastic: wale-direction yarn one way, course-direction yarn the other
             kb = kb + sim.params.curl*(sg*dsg)[:, None]*np.where(nb > 0.3, b/np.maximum(nb, 1e-9), 0.0)     # b x t = +z: bends toward +z
+        if BEND_MIN is not None:          # the rest shape must itself respect the bend limit: the baseline has bends tighter than R (2.4 % of S000617's relaxed vertices), which the bend energy would otherwise keep
+            lb = pack(sim)[4]; n = np.linalg.norm(kb, axis=1); kb = kb*np.minimum(1.0, lb/(BEND_MIN*np.maximum(n, 1e-30)))[:, None]
         sim.kb0 = kb
     return sim.kb0
 
@@ -358,32 +369,40 @@ def _fire_fns():
         _FIRE['hvp'] = jax.jit(lambda x, w, *a: jax.jvp(lambda q: _FIRE['gfun'](q, *a), (x,), (w,))[1])
     return _FIRE
 
-def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None):
+def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None, fixed=None):
     """Minimise the yarn energy from x0 with FIRE. Returns (x, E, max|grad|, steps, converged). The time step limit dt_max = 1.5/sqrt(lambda_max), lambda_max of the Hessian by 30 power
     iterations at x0 (explicit stability needs dt < 2/sqrt(lambda_max); 1.5 is UNSOURCED). Steps are counted in multiples of FIRE_CHUNK.
-    box: largest move of any coordinate from x0; returns early once one reaches it (the caller rebuilds the contact list)."""
+    box: largest move of any coordinate from x0; returns early once one reaches it (the caller rebuilds the contact list). fixed: boolean mask of coordinates held at x0 (grips)."""
     F = _fire_fns(); args = jax.tree_util.tree_map(jnp.asarray, tuple(args)); x = jnp.asarray(x0, float)
     w = jnp.asarray(np.random.default_rng(seed).standard_normal(x.shape[0]))
     for _ in range(30):
         w = F['hvp'](x, w, *args); lmax = float(jnp.sqrt(w @ w)); w = w/lmax
     lim = np.inf if box is None else box; x_start = x; lo, hi = x - lim, x + lim
+    if fixed is not None: fm = jnp.asarray(fixed, bool); lo = jnp.where(fm, x, lo); hi = jnp.where(fm, x, hi)
     dtmax = 1.5/np.sqrt(max(lmax, 1e-30)); EA = float(np.asarray(args[7])) if len(args) > 7 else 1.0
     if gtol is None: gtol = FIRE_GTOL_REL*max(EA, 1e-30)
     v = jnp.zeros_like(x); dt = jnp.asarray(0.1*dtmax); a = jnp.asarray(0.1); npos = jnp.asarray(0); dmax = jnp.asarray(dtmax); steps = 0; conv = False
     while steps < maxit:
-        x, v, dt, a, npos, E = F['run'](x, v, dt, a, npos, dmax, lo, hi, *args); steps += FIRE_CHUNK
+        xb = x; x, v, dt, a, npos, E = F['run'](x, v, dt, a, npos, dmax, lo, hi, *args); steps += FIRE_CHUNK
+        if not (np.isfinite(float(E)) and bool(jnp.isfinite(x).all())):          # blew up (a stiff wall beyond the step estimate): roll back, halve the step limit (as shell_sim.fire_min)
+            x = xb; v = jnp.zeros_like(x); dmax = 0.5*dmax; dt = 0.1*dmax; a = jnp.asarray(0.1); npos = jnp.asarray(0)
+            if float(dmax) < 1e-6*dtmax: break
+            continue
         g = np.asarray(F['gfun'](x, *args), float)
+        if fixed is not None: g = np.where(fixed, 0.0, g)          # a grip carries a reaction force: not part of convergence (as L-BFGS-B's projected gradient)
         if np.abs(g).max() < gtol: conv = True; break
         if box is not None and float(jnp.abs(x - x_start).max()) >= 0.999*box: break
     g = np.asarray(F['gfun'](x, *args), float)
+    if fixed is not None: g = np.where(fixed, 0.0, g)
     return np.asarray(x, float), float(_vg(x, *args)[0]), float(np.abs(g).max()), steps, conv
 
 # The contact list holds the pairs closer than 1.5 x 2R = 3R and is fixed during one solve. With every coordinate of a vertex moving at most R/(2 sqrt 3), a pair that is NOT listed
 # stays farther than 3R - 2R/2 = 2R, so no contact is missed. Without the bound a large move takes yarns through each other (measured 2026-12-04: moves of 15 R per solve in the shell fold).
 CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geometry)
 
-def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
-    """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move)."""
+def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=None):
+    """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move). fixed: boolean mask over the 3N coordinates held where they are (grips); both solvers."""
+    if fixed is not None and MACRO: raise ValueError('fixed coordinates are not supported with MACRO')
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
@@ -396,18 +415,20 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None):
             if SOLVER == 'fire':          # FIRE needs thousands of steps (the L-BFGS maxiter does not apply); the contact list is rebuilt every FIRE_REBUILD steps
                 xf, done, conv, gtol = x0, 0, False, FIRE_GTOL_REL*max(EA, 1e-30)
                 while done < FIRE_MAXIT:
-                    xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R); done += steps          # always bounded: the list is only valid that far
+                    xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R, fixed=fixed); done += steps          # always bounded: the list is only valid that far
                     watch(sim, np.vstack([y.X for y in sim.yarns]), xf.reshape(-1, 3), seg, off)
                     for y, o in zip(sim.yarns, off): y.X = xf.reshape(-1, 3)[o:o+len(y.X)].copy()
-                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, xf, pairs, pm, kc))
-                    gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *jax.tree_util.tree_map(jnp.asarray, args)))).max()); Ef = float(_vg(xf, *args)[0])
+                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc))          # friction anchored at the ROUND start, as in the L-BFGS branch (a re-anchor per rebuild let FIRE slide further)
+                    gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *jax.tree_util.tree_map(jnp.asarray, args))*(1.0 if fixed is None else ~np.asarray(fixed)))).max()); Ef = float(_vg(xf, *args)[0])
                     if gmax < gtol: conv = True; break          # converged WITH the rebuilt contact list
                     conv = False
                 res = type('R', (), dict(x=xf, fun=Ef, nit=done, message=('FIRE converged' if conv else 'FIRE step cap'), gmax=gmax, conv=conv))(); X = xf.reshape(-1, 3)
             else:
                 f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *args))
                 box = None if step is None else Bounds(x0 - step*sim.R, x0 + step*sim.R)          # step (x R, L-BFGS only): see CONTACT_STEP
-                res = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=box, options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9)); X = res.x.reshape(-1, 3)
+                if fixed is not None:
+                    lo = np.full_like(x0, -np.inf) if box is None else box.lb.copy(); hi = np.full_like(x0, np.inf) if box is None else box.ub.copy(); lo[fixed] = hi[fixed] = x0[fixed]; box = Bounds(lo, hi)
+                res = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=box, options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=FIRE_GTOL_REL*max(EA, 1e-30))); X = res.x.reshape(-1, 3)          # same stop as FIRE (max |grad| < 1e-6 EA); the old absolute 1e-9 was never reached, so every solve ran to its cap
         if SOLVER != 'fire' or MACRO: watch(sim, x0.reshape(-1, 3), X, seg, off)
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)

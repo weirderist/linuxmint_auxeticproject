@@ -63,5 +63,20 @@ dl, df, dr = (sv.min_axis_distance(x) for x in (o_l, o_f, o_r)); el, ef, er = (p
 print('overlap start: axis distance %.4f, energy %.6g | L-BFGS d %.4f E %.6g | FIRE d %.4f E %.6g | FIRE rebuild 200: d %.4f E %.6g' % (d0, st0, dl, el, df, ef, dr, er))
 check('(5) contact separates the yarns (FIRE, both rebuild settings): axis distance within 2 %% of 2R', df > 0.98*2*0.1 and dr > 0.98*2*0.1, (df, dr))
 check('(5) FIRE agrees with L-BFGS on the contact case (energy, 1e-6 of the start energy)', abs(ef - el) < 1e-6*st0 and abs(er - el) < 1e-6*st0, (el, ef, er))
+# (6) friction on (mu 0.49): FIRE anchors friction at the round start like L-BFGS, so the two agree also with frequent contact-list rebuilds
+P.mu = 0.49; f_l, _ = run(copy.deepcopy(o0), 'lbfgs'); sv.FIRE_REBUILD = 200; f_r, _ = run(copy.deepcopy(o0), 'fire'); sv.FIRE_REBUILD = keep; P.mu = 0.0
+e6l, e6r = (parts_and_grad(z)[0]['total'] for z in (f_l, f_r)); d6l, d6r = (sv.min_axis_distance(z) for z in (f_l, f_r))
+check('(6) with friction FIRE (rebuild 200) and L-BFGS agree: energy within 1e-5 of the start energy (measured 4e-6 on 2026-12-07; static friction makes the equilibrium a set, so two correct solvers stop at different points of it), both separated', abs(e6l - e6r) < 1e-5*st0 and min(d6l, d6r) > 0.98*0.2, (e6l, e6r, d6l, d6r))
+# (7) grips (relax fixed=): one yarn, end vertices held, pulled 10 %: a unique minimum (evenly spaced, straight), so both solvers must agree on POSITIONS and leave the grips untouched
+def grip_sim():
+    sim = Sim(); sim.R = 0.1; sim.params = P(); a = Y(); n = 9; rng = np.random.default_rng(3)
+    a.X = np.c_[np.linspace(0, 8.8, n), np.zeros(n), np.zeros(n)]; a.X[1:-1] += 0.05*rng.standard_normal((n - 2, 3)); a.l0 = np.ones(n - 1); a.s = np.r_[0, np.cumsum(a.l0)]
+    sim.yarns = [a]; return sim
+g0 = grip_sim(); fx = np.zeros(27, bool); fx[:3] = fx[-3:] = True; out = {}
+for solver in ('lbfgs', 'fire'):
+    sv.SOLVER = solver; z = copy.deepcopy(g0); sv.relax(z, 1.0, 2.0, maxiter=(2000 if solver == 'lbfgs' else sv.FIRE_MAXIT), rounds=1, fixed=fx); out[solver] = z.yarns[0].X
+even = np.c_[np.linspace(0, 8.8, 9), np.zeros(9), np.zeros(9)]
+dpos = max(np.abs(out[k] - even).max() for k in out); dgrip = max(np.abs(out[k][[0, -1]] - g0.yarns[0].X[[0, -1]]).max() for k in out)
+check('(7) grips: both solvers end evenly spaced and straight (1e-4) with the grips unmoved (exactly)', dpos < 1e-4 and dgrip == 0.0, (dpos, dgrip))
 sv.SOLVER = 'lbfgs'
 print('ALL OK' if not fails else 'FAILED: %s' % fails); sys.exit(1 if fails else 0)
