@@ -308,9 +308,7 @@ def sweep_tube(curve, R, sides):
     T, Rr, S = rmf_frames(P)
     phi = 2*np.pi*np.arange(sides)/sides
     ring = np.cos(phi)[None, :, None]*Rr[:, None, :] + np.sin(phi)[None, :, None]*S[:, None, :]     # n x sides x 3 (unit normals)
-    e = np.diff(P, axis=0); l = np.linalg.norm(e, axis=1); u = e/l[:, None]; ang = np.arccos(np.clip(np.sum(u[:-1]*u[1:], 1), -1.0, 1.0))
-    r = np.full(n, float(R)); r[1:-1] = np.minimum(R, 0.5*(l[:-1] + l[1:])/np.maximum(ang, 1e-12))          # a ring wider than the local bend radius folds the tube over itself: the bulk is drawn compressed there
-    V = (P[:, None, :] + r[:, None, None]*ring).reshape(-1, 3); N = ring.reshape(-1, 3)
+    V = (P[:, None, :] + R*ring).reshape(-1, 3); N = ring.reshape(-1, 3)
     i = np.arange(n-1)[:, None]; j = np.arange(sides)[None, :]
     a = (i*sides + j).ravel(); b = (i*sides + (j+1) % sides).ravel(); c = a + sides; d = b + sides
     F = np.vstack([np.c_[a, b, d], np.c_[a, d, c]])
