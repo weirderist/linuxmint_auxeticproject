@@ -88,3 +88,8 @@ def strain_text(r):
     if r['expected'] is None: return 'yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%), relative-unit build: no expected strain' % (100 * r['max_abs'], 100 * r['max_stretch'], 100 * r['max_compression']) + br
     return 'yarn strain: largest %.3f%% (stretch %+.3f%%, compression %+.3f%%), expected T/EA %.3f%% (%g cN%s), ratio %.2f -> %s' % (100 * r['max_abs'], 100 * r['max_stretch'], 100 * r['max_compression'],
         100 * r['expected'], r['tension_cN'], ', assumed: no tension given' if r['tension_assumed'] else '', r['ratio'], 'ok' if r['ok'] else 'ABOVE THE EXPECTED STRAIN') + br
+
+# Soft outer contact layer (fibre bulk, Sperl et al. 2022 two-phase contact): its reach is a YARN property, capped here (x R). K 2026-12-07: a loose fabric stays loose;
+# the yarn is never inflated to fill space (an auto r_est of 2.5 R on a loose build would have drawn and pushed yarn twice as thick). 1.28 = the auto value of S000617 (run r6c,
+# accepted by K 2026-12-06): UNSOURCED as a yarn property. R itself is Peirce's apparent cotton-yarn diameter (build_knit), so tubes are drawn at R.
+OUTER_MAX_R = 1.28

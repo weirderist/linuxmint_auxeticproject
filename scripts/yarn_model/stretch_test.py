@@ -64,7 +64,7 @@ def main():
     r_out = None
     if g.contact_outer != 'off':
         if g.contact_outer == 'auto':
-            B = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1); r_out = sv.effective_radius([B[B[:, 0] == c, 1:] for c in np.unique(B[:, 0])], R, g.outer_pct)
+            B = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1); r_out = min(sv.effective_radius([B[B[:, 0] == c, 1:] for c in np.unique(B[:, 0])], R, g.outer_pct), YD.OUTER_MAX_R*R)          # a yarn property: never inflated for a loose fabric
         else: r_out = float(g.contact_outer)*R
         ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness(ten*EA, R, r_out))
     sim.crossings = 0

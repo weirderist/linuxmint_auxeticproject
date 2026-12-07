@@ -350,7 +350,7 @@ def parse(argv):
     A('--bend-min', type=float, default=0.0, help='smallest bend radius of the yarn axis, x R (0 = off, the default). The rest curvature is capped at it too. Measured 2026-12-07 at 1 R on S000617: the built loop heads bend tighter (0.64 R), so the fold could not follow the shell (stage 1 energy x7.5, shell rms 1.19 R vs 0.32 R); real yarn flattens there')
     A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
     A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
-    A('--contact-outer', default='off', help="two-phase contact (Sperl et al. 2022, Sec. 6.3 / 7.3.2): soft contact out to the effective yarn radius r_est = the radius at which the BUILT yarns touch (percentile --outer-pct); 'auto', 'off' or a radius in units of R")
+    A('--contact-outer', default='off', help="two-phase contact (Sperl et al. 2022, Sec. 6.3 / 7.3.2): soft contact out to the effective yarn radius r_est = the radius at which the BUILT yarns touch (percentile --outer-pct); 'auto' (capped at yarn_defaults.OUTER_MAX_R, a yarn property: a loose fabric is never inflated), 'off' or a radius in units of R. Tubes are always drawn at R")
     A('--outer-pct', type=float, default=90.0, help='percentile of the built axis spacing that defines r_est (UNSOURCED; Sperl uses all segments, free edges here never touch)')
     A('--outer-stiff', type=float, default=0.0, help='soft-phase contact stiffness, x EA/R^3 (length-weighted energy); 0 = from the knitting tension: a crossing fully pressed to 2R pushes with the tension T, so taut yarn squeezes the bulky layer and loops close (UNSOURCED rule; Sperl fits it)')
     A('--settle-rounds', type=int, default=0, help='final relaxation: the first N outer rounds are elastic only (no plastic set, no creep) so the knitting tension is kept while the yarn settles; the set and creep then act in the remaining rounds (UNSOURCED; 0 = from the first round, as before)')
@@ -392,10 +392,11 @@ def run_fold(g, out, sh, meta):
     r_out = None
     if g.contact_outer != 'off':          # from the built geometry, before anything moves (Sperl et al. 2022: r_est of the registered geometry)
         r_out = sv.effective_radius([y.X for y in sim.yarns], meta['R'], g.outer_pct) if g.contact_outer == 'auto' else float(g.contact_outer)*meta['R']
+        if g.contact_outer == 'auto' and r_out > YD.OUTER_MAX_R*meta['R']: print('two-phase contact: the built yarns sit %.2f R apart (loose fabric): the soft layer is capped at the yarn property %.2f R (yarn_defaults.OUTER_MAX_R)' % (r_out/meta['R'], YD.OUTER_MAX_R), flush=True); r_out = YD.OUTER_MAX_R*meta['R']
         Rm = meta['R']; ea_r3 = g.k_contact/g.kc_ratio/Rm**2          # EA/R^3 of this build (the soft energy is length-weighted)
         k_out = g.outer_stiff*ea_r3 if g.outer_stiff else sv.outer_stiffness(ten_strain*EA, Rm, r_out)          # 0: a fully pressed crossing pushes with the knitting tension
         sv.set_outer(r_out, k_out); g.outer_stiff_used = k_out/ea_r3
-        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff phase stays at 2R; tubes drawn at the outer radius' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else ' (a fully pressed crossing pushes with the knitting tension)'), flush=True)
+        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff phase stays at 2R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else ' (a fully pressed crossing pushes with the knitting tension)'), flush=True)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None
     sim.crossings = 0          # counted from the very first move, pre-clear included
@@ -484,7 +485,7 @@ def run_fold(g, out, sh, meta):
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
     np.savetxt(os.path.join(out, 'relaxed_axis.csv'), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savetxt(os.path.join(out, 'relaxed_l0.csv'), np.vstack([np.c_[np.full(len(y.l0), y.course), np.arange(len(y.l0)), y.l0] for y in sim.yarns]), delimiter=',', header='course,seg,l0', comments='', fmt=['%d', '%d', '%.10g'])
-    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], r_out or R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
+    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
     sd = json.load(open(os.path.join(out, 'state.json'))); sd['summary'] = dict(start=e0, end=e1, method='shell_fold', fold_summary='fold_summary.json', checks=dict(ok=not failures, failures=failures)); sd['state'] = 'failed' if failures or status not in ('settled', 'stages only') else 'settled'; json.dump(sd, open(os.path.join(out, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(out, 'state.json.tmp'), os.path.join(out, 'state.json'))
     if not g.stages_only: save_checkpoint(ck_path, sim, ctx, state, 'done', g.outer)
     print('fold done (%s): %d of %d cells frozen, minimum fraction %.2f, %d cells still blocked at the end; checks in fold_check.json' % (status, state.frozen.sum(), ctx.nc, state.frac.min(), int((dmin_f < thresh).sum())), flush=True)
