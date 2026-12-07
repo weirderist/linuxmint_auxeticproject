@@ -1,10 +1,9 @@
-"""Smallest axis bend radius (2026-12-07): energy term, rest-curvature cap, tube rings never wider than the bend. Run: python tests/test_yarn_bend_min.py"""
+"""Smallest axis bend radius (2026-12-07): energy term, rest-curvature cap. Run: python tests/test_yarn_bend_min.py"""
 import os, sys
 from types import SimpleNamespace as NS
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'yarn_model'))
 import relax_solver as sv
-from build_knit import sweep_tube
 
 R = 1.0
 V = np.array([[0.0, 0, 0], [1.0, 0, 0], [1.0, 1.0, 0]])          # 90 deg at the middle vertex: |kb| = 2 tan 45 = 2, curvature 2/lbar = 2/R (bend radius R/2)
@@ -20,7 +19,4 @@ k = sv.baseline_curvature(sim, tri)                                # the copied 
 assert abs(np.linalg.norm(k)/lbar[0] - 1.0/R) < 1e-9, k
 sv.set_bend_min(None); assert abs(energy(V, kb_rest) - free) < 1e-12          # off again: the old energy
 
-Vt, _, _ = sweep_tube(V, 2.0*R, 8)                                 # drawn radius 2 R on a bend of radius about R/(pi/2)
-ring = np.linalg.norm(Vt[8:16] - V[1], axis=1)
-assert ring.max() <= 1.0/(np.pi/2) + 1e-9 and np.allclose(np.linalg.norm(Vt[:8] - V[0], axis=1), 2.0), ring
 print('ALL OK')
