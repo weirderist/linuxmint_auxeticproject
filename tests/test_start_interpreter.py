@@ -5,6 +5,7 @@ P = pathlib.Path(_os.path.join(ROOT_STR)); SM = P / "smoke_test"
 os.environ["CAMPAIGN_DIR"] = str(SM / "campaigns"); os.environ["AUX_AUTORESUME"] = "0"
 sys.path.insert(0, str(P / "webui"))
 import main, campaign_api as ca
+ca.YARN_RUNNER_OK = True          # the launch is mocked here; on Windows the real Start refuses (Linux-only runner)
 from fastapi.testclient import TestClient
 cmds = []
 class FP: returncode = 0; stdout = "runner started (own session, SIGHUP ignored): pid 1, log x\n"; stderr = ""

@@ -695,6 +695,10 @@ def cancel(rid: str):
     except Exception:
         try: _kill_group(p.pid, hard=True)
         except Exception: pass
+    if (d / "kaggle.json").exists():          # the local process only watched a Kaggle session: delete the kernel too, or it keeps its GPU slot (task 74)
+        try:
+            sys.path.insert(0, str(SCRIPTS / "kaggle")); import yarn_kaggle; yarn_kaggle.cancel(str(d), log=lambda *a: None)
+        except BaseException as e: print("cancel: Kaggle kernel not deleted: %s" % e, flush=True)
     mp = d / "meta.json"; m = _read_json(mp) or {}
     if m.get("simulations") and m["simulations"][-1].get("status") not in ("settled", "failed", "cancelled"):
         m["simulations"][-1].update(status="cancelled", finished=time.strftime("%Y-%m-%dT%H:%M:%S")); tmpm = d / "meta.json.tmp"; tmpm.write_text(json.dumps(m, indent=1)); os.replace(tmpm, mp)

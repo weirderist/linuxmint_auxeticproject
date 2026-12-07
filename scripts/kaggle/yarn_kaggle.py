@@ -3,6 +3,7 @@
 
     python yarn_kaggle.py push  <result folder> --job NAME "relax_job arguments" [--job NAME2 "..."] [--cpu]
     python yarn_kaggle.py status <result folder>
+    python yarn_kaggle.py cancel <result folder>          (deletes the kernel: frees its GPU slot; the Simulate page Cancel does this too)
     python yarn_kaggle.py fetch  <result folder> [--into NAME]       (NAME: which job's output to copy into the folder; default the first job)
     python yarn_kaggle.py run    <result folder> --job ...            (push, wait, fetch: what the Simulate page starts in the background)
 
@@ -34,7 +35,7 @@ if tars:
     with tarfile.open(tars[0]) as tf: tf.extractall(os.path.join(W, 'code'))
 elif rj: shutil.copytree(os.path.dirname(os.path.dirname(os.path.dirname(rj[0]))), os.path.join(W, 'code'))
 else: raise SystemExit('no code.tar and no scripts/yarn_model/relax_job.py under /kaggle/input')
-itar = sorted(glob.glob('/kaggle/input/**/input.tar', recursive=True)); iax = sorted(glob.glob('/kaggle/input/*/fab_axis.csv')) or sorted(glob.glob('/kaggle/input/**/fab_axis.csv', recursive=True))          # the dataset's top folder first (not a copy inside the code tree)
+itar = sorted(glob.glob('/kaggle/input/**/input.tar', recursive=True)); iax = [f for f in (sorted(glob.glob('/kaggle/input/*/fab_axis.csv')) or sorted(glob.glob('/kaggle/input/**/fab_axis.csv', recursive=True))) if '/scripts/' not in f]          # 2026-12-07: the unpacked code.tar holds scripts/run_knit/fab_axis.csv, which sorts first and was taken as the fabric          # the dataset's top folder first (not a copy inside the code tree)
 def put_input(d):
     if itar:
         with tarfile.open(itar[0]) as tf: tf.extractall(d)
@@ -121,6 +122,15 @@ def status(folder):
     return st, rec
 
 
+def cancel(folder, log=print):
+    """Stop the Kaggle session of this folder: delete its kernel (frees the GPU slot; as kaggle_controller does for a stuck queue). Returns True when the delete worked."""
+    rec = _rj(os.path.join(folder, 'kaggle.json'))
+    if not rec or rec.get('state') in ('fetched', 'cancelled', 'complete', 'error'): return False
+    rc, o = kc.run(['kernels', 'delete', '%s/%s' % (rec['user'], rec['slug']), '-y']); log('delete:', rc, o.strip()[-200:])
+    if rc == 0: rec['state'] = 'cancelled'; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
+    return rc == 0
+
+
 def fetch(folder, into=None, log=print):
     folder = os.path.abspath(folder); rec = _rj(os.path.join(folder, 'kaggle.json')); od = os.path.join(rec['workdir'], 'output'); os.makedirs(od, exist_ok=True)
     rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od], timeout=3600); log('output:', rc, o.strip()[-200:])
@@ -167,6 +177,7 @@ def main():
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
+    elif cmd == 'cancel': print('cancelled' if cancel(folder) else 'nothing to cancel or delete failed')
     elif cmd == 'fetch': print(json.dumps(fetch(folder, a[a.index('--into') + 1] if '--into' in a else None).get('copied')))
     else: sys.exit(__doc__)
 

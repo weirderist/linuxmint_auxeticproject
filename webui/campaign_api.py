@@ -285,9 +285,12 @@ def run_detail(name: str, rid: str):
 
 
 # ------------------------------------------------------------------ actions
+YARN_RUNNER_OK = os.name != "nt"          # campaign.py launch uses /bin/sh (Linux-only, retired with the server 2026-12-05); tests that mock the launch set it True
+
 @router.post("/api/campaigns/{name}/start")
 def start(name: str):
     d = _cdir(name); man = _manifest(d)
+    if not YARN_RUNNER_OK: raise HTTPException(409, "Not started: the yarn campaign runner (campaign.py launch) is Linux-only and was retired with the server; its results stay readable. Use Simulate or the shell campaigns.")
     spec_p = d / "spec.json"
     if not spec_p.exists(): raise HTTPException(409, "spec.json is missing")
     if man.get("spec_sha1") != hashlib.sha1(spec_p.read_bytes()).hexdigest():

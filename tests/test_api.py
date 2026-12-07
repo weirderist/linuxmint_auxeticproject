@@ -8,6 +8,7 @@ _s = os.path.join(SM, "campaigns", "smoke1", "STOP")
 if os.path.exists(_s): os.replace(_s, _s + ".stale." + str(time.time()))
 before = sorted(os.listdir(os.path.join(P, "campaigns")))
 import main, campaign_api as ca
+ca.YARN_RUNNER_OK = True          # the launch is mocked here; on Windows the real Start refuses (Linux-only runner)
 from fastapi.testclient import TestClient
 def nokill(*a, **k): raise AssertionError("os.kill called")
 os.kill = nokill; os.killpg = nokill if hasattr(os, "killpg") else None
