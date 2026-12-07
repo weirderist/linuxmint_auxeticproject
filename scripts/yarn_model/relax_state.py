@@ -38,6 +38,8 @@ class Params:
     rest_curvature: float = 0.0        # unused: the stress-free curvature is the baseline curvature plus the curl bias (see relax_solver)
     curl: float = 0.0                  # stored out-of-plane curl, turning angle (rad) per vertex; front loops +, back loops -. NOT sourced: fit to a known fabric.
     curl_aniso: bool = False           # True: course-direction yarn curls opposite to wale-direction yarn (anticlastic, as in single-jersey edge curl)
+    ref_smooth: float = 0.0            # smoothing length of the remembered (baseline) curvature along the yarn, x R; 0 = off. A loop is set around round needles and sinkers, so wiggles
+                                       # shorter than the yarn (the unit-cell build's loop-head dips) are not part of the set shape (2026-12-07)
     ref_scale: float = 0.0             # stress-free curvature = ref_scale * baseline loop curvature (+ curl bias). 0 = straight yarn (latent-energy model), 1 = knitted shape
     creep_tau: float = 0.0             # creep relaxation time (hours); 0 = no creep. NOT sourced: no single certified value exists for cotton yarn.
     hours: float = 0.0                 # simulated duration (hours); only used with creep

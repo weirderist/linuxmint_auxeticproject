@@ -268,6 +268,15 @@ def baseline_curvature(sim, tri):
     With ref_scale = 0 and curl = 0 this is exactly the all-zero (straight yarn) reference."""
     if not hasattr(sim, 'kb0'):
         kb, t = _kb_np(sim, tri); kb = getattr(sim.params, 'ref_scale', 0.0)*kb
+        sm = getattr(sim.params, 'ref_smooth', 0.0)
+        if sm:          # Gaussian along each yarn (sigma = sm x R in arc length), interior vertices only; the curvature VECTOR is averaged, so the loop arc stays and short dips cancel
+            o = 0
+            for y in sim.yarns:
+                n = len(y.X) - 2
+                if n > 2:
+                    s = np.cumsum(np.r_[0.0, np.linalg.norm(np.diff(y.X, axis=0), axis=1)])[1:-1]; w = np.exp(-0.5*((s[:, None] - s[None, :])/(sm*sim.R))**2)
+                    kb[o:o + n] = (w @ kb[o:o + n])/w.sum(1)[:, None]
+                o += n
         if sim.params.curl:
             sg = np.concatenate([y.s[1:-1] for y in sim.yarns]); t = t/np.linalg.norm(t, axis=1)[:, None]
             b = np.cross(t, [0.0, 0.0, 1.0]); nb = np.linalg.norm(b, axis=1)[:, None]

@@ -201,6 +201,7 @@ def main():
     a.add_argument('--sides', type=int, default=8)
     a.add_argument('--curl', type=float, default=0.0, help='stored curl, turning angle (rad) per vertex, front loops +, back loops -')
     a.add_argument('--curl-aniso', action='store_true', help='anticlastic curl: course-direction yarn opposite to wale-direction yarn')
+    a.add_argument('--ref-smooth', type=float, default=0.0, help='smooth the remembered loop curvature along the yarn over this length x R (0 = off): removes build wiggles shorter than the yarn, keeps the loop arc')
     a.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='stress-free curvature = ref_scale x baseline loop curvature: 1 knitted loop shape, 0 straight yarn (the loops unravel); default in yarn_defaults.py')
     a.add_argument('--tension', type=float, default=0.0, help='feeder tension in cN (mm results only); the yarn is knitted stretched by this force')
     a.add_argument('--creep-tau', type=float, default=0.0, help='creep relaxation time in hours (0 = no creep). NOTE: creep moves every rest length toward its current length each round and does NOT conserve the total, so it can partly erase a starting --loop-grade'); a.add_argument('--hours', type=float, default=0.0, help='simulated duration in hours (with creep)')
@@ -291,7 +292,7 @@ def main():
     set_stage('prepare')
     ten_strain = rs.strain_at(0.01*g.tension/EA)                              # strain under the feeder tension: T/EA for Hooke, from the measured curve with --stretch-law
     ratio = g.length_ratio/(1.0 + ten_strain)                                 # rest length = baseline length / (1 + strain), T in N (cN x 0.01)
-    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, curl_aniso=g.curl_aniso, ref_scale=g.ref_scale, creep_tau=g.creep_tau, hours=g.hours, stall_tol=g.stall_tol, stall_rounds=g.stall_rounds, stall_move=g.stall_move, tpi=g.tpi, twist_dir=g.twist_dir, twist_live=g.twist_live)       # GJ unused (twist is not a variable); the twist drive uses tpi / twist_live (relax_solver.twist_args)
+    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, curl_aniso=g.curl_aniso, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, creep_tau=g.creep_tau, hours=g.hours, stall_tol=g.stall_tol, stall_rounds=g.stall_rounds, stall_move=g.stall_move, tpi=g.tpi, twist_dir=g.twist_dir, twist_live=g.twist_live)       # GJ unused (twist is not a variable); the twist drive uses tpi / twist_live (relax_solver.twist_args)
     # creep: each outer round moves every rest length (and reference curvature) a fraction a_creep toward the current state; the total rest length is NOT conserved, so a starting --loop-grade can be partly erased
     a_creep = 1.0 - math.exp(-(g.hours/g.outer)/g.creep_tau) if g.creep_tau else 0.0
     sim = rs.load(g.folder, p)
