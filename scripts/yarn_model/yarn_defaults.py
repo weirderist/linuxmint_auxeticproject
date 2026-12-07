@@ -92,4 +92,9 @@ def strain_text(r):
 # Soft outer contact layer (fibre bulk, Sperl et al. 2022 two-phase contact): its reach is a YARN property, capped here (x R). K 2026-12-07: a loose fabric stays loose;
 # the yarn is never inflated to fill space (an auto r_est of 2.5 R on a loose build would have drawn and pushed yarn twice as thick). 1.28 = the auto value of S000617 (run r6c,
 # accepted by K 2026-12-06): UNSOURCED as a yarn property. R itself is Peirce's apparent cotton-yarn diameter (build_knit), so tubes are drawn at R.
-OUTER_MAX_R = 1.28
+OUTER_MAX_R = 1.28          # (2026-12-07 literature: free bulky radius of cotton about 1.15 R, range 1.02-1.29 R; see CORE_R)
+# Yarn compression (2026-12-07 literature search, values to adopt after the patch test): the stiff core at about 10 cN with light pressure is 0.72-0.77 of Peirce's diameter
+# (Ozmen, cited by Baser 2021, Tekstil ve Muhendis 28(122), Table 7, p. 142; cotton 24 and 36 Ne; Table 7 extracted garbled: rows matched by ratio, CHECK against the PDF),
+# 0.5-0.6 at loaded crossings (Baser Table 9, p. 144); a two-phase model fitted to knitted cotton gives core/outer 0.54 +- 0.05 (Singal et al. 2023, arXiv:2302.13467, Supp. Table 7).
+# Free (bulky) radius 1.02-1.29 R (specific volumes compiled by Baser 2021, Tables 2, 4, 5; Eldessouki & Ibrahim 2014 TRJ, 1.04). No source measures Ne 10-12 directly.
+CORE_R = 0.70

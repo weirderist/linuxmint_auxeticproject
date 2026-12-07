@@ -100,7 +100,7 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     kd = kb - kb0; Eb = 0.5*EI*jnp.sum(jnp.sum(kd*kd, 1)/lbar)
     if BEND_MIN is not None: Eb = Eb + 0.5*EI*BEND_STIFF*jnp.sum(lbar*jnp.maximum(0.0, jnp.sqrt(jnp.sum(kb*kb, 1) + 1e-30)/lbar - 1.0/BEND_MIN)**2)          # curvature |kb|/lbar
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
-    Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, R2 - d)**2)
+    Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, CORE*R2 - d)**2)          # stiff core: axes 2 CORE R apart
     if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
         wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # yarn length per vertex: the pair sum is Sperl's double integral over the two yarns, so the force no longer grows with the number of vertex pairs
         Ec = Ec + jnp.sign(kc)*0.5*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*jnp.maximum(0.0, 2.0*OUTER[0] - d)**2)
@@ -133,6 +133,13 @@ def set_law(law):
     LAW = law; _vg = jax.jit(jax.value_and_grad(_energy)); _vgm = jax.jit(jax.value_and_grad(_energy_macro))
     _FIRE.clear()          # the FIRE functions trace _vg: rebuild them with the new law (review 2026-11-27)
 
+CORE = 1.0               # stiff contact core radius, x R (axes never closer than 2 CORE R); call set_core(). 1.0 = the incompressible tube used before 2026-12-07. Measured cotton compresses:
+                         # see yarn_defaults.CORE_R
+def set_core(c):
+    """Stiff core radius as a fraction of R (None or 0 = 1.0). Rebuilds the compiled energy."""
+    global CORE
+    CORE = float(c) if c else 1.0; set_law(LAW)
+
 OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off
 def set_outer(r_out, k_out):
     """Soft outer contact phase (None or r_out <= R = off). Rebuilds the compiled energy."""
@@ -142,7 +149,7 @@ def set_outer(r_out, k_out):
 def outer_stiffness(F, R, r_out):
     """k_out (force / length^3) such that two straight yarns crossing at right angles, pressed to axis distance D = 2R, push each other with force F. With the length-weighted soft
     energy k/2 (2 r_out - d)^2 per unit length of each yarn: F = k pi D (2 r_out - D)^2 (integral over the crossing, d^2 = D^2 + s^2 + t^2)."""
-    return F/(np.pi*2*R*(2*r_out - 2*R)**2)
+    D = 2*CORE*R; return F/(np.pi*D*(2*r_out - D)**2)          # pressed to the stiff core
 
 def vertex_weights(sim):
     """Yarn rest length represented by each vertex (half of each adjacent segment), stacked over all yarns."""
@@ -240,8 +247,8 @@ def friction_args(sim, x0, pairs, pmask, kc):
     mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
     if not FRICTION or not mu: return None
     X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
-    if OUTER is None: Fn = kc*np.maximum(0.0, 2*sim.R - d)
-    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*np.maximum(0.0, 2*OUTER[0] - d)          # both contact phases press (Cirio et al.: friction limited by the normal compression)
+    if OUTER is None: Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d)
+    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*np.maximum(0.0, 2*OUTER[0] - d)          # both contact phases press (Cirio et al.: friction limited by the normal compression)
     return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*pmask*Fn, 0.01*sim.R)
 
 def pack(sim):

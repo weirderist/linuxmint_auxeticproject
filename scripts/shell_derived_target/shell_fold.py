@@ -348,6 +348,7 @@ def parse(argv):
     A('--yield-strain', type=float, default=0.0, help='final relaxation: elastic strain beyond this becomes plastic after every outer round (0 = off, UNSOURCED)')
     A('--creep-tau', type=float, default=0.0, help='final relaxation: creep time in hours (0 = off, UNSOURCED)'); A('--hours', type=float, default=0.0, help='simulated hours, spread over --outer rounds')
     A('--bend-min', type=float, default=0.0, help='smallest bend radius of the yarn axis, x R (0 = off, the default). The rest curvature is capped at it too. Measured 2026-12-07 at 1 R on S000617: the built loop heads bend tighter (0.64 R), so the fold could not follow the shell (stage 1 energy x7.5, shell rms 1.19 R vs 0.32 R); real yarn flattens there')
+    A('--core', type=float, default=1.0, help='stiff contact core radius x R (yarn compression at crossings; yarn_defaults.CORE_R is the sourced value; 1 = incompressible tube)')
     A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
     A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
     A('--contact-outer', default='off', help="two-phase contact (Sperl et al. 2022, Sec. 6.3 / 7.3.2): soft contact out to the effective yarn radius r_est = the radius at which the BUILT yarns touch (percentile --outer-pct); 'auto' (capped at yarn_defaults.OUTER_MAX_R, a yarn property: a loose fabric is never inflated), 'off' or a radius in units of R. Tubes are always drawn at R")
@@ -384,7 +385,7 @@ def run_fold(g, out, sh, meta):
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_scale=g.ref_scale, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p)
-    sv.set_bend_min(g.bend_min*sim.R)
+    sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
     if g.loop_grade:
         import loop_grade as lg
         try: lg.apply_start_grade(sim, folder, meta, g.loop_grade, g.loop_grade_target, g.loop_grade_min_strength, with_shell=True)
@@ -402,11 +403,11 @@ def run_fold(g, out, sh, meta):
     sim.crossings = 0          # counted from the very first move, pre-clear included
     if not g.no_preclear:          # also on resume: it is deterministic and sets the flat reference (targets, loop spacing)          # task 52 option (b), K 2026-11-28: clear the build's own overlaps flat, with contact only, before any fold stage
         dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear = dict(start=dmin, rounds=0)
-        while dmin < PRECLEAR_TARGET and preclear['rounds'] < PRECLEAR_ROUNDS:
+        while dmin < PRECLEAR_TARGET*sv.CORE and preclear['rounds'] < PRECLEAR_ROUNDS:
             sv.relax(sim, g.E, g.k_contact, maxiter=g.maxiter, rounds=1, verbose=False, step=sv.CONTACT_STEP); sim.contacts = rs.build_contacts(sim); dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear['rounds'] += 1
-        preclear.update(end=dmin, reached=bool(dmin >= PRECLEAR_TARGET)); print('pre-clear (flat, contact only): closest axes %.3f -> %.3f x 2R in %d rounds' % (preclear['start'], dmin, preclear['rounds']), flush=True)
+        preclear.update(end=dmin, reached=bool(dmin >= PRECLEAR_TARGET*sv.CORE)); print('pre-clear (flat, contact only): closest axes %.3f -> %.3f x 2R in %d rounds' % (preclear['start'], dmin, preclear['rounds']), flush=True)
         e0 = sv.energy_parts(sim, g.k_contact, g.E)
-    ctx = Ctx(sim, sh, g.sign, g.gain, not g.no_shell_frame, kb0_flat=sim.kb0); R = sim.R; thresh = g.blocked_frac*2*R; ks_stage = g.stage_shell_w*(EA/g.stretch_scale)/R; ks_final = g.shell_w*(EA/g.stretch_scale)/R
+    ctx = Ctx(sim, sh, g.sign, g.gain, not g.no_shell_frame, kb0_flat=sim.kb0); R = sim.R; thresh = g.blocked_frac*2*sv.CORE*R; ks_stage = g.stage_shell_w*(EA/g.stretch_scale)/R; ks_final = g.shell_w*(EA/g.stretch_scale)/R
     guide = None; t_max = g.fold_to
     if g.rules:
         import shell_rules_model as srm

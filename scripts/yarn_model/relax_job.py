@@ -206,6 +206,7 @@ def main():
     a.add_argument('--creep-tau', type=float, default=0.0, help='creep relaxation time in hours (0 = no creep). NOTE: creep moves every rest length toward its current length each round and does NOT conserve the total, so it can partly erase a starting --loop-grade'); a.add_argument('--hours', type=float, default=0.0, help='simulated duration in hours (with creep)')
     a.add_argument('--yield-strain', type=float, default=0.0, help='permanent set: elastic strain (axial or bending) beyond this becomes plastic after every outer round (0 = off). UNSOURCED')
     a.add_argument('--bend-min', type=float, default=0.0, help='smallest bend radius of the yarn axis, x R (0 = off, the default). The rest curvature is capped at it too. Measured 2026-12-07 at 1 R on S000617: the built loop heads bend tighter (0.64 R), so the fold could not follow the shell (stage 1 energy x7.5, shell rms 1.19 R vs 0.32 R); real yarn flattens there')
+    a.add_argument('--core', type=float, default=1.0, help='stiff contact core radius x R (yarn compression at crossings; yarn_defaults.CORE_R is the sourced value; 1 = incompressible tube)')
     a.add_argument('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer (default: the breaking strain, yarn_defaults.py; 0 = off)')
     a.add_argument('--set-cap', type=float, default=YD.SET_CAP, help='largest strain that plastic flow plus creep may add to the stress-free state (0 = no cap)')
     a.add_argument('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit: allowed change of the distance between neighbouring loop centres (0 = no limit)')
@@ -294,7 +295,7 @@ def main():
     # creep: each outer round moves every rest length (and reference curvature) a fraction a_creep toward the current state; the total rest length is NOT conserved, so a starting --loop-grade can be partly erased
     a_creep = 1.0 - math.exp(-(g.hours/g.outer)/g.creep_tau) if g.creep_tau else 0.0
     sim = rs.load(g.folder, p)
-    sv.set_bend_min(g.bend_min*sim.R)
+    sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
     st_ = meta.get('structure', {})
     sv.set_spacing(sv.loop_spacing(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if g.spacing_tol and 'W' in st_ and 'C' in st_ else None, g.spacing_tol, YD.SPACING_STIFF*EA)          # from the FLAT build
     sim.crossings = 0          # interlooping watch (relax_solver.crossings)

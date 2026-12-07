@@ -48,7 +48,7 @@ def main():
     A.add_argument('--E', type=float, default=YD.STANDARD['E']); A.add_argument('--mu', type=float, default=YD.STANDARD['mu']); A.add_argument('--kc-ratio', type=float, default=YD.STANDARD['kc_ratio'])
     A.add_argument('--tension', type=float, default=YD.STANDARD['tension_cN'], help='knitting tension, cN: only calibrates the soft contact phase, as in shell_fold')
     A.add_argument('--contact-outer', default='auto', help='off | auto (r_est of the BUILT geometry, fab_axis.csv, as shell_fold) | <x R>')
-    A.add_argument('--outer-pct', type=float, default=90.0); A.add_argument('--strain-limit', type=float, default=YD.BREAK_STRAIN); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
+    A.add_argument('--outer-pct', type=float, default=90.0); A.add_argument('--core', type=float, default=1.0, help='stiff core x R (see relax_job --core)'); A.add_argument('--strain-limit', type=float, default=YD.BREAK_STRAIN); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     g = A.parse_args()
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')): sys.exit('%s already holds a stretch test; never overwritten' % g.out)
@@ -58,7 +58,7 @@ def main():
     EA, EI = sv.section(g.E, R); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(g.strain_limit)
-    sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R)
+    sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core)
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale
     r_out = None
