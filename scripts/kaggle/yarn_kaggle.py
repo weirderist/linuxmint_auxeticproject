@@ -6,6 +6,7 @@
     python yarn_kaggle.py cancel <result folder>          (deletes the kernel: frees its GPU slot; the Simulate page Cancel does this too)
     python yarn_kaggle.py fetch  <result folder> [--into NAME]       (NAME: which job's output to copy into the folder; default the first job)
     python yarn_kaggle.py run    <result folder> --job ...            (push, wait, fetch: what the Simulate page starts in the background)
+    --fold: the job arguments are shell_fold.py's; --stretch: stretch_test.py's (the folder holds a relaxed fabric)
 
 What it sends: ONE private dataset per push, auxetic-yarn-<stamp>, with code.tar (the whole scripts/ folder, so relax_job finds its modules the same way as here) and input.tar (the built
 fabric of the result folder: fab_axis.csv, fab_nodes.csv, meta.json, and shell.npz / relaxed files when present). The kernel runs every job one after the other, each on a fresh copy of the
@@ -21,13 +22,14 @@ import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
 INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json')
-FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_')
+FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip')
 ACCELERATOR = 'NvidiaTeslaT4'          # 2026-11-28: a GPU kernel pushed WITHOUT --accelerator stayed QUEUED for hours (it waited for a retired default type) and blocked one of the 2 GPU session slots
 BUDGET_S = 8 * 3600          # stop starting jobs after this (Kaggle GPU sessions end at 12 h; UNSOURCED margin)
+HARD_S = 11.5 * 3600         # a running job is stopped here so its folder is still packed before the 12 h end (stretch_test saves every strain point as it goes)
 
 KERNEL = r'''
 import json, os, subprocess, sys, tarfile, time, glob, shutil
-JOBS = json.loads(__JOBS__); BUDGET_S = __BUDGET__
+JOBS = json.loads(__JOBS__); BUDGET_S = __BUDGET__; HARD_S = __HARD__
 W = '/kaggle/working'; t0 = time.time(); man = dict(jobs={}, t_start=time.strftime('%Y-%m-%dT%H:%M:%S'))
 # Kaggle unpacks archives in a dataset (2026-11-28: code.tar arrived as a folder): accept the archive or the unpacked folder
 tars = sorted(glob.glob('/kaggle/input/**/code.tar', recursive=True)); rj = sorted(glob.glob('/kaggle/input/**/scripts/yarn_model/relax_job.py', recursive=True))
@@ -54,8 +56,12 @@ for j in JOBS:
     put_input(d)
     cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'relax_job.py'), '--folder', d] + j['args']
     if j.get('script') == 'fold': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py'), '--run', os.path.join(d, 'shellrun'), '--out', d] + j['args']
-    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w'); p = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d); log.close()
-    man['jobs'][j['name']] = dict(status='done' if p.returncode == 0 else 'failed', exit=p.returncode, seconds=round(time.time() - t1, 1), args=j['args']); save()
+    if j.get('script') == 'stretch': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + j['args']
+    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w')
+    try: rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d, timeout=max(60.0, HARD_S - (time.time() - t0))).returncode
+    except subprocess.TimeoutExpired: rc = 'timeout'
+    log.close()
+    man['jobs'][j['name']] = dict(status='done' if rc == 0 else 'timeout' if rc == 'timeout' else 'failed', exit=rc, seconds=round(time.time() - t1, 1), args=j['args']); save()
     with tarfile.open(os.path.join(W, 'out_%s.tar' % j['name']), 'w') as tf: tf.add(d, arcname='run')
     shutil.rmtree(d, ignore_errors=True)
 man['t_end'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
@@ -104,7 +110,7 @@ def push(folder, jobs, gpu=True, log=print):
         rc, o = kc.run(['datasets', 'status', '%s/%s' % (user, slug)])
         if 'ready' in o.lower(): break
         time.sleep(10)
-    open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(KERNEL.replace('__JOBS__', repr(json.dumps(jobs))).replace('__BUDGET__', repr(float(BUDGET_S))))
+    open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(KERNEL.replace('__JOBS__', repr(json.dumps(jobs))).replace('__BUDGET__', repr(float(BUDGET_S))).replace('__HARD__', repr(float(HARD_S))))
     ks = slug + '-k'          # the kernel needs a name of its own: the same name as its dataset is refused (409 Conflict, 2026-11-28)
     json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=bool(gpu), enable_internet=False,
                    dataset_sources=['%s/%s' % (user, slug)], competition_sources=[], kernel_sources=[]), open(os.path.join(kd, 'kernel-metadata.json'), 'w'))
@@ -175,6 +181,8 @@ def main():
         if not jobs: sys.exit('give at least one --job NAME "relax_job arguments"')
         if '--fold' in a:          # shell-guided fold: the arguments are shell_fold.py's (without --run / --out; rules as --rules rules_model.json, copied into the folder)
             for j in jobs: j['script'] = 'fold'
+        if '--stretch' in a:          # stretch_test.py on a relaxed folder (relaxed_*, meta.json, fab_axis.csv, fold_checkpoint.npz); the arguments are stretch_test's (without --src / --out)
+            for j in jobs: j['script'] = 'stretch'
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
