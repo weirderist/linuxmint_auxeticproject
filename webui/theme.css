@@ -288,3 +288,29 @@ dialog#newDlg::backdrop { background: color-mix(in srgb, var(--bg) 60%, transpar
 .wbox.thinkpad { border-left-color: var(--w-thinkpad); } .wbox.thinkpad h3 { color: var(--w-thinkpad); }
 tbody tr.w-thinkpad td:first-child { box-shadow: inset 5px 0 0 var(--w-thinkpad); } tbody tr.w-thinkpad { background: color-mix(in srgb, var(--w-thinkpad) 10%, transparent); }
 .b-thinkpad { background: var(--w-thinkpad); }
+
+/* Simulator comparison window (K 2026-12-08): baseline, finite cut piece and endless repeat side by side over the 3D view, each with full screen; strain values and graphs below */
+#cmp { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg); }
+#cmp .ch { display: flex; align-items: center; gap: 12px; padding: 8px var(--gap); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#cmp .ch .grow { flex: 1; }
+#cmp .body { position: relative; flex: 1; min-height: 0; display: flex; }
+#cmpGl { position: absolute; inset: 0; z-index: 0; }
+#cmpGl canvas { display: block; width: 100%; height: 100%; }
+#cmp[hidden] { display: none; }
+#cmp .panes { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px; min-height: 0; }
+#cmp .pane { position: relative; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: var(--radius-s); }
+#cmp .ph { display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 10px; background: var(--card); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); }
+#cmp .ph .grow { flex: 1; }
+#cmp .ph .pc { color: var(--mut); font-variant-numeric: tabular-nums; }
+#cmp .ph button { height: 26px; padding: 0 8px; }
+#cmp .pv { flex: 1; min-height: 0; touch-action: none; }
+#cmp .pm { position: absolute; left: 8px; right: 8px; top: 45%; text-align: center; color: var(--mut); font-size: var(--fs-sm); pointer-events: none; }
+#cmp .pane .legend { left: 6px; bottom: 6px; width: 150px; padding: 3px 6px; line-height: 1.15; }
+#cmp .pane .legend b { font-weight: 500; color: var(--mut); }
+#cmp.one .panes { grid-template-columns: minmax(0, 1fr); }
+#cmp.one .pane:not(.max), #cmp.one #cmpStrain { display: none; }
+#cmpStrain { background: var(--bg); border-top: 1px solid var(--line); max-height: 42%; overflow: auto; padding: 6px var(--gap); flex: 0 0 auto; }
+#cmpStrain .charts { margin-top: 6px; }
+#cmpStrain .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-xs); color: var(--mut); }
+#cmpStrain .keys span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+@media (max-width: 900px) { #cmp .panes { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(300px, 1fr); overflow: auto; } #cmp .pane:not(.max) .legend { display: none; } #cmpStrain { max-height: 35%; } }

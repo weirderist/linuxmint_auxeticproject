@@ -68,8 +68,9 @@ import runview                                              # read-only run view
 runview.setup(app, RESULTS)
 
 def _no_fold(d, what):
-    """Folders written by shell_fold.py (command line) must not be re-simulated or resumed here: that deletes their result files."""
-    if (d / "fold_source.json").exists(): raise HTTPException(409, "this is a shell-fold run made from the command line: %s would destroy its results" % what)
+    """Folders written by shell_fold.py (command line) must not be re-simulated or resumed here: that deletes their result files. A fold made by this page (suite.json, Short simulate
+    since 2026-12-08) is the page's own and may be simulated again (the old run is moved to history/ first)."""
+    if (d / "fold_source.json").exists() and not (d / "suite.json").exists(): raise HTTPException(409, "this is a shell-fold run made from the command line: %s would destroy its results" % what)
 
 def _heavy_job():
     """Campaign runners AND any solver process started outside this page (for example a command-line shell fold)."""
@@ -241,6 +242,8 @@ def counts(rid: str):
         ax = next((h for h in sorted(d.glob("*_axis.csv")) if h.name.startswith("relaxed_") == rel and ".view." not in h.name), None)
         tb = next((h for h in sorted(d.glob("*_tube.bin")) if h.name.startswith("relaxed_") == rel and runview.kmsh_ok(h)), None)
         out[v] = {"axis": _rows(ax) if ax else None, "tube": _mesh_nv(tb) if tb else None}
+    q = d / "infinite"; tb = q / "relaxed_tube.bin"
+    out["infinite"] = {"axis": _rows(q / "relaxed_axis.csv") if (q / "relaxed_axis.csv").exists() else None, "tube": _mesh_nv(tb) if runview.kmsh_ok(tb) else None}
     return out
 
 # ---------------------------------------------------------------- simulation
@@ -359,6 +362,22 @@ def _relax_cmd(d, b, R):
     if b.diagnostics: cmd += ["--diagnostics"]      # only when on: a run without the grade gets exactly the command it got before
     return cmd, kc
 
+SUITE = SCRIPTS / "yarn_model" / "sim_suite.py"
+def _suite_cmd(d, finite_cmd, ref_scale, E):
+    """Every Simulate press runs the suite (K 2026-12-08): the endless repeat (periodic tile), the finite piece (finite_cmd), then quick strain values and graphs (sim_suite.py)."""
+    return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(ref_scale), "--E", repr(E)]
+
+RUN_OUTPUTS = ("relaxed_*", "state.json", "job.json", "job.log", STAGE_FILE, "shell.npz", "shell_path.npz", "diagnostics.csv", "kaggle.json", "fold_*", "suite.json", "infinite", "strain") + CKPT_FILES
+def _archive_previous(d):
+    """Move the previous run's outputs into history/<time>/ before a new run (never next to a new one, and never deleted: K's rule). Returns the archive folder or None."""
+    old = sorted({p for pat in RUN_OUTPUTS for p in d.glob(pat)})
+    if not old: return None
+    h = d / "history" / time.strftime("%Y%m%d-%H%M%S"); k = 1
+    while h.exists(): h = h.with_name(h.name.split("_")[0] + "_%d" % k); k += 1
+    h.mkdir(parents=True)
+    for p in old: shutil.move(str(p), str(h / p.name))
+    return h
+
 def _boot_id():
     return campaign_api._cm().boot_id()          # Linux /proc boot id (as before) or the Windows last boot time (platform_compat, 2026-11-27)
 
@@ -429,9 +448,8 @@ def simulate(rid: str, b: SimBody):
     if b.stretch_law:
         try: _law_points(b.stretch_law)
         except (ValueError, ZeroDivisionError) as e: raise HTTPException(422, "stretch curve: %s (format strain:cN,strain:cN with both rising)" % e)
-    cmd, kc = _sim_cmd(d, b, R)
-    for f in ("relaxed_axis.csv", "relaxed_l0.csv", "relaxed_axis.view.csv", "relaxed_tube.obj", "relaxed_tube.bin", "state.json", "job.json", STAGE_FILE, "shell.npz", "diagnostics.csv", "kaggle.json") + CKPT_FILES:          # diagnostics.csv is appended to, so a new run must not continue the old rows
-        (d / f).unlink(missing_ok=True)          # never leave a previous run's files next to a new one
+    cmd, kc = _sim_cmd(d, b, R); cmd = _suite_cmd(d, cmd, b.ref_scale, b.E)
+    _archive_previous(d)          # never leave a previous run's files next to a new one (diagnostics.csv is appended to); moved to history/, not deleted (2026-12-08)
     (d / "job_request.json").write_text(json.dumps(b.model_dump()))      # lets a power cut be resumed with exactly these settings
     _preset_write("_last", b.model_dump())
     sl = d / "settings_log.json"; hist = _read_json(sl) or []          # every setting of every Simulate press, shown in the UI log
@@ -442,8 +460,9 @@ def simulate(rid: str, b: SimBody):
 @app.post("/api/results/{rid}/short-simulate")
 @_one_start
 def short_simulate(rid: str):
-    """Short simulate (K 2026-12-06): no yarn parameters. A shell run of this model's pattern (as New -> Shell), then shell_fold with the r6c settings
-    (scripts/shell_derived_target/short_fold.py) into a NEW result folder short-<rid>-<time>; this model's own folder is not changed."""
+    """Short simulate (K 2026-12-06): no yarn parameters. A new shell run of this model's pattern (as New -> Shell; one shell version per press, which K is fine with), then shell_fold
+    (scripts/shell_derived_target/short_fold.py) INTO THIS MODEL'S FOLDER (K 2026-12-08: no new result holding a copy of the baseline), inside the suite (endless repeat, finite, strain).
+    The previous run of this folder is moved to history/ first."""
     d = _folder(rid); meta = _read_json(d / "meta.json") or {}; st = meta.get("structure") or {}
     if _any_running(): raise HTTPException(409, "a simulation is already running")
     busy = _heavy_job() or (shellsim._running() and "a shell run is running")
@@ -454,15 +473,16 @@ def short_simulate(rid: str):
     if st.get("swap_types"): raise HTTPException(422, "this model was built with the loop types swapped; short simulate rebuilds from the matrix and would not match it")
     try: s, n = shellsim._settings(shellsim.ShellBody(name=(meta.get("name") or rid)[:80], matrix="/".join(" ".join(str(int(v)) for v in r) for r in meta["matrix"]), cpi=cpi, wpi=wpi, tiles=meta["tiles"]))
     except ValidationError as e: raise HTTPException(422, "this model is outside the shell run limits: %s" % "; ".join("%s %s (%s)" % (x["loc"][0], x["msg"].lower(), x.get("input")) for x in e.errors()))
-    t = time.strftime("%Y%m%d-%H%M%S"); sid, oid = t, ("short-%s-%s" % (rid, t))[-64:]
-    sd, od = shellsim.DIR / sid, RESULTS / oid
-    if sd.exists() or od.exists(): raise HTTPException(409, "pressed twice within a second: try again")
-    sd.mkdir(parents=True); od.mkdir()
+    _no_fold(d, "Short simulate")
+    t = time.strftime("%Y%m%d-%H%M%S"); sid = t; sd = shellsim.DIR / sid
+    if sd.exists(): raise HTTPException(409, "pressed twice within a second: try again")
+    sd.mkdir(parents=True); _archive_previous(d)
     (sd / "request.json").write_text(json.dumps(dict(name="short simulate of %s" % (meta.get("name") or rid), created=time.strftime("%Y-%m-%dT%H:%M:%S"), stitches=n, settings=s), indent=1), encoding="utf8")
     (sd / "settings.json").write_text(json.dumps(s), encoding="utf8")
-    cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(od), "--ne", repr(float(ne))]
-    _launch(oid, od, cmd)
-    return {"started": oid, "shell": sid, "stitches": n}
+    cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(d), "--ne", repr(float(ne)), "--in-model"]
+    (d / "job_request.json").unlink(missing_ok=True)          # a Short simulate run is not resumable from the page (its checkpoint is shell_fold's); an old request must not make Resume start relax_job here
+    _launch(rid, d, _suite_cmd(d, cmd, 0.0, CONFIG["yarn_E_MPa"]))          # 0.0 = short_fold's released yarn (ref-scale 0)
+    return {"started": rid, "shell": sid, "stitches": n}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -483,7 +503,7 @@ def _auto_block(d):
 def _resume(rid):
     d = _folder(rid); meta = _read_json(d / "meta.json") or {}
     b = SimBody(**(_read_json(d / "job_request.json") or {}))
-    cmd, _ = _sim_cmd(d, b, meta["R"]); _launch(rid, d, cmd, resume=True)
+    cmd, _ = _sim_cmd(d, b, meta["R"]); _launch(rid, d, _suite_cmd(d, cmd, b.ref_scale, b.E), resume=True)
 
 @app.post("/api/results/{rid}/resume")
 @_one_start
@@ -566,6 +586,15 @@ def tile_state(rid: str):
     elapsed = (res or {}).get("seconds") if not alive else ((time.time() - jj["started"]) if jj.get("started") else None)
     return {"running": alive, "busy": _any_running(), "status": status, "elapsed": elapsed, "log": log, "result": res}
 
+@app.get("/api/results/{rid}/strain-image")
+def strain_image(rid: str, p: str):
+    """A graph or strain map of the quick stretch (strain/<wale|course>/<name>.png)."""
+    d = _folder(rid)
+    if not re.fullmatch(r"(wale|course)/[A-Za-z0-9_.-]{1,80}\.png", p): raise HTTPException(404)
+    f = d / "strain" / p
+    if not f.is_file(): raise HTTPException(404)
+    return FileResponse(f, media_type="image/png")
+
 @app.get("/api/results/{rid}/state")
 def state(rid: str):
     d = _folder(rid)
@@ -587,7 +616,21 @@ def state(rid: str):
             "summary": s.get("summary"), "has_relaxed": bool(sim and sim["has_relaxed"]),
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
-            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid))}
+            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d)}
+
+def _suite_view(d):
+    """The three parts of the last Simulate press (sim_suite.py) and their strain results, for the comparison window. None = no suite run in this folder."""
+    s = _read_json(d / "suite.json")
+    if not s: return None
+    tr = _read_json(d / "infinite" / "tile_result.json") or {}
+    inf = {k: [dict(strain=r["strain"], eps_perp=r["eps_perp"], nu=r["nu"]) for r in tr.get(k) or []] for k in ("poisson_x", "poisson_y")}
+    fin = {}
+    for dr in ("wale", "course"):
+        ss = _read_json(d / "strain" / dr / "stretch_summary.json")
+        if ss: fin[dr] = [{k: r.get(k) for k in ("eps_grip", "eps_long", "eps_trans", "nu", "force_N", "max_yarn_strain", "converged")} for r in ss.get("rows") or []]
+    imgs = sorted(str(p.relative_to(d)).replace("\\", "/") for p in (d / "strain").glob("*/*.png")) if (d / "strain").is_dir() else []
+    return dict(parts=s.get("parts"), finished=s.get("finished"), infinite=inf, infinite_size_change=(_read_json(d / "infinite" / "meta.json") or {}).get("tile_size_change"),
+                finite=fin, images=imgs, has_infinite=(d / "infinite" / "relaxed_tube.bin").exists())
 
 def _kaggle_state(d, alive):
     """What the last Simulate press is doing on Kaggle (None = it was not a Kaggle run). state: uploading (no kaggle.json yet), then what yarn_kaggle.py last saw
@@ -625,6 +668,10 @@ def _obj_to_bin(obj, binp):
 
 @app.get("/api/results/{rid}/mesh")
 def mesh(rid: str, request: Request, v: str = "baseline"):
+    if v == "infinite":          # the periodic tile repeated (sim_suite.py)
+        f = runview.view_dir(rid) / "infinite" / "relaxed_tube.bin"
+        if runview.is_run(rid) or not runview.kmsh_ok(f): raise HTTPException(404, "no infinite (periodic) result yet")
+        return _mesh_response(f, request)
     if v not in ("baseline", "relaxed"):
         raise HTTPException(404)
     d = runview.view_dir(rid); rel = (v == "relaxed")

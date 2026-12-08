@@ -132,12 +132,13 @@ class Tile:
         import copy as cp; t = cp.copy(s); t.X, t.q, t.l0, t.kb0 = s.X.copy(), s.q.copy(), s.l0.copy(), s.kb0.copy(); return t
 
 # ------------------------------------------------------------------ Sperl Sec 7.2: rest-shape estimation
-def rest_shape(t, rounds=6, a=1.0, bound=0.2, it_first=200, it_last=1500, log=print):
+def rest_shape(t, rounds=6, a=1.0, bound=0.2, it_first=200, it_last=1500, log=print, free=()):
     """Alternate flat equilibrium solves (q = 0) with resetting l0 and kb0 a fraction a of the way to the current state (a = 1: fully). The change of l0 is bounded
-    to +-bound of the baseline length (paper: 20 %). First rounds are short (contact forces are strong and localised), the last run toward convergence."""
+    to +-bound of the baseline length (paper: 20 %). First rounds are short (contact forces are strong and localised), the last run toward convergence.
+    free = (0, 1): the tile size is free too (zero mean in-plane stress, an infinite fabric at rest; 2026-12-08), otherwise held at the built size."""
     t.set_mode('x'); hist = []
     for k in range(rounds):
-        its = int(it_first + (it_last - it_first)*k/max(1, rounds - 1)); E = t.solve((), maxiter=its, rounds=2)
+        its = int(it_first + (it_last - it_first)*k/max(1, rounds - 1)); E = t.solve(free, maxiter=its, rounds=2)
         St = t.stress(); l = t.seg_len(); kb = t.kb()
         t.l0 = np.clip(t.l0 + a*(l - t.l0), t.l_base*(1 - bound), t.l_base*(1 + bound)); t.kb0 = t.kb0 + a*(kb - t.kb0)
         hist.append(dict(round=k+1, E=E, sx=St['sx'], sy=St['sy'], max_dl0_rel=float(np.abs(t.l0/t.l_base - 1).max())))
@@ -162,24 +163,25 @@ def natural_curvature(t0, mode, delta=0.05, maxiter=1500, log=print):
 
 def poisson_curve(t0, strains, direction='x', maxiter=1500, log=print):
     """Stretch along x (or y) with the orthogonal stretch free (zero orthogonal stress, paper eq. 3). nu = -eps_perp / s."""
-    t = t0.copy(); t.q[:] = 0; t.mode = None; t.vg = None; t.set_mode('x'); i_s, i_f = (0, 1) if direction == 'x' else (1, 0); out = []
+    t = t0.copy(); t.q[2] = 0; t.mode = None; t.vg = None; t.set_mode('x'); i_s, i_f = (0, 1) if direction == 'x' else (1, 0); out = []
+    q0 = t0.q.copy()          # strains are measured from the start state (the free-size rest state may not be the built size; q0 = 0 gives the old behaviour)
     for s in strains:
-        prev = t.q.copy(); t.q[i_s] = s; sc = np.ones(3); sc[i_s] = (1 + s)/(1 + prev[i_s]); t.X = t.X*sc
-        E = t.solve((i_f,), maxiter=maxiter, rounds=4); eps = t.q[i_f]; out.append(dict(strain=float(s), eps_perp=float(eps), nu=float(-eps/s), E=E))
+        prev = t.q.copy(); t.q[i_s] = (1 + q0[i_s])*(1 + s) - 1; sc = np.ones(3); sc[i_s] = (1 + t.q[i_s])/(1 + prev[i_s]); t.X = t.X*sc
+        E = t.solve((i_f,), maxiter=maxiter, rounds=4); eps = (1 + t.q[i_f])/(1 + q0[i_f]) - 1; out.append(dict(strain=float(s), eps_perp=float(eps), nu=float(-eps/s), E=E))
         log('   stretch %.3g along %s: orthogonal strain %+.4g, nu %+.4g, E %.6g' % (s, direction, eps, -eps/s, E))
     return out
 
 def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, rounds=6, reset=1.0, strains=(0.05, 0.1, 0.2), delta=0.05, maxiter=1500, perturb=0.02,
-             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000):
+             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000, free_size=False):
     cache = cache or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(bk.__file__))), 'cell_cache'); t0 = time.time()
     loops, Lx, Ly, res = build_tile(M, W, C, R, ds_over_R*R, cache, labels_swapped)
     log('tile %d x %d stitches, Lx %.4g Ly %.4g, %d courses, %d vertices; periodicity residual %.2g (%.2g R)' % (len(M[0]), len(M), Lx, Ly, len(loops), sum(len(l) for l in loops), res, res/R))
     if sum(len(l) for l in loops) > max_verts: sys.exit('tile has %d vertices, above --max-verts %d: use a smaller matrix or a larger --ds' % (sum(len(l) for l in loops), max_verts))
-    t = Tile(loops, Lx, Ly, R, E, kc_ratio*E*math.pi*R, ref_scale)
+    t = Tile(loops, Lx, Ly, R, E, kc_ratio*E*math.pi*R, ref_scale); t.X_built = t.X.copy()          # as built, before the perturbation: the reference of the infinite view's strain
     t.X = t.X + perturb*R*np.random.default_rng(seed).standard_normal(t.X.shape)*np.array([0, 0, 1.0]); out = dict(Lx=Lx, Ly=Ly, R=R, n_vertices=t.N, periodicity_residual=res)
     st0 = (t.set_mode('x'), t.stress())[1]; log('start: E %.6g (stretch+bend+contact), flat stress sx %.4g sy %.4g' % (st0['E'], st0['sx'], st0['sy'])); out['start'] = st0
     save and save(out)
-    if 'rest' in do: out['rest'] = rest_shape(t, rounds, reset, log=log); out['rest_state'] = t.stress(); save and save(out)
+    if 'rest' in do: out['rest'] = rest_shape(t, rounds, reset, log=log, free=(0, 1) if free_size else ()); out['rest_state'] = dict(t.stress(), q=t.q.tolist()); save and save(out)
     if 'curl' in do:
         out['curl'] = []
         for m in ('x', 'y'): out['curl'].append(natural_curvature(t, m, delta, maxiter, log)); save and save(out)
@@ -213,10 +215,10 @@ def main():
     a.add_argument('--reset', type=float, default=1.0, help='fraction of the way l0 and kb0 move to the current state per reset')
     a.add_argument('--strain', default='0.05,0.1,0.2'); a.add_argument('--delta', type=float, default=0.05, help='bending angle across the tile for the stiffness difference (rad)')
     a.add_argument('--maxiter', type=int, default=1500); a.add_argument('--perturb', type=float, default=0.02); a.add_argument('--seed', type=int, default=0)
-    a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', default='tile_out')
+    a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--free-size', action='store_true', help='rest state at zero mean in-plane stress (tile size free) instead of the built size'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', help='output folder (default: --folder, else tile_out)')
     g = a.parse_args(); W, C, R = g.W, g.C, g.R
     if g.folder:
-        meta = json.load(open(os.path.join(g.folder, 'meta.json'))); M = meta['matrix']; W, C, R = meta['W'], meta['C'], meta['R']; g.out = g.folder
+        meta = json.load(open(os.path.join(g.folder, 'meta.json'))); M = meta['matrix']; W, C, R = meta['W'], meta['C'], meta['R']; g.out = g.out or g.folder
         if (meta.get('structure') or {}).get('swap_types'): M = [[3 - v for v in r] for r in M]
         g.labels = meta.get('labels', g.labels)
     elif not g.matrix: sys.exit('give --matrix or --folder')
@@ -224,13 +226,13 @@ def main():
     if g.folder: pass
     elif g.ne and g.cpi and g.wpi: R = 25.4/(28.0*math.sqrt(g.ne))/2; W = 25.4/g.wpi; C = 25.4/g.cpi
     elif g.ne or g.cpi or g.wpi: sys.exit('give all of --ne --cpi --wpi, or none')
-    os.makedirs(g.out, exist_ok=True); rp = os.path.join(g.out, 'tile_result.json'); t_start = time.time()
+    g.out = g.out or 'tile_out'; os.makedirs(g.out, exist_ok=True); rp = os.path.join(g.out, 'tile_result.json'); t_start = time.time()
     def save(o, status='running'):
         d = dict(o, status=status, args=vars(g), matrix=M, elapsed=time.time() - t_start); json.dump(d, open(rp + '.tmp', 'w'), indent=1); os.replace(rp + '.tmp', rp)
-    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts)
+    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts, free_size=g.free_size)
     save(out, 'done')
     np.savetxt(os.path.join(g.out, 'tile_axis.csv'), np.vstack([np.c_[np.full(n, k), t.X[o:o+n]] for k, (o, n) in enumerate(zip(t.off[:-1], t.ns))]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    np.savez(os.path.join(g.out, 'tile_state.npz'), X=t.X, q=t.q, l0=t.l0, kb0=t.kb0, ns=t.ns, Lx=t.Lx, Ly=t.Ly, R=t.R)
+    np.savez(os.path.join(g.out, 'tile_state.npz'), X_built=t.X_built, off=t.off, X=t.X, q=t.q, l0=t.l0, kb0=t.kb0, ns=t.ns, Lx=t.Lx, Ly=t.Ly, R=t.R)
     print('done in %.0f s; wrote %s/tile_result.json, tile_axis.csv, tile_state.npz' % (out['seconds'], g.out))
 
 if __name__ == '__main__':

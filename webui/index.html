@@ -2,11 +2,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulator</title>
 <link rel="stylesheet" href="/theme.css"></head><body class="sim">
-<header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85" title="vertex counts: axis = yarn centre-line points the solver moves; mesh = tube vertices drawn; - = not made yet"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
+<header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
 <span class="seg"><button id="bBase" class="on">Baseline</button><button id="bRelax" disabled>Relaxed</button></span>
-<span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="plain colour">Plain</button><button id="bColLoop" title="loop length / as-built mean: rest length where the run saved it (relaxed_l0.csv), otherwise geometric arc length (does not show migration)">Loop length</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
+<span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="no colour">No colour</button><button id="bColLoop" title="loop length migration: rest length of each loop against its own as-built value where the run saved it (relaxed_l0.csv), otherwise geometric arc length / as-built mean (does not show migration)">Loop length</button><button id="bColStrain" title="fabric strain map: area change of each stitch against the build, from the stitch centres (the baseline is the build, so 0)">Strain</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
 <button id="bReset">Reset view</button></header>
-<main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div></div>
+<main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div>
+<div id="cmp" hidden><div class="ch"><b>Comparison</b><span class="grow"></span><span class="seg"><button data-c="none">No colour</button><button data-c="loop" title="loop length migration">Loop length</button><button data-c="strain" title="fabric strain per stitch against the build">Strain</button></span><button id="bCmpClose">Close</button></div><div class="body"><div id="cmpGl"></div><div class="panes">
+ <div class="pane" data-v="baseline"><div class="ph"><b>Baseline</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
+ <div class="pane" data-v="relaxed"><div class="ph"><b>Finite (cut piece)</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
+ <div class="pane" data-v="infinite"><div class="ph"><b>Infinite (endless repeat)</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
+</div></div><details id="cmpStrain" open><summary>Strain values and graphs</summary><div id="cmpStrainBody" class="note"></div></details></div></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
  <div class="grid">
@@ -62,8 +67,9 @@
  </div>
  <div class="grid"><label><span>Saved settings</span><select id="pSel"></select></label><label><span>Save as</span><input id="pName" maxlength="60" placeholder="name"></label></div>
  <div><button id="pLoad">Load</button> <button id="pSave">Save</button> <button id="pDel">Delete</button></div>
- <div><button id="bShort" disabled title="No settings needed: a shell run of this model's pattern, then the yarn fold with the settings of fold-S000617-r6c (two-phase contact, half fold, plastic set and creep). Writes a NEW result short-&lt;id&gt;-&lt;time&gt; (appears in the list after the shell run, a few minutes); this model is not changed. A full run took about 3 h for 576 stitches">Short simulate</button> <button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
- <div id="simState">Select a result.</div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
+ <div><button id="bShort" disabled title="No settings needed: a new shell run of this model's pattern, then the three parts into THIS model: the endless repeat (periodic tile), the finite cut piece (yarn fold, straight stress-free yarn, half fold), quick strain tests. The previous run of this model moves to its history folder. A full fold took about 3 h for 576 stitches">Short simulate</button> <button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
+ <div><button id="bCmp" title="baseline, finite cut piece and endless repeat side by side, with the strain values and graphs; each view has a full-screen button">Comparison window</button></div>
+ <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
 <details id="tileBox"><summary title="one periodic repeat of the stitch matrix: natural curvature and Poisson's ratio; one job at a time">Tile analysis</summary>
@@ -122,6 +128,7 @@
  <div><button id="nBuild">Build</button> <span id="nState" class="note"></span></div><pre id="nLog" class="note"></pre>
 </dialog>
 <div id="toast" hidden></div>
+<script src="/chartkit.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -149,11 +156,12 @@ const DEF = { zoom: 2.5, rot: 1, pan: 1, damp: 0, auto: false, autoS: 2, invert:
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('viewSettings') || '{}')); } catch (e) {}
 try { const z = parseFloat(localStorage.getItem('zoomSpeed')); if (z >= 0.5 && z <= 8 && !localStorage.getItem('viewSettings')) S.zoom = z; } catch (e) {}   // old key
-let tubeMat = null, tubeMatCol = null, lineMatCol = null, loopOn = false;
+let tubeMat = null, tubeMatCol = null, lineMatCol = null, loopOn = false, PANES = [], cmpOn = false;          // PANES: the comparison window's three views (filled below)
 function applySettings(save) {
   controls.zoomSpeed = S.invert ? -S.zoom : S.zoom; controls.rotateSpeed = S.rot; controls.panSpeed = S.pan;
   controls.enableDamping = S.damp > 0; controls.dampingFactor = S.damp || 0.05;
   controls.autoRotate = !!S.auto; controls.autoRotateSpeed = S.autoS;
+  for (const p of PANES) { p.ctl.zoomSpeed = controls.zoomSpeed; p.ctl.rotateSpeed = S.rot; p.ctl.panSpeed = S.pan; }
   if (tubeMat) tubeMat.color.set(S.color);
   const set = (id, o, v, d) => { $(id).value = v; if (o) $(o).textContent = (+v).toFixed(d); };
   set('#sZoom', '#oZoom', S.zoom, 1); set('#sRot', '#oRot', S.rot, 1); set('#sPan', '#oPan', S.pan, 1);
@@ -177,16 +185,27 @@ function invalidate() { if (!needDraw) { needDraw = true; requestAnimationFrame(
 function draw() {
   needDraw = false;
   const t = performance.now();
-  renderer.render(scene, camera);
+  if (cmpOn) drawPanes(); else renderer.render(scene, camera);
   const gap = t - lastDraw; lastDraw = t;
   if (gap < 300 && !statusFor) $('#fps').textContent = Math.round(1000 / gap) + ' fps';
 }
 controls.addEventListener('change', invalidate);
+function drawPanes() {          // one canvas, one viewport per pane (no second WebGL context, so the meshes are uploaded once)
+  const cr = renderer.domElement.getBoundingClientRect();
+  renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+  for (const p of PANES) {
+    const r = p.pv.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || !p.el.offsetParent) continue;
+    const x = r.left - cr.left, y = cr.bottom - r.bottom;
+    renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height);
+    p.cam.aspect = r.width / r.height; p.cam.updateProjectionMatrix(); renderer.render(p.sc, p.cam);
+  }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
+}
 function resize() {
-  const w = view.clientWidth, h = view.clientHeight || 1;
+  const host = renderer.domElement.parentNode || view, w = host.clientWidth, h = host.clientHeight || 1;          // the canvas lives in the comparison window while it is open
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); invalidate();
 }
-new ResizeObserver(resize).observe(view); resize();
+new ResizeObserver(resize).observe(view); new ResizeObserver(resize).observe($('#cmpGl')); resize();
 applySettings(false);
 
 function parseOBJ(t) {
@@ -214,18 +233,19 @@ function axisLines(t) {
   }
   flush(); return g;
 }
-function fit(obj) {
+function fit(obj, cam = camera, ctl = controls) {
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const r = Math.max(s.x, s.y, s.z, 1e-3) / 2;
-  const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.4;
-  controls.target.copy(c); camera.position.set(c.x, c.y, c.z + dist);
-  camera.near = dist / 100; camera.far = dist * 100; camera.updateProjectionMatrix(); controls.update(); invalidate();
+  const dist = r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.4;
+  ctl.target.copy(c); cam.position.set(c.x, c.y, c.z + dist);
+  cam.near = dist / 100; cam.far = dist * 100; cam.updateProjectionMatrix(); ctl.update(); invalidate();
 }
 
 let results = [], sig = '', current = null, shown = null, mode = 'tube', variant = 'baseline', known = null, CFG = null, st = null;
 const recOf = id => results.find(r => r.id === id);
-const stamp = rec => variant === 'relaxed' ? ((rec && rec.sim && rec.sim.relaxed_at) || 0) : 0;
-const ckey = id => id + '|' + variant + '|' + stamp(recOf(id));
+const infStamp = () => (st && st.suite && st.suite.parts && st.suite.parts.infinite && st.suite.parts.infinite.t1) || 0;          // the endless repeat is remade by every Simulate press
+const stamp = (rec, v = variant) => v === 'relaxed' ? ((rec && rec.sim && rec.sim.relaxed_at) || 0) : v === 'infinite' ? infStamp() : 0;
+const ckey = (id, v = variant) => id + '|' + v + '|' + stamp(recOf(id), v);
 
 // Each result view is downloaded and built once; switching Tube/Axis or going back to a result reuses it.
 const cache = new Map();                       // key -> { tube: Promise<Object3D>, axis: Promise<Object3D> }
@@ -257,7 +277,7 @@ async function vertexNormals(pos, idx, nv, tag) {        // area-weighted face n
   return n;
 }
 async function load(id, kind, v, tag) {
-  const q = v === 'relaxed' ? '&v=relaxed' : '';
+  const q = v !== 'baseline' ? '&v=' + v : '';
   if (kind === 'axis') { setStatus(tag, 'loading axis…'); const r = await fetch('/api/results/' + id + '/axis?view=1' + q); if (!r.ok) throw new Error('axis file: HTTP ' + r.status); return axisLines(await r.text()); }       // view=1: thinned copy for drawing
   setStatus(tag, 'preparing mesh\u2026');          // a result without a baseline tube is built on the server first; the MB count starts when the download does
   const g = new THREE.BufferGeometry();
@@ -290,12 +310,12 @@ function trimCache() {
     cache.delete(k); Promise.all([old.tube, old.axis]).then(os => os.forEach(disposeObj)).catch(() => {});
   }
 }
-function entry(id) {
-  const k = ckey(id); let e = cache.get(k);
+function entry(id, v = variant, m = mode) {
+  const k = ckey(id, v); let e = cache.get(k);
   if (!e) {
-    const first = mode, second = mode === 'tube' ? 'axis' : 'tube', v = variant;
+    const first = m, second = m === 'tube' ? 'axis' : 'tube';
     e = { verts: 0 }; e[first] = load(id, first, v, k + '|' + first);
-    e[second] = e[first].catch(() => 0).then(() => load(id, second, v, k + '|' + second));   // the other view loads in the background
+    e[second] = v === 'infinite' ? Promise.reject(new Error('the endless repeat has a tube view only')) : e[first].catch(() => 0).then(() => load(id, second, v, k + '|' + second));   // the other view loads in the background
     for (const w of [first, second]) e[w].then(o => { e.verts += vertsOf(o); trimCache(); }).catch(() => {});
     cache.set(k, e); trimCache();
   }
@@ -379,7 +399,7 @@ function setVariantButtons() {
   $('#bTube').classList.toggle('on', mode === 'tube'); $('#bAxis').classList.toggle('on', mode === 'axis');
 }
 async function show(id, refit) {
-  const changed = id !== current; current = id; if (changed) { st = null; timer = null; prevRun = null; logRuns = []; logSel = -1; logSig = ''; }
+  const changed = id !== current; current = id; if (changed) { st = null; timer = null; prevRun = null; logRuns = []; logSel = -1; logSig = ''; renderSuite(true); }
   setVariantButtons(); const m = mode, v = variant, tag = ckey(id); statusFor = tag;
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('sel', e.dataset.id === id));
   $('#info').textContent = infoText(); setupSim(); setupTile(); pollState(); loadLog();
@@ -387,19 +407,21 @@ async function show(id, refit) {
     const obj = await entry(id)[m];
     if (current !== id || mode !== m || variant !== v) return;          // user already moved on
     if (shown) scene.remove(shown);
-    shown = obj; scene.add(obj); const nvx = vertsOf(obj); if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } $('#vinfo').textContent = nvx ? (nvx >= 1e5 ? (nvx / 1e6).toFixed(2) + ' M' : nvx) + ' vertices' : '';
+    shown = obj; scene.add(obj); if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } $('#vinfo').textContent = '';
     if (refit) fit(obj);
     invalidate();
-    paint(obj, id, v, m); showCounts(id);          // after the load: a baseline tube may only now have been built
+    paint(obj, id, v, m); showCounts(id); refreshPanes();          // after the load: a baseline tube may only now have been built
   } catch (e) { if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } cache.delete(ckey(id)); $('#info').textContent += '\nCould not load: ' + e; }
 }
+const shortN = n => n == null ? '-' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 async function showCounts(id) {          // baseline and relaxed vertex counts in the top bar (K 2026-12-06)
   const el = $('#vcount');
   try {
     const r = await fetch('/api/results/' + encodeURIComponent(id) + '/counts'); if (!r.ok) throw new Error(r.status);
     const c = await r.json(); if (current !== id) return;
-    const f = n => n == null ? '-' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e4 ? (n / 1e3).toFixed(0) + ' k' : String(n);
-    el.textContent = 'baseline ' + f(c.baseline.axis) + ' axis / ' + f(c.baseline.tube) + ' mesh · relaxed ' + f(c.relaxed.axis) + ' axis / ' + f(c.relaxed.tube) + ' mesh';
+    const parts = [['B', 'baseline', c.baseline], ['F', 'finite', c.relaxed], ['I', 'infinite', c.infinite]].filter(x => x[2] && x[2].tube != null);          // K 2026-12-08: one short count per view
+    el.textContent = parts.map(x => x[0] + ' ' + shortN(x[2].tube)).join(' \u00b7 ');
+    el.title = 'mesh vertices drawn (yarn axis points the solver moves): ' + parts.map(x => x[1] + ' ' + shortN(x[2].tube) + ' (' + shortN(x[2].axis) + ')').join(', ');
   } catch (e) { el.textContent = ''; }
 }
 function toast(text, label, fn) {
@@ -411,48 +433,130 @@ function toast(text, label, fn) {
 
 // ---- colour by loop length: per-vertex Uint8 RGB from /api/results/<id>/colors (the mesh itself is not reloaded)
 let colMode = 'none';
-function setLegend(l) {
-  const el = $('#legend'); if (!l) { el.hidden = true; return; }
+const FIELD = { loop: 'loop', strain: 'fabric' };          // colour button -> server field (runview.py); strain = fabric strain per stitch (fabric_strain.py)
+function setLegend(l, el = $('#legend')) {
+  if (!l) { el.hidden = true; return; }
   const g = l.stops.map(c => 'rgb(' + c.join(',') + ')').join(','), f = x => (+x).toFixed(3);
   el.innerHTML = '<b>' + l.label + '</b><div class="bar" style="background:linear-gradient(to right,' + g + ')"></div><div class="tk"><span>' + f(l.vmin) + '</span><span>' + f(l.ticks[1]) + '</span><span>' + f(l.vmax) + '</span></div>';
-  el.title = 'low = shorter, centre = ' + (l.centre_label || 'as-built mean') + ', high = longer | data ' + f(l.data_min) + ' to ' + f(l.data_max) + (l.note ? ' | ' + l.note : '');
+  el.title = l.end_labels && l.end_labels[0] === 'compression' ? 'green = compressed, grey = as built, red = stretched' : 'low = shorter, centre = ' + (l.centre_label || 'as-built mean') + ', high = longer | data ' + f(l.data_min) + ' to ' + f(l.data_max) + (l.note ? ' | ' + l.note : '');
   el.hidden = false;
 }
-function setColButtons() { $('#bColNone').classList.toggle('on', colMode === 'none'); $('#bColLoop').classList.toggle('on', colMode === 'loop'); }
+function setColButtons() { $('#bColNone').classList.toggle('on', colMode === 'none'); $('#bColLoop').classList.toggle('on', colMode === 'loop'); $('#bColStrain').classList.toggle('on', colMode === 'strain'); document.querySelectorAll('#cmp .ch [data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === colMode)); }
+async function colourOf(obj, id, v, m, field) {
+  // per-vertex colours of one field on one object: fetched once per geometry (shared by the main view and a comparison pane) and put on its colour attribute; returns the legend
+  const hold = obj.isMesh ? obj.geometry.userData : obj.userData; hold.cols = hold.cols || {};
+  if (!hold.cols[field]) {
+    const r = await fetch('/api/results/' + id + '/colors?field=' + field + '&variant=' + v + '&kind=' + m);
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || ('HTTP ' + r.status)); }
+    hold.cols[field] = { rgb: new Uint8Array(await r.arrayBuffer()), legend: JSON.parse(r.headers.get('X-Legend')) };
+  }
+  const rgb = hold.cols[field].rgb;
+  if (hold.colField !== field) {
+    if (obj.isMesh) obj.geometry.setAttribute('color', new THREE.BufferAttribute(rgb, 3, true));
+    else { let off = 0; for (const line of obj.children) { const n = line.geometry.attributes.position.count; line.geometry.setAttribute('color', new THREE.BufferAttribute(rgb.subarray(3 * off, 3 * (off + n)), 3, true)); off += n; } }
+    hold.colField = field;
+  }
+  return hold.cols[field].legend;
+}
+function useColour(obj, on) {
+  if (on && !tubeMatCol) tubeMatCol = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (on && !lineMatCol) lineMatCol = new THREE.LineBasicMaterial({ vertexColors: true });
+  if (obj.isMesh) { obj.material = on ? tubeMatCol : tubeMat; return; }
+  for (const line of obj.children) { if (!line.userData.baseMat) line.userData.baseMat = line.material; line.material = on ? lineMatCol : line.userData.baseMat; }
+}
 async function paint(obj, id, v, m) {
   if (!obj) return;
-  if (colMode !== 'loop') {
-    obj.traverse(x => { if (x.isMesh) x.material = tubeMat; else if (x.isLine && x.userData.baseMat) x.material = x.userData.baseMat; });
-    setLegend(null); invalidate(); return;
-  }
+  const cm = colMode;
+  if (cm === 'none') { useColour(obj, false); setLegend(null); invalidate(); return; }
   try {
-    if (!obj.userData.loop) {
-      $('#vinfo').textContent = 'colouring\u2026';
-      const r = await fetch('/api/results/' + id + '/colors?field=loop&variant=' + v + '&kind=' + m);
-      if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || ('HTTP ' + r.status)); }
-      obj.userData.loop = { rgb: new Uint8Array(await r.arrayBuffer()), legend: JSON.parse(r.headers.get('X-Legend')) };
-    }
-    if (current !== id || mode !== m || variant !== v || colMode !== 'loop') return;
-    const rgb = obj.userData.loop.rgb;
-    if (obj.isMesh) {
-      if (!obj.geometry.attributes.color) obj.geometry.setAttribute('color', new THREE.BufferAttribute(rgb, 3, true));
-      if (!tubeMatCol) tubeMatCol = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-      obj.material = tubeMatCol;
-    } else {
-      if (!lineMatCol) lineMatCol = new THREE.LineBasicMaterial({ vertexColors: true });
-      let off = 0;
-      for (const line of obj.children) {
-        const n = line.geometry.attributes.position.count;
-        if (!line.userData.baseMat) line.userData.baseMat = line.material;
-        if (!line.geometry.attributes.color) line.geometry.setAttribute('color', new THREE.BufferAttribute(rgb.subarray(3 * off, 3 * (off + n)), 3, true));
-        line.material = lineMatCol; off += n;
-      }
-    }
-    setLegend(obj.userData.loop.legend); const nvv = vertsOf(obj); $('#vinfo').textContent = nvv >= 1e5 ? (nvv / 1e6).toFixed(2) + ' M vertices' : nvv + ' vertices'; invalidate();
-  } catch (e) { colMode = 'none'; setColButtons(); $('#vinfo').textContent = ''; toast('Loop-length colour is not available for this view: ' + e.message); }
+    $('#vinfo').textContent = 'colouring\u2026';
+    const l = await colourOf(obj, id, v, m, FIELD[cm]);
+    if (current !== id || mode !== m || variant !== v || colMode !== cm) return;
+    useColour(obj, true); setLegend(cmpOn ? null : l); $('#vinfo').textContent = ''; invalidate();
+  } catch (e) { useColour(obj, false); setLegend(null); $('#vinfo').textContent = ''; if (!cmpOn) toast((cm === 'loop' ? 'Loop-length' : 'Strain') + ' colour is not available for this view: ' + e.message); invalidate(); }
 }
-$('#bColNone').onclick = () => { colMode = 'none'; setColButtons(); paint(shown, current, variant, mode); };
-$('#bColLoop').onclick = () => { colMode = 'loop'; setColButtons(); paint(shown, current, variant, mode); };
+function setColour(c) { colMode = c; setColButtons(); paint(shown, current, variant, mode); refreshPanes(); }
+$('#bColNone').onclick = () => setColour('none'); $('#bColLoop').onclick = () => setColour('loop'); $('#bColStrain').onclick = () => setColour('strain');
+
+// ---- comparison window (K 2026-12-08): baseline, finite cut piece, endless repeat; one full-screen button each; strain values and graphs below
+PANES = [...document.querySelectorAll('#cmp .pane')].map(el => {
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.1));
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1000), sn = new THREE.DirectionalLight(0xffffff, 1.2);
+  sn.position.set(0, 0, 1); sn.target.position.set(0, 0, -1); cam.add(sn); cam.add(sn.target); sc.add(cam);
+  const pv = el.querySelector('.pv'), ctl = new OrbitControls(cam, pv); ctl.addEventListener('change', invalidate);
+  const p = { el, pv, v: el.dataset.v, sc, cam, ctl, obj: null, key: null, col: null, msg: el.querySelector('.pm'), cnt: el.querySelector('.pc'), lg: el.querySelector('.legend') };
+  el.querySelector('.fs').onclick = () => fullPane(p); return p;
+});
+applySettings(false);
+function fullPane(p) {
+  const was = p.el.classList.contains('max');
+  PANES.forEach(q => q.el.classList.remove('max')); $('#cmp').classList.toggle('one', !was);
+  if (!was) { p.el.classList.add('max'); const c = $('#cmp'); if (!document.fullscreenElement && c.requestFullscreen) c.requestFullscreen().catch(() => {}); }
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  requestAnimationFrame(() => { if (p.obj) fit(p.obj, p.cam, p.ctl); invalidate(); });
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { PANES.forEach(q => q.el.classList.remove('max')); $('#cmp').classList.remove('one'); } invalidate(); });
+new ResizeObserver(invalidate).observe($('#cmp')); $('#cmp .panes').addEventListener('scroll', invalidate, { passive: true });          // phones: the panes scroll over the fixed canvas
+document.querySelectorAll('#cmp .ch [data-c]').forEach(b => b.onclick = () => setColour(b.dataset.c)); $('#bCmpClose').onclick = () => setCmp(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && cmpOn && !document.fullscreenElement) setCmp(false); });
+function setCmp(on) {
+  cmpOn = on; $('#cmp').hidden = !on; $('#bCmp').classList.toggle('on', on); $('#legend').hidden = true; setColButtons();
+  (on ? $('#cmpGl') : view).prepend(renderer.domElement); resize();          // one canvas: it moves into the window while the window is open
+  if (on) { refreshPanes(); renderSuite(true); } else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); paint(shown, current, variant, mode); }
+  invalidate();
+}
+$('#bCmp').onclick = () => setCmp(!cmpOn);
+function paintPane(p) {
+  if (!p.obj || p.col === colMode) return; const cm = colMode, o = p.obj; p.col = cm;
+  if (cm === 'none') { useColour(o, false); p.lg.hidden = true; invalidate(); return; }
+  colourOf(o, current, p.v, 'tube', FIELD[cm]).then(l => { if (p.obj !== o || colMode !== cm) return; useColour(o, true); setLegend(l, p.lg); invalidate(); })
+    .catch(e => { if (p.obj !== o) return; useColour(o, false); p.lg.hidden = false; p.lg.textContent = 'no ' + (cm === 'loop' ? 'loop-length' : 'strain') + ' colour here: ' + e.message; invalidate(); });
+}
+function refreshPanes() {
+  if (!cmpOn || !current) return; const id = current, rec = recOf(id);
+  for (const p of PANES) {
+    const avail = p.v === 'baseline' || (p.v === 'relaxed' ? !!(rec && rec.sim && rec.sim.has_relaxed) : !!(st && st.suite && st.suite.has_infinite));
+    const key = avail ? ckey(id, p.v) : id + '|' + p.v + '|none';
+    if (p.key === key) { paintPane(p); continue; }
+    p.key = key; p.col = null; if (p.obj) { p.sc.remove(p.obj); p.obj = null; } p.cnt.textContent = ''; p.lg.hidden = true; p.msg.hidden = false;
+    if (!avail) { p.msg.textContent = p.v === 'relaxed' ? 'Not simulated yet: press Simulate.' : 'No endless-repeat result yet (the first part of Simulate).'; invalidate(); continue; }
+    p.msg.textContent = 'loading\u2026';
+    entry(id, p.v, 'tube').tube.then(o => {
+      if (p.key !== key) return;
+      const w = new THREE.Mesh(o.geometry, tubeMat); p.obj = w; p.sc.add(w); p.msg.hidden = true;          // a second Mesh on the same geometry: the main view keeps its own
+      p.cnt.textContent = shortN(o.geometry.attributes.position.count); fit(w, p.cam, p.ctl); paintPane(p);
+    }).catch(e => { if (p.key === key) { p.msg.textContent = 'Could not load: ' + e.message; p.key = null; } });
+  }
+  invalidate();
+}
+const PART = { infinite: 'endless repeat', finite: 'finite piece', strain: 'strain tests' };
+let suiteSig = '';
+function renderSuite(force) {
+  const su = st && st.suite, el = $('#suiteState');
+  el.textContent = su && su.parts ? 'Parts: ' + Object.entries(su.parts).map(([k, q]) => PART[k] + ' ' + (q.state === 'done' ? 'done' : q.state) + (q.t0 && q.t1 ? ' (' + fmtDur(q.t1 - q.t0) + ')' : '')).join(' \u00b7 ') : '';
+  if (!cmpOn) return;
+  const sig = current + JSON.stringify(su); if (!force && sig === suiteSig) return; suiteSig = sig;
+  const body = $('#cmpStrainBody'); body.textContent = '';
+  if (!su) { body.textContent = 'No Simulate run with the three parts in this result yet. Simulate (or Short simulate) runs the endless repeat, the finite piece and the strain tests.'; return; }
+  const n = document.createElement('div');
+  const sc = su.infinite_size_change; n.textContent = 'Quick strain tests: finite piece pulled to 2, 4, 6 % grip strain along the wales and along the courses (3 rounds per step, so the steps need not be converged: an estimate, not the test to rupture); endless repeat stretched 1, 3, 5 % with the other direction free. \u03bd = \u2212transverse / longitudinal strain; \u03bd < 0 is auxetic.' + (sc ? ' Endless repeat at rest against the build: course ' + (100 * sc[0]).toFixed(1) + ' %, wale ' + (100 * sc[1]).toFixed(1) + ' %.' : '');
+  body.append(n);
+  const S = [['finite, wale', 'g0', (su.finite.wale || []).filter(r => r.eps_grip > 0 && r.eps_long != null).map(r => ({ x: r.eps_long, nu: r.nu, t: r.eps_trans }))],
+             ['finite, course', 'g1', (su.finite.course || []).filter(r => r.eps_grip > 0 && r.eps_long != null).map(r => ({ x: r.eps_long, nu: r.nu, t: r.eps_trans }))],
+             ['endless, wale', 'g2', (su.infinite.poisson_y || []).map(r => ({ x: r.strain, nu: r.nu, t: r.eps_perp }))],
+             ['endless, course', 'g3', (su.infinite.poisson_x || []).map(r => ({ x: r.strain, nu: r.nu, t: r.eps_perp }))]];
+  const keys = document.createElement('div'); keys.className = 'keys';
+  S.forEach(([lab, c, rows]) => { const k = document.createElement('span'); k.className = c; k.textContent = lab + (rows.length ? ': \u03bd ' + rows.map(r => r.nu == null ? '-' : (+r.nu).toFixed(3)).join(', ') : ': not yet'); keys.append(k); });
+  body.append(keys);
+  const box = document.createElement('div'); box.className = 'charts'; body.append(box);
+  const chart = (yk, ylabel) => { const c = document.createElement('div'); c.className = 'chart'; box.append(c);
+    const pts = S.flatMap(([lab, cls, rows]) => rows.filter(r => r[yk] != null && isFinite(r[yk])).map(r => ({ x: r.x, y: r[yk], cls, tip: lab + ': ' + (+r.x).toFixed(3) + ', ' + (+r[yk]).toFixed(4) })));
+    c.innerHTML = ChartKit.scatter(pts, { xlabel: 'longitudinal strain', ylabel, line: 'cls' }, ChartKit.size(c)); };
+  chart('nu', 'Poisson\u2019s ratio \u03bd'); chart('t', 'transverse strain (positive = widens)');
+  if (su.images && su.images.length) { const d = document.createElement('div'); d.append('Strain maps and curves of the finite piece: ');
+    su.images.forEach((im, i) => { const a = document.createElement('a'); a.href = '/api/results/' + current + '/strain-image?p=' + encodeURIComponent(im); a.target = '_blank'; a.textContent = im.replace('.png', ''); a.style.textDecoration = 'underline'; d.append(a); if (i < su.images.length - 1) d.append(', '); });
+    body.append(d); }
+}
 
 // ---- simulate panel
 document.addEventListener('wheel', e => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'number' && document.activeElement === t) t.blur(); }, { passive: true });   // scrolling over a focused number box scrolls the page instead of changing the value
@@ -615,12 +719,12 @@ $('#bSim').onclick = async () => {
   prevRun = true; pollState();
 };
 $('#bShort').onclick = async () => {
-  if (!confirm('Short simulate "' + ((recOf(current) || {}).name || current) + '"? It runs a shell, then the yarn fold with the r6c settings, into a new result (hours for a large model).')) return;
+  if (!confirm('Short simulate "' + ((recOf(current) || {}).name || current) + '"? It runs a new shell, then three parts into this model: the endless repeat, the finite piece (yarn fold) and quick strain tests (hours for a large model). Its previous run moves to its history folder.')) return;
   $('#bShort').disabled = true;
   try {
     const r = await fetch('/api/results/' + current + '/short-simulate', { method: 'POST' }); const j = await r.json().catch(() => ({}));
     if (!r.ok) return toast('Could not start: ' + (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status)));
-    toast('Short simulate started (' + j.stitches + ' stitches): result ' + j.started + ' appears in the list once the shell run ' + j.shell + ' has finished.');
+    toast('Short simulate started (' + j.stitches + ' stitches, shell run ' + j.shell + ').'); prevRun = true; pollState();
   } catch (e) { toast('Could not start: ' + e); } finally { updateSimButtons(); }
 };
 $('#bCancel').onclick = async () => { $('#bCancel').disabled = true; await fetch('/api/results/' + current + '/cancel', { method: 'POST' }).catch(() => {}); pollState(); poll(); };
@@ -633,7 +737,7 @@ async function pollState() {
     if (!r.ok) { if (current === id) { timer = null; tickTimer(); $('#simProg').hidden = true; $('#simState').textContent = 'Simulation: status unavailable (server error ' + r.status + ')'; } return; }      // never leave the last running readout and timer on screen
     const s = await r.json(); if (current !== id) return;
     const was = prevRun; st = s; prevRun = s.running; markSrv(true); timer = { base: s.elapsed, at: performance.now(), running: s.running }; tickTimer(); if (s.running || $('#logBox').open) loadLog();
-    $('#info').textContent = infoText(); updateSimButtons();
+    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); refreshPanes();
     if (was && !s.running) {                                   // the job that was running a moment ago has ended
       await poll(); loadLog();
       if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });

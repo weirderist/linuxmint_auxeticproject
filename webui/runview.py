@@ -20,6 +20,7 @@ ROOT = HERE.parent
 CAMPAIGNS = Path(os.environ.get("CAMPAIGN_DIR") or ROOT / "campaigns")
 SCRIPTS = Path(os.environ.get("CAMPAIGN_SCRIPTS") or ROOT / "scripts")
 if str(SCRIPTS / "yarn_model") not in sys.path: sys.path.append(str(SCRIPTS / "yarn_model"))
+import fabric_strain as fstr     # per-stitch fabric strain from loop centres (field 'fabric', K 2026-12-08)
 import loop_grade as lg          # shared with relax_job.py --loop-grade: resample, loop boundaries, loop sums (one loop identity for the viewer and the field)
 RESULTS = HERE / "results"
 ID_RE = re.compile(r"^[0-9A-Za-z_-]{1,64}$")
@@ -258,7 +259,13 @@ def _vertex_values(f, field, variant):
         for s_ in f.strain:
             v = np.empty(len(s_) + 1); v[0] = s_[0]; v[-1] = s_[-1]; v[1:-1] = (s_[:-1] + s_[1:]) / 2.0; out.append(v)
         return np.concatenate(out), "strain"
-    raise HTTPException(422, "field must be loop, looplen, restlen or strain")
+    if field == "fabric":          # in-surface fabric strain per stitch against the build (fabric_strain.py); the baseline is the build itself, so 0
+        if variant == "relaxed":
+            if f.Xr is None: raise HTTPException(404, "no relaxed axis for this folder")
+            area = fstr.grid_strain(fstr.loop_centres(f.X0, f.vid0, f.ncol), fstr.loop_centres(f.Xr, f.vid0, f.ncol))[2]
+            return fstr.per_vertex(area, f.vid0), "fabric"
+        return fstr.per_vertex(np.zeros((len(f.courses), f.ncol)), f.vidF), "fabric"
+    raise HTTPException(422, "field must be loop, looplen, restlen, strain or fabric")
 
 
 # ------------------------------------------------------------------ colour maps
@@ -289,7 +296,21 @@ def colour_values(field, vals, flip, clip):
     rgb = np.where(t >= 0, STRAIN_NEUTRAL + (pos - STRAIN_NEUTRAL) * t, STRAIN_NEUTRAL + (neg - STRAIN_NEUTRAL) * (-t))
     return rgb.round().astype(np.uint8), dict(vmin=-c, vmax=c, tension=("green" if flip else "red"), compression=("red" if flip else "green"), neutral=STRAIN_NEUTRAL.astype(int).tolist(),
                                               stops=[neg.astype(int).tolist(), STRAIN_NEUTRAL.astype(int).tolist(), pos.astype(int).tolist()], end_labels=["compression", "tension"],
-                                              label="axial strain of the relaxed fabric", ticks=[-c, 0.0, c], clip_percentile=clip)
+                                              label=FABRIC_LABEL if field == "fabric" else "axial strain of the relaxed fabric", ticks=[-c, 0.0, c], clip_percentile=clip)
+
+FABRIC_LABEL = "fabric strain (area, per stitch, against the build)"
+
+def infinite_colour_bytes(d, field, clip):
+    """Colours of the infinite (periodic tile) view: per-vertex values written by sim_suite.py into infinite/colour_values.npz, in the order of infinite/relaxed_axis.csv."""
+    q = Path(d) / "infinite"; z = q / "colour_values.npz"; mf = q / "relaxed_tube.bin"
+    if not (z.exists() and mf.exists()): raise HTTPException(404, "no infinite (periodic) result yet")
+    if field not in ("loop", "fabric"): raise HTTPException(404, "the infinite view has loop length and fabric strain only")
+    with np.load(z) as zz: vals = zz[field]
+    rgb, legend = colour_values("looplen" if field == "loop" else "fabric", vals, False, clip)
+    if field == "loop": legend["label"] = "loop yarn length (periodic tile) / its own as-built length"
+    R = float((_rjson(q / "meta.json") or {}).get("R") or 1.0); curves = read_axis(q / "relaxed_axis.csv")[1]
+    with open(mf, "rb") as fh: nv = int(np.frombuffer(fh.read(16)[8:12], "<u4")[0])
+    return rgb[tube_layout(curves, R, nv)[0]].tobytes(), legend
 
 
 # ------------------------------------------------------------------ vertex layout of the served geometry
@@ -412,6 +433,8 @@ def field_info(rid: str, field: str = "loop", variant: str = "baseline", flip: i
         if fu == "looplen" and variant == "relaxed":
             if f.strain is not None: notes.append("The geometric arc length follows the rest length only through l = l0 (1 + strain), so it can show migration larger than the elastic strain (here up to about %.2f %%) and nothing smaller." % (100 * float(np.abs(np.concatenate(f.strain)).max())))
             if f.rest_src != "saved": notes.append("This run has no relaxed_l0.csv (runs made before commit c325e07 did not save it). Its colouring cannot be used as evidence for or against loop-length migration.")
+    elif fu == "fabric":
+        notes += [fstr.__doc__.splitlines()[1].strip(), "UNSOURCED display choice: colour range = +-%g-th percentile of |strain|." % clip]
     else:
         notes += ["Axial strain of the relaxed fabric = segment length / rest length - 1. It is not stretch-test strain.", f.rest_note,
                   "Rest-length migration during the relaxation is %s." % ("included (saved rest lengths)" if f.rest_src == "saved" else "NOT included: after relaxation the rest lengths are not saved"),
@@ -420,8 +443,11 @@ def field_info(rid: str, field: str = "loop", variant: str = "baseline", flip: i
 
 @router.get("/api/results/{rid}/colors")
 def colors(rid: str, field: str = "loop", variant: str = "baseline", kind: str = "tube", flip: int = 0, clip: float = CLIP_PERCENTILE):
-    if variant not in ("baseline", "relaxed") or not (50.0 <= clip <= 100.0): raise HTTPException(422, "bad variant or clip")
-    data, legend = colour_bytes(rid, field, variant, kind, bool(flip), clip)
+    if variant not in ("baseline", "relaxed", "infinite") or not (50.0 <= clip <= 100.0): raise HTTPException(422, "bad variant or clip")
+    if variant == "infinite":
+        if is_run(rid) or kind != "tube": raise HTTPException(404, "the infinite view exists for simulator results, as a tube")
+        data, legend = infinite_colour_bytes(view_dir(rid), field, clip)
+    else: data, legend = colour_bytes(rid, field, variant, kind, bool(flip), clip)
     return Response(data, media_type="application/octet-stream", headers={"Content-Encoding": "identity", "X-Count": str(len(data) // 3), "X-Legend": json.dumps(legend)})
 
 @router.get("/api/results/{rid}/loops")

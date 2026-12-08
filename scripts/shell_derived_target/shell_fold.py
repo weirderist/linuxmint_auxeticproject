@@ -362,6 +362,7 @@ def parse(argv):
     A('--bend-scale', type=float, default=1.0); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
     A('--stages-only', action='store_true', help='stop after the stages (no final 40 x 200 relaxation)'); A('--build-only', action='store_true'); A('--resume', action='store_true')
+    A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
     A('--aggregate', nargs='+', metavar='DIR'); return a.parse_args(argv)
@@ -513,9 +514,13 @@ def main():
     if os.path.exists(marker):
         if not g.resume and not g.build_only and any(os.path.exists(os.path.join(g.out, f)) for f in ('fold_checkpoint.npz', 'relaxed_axis.csv')): sys.exit('%s already holds a fold; never overwritten (use --resume to continue it)' % g.out)
     else:
-        if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json'}: sys.exit          # job.log / job.json: written by the web page's Short simulate before the job starts('%s exists and is not empty; never overwritten' % g.out)
         if g.resume: sys.exit('--resume: %s holds no fold to resume' % g.out)
-        st.build(g.run, g.out, s, g.ne)
+        if g.in_model:
+            if not all(os.path.exists(os.path.join(g.out, f)) for f in ('meta.json', 'fab_axis.csv')): sys.exit('--in-model: %s holds no built model' % g.out)
+            if any(os.path.exists(os.path.join(g.out, f)) for f in ('relaxed_axis.csv', 'fold_checkpoint.npz')): sys.exit('--in-model: %s already holds a relaxed fabric; never overwritten' % g.out)
+        else:
+            if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json'}: sys.exit('%s exists and is not empty; never overwritten' % g.out)          # job.log / job.json: written by the web page before the job starts (this exit was a bare name before 2026-12-08, so it never ran)
+            st.build(g.run, g.out, s, g.ne)
     sh = st.load_shell(shp); meta = json.load(open(os.path.join(g.out, 'meta.json'))); st.check_match(meta, sh)
     if not g.build_only and not g.linear_path:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)
         pth = shell_path(g.run, sh, g.out); sh['path'] = (pth['fractions'], pth['sheets'])

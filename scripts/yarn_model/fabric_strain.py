@@ -1,0 +1,39 @@
+"""fabric_strain.py - in-surface strain of the fabric per stitch, from stitch (loop) centres (2026-12-08, K: 'colour strain map' in the simulator).
+Each loop = one stitch of one course; its centre = the mean of its yarn vertices. Course-direction strain e_c = |G[i, j+1] - G[i, j-1]| / (same as built) - 1 (one-sided at the edges),
+wale-direction e_w the same along i, area strain = (1 + e_c)(1 + e_w) - 1. 3D distances: the strain of the fabric surface (a fold that keeps lengths shows ~0), not the projected size.
+Used by webui/runview.py (field 'fabric') and sim_suite.py (the infinite view)."""
+import numpy as np
+
+def loop_centres(curves, ids, ncol):
+    """(ncourse, ncol, 3) mean vertex position per loop; NaN where a loop has no vertex. ids[i][k] = loop (column) of vertex k of course i."""
+    G = np.full((len(curves), ncol, 3), np.nan)
+    for i, (P, v) in enumerate(zip(curves, ids)):
+        n = np.bincount(v, minlength=ncol)[:ncol]
+        for a in range(3): G[i, :, a] = np.where(n > 0, np.bincount(v, P[:, a], minlength=ncol)[:ncol] / np.maximum(n, 1), np.nan)
+    return G
+
+def _span(G, axis):
+    """Distance between the neighbours on both sides along `axis` (one-sided at the ends)."""
+    n = G.shape[axis]
+    if n < 2: return np.full(G.shape[:2], np.nan)
+    lo = np.clip(np.arange(n) - 1, 0, n - 1); hi = np.clip(np.arange(n) + 1, 0, n - 1)
+    return np.linalg.norm(np.take(G, hi, axis) - np.take(G, lo, axis), axis=-1)
+
+def grid_strain(G0, G1):
+    """(e_course, e_wale, area) per loop from the as-built centres G0 and the shown centres G1 (both (ncourse, ncol, 3))."""
+    with np.errstate(invalid='ignore', divide='ignore'):
+        ec = _span(G1, 1) / _span(G0, 1) - 1.0; ew = _span(G1, 0) / _span(G0, 0) - 1.0
+    return ec, ew, (1.0 + ec) * (1.0 + ew) - 1.0
+
+def per_vertex(grid, ids):
+    """Loop values (ncourse, ncol) spread to every vertex: one array per course concatenated, in file order."""
+    return np.concatenate([grid[i][v] for i, v in enumerate(ids)])
+
+if __name__ == '__main__':          # self-check: a 10 % course stretch and a pure fold (lengths kept) of a 6 x 8 loop grid
+    jj, ii = np.meshgrid(np.arange(8.0), np.arange(6.0)); G0 = np.stack([jj, ii, 0 * ii], -1)
+    ec, ew, a = grid_strain(G0, G0 * [1.1, 1.0, 1.0]); assert np.allclose(ec, 0.1) and np.allclose(ew, 0) and np.allclose(a, 0.1)
+    th = jj * 0.2; G1 = np.stack([np.sin(th) / 0.2, ii, (1 - np.cos(th)) / 0.2], -1)          # rolled about y, arc length kept
+    ec, ew, a = grid_strain(G0, G1); assert np.abs(ec).max() < 0.01 and np.allclose(ew, 0), ec
+    P = [np.c_[np.arange(16.0) / 2, np.full(16, i), np.zeros(16)] for i in range(3)]; ids = [(np.arange(16) // 2) for _ in range(3)]
+    G = loop_centres(P, ids, 8); assert np.allclose(G[1, 3], [3.25, 1, 0]) and per_vertex(np.arange(24.0).reshape(3, 8), ids).shape == (48,)
+    print('ALL OK')
