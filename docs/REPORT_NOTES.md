@@ -125,3 +125,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - OPEN: the stored knitting tension (10 cN) is not relaxed; the same stress-relaxation data say it should drop 30-50 % in a day (K decided 2026-12-05 to keep the tension).
 - Kaggle 2026-12-08 20:41: two 32 x 32 kernels (sets 0.5/0.3 soft, straight stiff) QUEUED for over an hour; they hold both GPU slots, so a third push (Pattern 1) was refused
   ("Maximum batch GPU session count of 2 reached"). Pattern 1 with the sourced defaults runs on the ThinkPad instead (webui/results/fold-S000001-k7, scratch/p1_sourced.log).
+- Aspect test, set 0.4 + soft, 150 rounds: TALL 8 wales x 16 courses: side curl +1.6 R, top/bottom small, edges +10 % (Tajiri: side curl, agrees).
+  WIDE 32 wales x 8 courses: holds (+16 %), the whole width bends into a U (sides +15 R = 2.5 mm): still side curl, where Tajiri find double / top-bottom curl.
+  Tajiri attribute the switch to the LOOP shape: their wide pieces had horizontally elongated loops (w/c grows with Nw/Nc, Fig. 2b) from the tension on the machine. Our builder
+  gives every piece the same loop (from CPI/WPI), so the model cannot switch curl type with piece size: a limit of the build, not of the yarn set. To test it: build the wide
+  piece with its measured loop shape (if CPI/WPI of wide samples are known) and repeat.
