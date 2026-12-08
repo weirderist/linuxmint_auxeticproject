@@ -366,7 +366,7 @@ def parse(argv):
     A('--outer-pct', type=float, default=90.0, help='percentile of the built axis spacing that defines r_est (UNSOURCED; Sperl uses all segments, free edges here never touch)')
     A('--contact-law', choices=('neckar', 'linear'), default='neckar', help="soft-phase force: 'neckar' = Neckar's fibre compression law from the free yarn's packing density (relax_solver.outer_law, 2026-12-08); 'linear' = the spring used before")
     A('--tpi', type=float, default=0.0, help='yarn twist, turns per inch: sets the free yarn radius (soft-phase cap) from Neckar\'s packing density (yarn_defaults.outer_cap); 0 = unknown, cap OUTER_MAX_R')
-    A('--outer-stiff', type=float, default=0.0, help='soft-phase contact stiffness, x EA/R^3 (length-weighted energy); 0 = from the knitting tension: a crossing fully pressed to 2R pushes with the tension T, so taut yarn squeezes the bulky layer and loops close (UNSOURCED rule; Sperl fits it)')
+    A('--outer-k', choices=('modulus', 'tension'), default='modulus', help='soft-phase stiffness: modulus = the measured transverse compression modulus of cotton ring yarn (yarn_defaults.YARN_EC, El Messiry & Eltahan 2023; mm builds); tension = a fully pressed crossing pushes with the knitting tension (UNSOURCED, folds before 2026-12-09)'); A('--outer-stiff', type=float, default=0.0, help='soft-phase contact stiffness, x EA/R^3 (length-weighted energy); 0 = from the knitting tension: a crossing fully pressed to 2R pushes with the tension T, so taut yarn squeezes the bulky layer and loops close (UNSOURCED rule; Sperl fits it)')
     A('--settle-rounds', type=int, default=0, help='final relaxation: the first N outer rounds are elastic only (no plastic set, no creep) so the knitting tension is kept while the yarn settles; the set and creep then act in the remaining rounds (UNSOURCED; 0 = from the first round, as before)')
     A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
     A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='fire for a Kaggle GPU'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
@@ -375,7 +375,7 @@ def parse(argv):
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
     A('--stages-only', action='store_true', help='stop after the stages (no final 40 x 200 relaxation)'); A('--build-only', action='store_true'); A('--resume', action='store_true')
     A('--stage-strain-max', type=float, default=0.01, help='undo a fold stage that stretches the yarn beyond this and stop the fold there (0 = off; 1 %% = the old visible-stretch flag, UNSOURCED: K to choose)')
-    A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
+    A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
@@ -415,10 +415,12 @@ def run_fold(g, out, sh, meta):
         mu0 = YD.free_packing(meta, r_out) if g.contact_law == 'neckar' else None
         if mu0 is not None and not 0.05 < mu0 < 0.7: print('two-phase contact: free packing %.3f outside the law\'s range: linear law' % mu0, flush=True); mu0 = None
         Rm = meta['R']; ea_r3 = g.k_contact/g.kc_ratio/Rm**2          # EA/R^3 of this build (the soft energy is length-weighted)
-        k_out = g.outer_stiff*ea_r3 if g.outer_stiff else sv.outer_stiffness(ten_strain*EA, Rm, r_out, mu0)          # 0: a fully pressed crossing pushes with the knitting tension
+        mm = meta.get('structure', {}).get('units') == 'mm'
+        if g.outer_k == 'modulus' and not mm: print('two-phase contact: --outer-k modulus needs a mm build: the tension rule is used', flush=True); g.outer_k = 'tension'
+        k_out = g.outer_stiff*ea_r3 if g.outer_stiff else (sv.outer_stiffness_modulus(YD.YARN_EC, r_out) if g.outer_k == 'modulus' else sv.outer_stiffness(ten_strain*EA, Rm, r_out, mu0))          # modulus: El Messiry & Eltahan 2023 (2026-12-09); tension: a fully pressed crossing pushes with the knitting tension (UNSOURCED, before)
         sv.set_outer(r_out, k_out, mu0); g.outer_stiff_used = k_out/ea_r3; g.outer_mu0 = mu0
         print('contact law: %s' % ('Neckar compression, free packing density %.3f at %.3f R (stiffens toward 0.8)' % (mu0, r_out/Rm) if mu0 else 'linear soft layer'), flush=True)
-        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff phase stays at 2R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else ' (a fully pressed crossing pushes with the knitting tension)'), flush=True)
+        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff phase stays at 2R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else (' (measured compression modulus %.2f N/mm^2, El Messiry & Eltahan 2023)' % YD.YARN_EC if g.outer_k == 'modulus' else ' (a fully pressed crossing pushes with the knitting tension)')), flush=True)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None
     sim.crossings = 0          # counted from the very first move, pre-clear included
@@ -476,6 +478,7 @@ def run_fold(g, out, sh, meta):
     if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max, strain_max=g.stage_strain_max)
     # ---- final relaxation
     sv.FIRE_MAXIT = 20000
+    if g.macro and ks_final == 0: sv.MACRO = True; print('final relaxation: large-scale bending modes on (curl is a slow mode; relax_job --macro)', flush=True)          # the hold is released here (shell_w 0); L-BFGS only
     ctx.apply(state.targets(t_max), t_max, ks_final, set_rest=(phase == 'stage'), set_kb0=(phase == 'stage'))
     if phase == 'final':
         with np.load(ck_path) as z: sim.kb0 = z['kb0'].copy()
@@ -501,7 +504,7 @@ def run_fold(g, out, sh, meta):
     sp = sv.spacing_state(sim); failures = YD.run_checks(strain['max_stretch'], strain['max_compression'], sp[1], g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, g.stages_only or getattr(sim, 'last_converged', True))
     if failures: print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
     print('end: loop spacing largest change %.1f %%, %.2f %% of pairs beyond; yarns through each other: %d%s' % (100*sp[1], 100*sp[2], sim.crossings, '  INTERLOOPING CHANGED' if sim.crossings else ''), flush=True)
-    extra = dict(state=status, contact_outer=(None if r_out is None else dict(radius_over_R=r_out/R, stiff_over_EA_R=g.outer_stiff_used, from_tension=not g.outer_stiff, pct=g.outer_pct, law=g.contact_law if g.outer_mu0 else 'linear', free_packing=g.outer_mu0, tpi=g.tpi)), guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
+    extra = dict(state=status, contact_outer=(None if r_out is None else dict(radius_over_R=r_out/R, stiff_over_EA_R=g.outer_stiff_used, from_tension=not g.outer_stiff, pct=g.outer_pct, law=g.contact_law if g.outer_mu0 else 'linear', free_packing=g.outer_mu0, tpi=g.tpi, stiffness_rule=g.outer_k if not g.outer_stiff else 'given')), guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
                  shell_frame=not g.no_shell_frame, E=g.E, mu=g.mu, k_contact=g.k_contact, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, curl=g.curl, tension_cN=g.tension, loop_grade=g.loop_grade),
                  end=dict(e1, min_dist_over_2R=float(sv.min_axis_distance(sim)/(2*R))), shell_rms_over_R=(dv['rms']/R if dv else None), seconds=round(time.time() - t_all, 1), start=dict(e0))
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
@@ -529,7 +532,8 @@ def main():
         old = json.load(open(marker)).get('args', {})
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0
-        diff = [k for k in ('contact_law', 'tpi','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

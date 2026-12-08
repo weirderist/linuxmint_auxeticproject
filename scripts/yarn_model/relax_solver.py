@@ -209,6 +209,11 @@ def outer_stiffness(F, R, r_out, mu0=None):
     energy k Phi(d) per unit length of each yarn: F = 2 pi k D Phi(D) (integral over the crossing, d^2 = D^2 + s^2 + t^2); linear law: F = k pi D (2 r_out - D)^2."""
     D = 2*CORE*R; return F/(2*np.pi*D*float(outer_law(np.array(D), np, (r_out, 1.0, mu0))[0]))          # pressed to the stiff core
 
+def outer_stiffness_modulus(Ec, r_out):
+    """k_out from a measured transverse compression modulus Ec (yarn_defaults.YARN_EC, El Messiry & Eltahan 2023): the soft energy is length-weighted on both yarns, so k_out h is
+    the contact pressure per unit area of the crossing (ds dt); at a light touch h = 2 r_out - d = 2 r_out x strain, so k_out = Ec / (2 r_out)."""
+    return Ec/(2.0*r_out)
+
 def vertex_weights(sim):
     """Yarn rest length represented by each vertex (half of each adjacent segment), stacked over all yarns."""
     return np.concatenate([np.r_[0.5*y.l0, 0.0] + np.r_[0.0, 0.5*y.l0] for y in sim.yarns])

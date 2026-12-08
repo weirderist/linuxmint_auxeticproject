@@ -62,9 +62,11 @@ def topology(ns, N):
         seg += [(ext[k], ext[k+1]) for k in range(1, n+1)]; tri += [(ext[k-1], ext[k], ext[k+1]) for k in range(1, n+1)]; o += n
     return np.array(seg), np.array(tri)
 
+RS = None          # set from meta.json (structure.R_section) when --folder is a Neckar build: EA, EI on Peirce's radius as in the fold (2026-12-09)
+
 class Tile:
     def __init__(s, loops, Lx, Ly, R, E, kc, ref_scale, kb_mode='x'):
-        s.R, s.Lx, s.Ly, s.kc = R, Lx, Ly, kc; s.EA, s.EI = sv.section(E, R)
+        s.R, s.Lx, s.Ly, s.kc = R, Lx, Ly, kc; s.EA, s.EI = sv.section(E, RS or R)          # RS: the stiffness radius of a Neckar build (yarn_defaults.section_radius)
         s.ns = [len(l) for l in loops]; s.N = sum(s.ns); s.X = np.vstack(loops); s.seg, s.tri = topology(s.ns, s.N)
         s.yid = np.concatenate([[k]*n for k, n in enumerate(s.ns)]); s.off = np.r_[0, np.cumsum(s.ns)]
         s.q = np.zeros(3); s.mode = 'x'; s.vg = None
@@ -221,7 +223,7 @@ def main():
     if g.folder:
         meta = json.load(open(os.path.join(g.folder, 'meta.json'))); M = meta['matrix']; W, C, R = meta['W'], meta['C'], meta['R']; g.out = g.out or g.folder
         if (meta.get('structure') or {}).get('swap_types'): M = [[3 - v for v in r] for r in M]
-        g.labels = meta.get('labels', g.labels)
+        g.labels = meta.get('labels', g.labels); global RS; RS = (meta.get('structure') or {}).get('R_section')
     elif not g.matrix: sys.exit('give --matrix or --folder')
     else: M = [[int(ch) for ch in row.replace(' ', '')] for row in g.matrix.split('/')]
     if g.folder: pass

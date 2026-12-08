@@ -38,7 +38,7 @@ CONFIG = {
     "perturb": 0.02, "outer": 40, "maxiter": 300,
     "shell_w": 1.0,                          # hold on the shell fold, x EA/R per vertex. Numerical choice, not tested on the real solver.
 }
-CONFIG.update(yarn_E_MPa=YD.STANDARD["E"], bend_scale=YD.STANDARD["bend_scale"], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
+CONFIG.update(twist_mult=YD.TWIST_MULT, mu=YD.STANDARD['mu'], yarn_E_MPa=YD.STANDARD["E"], bend_scale=YD.STANDARD["bend_scale"], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
               stall_tol=YD.STANDARD['stall_tol'], tension_cN=YD.STANDARD['tension_cN'], ref_scale=YD.STANDARD['ref_scale'])          # one source: scripts/yarn_model/yarn_defaults.py
 
 def _orphan(d):
@@ -116,7 +116,7 @@ def list_results():
             continue                         # no meta.json yet = still being written
         st = m.get("structure", {})
         out.append({"id": d.name, "created": m.get("created"), "name": m.get("name") or m.get("label", ""),
-                    "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"),
+                    "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
                     "info": m.get("info"), "settings": m.get("settings", {}), "report": m.get("report", ""),
                     "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d)})
     return out
@@ -248,61 +248,25 @@ def counts(rid: str):
 
 # ---------------------------------------------------------------- simulation
 class SimBody(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)          # pydantic v2 accepts inf/nan in float fields by default; an Infinity saved in job_request.json then broke every later resume (2026-11-26)
-    E: float = Field(gt=0, description="yarn modulus: MPa (N/mm^2) for mm results, any positive number for R-unit results")
-    mu: float = Field(ge=0, le=2, description="yarn-yarn friction coefficient")
-    kc_ratio: float = Field(gt=0, le=10000)
-    perturb: float = Field(YD.STANDARD['perturb'], ge=0, le=0.2)          # API defaults = yarn_defaults.STANDARD (ECC review 2026-11-28: an API call that omits a field got the old values)
-    outer: int = Field(YD.STANDARD['outer'], ge=1, le=500)
-    maxiter: int = Field(YD.STANDARD['maxiter'], ge=10, le=3000)
-    curl: float = Field(0.0, ge=0, le=0.5, description="stored curl, turning angle (rad) per vertex")
-    curl_aniso: bool = False
-    ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="stress-free curvature = ref_scale x baseline loop curvature (1 = knitted loop shape; the standard is in yarn_defaults.py)")
-    tension_cN: float = Field(0.0, ge=0, le=200)
-    creep_tau_h: float = Field(0.0, ge=0)
-    solver: str = Field("lbfgs", pattern="^(lbfgs|fire)$", description="ThinkPad runs only: L-BFGS (default) or FIRE; which is faster on a real patch is not yet measured. Kaggle runs always use FIRE")
-    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle)$", description="where the relaxation runs: thinkpad (this PC, CPU) or kaggle (GPU, scripts/kaggle/yarn_kaggle.py)")
+    """Simulate (K 2026-12-09: only the values the fold uses). Each is a yarn property or a run choice; the source of every default is in yarn_defaults.py / SOURCES.md.
+    Old presets and job_request.json files carry many more keys (the relax_job form before 2026-12-09): they are ignored."""
+    model_config = ConfigDict(allow_inf_nan=False, extra="ignore")          # pydantic v2 accepts inf/nan by default; an Infinity in job_request.json once broke every resume (2026-11-26)
+    E: float = Field(YD.STANDARD['E'], gt=0, le=20000, description="yarn tensile modulus, MPa (Xiong et al. 2026: 480-880 MPa for cotton ring yarns)")
+    bend_scale: float = Field(YD.STANDARD['bend_scale'], gt=0, le=1, description="yarn bending stiffness as a share of a solid rod of modulus E (spun yarn: fibres slide)")
+    mu: float = Field(YD.STANDARD['mu'], ge=0, le=2, description="yarn-yarn friction coefficient")
+    tension_cN: float = Field(YD.STANDARD['tension_cN'], ge=0, le=200, description="feeder tension during knitting, cN")
+    ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="yarn set: share of the knitted loop shape the yarn keeps as its stress-free shape (0 = straight yarn)")
+    fold_to: float = Field(0.5, gt=0, le=1, description="how far along the shell's fold path the yarn is taken (UNSOURCED; r3, K 2026-12-05)")
+    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle)$", description="where the yarn fold runs: thinkpad (this PC, L-BFGS) or kaggle (GPU, FIRE)")
 
     @field_validator("where", mode="before")
     @classmethod
-    def _old_where(cls, v):          # saved presets and job_request.json from before 2026-12-05 say server / workstation: both mean "the machine running this page"; the files are not rewritten
+    def _old_where(cls, v):          # saved presets and job_request.json from before 2026-12-05 say server / workstation: both mean "the machine running this page"
         return "thinkpad" if v in ("server", "workstation") else v
-    tpi: float = Field(0.0, ge=0, le=50, description="yarn twist, turns per inch (a yarn property). Drives skew only with twist_live > 0 (relax_solver twist drive, 2026-11-27)")
-    twist_dir: str = Field("Z", pattern="^(Z|S)$", description="twist direction; which sign skews which way is not yet verified against a fabric")
-    twist_live: float = Field(0.0, ge=0, le=1, description="share of the twist that still acts (0..1): a FOLD property, to be fitted. UNSOURCED. 0 = off")
-    hours: float = Field(0.0, ge=0)
-    shell: bool = False
-    shell_kappa: str = Field('guess', pattern='^(guess|tile)$', description='shell curvature: fixed guess (Niu et al.) or from the periodic yarn tile')
-    kappa_scale: float = Field(1.0, ge=-5, le=5, description='calibration factor on the shell curvature (negative flips the fold)')
-    tile_ref: float = Field(0.5, ge=0, le=1, description='tile initial rest-curvature scale (unsourced)')
-    stretch_scale: float = Field(1.0, gt=0, le=1, description='multiplies EA only; below 1 lets rest length migrate more')
-    seed_only: bool = False
-    straight: float = Field(0.0, ge=0, le=100, description='straightening factor: extra pull toward a straight yarn, length unchanged (0 = off)')
-    shell_frame: bool = True
-    bend_scale: float = Field(YD.STANDARD['bend_scale'], gt=0, le=1, description='multiplies the bending stiffness EI only (spun yarn is far softer than a solid rod)')
-    length_ratio: float = Field(1.0, ge=0.5, le=1.0, description='rest length ratio eta (<1: yarn knitted tighter than the built geometry)')
-    shell_w: float = Field(1.0, ge=0, le=1000, description="hold on the shell fold, x EA/R per vertex (0 = start from the fold only)")
-    ramp: int = Field(0, ge=0, le=40, description="no shell: grow the stress-free state from the built loop shape to the target in this many stages (0 = off)")
-    ramp_iter: int = Field(200, ge=10, le=3000, description="L-BFGS iterations per growth stage")
-    seed_stitch: float = Field(0.0, ge=-1, le=1, description="no shell: out-of-plane seed, front loops +a R, back loops -a R (0 = off)")
-    fold_search: int = Field(0, ge=0, le=200, description="no shell: accepted large-scale bending steps searched by the yarn energy (0 = off)")
-    fold_iter: int = Field(200, ge=10, le=5000, description="relaxation iterations after each trial bend")
-    fold_delta: float = Field(0.0, ge=0, le=1, description="first bend step in 1/mm (0 = 0.25 / sheet size)")
-    macro: bool = Field(False, description="no shell: the optimiser also moves the three large-scale bending modes (same energy, same minimum)")
-    warp_kx: float = Field(0.0, ge=-1, le=1, description="no shell: start from the sheet bent along the courses, curvature in 1/mm (0 = flat start)")
-    warp_ky: float = Field(0.0, ge=-1, le=1, description="no shell: same along the wales")
-    ea: float = Field(0.0, ge=0, le=1e6, description='measured axial stiffness EA in N (0 = solid rod from E)')
-    ei: float = Field(0.0, ge=0, le=1e6, description='measured bending stiffness EI in N mm^2 (0 = solid rod from E)')
-    stretch_law: str = Field('', max_length=400, pattern=r'^([0-9.eE+-]+:[0-9.eE+-]+(,[0-9.eE+-]+:[0-9.eE+-]+){0,19})?$', description="measured stretch curve 'strain:cN,...'")
-    loop_grade: float = Field(0.0, ge=-0.4, le=1.0, description="opt-in STARTING loop-length field (0 = off, the uniform start): rest length grows toward the boundary of every section of one loop type and along TM axes; a = length difference between the target loops and the farthest loops as a fraction of the section mean. UNSOURCED")
-    loop_grade_target: str = Field('both', pattern='^(boundary|tm|both)$', description="which term the grade uses (UNSOURCED weights 1 and 1); only with a non-zero grade")
-    loop_grade_min_strength: float = Field(0.2, ge=0, le=1, description="smallest TM-axis strength s = 2 (f - 0.5) that counts as an axis (UNSOURCED); only with a non-zero grade")
-    slip_friction_load: float = Field(0.0, ge=0, le=10, description="load-dependent slip limit mu_n (0 = off): T_hi <= max(T_lo,0) exp(mu phi) + mu_n F_n. UNSOURCED (task 25)")
-    slip_drive: float = Field(0.0, ge=-0.1, le=0.1, description="persistent slip drive e (0 = off) from the sectioned loop field (grade target and minimum strength). UNSOURCED (task 25)")
-    slip_drive_decay: float = Field(0.0, ge=0, le=1000, description="drive decay N in outer rounds (0 = none); needs a slip drive. UNSOURCED (task 25)")
-    diagnostics: bool = Field(False, description="write diagnostics.csv, one row per outer round; no effect on the result (task 25)")
-    edges: str = Field("cut", pattern="^(knitted|cut)$", description="knitted: selvedge, cast-on and bind-off as on a knitted sample; cut: free yarn ends (2026-12-08)")
-    stall_tol: float = Field(YD.STANDARD['stall_tol'], ge=0, le=0.01, description="stop: relative energy change per outer round below this for 3 rounds (0 = off; on by default since 2026-11-28)")
+
+    def fold_args(self):
+        """shell_fold arguments for these values (short_fold puts them after its fixed settings, so they win)."""
+        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)]
 
 class TileBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
@@ -327,46 +291,17 @@ def _law_points(s):
     if p[0][0] <= 0 or p[0][1] <= 0 or any(q[0] <= o[0] or q[1] <= o[1] for o, q in zip(p, p[1:])): raise ValueError('strain and force must be positive and strictly increasing')
     return p
 
-def _sim_cmd(d, b, R):
-    cmd, kc = _relax_cmd(d, b, R)
-    if b.where == "kaggle":          # the same relax_job arguments, run on a Kaggle GPU session by scripts/kaggle/yarn_kaggle.py (push, wait, fetch into this folder)
-        args = cmd[4:]                # everything after  python relax_job.py --folder <d>
-        args[args.index("--solver") + 1] = "fire"          # Kaggle is GPU only, and the GPU solver is FIRE (K, task 74)
-        if any(" " in a for a in args): raise HTTPException(422, "a setting contains a space, which the Kaggle job line cannot carry")
-        cmd = [sys.executable, "-u", str(SCRIPTS / "kaggle" / "yarn_kaggle.py"), "run", str(d), "--job", "sim", " ".join(args)]
-    return cmd, kc
-
-def _relax_cmd(d, b, R):
-    EA_in = b.ea or (_law_points(b.stretch_law)[0][1]/_law_points(b.stretch_law)[0][0] if b.stretch_law else None)
-    kc = b.kc_ratio * (EA_in if EA_in else b.E * math.pi * R**2) / R          # kc = ratio * EA / R; EA = E pi R^2 unless EA or a stretch law is entered (then the entered EA)
-    cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "relax_job.py"), "--folder", str(d), "--E", repr(b.E), "--mu", repr(b.mu),
-           "--k-contact", repr(kc), "--perturb", repr(b.perturb), "--outer", str(b.outer), "--maxiter", str(b.maxiter),
-           "--curl", repr(b.curl), "--tension", repr(b.tension_cN), "--creep-tau", repr(b.creep_tau_h), "--hours", repr(b.hours), "--solver", b.solver] + (["--curl-aniso"] if b.curl_aniso else []) + ["--ref-scale", repr(b.ref_scale)]
-    if b.shell:
-        cmd += ["--shell", "--shell-w", repr(b.shell_w), "--shell-kappa", b.shell_kappa, "--kappa-scale", repr(b.kappa_scale), "--tile-ref", repr(b.tile_ref)]
-        if b.seed_only: cmd += ["--seed-only"]
-        if not b.shell_frame: cmd += ["--no-shell-frame"]
-    cmd += ["--stretch-scale", repr(b.stretch_scale), "--bend-scale", repr(b.bend_scale), "--straight", repr(b.straight), "--length-ratio", repr(b.length_ratio),
-            "--ramp", str(b.ramp), "--ramp-iter", str(b.ramp_iter), "--seed-stitch", repr(b.seed_stitch), "--stall-tol", repr(b.stall_tol), "--edges", b.edges]
-    if b.macro: cmd += ["--macro"]
-    if b.fold_search: cmd += ["--fold-search", str(b.fold_search), "--fold-iter", str(b.fold_iter), "--fold-delta", repr(b.fold_delta)]
-    if b.warp_kx: cmd += ["--warp-kx", repr(b.warp_kx)]
-    if b.warp_ky: cmd += ["--warp-ky", repr(b.warp_ky)]
-    if b.ea: cmd += ["--ea", repr(b.ea)]
-    if b.ei: cmd += ["--ei", repr(b.ei)]
-    if b.stretch_law: cmd += ["--stretch-law", b.stretch_law]
-    if b.loop_grade: cmd += ["--loop-grade", repr(b.loop_grade), "--loop-grade-target", b.loop_grade_target, "--loop-grade-min-strength", repr(b.loop_grade_min_strength)]
-    elif b.slip_drive or b.diagnostics: cmd += ["--loop-grade-target", b.loop_grade_target, "--loop-grade-min-strength", repr(b.loop_grade_min_strength)]          # the drive field and the diagnostics regions use these even without a grade (task 25)
-    if b.slip_friction_load: cmd += ["--slip-friction-load", repr(b.slip_friction_load)]          # task 25: each flag only when on, so a run without them gets exactly the command of before
-    if b.slip_drive: cmd += ["--slip-drive", repr(b.slip_drive)] + (["--slip-drive-decay", repr(b.slip_drive_decay)] if b.slip_drive_decay else [])
-    if b.tpi and b.twist_live: cmd += ["--tpi", repr(b.tpi), "--twist-dir", b.twist_dir, "--twist-live", repr(b.twist_live)]          # twist drive (only when both are set)
-    if b.diagnostics: cmd += ["--diagnostics"]      # only when on: a run without the grade gets exactly the command it got before
-    return cmd, kc
+def _fold_cmd(d, b, sd, ne):
+    """The finite piece: a shell run of the model's pattern into sd, then the yarn fold into the model folder d (scripts/shell_derived_target/short_fold.py)."""
+    cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(d), "--ne", repr(float(ne)),
+           "--in-model", "--fold-args", " ".join(b.fold_args())]
+    return cmd + (["--kaggle"] if b.where == "kaggle" else [])
 
 SUITE = SCRIPTS / "yarn_model" / "sim_suite.py"
-def _suite_cmd(d, finite_cmd, ref_scale, E):
-    """Every Simulate press runs the suite (K 2026-12-08): the endless repeat (periodic tile), the finite piece (finite_cmd), then quick strain values and graphs (sim_suite.py)."""
-    return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(ref_scale), "--E", repr(E)]
+def _suite_cmd(d, finite_cmd, b):
+    """Every Simulate press runs the suite (K 2026-12-08): the endless repeat (periodic tile), the finite piece (finite_cmd), then quick strain values and graphs (sim_suite.py),
+    all three with the same yarn values."""
+    return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(b.ref_scale), "--E", repr(b.E), "--mu", repr(b.mu), "--bend-scale", repr(b.bend_scale)]
 
 RUN_OUTPUTS = ("relaxed_*", "state.json", "job.json", "job.log", STAGE_FILE, "shell.npz", "shell_path.npz", "diagnostics.csv", "kaggle.json", "fold_*", "suite.json", "infinite", "strain") + CKPT_FILES
 def _archive_previous(d):
@@ -407,87 +342,35 @@ def _launch(rid, d, cmd, resume=False):
 @app.post("/api/results/{rid}/simulate")
 @_one_start
 def simulate(rid: str, b: SimBody):
-    d = _folder(rid)
-    _no_fold(d, "Simulate")
-    if _any_running():
-        raise HTTPException(409, "a simulation is already running")
-    busy = _heavy_job()
-    if busy:
-        raise HTTPException(409, busy)
-    meta = _read_json(d / "meta.json")
-    R = meta.get("R")
-    if not R:
-        raise HTTPException(422, "this result has no yarn radius R in meta.json (built by an older pipeline)")
-    if b.creep_tau_h > 0 and b.hours <= 0:
-        raise HTTPException(422, "creep needs a simulated duration (hours) above 0")
-    if b.tension_cN > 0 and (meta.get("structure") or {}).get("units") != "mm":
-        raise HTTPException(422, "feeder tension needs a result built in mm; set it to 0 for R-unit results")
-    if b.seed_only and not b.shell:
-        raise HTTPException(422, "shell-only needs the shell option ticked")
-    if b.shell and not meta.get("matrix"):
-        raise HTTPException(422, "the shell option needs the stitch matrix in meta.json (result built by an older pipeline)")
-    if (b.macro or b.fold_search or b.warp_kx or b.warp_ky) and b.shell:
-        raise HTTPException(422, "the macro modes and the bent start are for runs without the shell: untick the shell")
-    if b.ramp and b.shell:
-        raise HTTPException(422, "growth stages are for runs without the shell: untick the shell or set the stages to 0")
-    if b.loop_grade and not (meta.get("matrix") and meta.get("tiles") and ((meta.get("structure") or {}).get("W") or meta.get("W"))):
-        raise HTTPException(422, "the starting loop grade needs the stitch matrix, tiles and W in meta.json (result built by an older pipeline)")
-    if b.slip_drive_decay and not b.slip_drive:
-        raise HTTPException(422, "the drive decay needs a slip drive (set the drive, or the decay to 0)")
-    if (b.slip_drive or b.diagnostics) and not (meta.get("matrix") and meta.get("tiles") and ((meta.get("structure") or {}).get("W") or meta.get("W"))):
-        raise HTTPException(422, "the slip drive and the diagnostics need the stitch matrix, tiles and W in meta.json (result built by an older pipeline)")
-    if b.seed_stitch and (b.shell or not meta.get("matrix")):
-        raise HTTPException(422, "the stitch seed needs the stitch matrix and is for runs without the shell")
-    if (b.ea or b.ei or b.stretch_law) and (meta.get("structure") or {}).get("units") != "mm":
-        raise HTTPException(422, "EA, EI and the stretch curve are in N and mm: they need a result built in mm; leave them 0/empty for R-unit results")
-    if b.ea and b.stretch_law:
-        raise HTTPException(422, "give either EA or a stretch curve (the curve's first point already fixes EA)")
-    if (b.ea or b.stretch_law) and b.stretch_scale != 1.0:
-        raise HTTPException(422, "the axial stiffness scale does not apply together with EA or a stretch curve: set it to 1")
-    if b.ei and b.bend_scale not in (1.0, YD.STANDARD['bend_scale']):
-        raise HTTPException(422, "the bending stiffness scale does not apply together with EI: set it to 1")
-    if b.stretch_law:
-        try: _law_points(b.stretch_law)
-        except (ValueError, ZeroDivisionError) as e: raise HTTPException(422, "stretch curve: %s (format strain:cN,strain:cN with both rising)" % e)
-    cmd, kc = _sim_cmd(d, b, R); cmd = _suite_cmd(d, cmd, b.ref_scale, b.E)
-    _archive_previous(d)          # never leave a previous run's files next to a new one (diagnostics.csv is appended to); moved to history/, not deleted (2026-12-08)
-    (d / "job_request.json").write_text(json.dumps(b.model_dump()))      # lets a power cut be resumed with exactly these settings
-    _preset_write("_last", b.model_dump())
-    sl = d / "settings_log.json"; hist = _read_json(sl) or []          # every setting of every Simulate press, shown in the UI log
-    hist.append({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "settings": b.model_dump()}); sl.write_text(json.dumps(hist, indent=1))
-    _launch(rid, d, cmd)
-    return {"started": rid, "k_contact": kc}
-
-@app.post("/api/results/{rid}/short-simulate")
-@_one_start
-def short_simulate(rid: str):
-    """Short simulate (K 2026-12-06): no yarn parameters. A new shell run of this model's pattern (as New -> Shell; one shell version per press, which K is fine with), then shell_fold
-    (scripts/shell_derived_target/short_fold.py) INTO THIS MODEL'S FOLDER (K 2026-12-08: no new result holding a copy of the baseline), inside the suite (endless repeat, finite, strain).
-    The previous run of this folder is moved to history/ first."""
+    """Simulate (K 2026-12-09; replaces the relax_job form and Short simulate): a new shell run of this model's pattern (as New -> Shell), then the yarn fold INTO THIS MODEL'S
+    FOLDER with the given yarn values, inside the suite (endless repeat, finite piece, strain tests). The previous run of this folder is moved to history/ first."""
     d = _folder(rid); meta = _read_json(d / "meta.json") or {}; st = meta.get("structure") or {}
     if _any_running(): raise HTTPException(409, "a simulation is already running")
     busy = _heavy_job() or (shellsim._running() and "a shell run is running")
     if busy: raise HTTPException(409, busy)
     cpi, wpi, ne = (st.get(k) or meta.get(k) for k in ("cpi", "wpi", "ne"))
     if st.get("units") != "mm" or not (meta.get("matrix") and meta.get("tiles") and cpi and wpi and ne):
-        raise HTTPException(422, "short simulate needs a model built in mm from Ne, CPI and WPI with its stitch matrix in meta.json")
-    if st.get("swap_types"): raise HTTPException(422, "this model was built with the loop types swapped; short simulate rebuilds from the matrix and would not match it")
+        raise HTTPException(422, "Simulate needs a model built in mm from Ne, CPI and WPI with its stitch matrix in meta.json")
+    if st.get("swap_types"): raise HTTPException(422, "this model was built with the loop types swapped; the shell run is made from the matrix and would not match it")
     try: s, n = shellsim._settings(shellsim.ShellBody(name=(meta.get("name") or rid)[:80], matrix="/".join(" ".join(str(int(v)) for v in r) for r in meta["matrix"]), cpi=cpi, wpi=wpi, tiles=meta["tiles"]))
     except ValidationError as e: raise HTTPException(422, "this model is outside the shell run limits: %s" % "; ".join("%s %s (%s)" % (x["loc"][0], x["msg"].lower(), x.get("input")) for x in e.errors()))
-    _no_fold(d, "Short simulate")
-    t = time.strftime("%Y%m%d-%H%M%S"); sid = t; sd = shellsim.DIR / sid
+    _no_fold(d, "Simulate")
+    sid = time.strftime("%Y%m%d-%H%M%S"); sd = shellsim.DIR / sid
     if sd.exists(): raise HTTPException(409, "pressed twice within a second: try again")
     sd.mkdir(parents=True); _archive_previous(d)
-    (sd / "request.json").write_text(json.dumps(dict(name="short simulate of %s" % (meta.get("name") or rid), created=time.strftime("%Y-%m-%dT%H:%M:%S"), stitches=n, settings=s), indent=1), encoding="utf8")
+    (sd / "request.json").write_text(json.dumps(dict(name="shell of %s" % (meta.get("name") or rid), created=time.strftime("%Y-%m-%dT%H:%M:%S"), stitches=n, settings=s), indent=1), encoding="utf8")
     (sd / "settings.json").write_text(json.dumps(s), encoding="utf8")
-    cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(d), "--ne", repr(float(ne)), "--in-model"]
-    (d / "job_request.json").unlink(missing_ok=True)          # a Short simulate run is not resumable from the page (its checkpoint is shell_fold's); an old request must not make Resume start relax_job here
-    _launch(rid, d, _suite_cmd(d, cmd, YD.STANDARD['ref_scale'], CONFIG["yarn_E_MPa"]))          # the same yarn set as short_fold (the standard)
+    (d / "job_request.json").write_text(json.dumps(dict(b.model_dump(), shell_dir=str(sd), ne=float(ne))))          # Resume repeats exactly this run
+    _preset_write("_last", b.model_dump())
+    sl = d / "settings_log.json"; hist = _read_json(sl) or []
+    hist.append({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "settings": b.model_dump()}); sl.write_text(json.dumps(hist, indent=1))
+    _launch(rid, d, _suite_cmd(d, _fold_cmd(d, b, sd, ne), b))
     return {"started": rid, "shell": sid, "stitches": n}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
-    return (s.get("state") in RUNNING and not _alive(d.name) and (d / "checkpoint.npz").exists() and (d / "job_request.json").exists())
+    jr = _read_json(d / "job_request.json") or {}
+    return (s.get("state") in RUNNING and not _alive(d.name) and (d / "fold_checkpoint.npz").exists() and bool(jr.get("shell_dir")))          # a fold of the Simulate pipeline (2026-12-09)
 
 def _auto_block(d):
     """Why a resumable folder must NOT be resumed by itself at startup ('' = it may). Only a job that was running when the machine rebooted qualifies: the boot id recorded in job.json
@@ -503,8 +386,8 @@ def _auto_block(d):
 
 def _resume(rid):
     d = _folder(rid); meta = _read_json(d / "meta.json") or {}
-    b = SimBody(**(_read_json(d / "job_request.json") or {}))
-    cmd, _ = _sim_cmd(d, b, meta["R"]); _launch(rid, d, _suite_cmd(d, cmd, b.ref_scale, b.E), resume=True)
+    jr = _read_json(d / "job_request.json") or {}; b = SimBody(**jr)
+    _launch(rid, d, _suite_cmd(d, _fold_cmd(d, b, Path(jr["shell_dir"]), jr["ne"]), b), resume=True)
 
 @app.post("/api/results/{rid}/resume")
 @_one_start
@@ -864,6 +747,7 @@ class BuildBody(BaseModel):
     matrix: str = Field(pattern=r"^[12 ]+(/[12 ]+)*$", description="rows separated by /, digits 1 front, 2 back; first row = bottom course")
     tiles: int = Field(4, ge=1, le=40)
     ne: float = Field(10.0, gt=0, le=200); cpi: float = Field(gt=0, le=200); wpi: float = Field(gt=0, le=200)
+    tpi: float = Field(0.0, ge=0, le=60, description="yarn twist, turns per inch: sets the yarn's free diameter (Neckar, build_knit --tpi); 0 = yarn_defaults.TWIST_MULT x sqrt(Ne)")
 
 BUILD = {"proc": None, "id": None, "name": None, "tmp": None, "done": None, "error": ""}
 
@@ -888,7 +772,7 @@ def build(b: BuildBody):
     if len({len(r) for r in rows}) != 1 or not rows[0]:
         raise HTTPException(422, "the matrix rows must all have the same length")
     rid = _unique_id(); tmp = RESULTS / (".build-" + rid)
-    cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "build_knit.py"), "--matrix", "/".join(" ".join(r) for r in rows), "--tiles", str(b.tiles), "--ne", repr(b.ne), "--cpi", repr(b.cpi), "--wpi", repr(b.wpi),
+    cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "build_knit.py"), "--matrix", "/".join(" ".join(r) for r in rows), "--tiles", str(b.tiles), "--ne", repr(b.ne), "--cpi", repr(b.cpi), "--wpi", repr(b.wpi), "--tpi", repr(b.tpi),
            "--out", str(tmp), "--no-tube", "--name", b.name.strip(), "--id", rid]       # id = creation date and time; the folder carries the same id; the name is the user's
     tmp.mkdir(parents=True, exist_ok=True)
     log = open(tmp / "build.log", "w")

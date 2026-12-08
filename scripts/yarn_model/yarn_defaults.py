@@ -118,6 +118,10 @@ RHO_FIBRE = 1520.0          # kg/m^3, cotton
 MU_MAX, NECKAR_A = 0.8, 1.0
 NECKAR_Q = 9.61e-8          # m^2 tex^-1/2, carded cotton ring yarn
 
+# Transverse compression modulus of cotton ring yarn (stress / strain at light load), El Messiry & Eltahan 2023, J. Ind. Textiles 53, Table 4: 50 tex warp yarns 81.64 and
+# 74.27 N/cm^2 (43-156 N/cm^2 over all their yarns); mean 0.78 N/mm^2. Used as the soft contact stiffness: k_out h = pressure, h = 2 r_out - d at a light touch -> k_out = E_c / (2 r_out).
+YARN_EC = 0.78          # N/mm^2
+
 def tex_of(ne): return 590.5 / ne
 
 def neckar_g(mu):

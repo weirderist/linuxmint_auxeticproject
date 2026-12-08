@@ -173,30 +173,10 @@ main.PRESET_FILE = SM / "presets_grade.json"; main.RESULTS = SM / "results_grade
 import campaign; campaign.busy_reason = lambda: ""          # the one-job guard reads the real process table: a fold running on this PC must not fail the test
 launched = []; main._launch = lambda rid, d, cmd, resume=False: launched.append((rid, cmd, resume))
 rg = main.RESULTS / "rg"; rg.mkdir(exist_ok=True); shutil.copy(FID / "0020" / "meta.json", rg / "meta.json"); shutil.copy(FID / "0020" / "fab_axis.csv", rg / "fab_axis.csv")
-body0 = {"E": 3700, "mu": 0.49, "kc_ratio": 30}; sb0 = main.SimBody(**body0)
-cmd0, _ = main._sim_cmd(rg, sb0, 0.13)
-check("SimBody defaults: grade 0, target 'both', minimum strength 0.2; with the grade off the relax_job command contains NO loop-grade flag (unchanged)", sb0.loop_grade == 0.0 and sb0.loop_grade_target == "both" and sb0.loop_grade_min_strength == 0.2 and not any("loop-grade" in c for c in cmd0))
-sb1 = main.SimBody(**body0, loop_grade=0.02, loop_grade_target="tm", loop_grade_min_strength=0.3); cmd1, _ = main._sim_cmd(rg, sb1, 0.13)
-ig = cmd1.index("--loop-grade")
-check("with the grade on the command has --loop-grade 0.02 --loop-grade-target tm --loop-grade-min-strength 0.3, and the rest of the command is unchanged", cmd1[ig:ig + 6] == ["--loop-grade", "0.02", "--loop-grade-target", "tm", "--loop-grade-min-strength", "0.3"] and cmd1[:ig] + cmd1[ig + 6:] == cmd0)
-for bad_body in ({"loop_grade": 2.0}, {"loop_grade": -0.5}, {"loop_grade_target": "diagonal"}, {"loop_grade_min_strength": 1.5}):
-    try: main.SimBody(**body0, **bad_body); raised = False
-    except Exception: raised = True
-    check("SimBody refuses %s" % bad_body, raised)
 c = TestClient(main.app)
-r = c.post("/api/results/rg/simulate", json=dict(body0, loop_grade=0.02, loop_grade_target="both", loop_grade_min_strength=0.25, shell=False)); jr = json.loads((rg / "job_request.json").read_text())
-check("simulate with the grade: 200, the command goes to the job, and job_request.json records the grade (round trip through SimBody)", r.status_code == 200 and launched and "--loop-grade" in launched[-1][1] and jr["loop_grade"] == 0.02 and jr["loop_grade_target"] == "both" and jr["loop_grade_min_strength"] == 0.25 and main.SimBody(**jr).model_dump() == jr, (r.status_code, r.text[:200]))
-sbj = main.SimBody(**jr); cmdr, _ = main._sim_cmd(rg, sbj, 0.13); check("a power-cut resume rebuilds the same command (loop-grade flags included) from job_request.json", cmdr[cmdr.index("--loop-grade"):cmdr.index("--loop-grade") + 6] == ["--loop-grade", "0.02", "--loop-grade-target", "both", "--loop-grade-min-strength", "0.25"])
-launched.clear(); r = c.post("/api/results/rg/simulate", json=dict(body0, loop_grade=0.02, shell=True))
-check("the grade is NOT refused together with the shell any more (no 422 about the shell)", not (r.status_code == 422 and "shell" in r.text and "grade" in r.text.lower()), r.text[:200])
-nm = main.RESULTS / "rn"; nm.mkdir(exist_ok=True); mj = json.loads((rg / "meta.json").read_text()); mj.pop("matrix"); (nm / "meta.json").write_text(json.dumps(mj))
-r = c.post("/api/results/rn/simulate", json=dict(body0, loop_grade=0.02)); check("a result without the stitch matrix gets a plain 422 for a non-zero grade", r.status_code == 422 and "stitch matrix" in r.json()["detail"], r.text[:200])
-r = c.post("/api/results/rn/simulate", json=body0); check("...but is fine with the grade off (as before)", r.status_code in (200, 422) and "grade" not in r.text.lower() and "stitch matrix" not in r.text, r.text[:200])
-r = c.put("/api/presets/gradetest", json=dict(body0, loop_grade=0.03, loop_grade_target="boundary")); pr = c.get("/api/presets").json().get("gradetest", {})
-check("a saved preset keeps the grade settings", r.status_code == 200 and pr.get("loop_grade") == 0.03 and pr.get("loop_grade_target") == "boundary" and pr.get("loop_grade_min_strength") == 0.2)
 html = (P / "webui" / "index.html").read_text(encoding="utf8")
-check("the Simulate form has the three fields (a, target, minimum strength), their defaults, their save/load mapping, the UNSOURCED labels and the creep warning",
-      all(x in html for x in ('id="fGrade"', 'id="fGradeT"', 'id="fGradeS"', "loop_grade: ['#fGrade', 'n']", "loop_grade_target: ['#fGradeT', 's']", "loop_grade_min_strength: ['#fGradeS', 'n']", "$('#fGradeS').value = 0.2")) and html.count("UNSOURCED") >= 4 and "creep does not conserve the total rest length" in html)
+check("the Simulate page no longer offers the loop grade (2026-12-09: the fold does not use it; relax_job --loop-grade stays for scripts)", 'id="fGrade"' not in html and "loop_grade" not in html)
+check("old presets / job_request.json with grade keys still load (ignored)", main.SimBody(E=500, mu=0.49, loop_grade=0.02).E == 500)
 
 # ---------------------------------------------------------------- 9. the viewer shows the graded rest length (synthetic relaxed_l0.csv made from the field)
 def make_run(rn, src, a, target="both"):

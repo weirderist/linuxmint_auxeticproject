@@ -30,4 +30,8 @@ mn = dict(R=Rn, ne=12, structure=dict(diameter_model='neckar', packing=mun, tpi=
 assert YD.section_radius(mn) == Rp and YD.section_radius(dict(R=0.2)) == 0.2
 assert abs(YD.core_ratio(mn) - (mun / 0.8)**0.5) < 1e-12 and YD.core_ratio(dict(R=0.2)) is None
 assert YD.outer_cap(mn, 30)[0] == Rn and abs(YD.free_packing(mn, Rn) - mun) < 1e-9                                                  # soft layer reaches R itself; mu0 = the build's
+# soft stiffness from the measured compression modulus (El Messiry & Eltahan 2023): pressure k h = Ec x strain at a light touch
+r = 0.164; k = sv.outer_stiffness_modulus(YD.YARN_EC, r); sv.set_outer(r, k, 0.383); d = 2 * r * (1 - 1e-4)
+assert abs(k * float(sv.outer_law(np.array(d))[1]) - YD.YARN_EC * 1e-4) < 1e-3 * YD.YARN_EC * 1e-4
+sv.set_outer(None, None)
 print('ALL OK')

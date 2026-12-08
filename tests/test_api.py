@@ -49,8 +49,9 @@ lock = os.path.join(SM, "campaigns", "smoke1", "runner.lock"); json.dump(dict(pi
 n = len(runs); r = c.post(SMK + "/start"); check("start refused: runner alive", r.status_code == 409 and "running" in r.json()["detail"] and len(runs) == n, r.text)
 o = [x for x in c.get("/api/campaigns").json()["campaigns"] if x["name"] == "smoke1"][0]; check("state running", o["state"] == "running" and o["runner_alive"] and o["runner_pid"] == 9999, o)
 # --- simulate lock
-os.makedirs(main.RESULTS / "r1", exist_ok=True); json.dump({"R": 0.1, "structure": {"units": "mm"}}, open(main.RESULTS / "r1" / "meta.json", "w"))
-body = {"E": 3700, "mu": 0.5, "kc_ratio": 30}
+os.makedirs(main.RESULTS / "r1", exist_ok=True); json.dump({"R": 0.1, "matrix": [[1, 2], [2, 1]], "tiles": 2, "structure": {"units": "mm", "ne": 12, "cpi": 22, "wpi": 16}}, open(main.RESULTS / "r1" / "meta.json", "w"))
+import tempfile as _tf; from pathlib import Path as _P; main.shellsim.DIR = _P(_tf.mkdtemp())          # the Simulate shell run folder (2026-12-09)
+body = {"E": 500, "mu": 0.49}
 r = c.post("/api/results/r1/simulate", json=body); check("simulate 409 while runner alive", r.status_code == 409 and "smoke1" in r.json()["detail"] and not calls, r.text)
 # --- stop
 r = c.post(SMK + "/stop"); stopf = os.path.join(SM, "campaigns", "smoke1", "STOP")
@@ -65,7 +66,7 @@ sp_ = os.path.join(SM, "campaigns", "smoke1", "spec.json"); orig = open(sp_).rea
 r = c.post(SMK + "/start"); check("start refused: spec changed", r.status_code == 409 and "spec.json changed" in r.json()["detail"], r.text); open(sp_, "w").write(orig)
 # --- simulate allowed when nothing alive
 r = c.post("/api/results/r1/simulate", json=body); check("simulate proceeds when no runner alive", r.status_code == 200 and calls == ["launch"], r.text)
-jr_ = json.loads((main.RESULTS / "r1" / "job_request.json").read_text()); check("job_request.json records the starting-grade fields, off by default (loop_grade 0, target both, minimum strength 0.2)", jr_.get("loop_grade") == 0.0 and jr_.get("loop_grade_target") == "both" and jr_.get("loop_grade_min_strength") == 0.2, jr_)
+jr_ = json.loads((main.RESULTS / "r1" / "job_request.json").read_text()); check("job_request.json records the yarn values (form defaults for the omitted ones) and the shell run folder", jr_["E"] == 500 and jr_["bend_scale"] == main.YD.STANDARD["bend_scale"] and jr_["fold_to"] == 0.5 and jr_.get("shell_dir"), jr_)
 # --- datasets, help, pages
 ds = c.get("/api/datasets").json(); print(json.dumps([{k: x[k] for k in ("id", "kind", "role", "provenance", "rows", "warnings")} for x in ds], indent=1)[:1200])
 check("datasets", len(ds) == 2 and all(x["rows"] for x in ds))

@@ -99,12 +99,13 @@ def main():
         if g.contact_outer == 'auto':
             B = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1); r_out = min(sv.effective_radius([B[B[:, 0] == c, 1:] for c in np.unique(B[:, 0])], R, g.outer_pct), YD.outer_cap(meta, g.tpi)[0])          # a yarn property: never inflated for a loose fabric
         else: r_out = float(g.contact_outer)*R
-        law = g.contact_law
+        law = g.contact_law; co = {}
         if law == 'source':          # as the fabric was relaxed: a fold from before 2026-12-08 records no law and used the linear one
             fs = os.path.join(g.src, 'fold_summary.json'); co = (json.load(open(fs)).get('contact_outer') or {}) if os.path.exists(fs) else {}
             law = co.get('law', 'linear') if co else 'neckar'
         mu0 = YD.free_packing(meta, r_out) if law == 'neckar' else None
-        ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness(ten*EA, R, r_out, mu0), mu0)
+        rule = (co.get('stiffness_rule') or 'tension') if g.contact_law == 'source' and co else ('modulus' if meta.get('structure', {}).get('units') == 'mm' else 'tension')          # as the fabric was relaxed
+        ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness_modulus(YD.YARN_EC, r_out) if rule == 'modulus' else sv.outer_stiffness(ten*EA, R, r_out, mu0), mu0)
         print('contact law: %s' % ('Neckar, free packing %.3f at %.3f R' % (mu0, r_out/R) if mu0 else 'linear soft layer'), flush=True)
     sim.crossings = 0
     st = meta.get('structure', {}); ax, tr = (1, 0) if g.direction == 'wale' else (0, 1)

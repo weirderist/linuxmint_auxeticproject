@@ -59,7 +59,7 @@ def infinite_view(folder, out):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', required=True, help='JSON list: the finite command')
-    a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=500.0); a.add_argument('--resume', action='store_true')
+    a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=500.0); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite); py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
     rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, quick_stretch=QUICK, tile_strains=TILE_STRAINS)
@@ -73,7 +73,7 @@ def main():
     def infinite():
         out = os.path.join(d, 'infinite'); os.makedirs(out, exist_ok=True)
         rc = run([py, '-u', os.path.join(HERE, 'tile_sim.py'), '--folder', d, '--out', out, '--E', repr(g.E), '--ref-scale', repr(g.ref_scale), '--reset', '0', '--rounds', '3', '--free-size',
-                  '--do', 'rest,poisson', '--strain', TILE_STRAINS, '--max-verts', '40000'], os.path.join(out, 'tile.log'))
+                  '--do', 'rest,poisson', '--strain', TILE_STRAINS, '--max-verts', '40000'] + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []), os.path.join(out, 'tile.log'))
         if rc: raise RuntimeError('tile_sim exit %s (see infinite/tile.log)' % rc)
         infinite_view(d, out)
     def finite():
@@ -92,7 +92,7 @@ def main():
             if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             if os.path.exists(os.path.join(out, 'stretch_curve.csv')): continue          # resumed: this direction finished
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale)] + QUICK, os.path.join(d, 'strain', dr + '.log'))
+            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + QUICK, os.path.join(d, 'strain', dr + '.log'))
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''], os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))

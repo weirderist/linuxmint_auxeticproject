@@ -14,83 +14,22 @@
 </div></div><details id="cmpStrain" open><summary>Strain values and graphs</summary><div id="cmpStrainBody" class="note"></div></details></div></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
+ <p class="note">A shell run of this model's pattern, then the yarn fold of the finite cut piece into this model, the endless repeat, and quick strain tests (hours for a large model). Yarn twist and count are set when the model is built.</p>
  <div class="grid">
-  <label><span id="lE">Yarn modulus E</span><input id="fE" type="number" step="any" min="0"></label>
-  <label><span>Friction &mu;</span><input id="fMu" type="number" step="any" min="0" max="2" placeholder="value"></label>
-  <label><span>Contact stiffness &times;EA/R</span><input id="fKc" type="number" step="any" min="0"></label>
-  <label title="out-of-plane start perturbation, in yarn radii"><span>Perturbation &times;R</span><input id="fPert" type="number" step="any" min="0" max="0.2"></label>
-  <label><span>Outer rounds</span><input id="fOuter" type="number" step="1" min="1" max="500"></label>
-  <label><span>Iterations per round</span><input id="fMax" type="number" step="1" min="10" max="3000"></label>
-  <label><span>Stored curl (rad/vertex)</span><input id="fCurl" type="number" step="any" min="0" max="0.5"></label>
-  <label class="row"><input id="fAniso" type="checkbox"><span>Anticlastic curl</span></label>
-  <label title="0 = straight yarn is stress-free, 1 = the knitted loop shape is stress-free"><span>Reference shape 0&ndash;1</span><input id="fRef" type="number" step="any" min="0" max="1"></label>
-  <label><span>Straightening (0 off)</span><input id="fStr" type="number" step="any" min="0" max="100"></label>
-  <label><span>Feeder tension (cN)</span><input id="fTen" type="number" step="any" min="0" max="200"></label>
-  <label title="creep time constant; creep does not conserve the total rest length and can erase a grade"><span>Creep &tau; (h, 0 off)</span><input id="fTau" type="number" step="any" min="0"></label>
-  <label title="simulated duration for creep"><span>Duration (h)</span><input id="fHours" type="number" step="any" min="0"></label>
-  <label class="row" title="runs the shell first and uses its fold as the target"><input id="fShell" type="checkbox"><span>Shell fold target</span></label>
-  <label title="0 = the shell is used only at the start"><span>Shell hold &times;EA/R</span><input id="fShellW" type="number" step="any" min="0" max="1000"></label>
-  <label class="row" title="turn the stress-free curvature with the fold"><input id="fShellF" type="checkbox"><span>Turn rest curvature with fold</span></label>
-  <label class="row" title="shell curvature from the yarn tile analysis"><input id="fShellTile" type="checkbox"><span>Shell curvature from tile</span></label>
-  <label><span>Tile rest-curvature scale</span><input id="fTileRef" type="number" step="any" min="0" max="1"></label>
-  <label><span>Shell curvature factor</span><input id="fKScale" type="number" step="any" min="-5" max="5"></label>
-  <label><span>Axial stiffness &times;EA</span><input id="fStretch" type="number" step="any" min="0.0001" max="1"></label>
-  <label title="bending stiffness as a share of a solid rod"><span>Bending stiffness &times;rod</span><input id="fBend" type="number" step="any" min="0.00001" max="1"></label>
-  <label title="1 = as built"><span>Rest length ratio</span><input id="fLenRatio" type="number" step="any" min="0.5" max="1"></label>
-  <label><span>Growth stages (0 off)</span><input id="fRamp" type="number" step="1" min="0" max="40"></label>
-  <label><span>Iterations per stage</span><input id="fRampIt" type="number" step="1" min="10" max="3000"></label>
-  <label><span>Stitch seed &times;R (0 off)</span><input id="fSeedSt" type="number" step="any" min="-1" max="1"></label>
-  <label title="UNSOURCED. How much longer the loops at the target are than the farthest loops of their section (0.02 = 2 %); the total rest length of each section is kept. 0 = off"><span>Loop-length grade a</span><input id="fGrade" type="number" step="any" min="-0.4" max="1"></label>
-  <label title="UNSOURCED weights. boundary = toward the edge of each loop-type region; tm = along wales/courses that are mostly one type; both = the two added"><span>Grade target</span><select id="fGradeT"><option value="both">both</option><option value="boundary">boundary</option><option value="tm">tm</option></select></label>
-  <label title="UNSOURCED. Purity (0 = half and half, 1 = pure) below which a line is not an axis"><span>Grade min. axis strength</span><input id="fGradeS" type="number" step="any" min="0" max="1"></label>
-  <label title="UNSOURCED. Raises the slip limit by mu_n x contact force (tight fabric slips less). 0 = off"><span>Slip friction load &mu;<sub>n</sub></span><input id="fSlipFL" type="number" step="any" min="0" max="10"></label>
-  <label title="UNSOURCED. Keeps rest length flowing toward the section boundaries / axes (uses the grade target). 0 = off"><span>Slip drive e</span><input id="fSlipD" type="number" step="any" min="-0.1" max="0.1"></label>
-  <label title="UNSOURCED. Fades the drive as exp(-round/N); 0 = none"><span>Slip drive decay N</span><input id="fSlipDec" type="number" step="any" min="0" max="1000"></label>
-  <button type="button" title="Fills the UNSOURCED drive constants used in earlier project tests (grade 0.02, slip friction 0.3, slip drive 0.003). Not measured values. All 0 = off" onclick="fGrade.value=0.02;fSlipFL.value=0.3;fSlipD.value=0.003">Fill suggested constants (UNSOURCED)</button>
-  <label title="yarn twist, turns per inch (yarn property); acts only with liveliness > 0"><span>Twist TPI</span><input id="fTpi" type="number" step="any" min="0" max="50"></label>
-  <label title="Z or S: reverses the sign of the twist torque. Which direction skews which way is not yet checked against a fabric"><span>Twist direction</span><select id="fTwDir"><option value="Z">Z</option><option value="S">S</option></select></label>
-  <label title="UNSOURCED fold property, to be fitted: share of the twist that still acts. 0 = off"><span>Twist liveliness 0&ndash;1</span><input id="fTwLive" type="number" step="any" min="0" max="1"></label>
-  <label><span>Fold search steps (0 off)</span><input id="fFold" type="number" step="1" min="0" max="200"></label>
-  <label title="iterations per trial"><span>Fold search iterations</span><input id="fFoldIt" type="number" step="1" min="10" max="5000"></label>
-  <label title="0 = automatic"><span>Fold search first step (1/mm)</span><input id="fFoldD" type="number" step="any" min="0" max="1"></label>
-  <label class="row" title="the three large-scale bending modes as variables"><input id="fMacro" type="checkbox"><span>Large-scale bending modes</span></label>
-  <label><span>Bent start, courses (1/mm)</span><input id="fWarpX" type="number" step="any" min="-1" max="1"></label>
-  <label><span>Bent start, wales (1/mm)</span><input id="fWarpY" type="number" step="any" min="-1" max="1"></label>
-  <label title="0 = from E"><span>Measured EA (N)</span><input id="fEA" type="number" step="any" min="0"></label>
-  <label title="0 = from E"><span>Measured EI (N mm&sup2;)</span><input id="fEI" type="number" step="any" min="0"></label>
-  <label title="measured yarn stretch curve, pairs strain:cN"><span>Stretch curve</span><input id="fLaw" type="text" placeholder="strain:cN,strain:cN"></label>
-  <label title="knitted: the yarn turns into the next course at the sides, first course cast on, last bound off, as a knitted sample; cut: free yarn ends on all four sides (unravel at the edges)"><span>Edges</span><select id="fEdges"><option value="cut">cut from fabric (free yarn ends)</option><option value="knitted">knitted sample (selvedge, cast-on, bind-off)</option></select></label>
-  <label title="relative energy change per round; 0 = off"><span>Stop when stalled</span><input id="fStall" type="number" step="any" min="0" max="0.01"></label>
-  <label class="row" title="shell fold + 3 short rounds"><input id="fSeedOnly" type="checkbox"><span>Quick mode</span></label>
-  <label class="row" title="writes diagnostics.csv every round; no effect on the result"><input id="fDiag" type="checkbox"><span>Diagnostics</span></label>
-  <label title="ThinkPad = this PC (CPU). Kaggle = a Kaggle GPU session; it may wait in Kaggle's queue first (shown below the Simulate button)"><span>Run on</span><select id="fWhere"><option value="thinkpad">ThinkPad (this PC)</option><option value="kaggle">Kaggle GPU (FIRE)</option></select></label>
-  <label title="ThinkPad runs only; Kaggle always uses FIRE. Which is faster on a real patch is not yet measured"><span>Solver on ThinkPad</span><select id="fSolver"><option value="lbfgs">L-BFGS</option><option value="fire">FIRE</option></select></label>
+  <label title="Tensile modulus of the yarn. Xiong et al. 2026 (Materials 19, 560): 480-880 MPa for cotton ring yarns; 500 = their 36.9 tex yarn scaled to Ne 12"><span>Yarn modulus E (MPa)</span><input id="fE" type="number" step="any" min="1"></label>
+  <label title="Bending stiffness as a share of a solid rod of modulus E. A spun yarn bends like its fibres when they slide: 0.006 is the free-fibre lower bound (Xiong 2026 fibre data); 0.02 is an estimate above it"><span>Bending stiffness &times; rod</span><input id="fBend" type="number" step="any" min="0.0001" max="1"></label>
+  <label title="Yarn-on-yarn friction coefficient of cotton"><span>Friction &mu;</span><input id="fMu" type="number" step="any" min="0" max="2"></label>
+  <label title="Yarn tension during knitting. 10 cN: cotton on a circular knitting machine with passive feeding (Mechanika, Kaunas University of Technology)"><span>Feeder tension (cN)</span><input id="fTen" type="number" step="any" min="0" max="200"></label>
+  <label title="How much of its knitted loop shape the yarn keeps as its stress-free shape (cotton is partly set by knitting). 0 = naturally straight yarn (Kaldor 2008, Tajiri 2024: curls); 1 = knitted shape kept (Sperl 2022: no curl)"><span>Yarn set 0&ndash;1</span><input id="fRef" type="number" step="any" min="0" max="1"></label>
+  <label title="How far along the shell's fold path the yarn is taken. 0.5 = the half fold K accepted (r3, 2026-12-05); not from a source"><span>Fold amount 0&ndash;1</span><input id="fFoldTo" type="number" step="any" min="0.01" max="1"></label>
+  <label title="ThinkPad = this PC (CPU, L-BFGS). Kaggle = a Kaggle GPU session (FIRE); it may wait in Kaggle's queue first"><span>Run on</span><select id="fWhere"><option value="thinkpad">ThinkPad (this PC)</option><option value="kaggle">Kaggle GPU</option></select></label>
  </div>
- <div class="grid"><label><span>Saved settings</span><select id="pSel"></select></label><label><span>Save as</span><input id="pName" maxlength="60" placeholder="name"></label></div>
- <div><button id="pLoad">Load</button> <button id="pSave">Save</button> <button id="pDel">Delete</button></div>
- <div><button id="bShort" disabled title="No settings needed: a new shell run of this model's pattern, then the three parts into THIS model: the endless repeat (periodic tile), the finite cut piece (yarn fold, straight stress-free yarn, half fold), quick strain tests. The previous run of this model moves to its history folder. A full fold took about 3 h for 576 stitches">Short simulate</button> <button id="bSim" disabled>Simulate</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
+ <div><button id="bSim" disabled>Simulate</button> <button id="bDefaults" type="button">Defaults</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
  <div><button id="bCmp" title="baseline, finite cut piece and endless repeat side by side, with the strain values and graphs; each view has a full-screen button">Comparison window</button></div>
  <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
-<details id="tileBox"><summary title="one periodic repeat of the stitch matrix: natural curvature and Poisson's ratio; one job at a time">Tile analysis</summary>
- <div class="grid">
-  <label><span>Yarn modulus E (MPa)</span><input id="tE" type="number" step="any" min="0"></label>
-  <label><span>Contact stiffness (x EA/R)</span><input id="tKc" type="number" step="any" min="0"></label>
-  <label><span>Initial rest curvature scale</span><input id="tRef" type="number" step="any" min="0" max="1"></label>
-  <label><span>Rest-shape reset fraction</span><input id="tReset" type="number" step="any" min="0" max="1"></label>
-  <label><span>Reset rounds</span><input id="tRounds" type="number" step="1" min="1" max="12"></label>
-  <label><span>Iterations per solve</span><input id="tMax" type="number" step="1" min="50" max="6000"></label>
-  <label><span>Out-of-plane perturbation (x R)</span><input id="tPert" type="number" step="any" min="0" max="0.2"></label>
-  <label><span>Bending angle (rad)</span><input id="tDelta" type="number" step="any" min="0.001" max="0.5"></label>
-  <label><span>Stretch steps (comma separated)</span><input id="tStrain" type="text"></label>
-  <label class="row"><input id="tRest" type="checkbox" checked><span>Rest shape</span></label>
-  <label class="row"><input id="tCurl" type="checkbox" checked><span>Natural curvature</span></label>
-  <label class="row"><input id="tPois" type="checkbox" checked><span>Poisson ratio curve</span></label>
- </div>
- <div><button id="bTile" disabled>Run tile analysis</button> <button id="bTileCancel" disabled>Cancel</button></div>
- <div id="tileState">Select a result.</div><div id="tileBody" class="scrollx"></div><pre id="tileLog" class="note wrap"></pre>
-</details>
+
 <details id="logBox"><summary title="every round, saved in meta.json">Simulation log</summary><select id="logSelect" hidden></select><div id="logHead" class="note"></div><div id="logBody" class="scrollx"></div></details>
 <details id="setBox"><summary>View settings</summary>
  <div class="grid">
@@ -121,6 +60,7 @@
  <div id="nGrid"></div><div id="nDims" class="note"></div>
  <div class="grid">
   <label id="nNeL"><span>Yarn count Ne</span><input id="nNe" type="number" step="any" min="1" value="10"></label>
+  <label id="nTpiL" title="Turns per inch. Sets the yarn's free diameter (Neckar's packing density from twist). Empty = 3.2 x sqrt(Ne), a placeholder knitting twist"><span>Yarn twist (TPI)</span><input id="nTpi" type="number" step="any" min="0" max="60" placeholder="3.2 &times; &radic;Ne"></label>
   <label><span>Courses per inch (CPI)</span><input id="nCpi" type="number" step="any" min="1" value="14"></label>
   <label><span>Wales per inch (WPI)</span><input id="nWpi" type="number" step="any" min="1" value="18"></label>
   <label><span>Repeats of the pattern (tiles, each way)</span><input id="nTiles" type="number" min="1" max="40" value="4"></label>
@@ -403,7 +343,7 @@ async function show(id, refit) {
   const changed = id !== current; current = id; if (changed) { st = null; timer = null; prevRun = null; logRuns = []; logSel = -1; logSig = ''; renderSuite(true); }
   setVariantButtons(); const m = mode, v = variant, tag = ckey(id); statusFor = tag;
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('sel', e.dataset.id === id));
-  $('#info').textContent = infoText(); setupSim(); setupTile(); pollState(); loadLog();
+  $('#info').textContent = infoText(); setupSim(); pollState(); loadLog();
   try {
     const obj = await entry(id)[m];
     if (current !== id || mode !== m || variant !== v) return;          // user already moved on
@@ -566,20 +506,14 @@ function setupSim() {
   const rec = recOf(current), mm = rec && rec.units === 'mm';
   if (!rec || !CFG) return;
   const dirty = $('#simBox').dataset.for !== rec.id; if (dirty) {
-    $('#simBox').dataset.for = rec.id;
-    $('#fE').value = mm ? CFG.yarn_E_MPa : 1;
-    $('#lE').textContent = mm ? 'Yarn modulus E (MPa)' : 'Yarn modulus E (relative; R-unit result)';
-    $('#fCurl').value = 0; $('#fAniso').checked = false; $('#fRef').value = CFG.ref_scale; $('#fTen').value = mm ? CFG.tension_cN : 0; $('#fTau').value = 0; $('#fHours').value = 0; $('#fTen').disabled = !mm;
-    $('#fShell').checked = true; $('#fShellW').value = CFG.shell_w; $('#fShellTile').checked = false; $('#fTileRef').value = 0.5; $('#fKScale').value = 1; $('#fStretch').value = 1; $('#fSeedOnly').checked = false; $('#fStr').value = CFG.straight; $('#fShellF').checked = true; $('#fBend').value = CFG.bend_scale; $('#fLenRatio').value = 1; $('#fRamp').value = CFG.ramp || 0; $('#fRampIt').value = CFG.ramp_iter || 200; $('#fSeedSt').value = CFG.seed_stitch || 0; $('#fStall').value = CFG.stall_tol || 0; $('#fFold').value = 0; $('#fFoldIt').value = 200; $('#fFoldD').value = 0; $('#fMacro').checked = false; $('#fWarpX').value = 0; $('#fWarpY').value = 0; $('#fEA').value = 0; $('#fEI').value = 0; $('#fLaw').value = ''; $('#fEdges').value = 'cut';
-    $('#fGrade').value = 0; $('#fGradeT').value = 'both'; $('#fGradeS').value = 0.2;
-    $('#fSlipFL').value = 0; $('#fSlipD').value = 0; $('#fTpi').value = 0; $('#fTwDir').value = 'Z'; $('#fTwLive').value = 0; $('#fSolver').value = 'lbfgs'; $('#fWhere').value = 'thinkpad'; $('#fSlipDec').value = 0; $('#fDiag').checked = false;
-    $('#fKc').value = CFG.kc_ratio; $('#fPert').value = CFG.perturb; $('#fOuter').value = CFG.outer; $('#fMax').value = CFG.maxiter;
-    DEF_BODY = getBody();          // the form defaults: a preset without a key resets that field to them, not to the previous preset's value (2026-11-26)
-    applyBody(PRES._last, mm);
-    $('#eNote').textContent = mm ? '' : 'R-unit result: no physical modulus.';
+    $('#simBox').dataset.for = rec.id; simDefaults(); applyBody(PRES._last);
+    const tw = rec.tpi != null ? rec.tpi : null;
+    $('#eNote').textContent = mm ? ('Yarn twist of this model: ' + (tw ? tw + ' TPI' : 'not recorded (built before 2026-12-08: Peirce diameter)') + '.') : 'Simulate needs a model built in mm from Ne, CPI and WPI.';
   }
   updateSimButtons();
 }
+function simDefaults() { $('#fE').value = CFG.yarn_E_MPa; $('#fBend').value = CFG.bend_scale; $('#fMu').value = CFG.mu; $('#fTen').value = CFG.tension_cN; $('#fRef').value = CFG.ref_scale; $('#fFoldTo').value = 0.5; $('#fWhere').value = 'thinkpad'; }
+$('#bDefaults').onclick = () => { if (CFG) simDefaults(); updateSimButtons(); };
 let kagWas = '';
 function showKaggle(k) {
   const key = k ? current + ' ' + k.state : ''; if (k && k.state === 'queued' && key !== kagWas) toast('Kaggle run is queued: waiting for a GPU.'); kagWas = key;
@@ -598,7 +532,7 @@ function kaggleText(k) {
 function updateSimButtons() {
   const busy = st && st.busy, mine = st && st.running;
   const ok = current && $('#fMu').value !== '' && $('#fE').value !== '';
-  $('#bSim').disabled = !ok || !!busy; $('#bShort').disabled = !current || !!busy || !!mine; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
+  $('#bSim').disabled = !ok || !!busy; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
   const el = $('#simState'), pr = $('#simProg');
   showKaggle(st && st.kaggle);
   if (!st) { el.textContent = current ? '' : 'Select a result.'; pr.hidden = true; return; }
@@ -607,35 +541,17 @@ function updateSimButtons() {
   $('#bRename').disabled = !current || !!mine;
   pr.hidden = !(st.running && st.outer && st.stage === 'relax'); if (!pr.hidden) { pr.max = st.outer; pr.value = st.iter; }
 }
-const FLD = { E: ['#fE', 'n'], mu: ['#fMu', 'n'], kc_ratio: ['#fKc', 'n'], perturb: ['#fPert', 'n'], outer: ['#fOuter', 'n'], maxiter: ['#fMax', 'n'], curl: ['#fCurl', 'n'], curl_aniso: ['#fAniso', 'b'], ref_scale: ['#fRef', 'n'],
-  tension_cN: ['#fTen', 'n'], creep_tau_h: ['#fTau', 'n'], hours: ['#fHours', 'n'], shell: ['#fShell', 'b'], shell_w: ['#fShellW', 'n'], shell_kappa: ['#fShellTile', 'k'], tile_ref: ['#fTileRef', 'n'],
-  kappa_scale: ['#fKScale', 'n'], stretch_scale: ['#fStretch', 'n'], bend_scale: ['#fBend', 'n'], straight: ['#fStr', 'n'], shell_frame: ['#fShellF', 'b'], length_ratio: ['#fLenRatio', 'n'], seed_only: ['#fSeedOnly', 'b'],
-  loop_grade: ['#fGrade', 'n'], loop_grade_target: ['#fGradeT', 's'], loop_grade_min_strength: ['#fGradeS', 'n'],
-  slip_friction_load: ['#fSlipFL', 'n'], slip_drive: ['#fSlipD', 'n'], slip_drive_decay: ['#fSlipDec', 'n'], diagnostics: ['#fDiag', 'b'], solver: ['#fSolver', 's'], where: ['#fWhere', 's'], tpi: ['#fTpi', 'n'], twist_dir: ['#fTwDir', 's'], twist_live: ['#fTwLive', 'n'],
-  ramp: ['#fRamp', 'n'], ramp_iter: ['#fRampIt', 'n'], seed_stitch: ['#fSeedSt', 'n'], stall_tol: ['#fStall', 'n'], fold_search: ['#fFold', 'n'], fold_iter: ['#fFoldIt', 'n'], fold_delta: ['#fFoldD', 'n'], macro: ['#fMacro', 'b'], warp_kx: ['#fWarpX', 'n'], warp_ky: ['#fWarpY', 'n'], ea: ['#fEA', 'n'], ei: ['#fEI', 'n'], stretch_law: ['#fLaw', 's'], edges: ['#fEdges', 's'] };
-function getBody() { const o = {}; for (const [k, [id, t]] of Object.entries(FLD)) o[k] = t === 'n' ? +$(id).value : t === 'b' ? $(id).checked : t === 's' ? $(id).value.trim() : ($(id).checked ? 'tile' : 'guess'); return o; }
-let DEF_BODY = null;
-function applyBody(b, mm) {
+const FLD = { E: '#fE', bend_scale: '#fBend', mu: '#fMu', tension_cN: '#fTen', ref_scale: '#fRef', fold_to: '#fFoldTo', where: '#fWhere' };
+function getBody() { const o = {}; for (const [k, id] of Object.entries(FLD)) o[k] = k === 'where' ? $(id).value : +$(id).value; return o; }
+function applyBody(b) {          // the last Simulate press of this browser's server (presets "_last"); keys of the old form are ignored
   if (!b) return;
-  b = Object.assign({}, DEF_BODY || {}, b);
-  if (b.where !== 'kaggle') b.where = 'thinkpad';          // older saved settings say server
-  for (const [k, [id, t]] of Object.entries(FLD)) { if (!(k in b) || (!mm && (k === 'E' || k === 'tension_cN'))) continue; if (t === 'n') $(id).value = b[k]; else if (t === 'b') $(id).checked = !!b[k]; else if (t === 's') $(id).value = b[k]; else $(id).checked = b[k] === 'tile'; }
+  for (const [k, id] of Object.entries(FLD)) if (k in b) $(id).value = k === 'where' ? (b[k] === 'kaggle' ? 'kaggle' : 'thinkpad') : b[k];
   updateSimButtons();
 }
-// ---- saved settings
+// ---- last used settings (server presets "_last")
 let PRES = {};
-async function loadPresets(sel) {
-  try { PRES = await (await fetch('/api/presets')).json(); } catch (e) { PRES = {}; }
-  const el = $('#pSel'); el.textContent = '';
-  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; el.append(o); };
-  if (PRES._last) add('_last', 'Last used'); Object.keys(PRES).filter(k => k[0] !== '_').sort().forEach(k => add(k, k));
-  if (sel) el.value = sel;
-}
+async function loadPresets() { try { PRES = await (await fetch('/api/presets')).json(); } catch (e) { PRES = {}; } }
 async function presetErr(r) { if (!r.ok) { const e = await r.json().catch(() => ({})); toast(typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || r.status)); return true; } return false; }
-$('#pLoad').onclick = () => { const k = $('#pSel').value; if (k && PRES[k]) { const rec = recOf(current); applyBody(PRES[k], rec && rec.units === 'mm'); $('#pName').value = k[0] === '_' ? '' : k; } };
-$('#pSave').onclick = async () => { const n = $('#pName').value.trim(); if (!n) return toast('Type a name for these settings first.'); if (!$('#fMu').value || !$('#fE').value) return toast('Fill E and the friction coefficient before saving.');
-  const r = await fetch('/api/presets/' + encodeURIComponent(n), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getBody()) }); if (await presetErr(r)) return; await loadPresets(n); toast('Saved settings "' + n + '".'); };
-$('#pDel').onclick = async () => { const k = $('#pSel').value; if (!k || k[0] === '_') return; const r = await fetch('/api/presets/' + encodeURIComponent(k), { method: 'DELETE' }); if (await presetErr(r)) return; await loadPresets(); };
 $('#bResume').onclick = async () => { $('#bResume').disabled = true; const r = await fetch('/api/results/' + current + '/resume', { method: 'POST' }); await presetErr(r); $('#bResume').disabled = false; prevRun = true; pollState(); };
 $('#bRename').onclick = async () => { const rec = recOf(current); const n = prompt('Name for this result', (rec && rec.name) || ''); if (!n || !n.trim()) return;
   const r = await fetch('/api/results/' + current + '/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n.trim() }) }); if (await presetErr(r)) return; poll(); };
@@ -664,7 +580,7 @@ $('#nRead').onclick = async () => {
 };
 // New: yarn mesh (build_knit) or a single pure-shell run (webui/shellsim.py, 2026-11-28)
 let newKind = 'yarn';
-function setKind(k) { newKind = k; $('#nKYarn').classList.toggle('on', k === 'yarn'); $('#nKShell').classList.toggle('on', k === 'shell'); $('#nNeL').hidden = k === 'shell'; $('#nBuild').textContent = k === 'shell' ? 'Run shell' : 'Build'; }
+function setKind(k) { newKind = k; $('#nKYarn').classList.toggle('on', k === 'yarn'); $('#nKShell').classList.toggle('on', k === 'shell'); $('#nNeL').hidden = k === 'shell'; $('#nTpiL').hidden = k === 'shell'; $('#nBuild').textContent = k === 'shell' ? 'Run shell' : 'Build'; }
 $('#nKYarn').onclick = () => setKind('yarn'); $('#nKShell').onclick = () => setKind('shell');
 async function runShell(name, rows) {
   const body = { name, matrix: rows.map(r => r.join(' ')).join('/'), tiles: +$('#nTiles').value, cpi: +$('#nCpi').value, wpi: +$('#nWpi').value };
@@ -678,7 +594,7 @@ $('#nBuild').onclick = async () => {
   const name = $('#nName').value.trim(), M = parseMat(); if (!name) return toast('Give the model a name first.'); if (!M.length || !renderGrid()) return toast('The matrix is empty or its rows differ in length.');
   const rows = $('#nTop').checked ? M.slice().reverse() : M;
   if (newKind === 'shell') return runShell(name, rows);
-  const body = { name, matrix: rows.map(r => r.join(' ')).join('/'), tiles: +$('#nTiles').value, ne: +$('#nNe').value, cpi: +$('#nCpi').value, wpi: +$('#nWpi').value };
+  const body = { name, matrix: rows.map(r => r.join(' ')).join('/'), tiles: +$('#nTiles').value, ne: +$('#nNe').value, cpi: +$('#nCpi').value, wpi: +$('#nWpi').value, tpi: +$('#nTpi').value || 0 };
   $('#nBuild').disabled = true;
   const r = await fetch('/api/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) { const e = await r.json().catch(() => ({})); $('#nBuild').disabled = false; return toast('Could not build: ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || r.status))); }
@@ -708,25 +624,17 @@ async function pollSys() {
     $('#sys').textContent = p.join(' \u00b7 ');
   } catch (e) { markSrv(false); }
 }
-['#fMu', '#fE'].forEach(i => $(i).oninput = updateSimButtons);
+Object.values(FLD).forEach(i => $(i).oninput = updateSimButtons);
 $('#bSim').onclick = async () => {
-  const body = getBody();
-  if ((body.ramp > 0 || body.seed_stitch !== 0 || body.macro || body.fold_search > 0 || body.warp_kx || body.warp_ky) && body.shell) return toast('Growth stages, stitch seed, fold search, bent start and large-scale modes are yarn-only options: untick \u201cFold target from the shell model\u201d, or set them to 0/off.');
+  const body = getBody(); if (Object.values(body).some(v => typeof v === 'number' && !isFinite(v))) return toast('Fill every value first (or press Defaults).');
+  if (!confirm('Simulate "' + ((recOf(current) || {}).name || current) + '"? A new shell run, then the yarn fold, the endless repeat and strain tests (hours for a large model). The previous run of this model moves to its history folder.')) return;
   $('#bSim').disabled = true;
   try {
-    const r = await fetch('/api/results/' + current + '/simulate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); toast('Could not start: ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || r.status))); return; }
+    const r = await fetch('/api/results/' + current + '/simulate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { toast('Could not start: ' + (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status))); return; }
+    toast('Simulate started (' + j.stitches + ' stitches, shell run ' + j.shell + ').'); PRES._last = body;
   } catch (e) { toast('Could not start: ' + e); }
   prevRun = true; pollState();
-};
-$('#bShort').onclick = async () => {
-  if (!confirm('Short simulate "' + ((recOf(current) || {}).name || current) + '"? It runs a new shell, then three parts into this model: the endless repeat, the finite piece (yarn fold) and quick strain tests (hours for a large model). Its previous run moves to its history folder.')) return;
-  $('#bShort').disabled = true;
-  try {
-    const r = await fetch('/api/results/' + current + '/short-simulate', { method: 'POST' }); const j = await r.json().catch(() => ({}));
-    if (!r.ok) return toast('Could not start: ' + (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status)));
-    toast('Short simulate started (' + j.stitches + ' stitches, shell run ' + j.shell + ').'); prevRun = true; pollState();
-  } catch (e) { toast('Could not start: ' + e); } finally { updateSimButtons(); }
 };
 $('#bCancel').onclick = async () => { $('#bCancel').disabled = true; await fetch('/api/results/' + current + '/cancel', { method: 'POST' }).catch(() => {}); pollState(); poll(); };
 let prevRun = null;
@@ -764,50 +672,6 @@ $('#bBase').onclick = () => { variant = 'baseline'; if (current) show(current, t
 $('#bRelax').onclick = () => { variant = 'relaxed'; if (current) show(current, true); };
 $('#bReset').onclick = () => { if (shown) fit(shown); };
 
-// ---- tile panel
-let tileSt = null;
-function setupTile() {
-  if (RUNID) return;
-  const rec = recOf(current); if (!rec || !CFG) return;
-  if ($('#tileBox').dataset.for !== rec.id) { $('#tileBox').dataset.for = rec.id; $('#tE').value = rec.units === 'mm' ? CFG.yarn_E_MPa : 1; $('#tKc').value = CFG.kc_ratio; $('#tRef').value = 0.5; $('#tReset').value = 0; $('#tRounds').value = 3; $('#tMax').value = 1500; $('#tPert').value = 0.02; $('#tDelta').value = 0.05; $('#tStrain').value = '0.05,0.1,0.2'; tileSt = null; }
-  pollTile();
-}
-function tileTable(rows, cols) {
-  const tb = document.createElement('table'); tb.style.cssText = 'font-size:.78rem;border-collapse:collapse;width:100%';
-  const h = document.createElement('tr'); cols.forEach(c => { const th = document.createElement('th'); th.textContent = c[1]; th.style.cssText = 'text-align:right;padding:.1rem .5rem;border-bottom:1px solid #8886'; h.append(th); }); tb.append(h);
-  rows.forEach(r => { const tr = document.createElement('tr'); cols.forEach(c => { const td = document.createElement('td'); const v = r[c[0]]; td.textContent = typeof v === 'number' ? v.toPrecision(4) : (v == null ? '' : v); td.style.cssText = 'text-align:right;padding:.1rem .5rem'; tr.append(td); }); tb.append(tr); });
-  return tb;
-}
-function renderTile() {
-  const s = tileSt, body = $('#tileBody'), el = $('#tileState'); body.textContent = '';
-  const busy = s && s.busy, mine = s && s.running; $('#bTile').disabled = !current || !!busy || !$('#tE').value; $('#bTileCancel').disabled = !mine;
-  if (!s) { el.textContent = current ? '' : 'Select a result.'; return; }
-  const txt = { running: 'running', done: 'finished', interrupted: 'interrupted', failed: 'failed (see log)' };
-  el.textContent = 'Tile analysis: ' + (s.status ? (txt[s.status] || s.status) : (mine ? 'starting (compiling the solver)\u2026' : 'not run')) + (s.elapsed != null ? '  (' + fmtDur(s.elapsed) + ')' : '') + (busy && !mine ? '  \u2014 another job is running' : '');
-  $('#tileLog').textContent = s.running || s.status === 'failed' || s.status === 'interrupted' ? s.log : '';
-  const r = s.result; if (!r) return;
-  const d = document.createElement('div'); d.className = 'note'; d.textContent = 'tile ' + r.Lx.toPrecision(4) + ' x ' + r.Ly.toPrecision(4) + ', ' + r.n_vertices + ' vertices, periodicity residual ' + (r.periodicity_residual / r.R).toPrecision(2) + ' R'; body.append(d);
-  if (r.rest) { const t = document.createElement('div'); t.className = 'note'; t.textContent = 'Rest-shape rounds'; body.append(t); body.append(tileTable(r.rest, [['round', 'round'], ['E', 'energy'], ['sx', 'flat stress x'], ['sy', 'flat stress y'], ['max_dl0_rel', 'max dl0 rel']])); }
-  if (r.curl) { const t = document.createElement('div'); t.className = 'note'; t.textContent = 'Natural curvature (kappa > 0 bends toward +z; mode x = curvature along the course direction, y = along the wale direction). Quadratic value is only valid if the stiffness is positive.'; body.append(t);
-    body.append(tileTable(r.curl.map(c => ({ mode: c.mode, kf: c.kappa_free, kfR: c.kappa_free_times_R, kq: c.kappa_quadratic, k: c.bending_stiffness_per_area, m: c.flat_moment_per_area, Ef: c.E_flat, Efr: c.E_free })), [['mode', 'bend axis'], ['kf', 'kappa* free (1/len)'], ['kfR', 'kappa* x R'], ['kq', 'kappa* quadratic'], ['k', 'stiffness/area'], ['m', 'flat moment/area'], ['Ef', 'E flat'], ['Efr', 'E at kappa*']])); }
-  [['poisson_x', 'Stretch along x (courses)'], ['poisson_y', 'Stretch along y (wales)']].forEach(([k, n]) => { if (r[k]) { const t = document.createElement('div'); t.className = 'note'; t.textContent = n + ': nu = -orthogonal strain / stretch'; body.append(t); body.append(tileTable(r[k], [['strain', 'stretch'], ['eps_perp', 'orthogonal strain'], ['nu', 'nu'], ['E', 'energy']])); } });
-}
-async function pollTile() {
-  if (RUNID) return;
-  if (!current) return; const id = current;
-  try { const r = await fetch('/api/results/' + id + '/tile'); if (!r.ok) return; const s = await r.json(); if (current !== id) return; tileSt = s; renderTile(); } catch (e) {}
-}
-setInterval(() => { if (current && $('#tileBox').open && (!tileSt || tileSt.running || tileSt.busy)) pollTile(); }, 2500);
-$('#tileBox').addEventListener('toggle', () => { if ($('#tileBox').open) setupTile(); });
-$('#tE').oninput = renderTile;
-$('#bTile').onclick = async () => {
-  const doL = [['tRest', 'rest'], ['tCurl', 'curl'], ['tPois', 'poisson']].filter(x => $('#' + x[0]).checked).map(x => x[1]); if (!doL.length) { toast('Tick at least one analysis.'); return; }
-  const body = { E: +$('#tE').value, kc_ratio: +$('#tKc').value, ref_scale: +$('#tRef').value, reset: +$('#tReset').value, rounds: +$('#tRounds').value, maxiter: +$('#tMax').value, perturb: +$('#tPert').value, delta: +$('#tDelta').value, strain: $('#tStrain').value.replace(/\s/g, ''), do: doL.join(',') };
-  $('#bTile').disabled = true;
-  try { const r = await fetch('/api/results/' + current + '/tile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) { const e = await r.json().catch(() => ({})); toast('Could not start: ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail || r.status))); } } catch (e) { toast('Could not start: ' + e); }
-  pollTile();
-};
-$('#bTileCancel').onclick = async () => { $('#bTileCancel').disabled = true; await fetch('/api/results/' + current + '/cancel', { method: 'POST' }).catch(() => {}); pollTile(); };
 fetch('/api/config').then(r => r.json()).then(c => { CFG = c; setupSim(); }).catch(() => {});
 const fmtDur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let timer = null, logRuns = [], logSel = -1, logSig = '', logId = null;      // logSel -1 = follow the newest run
