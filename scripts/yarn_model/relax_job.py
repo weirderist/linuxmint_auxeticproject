@@ -36,9 +36,14 @@ def run_shell(g, meta, kxy=None):
     np.savez(os.path.join(g.folder, 'shell.npz'), X=Xg, W=W, C=C, sub=g.shell_sub, nx=nx, ny=ny, kappa=kappa, h=h)
     return dict(X=Xg, W=W, C=C, sub=g.shell_sub, nx=nx, ny=ny)
 
+# The shell's digit 1 curls its top/bottom edges to +z (shell_sim: kx = -k, ky = +k), but the built yarn of digit 1 has its loop legs, the technical face, at -z, and a free jersey
+# swatch of straight yarn curls top/bottom to -z (task 75, 2026-12-08; Niu PNAS Fig 2: knit curls toward the face at top/bottom). Mirroring the sheet in z is exactly the shell with
+# the curvature signs flipped, so the shell drives the yarn the way the yarn itself bends.
+YARN_SIDE = np.array([1.0, 1.0, -1.0])
+
 def shell_field(sh):
-    """Displacement U (shell position minus flat position) and unit normal N at every shell grid vertex; +z side = knit face."""
-    Xg, W, C, sub = sh['X'], sh['W'], sh['C'], sh['sub']; gy, gx, _ = Xg.shape
+    """Displacement U (shell position minus flat position) and unit normal N at every shell grid vertex, on the yarn's side (YARN_SIDE: the sheet mirrored in z)."""
+    Xg, W, C, sub = np.asarray(sh['X'], float)*YARN_SIDE, sh['W'], sh['C'], sh['sub']; gy, gx, _ = Xg.shape
     ii, jj = np.meshgrid(np.arange(gx), np.arange(gy)); flat = np.stack([ii*W/sub, jj*C/sub, np.zeros((gy, gx))], -1)
     N = np.cross(np.gradient(Xg, axis=1), np.gradient(Xg, axis=0)); N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-30
     if N[..., 2].mean() < 0: N = -N                                            # orientation follows the grid (x-derivative cross y-derivative), so it stays continuous even where the sheet rolls past vertical; only the global sign is fixed
@@ -56,8 +61,8 @@ def shell_targets(sh, U, N, P):
 
 def shell_frames(sh):
     """Orthonormal frame of the folded sheet at every shell grid vertex: (t1, t2, N) with t1 along the sheet x direction (course direction), N the +z-side normal, t2 = N x t1.
-    Flat sheet gives the identity frame. Same normal construction as shell_field."""
-    Xg = sh['X']; t1 = np.gradient(Xg, axis=1); N = np.cross(np.gradient(Xg, axis=1), np.gradient(Xg, axis=0))
+    Flat sheet gives the identity frame. Same normal construction and mirror (YARN_SIDE) as shell_field."""
+    Xg = np.asarray(sh['X'], float)*YARN_SIDE; t1 = np.gradient(Xg, axis=1); N = np.cross(np.gradient(Xg, axis=1), np.gradient(Xg, axis=0))
     N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-30
     if N[..., 2].mean() < 0: N = -N                                            # continuous orientation, as in shell_field
     t1 = t1 - np.sum(t1*N, -1, keepdims=True)*N; t1 /= np.linalg.norm(t1, axis=-1, keepdims=True) + 1e-30
