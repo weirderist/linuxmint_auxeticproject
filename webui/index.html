@@ -5,7 +5,7 @@
 <header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
 <span class="seg"><button id="bBase" class="on">Baseline</button><button id="bRelax" disabled>Relaxed</button></span>
 <span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="no colour">No colour</button><button id="bColLoop" title="loop length migration: rest length of each loop against its own as-built value where the run saved it (relaxed_l0.csv), otherwise geometric arc length / as-built mean (does not show migration)">Loop length</button><button id="bColStrain" title="fabric strain map: area change of each stitch against the build, from the stitch centres (the baseline is the build, so 0)">Strain</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
-<button id="bReset">Reset view</button></header>
+<button id="bReset">Reset view</button> <button id="bFull" title="3D view full screen (Esc or again to return)">&#x26F6; Full screen</button></header>
 <main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div>
 <div id="cmp" hidden><div class="ch"><b>Comparison</b><span class="grow"></span><span class="seg"><button data-c="none">No colour</button><button data-c="loop" title="loop length migration">Loop length</button><button data-c="strain" title="fabric strain per stitch against the build">Strain</button></span><button id="bCmpClose">Close</button></div><div class="body"><div id="cmpGl"></div><div class="panes">
  <div class="pane" data-v="baseline"><div class="ph"><b>Baseline</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
@@ -671,6 +671,7 @@ $('#bAxis').onclick = () => { mode = 'axis'; if (current) show(current, false); 
 $('#bBase').onclick = () => { variant = 'baseline'; if (current) show(current, true); };
 $('#bRelax').onclick = () => { variant = 'relaxed'; if (current) show(current, true); };
 $('#bReset').onclick = () => { if (shown) fit(shown); };
+$('#bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if ($('#view').requestFullscreen) $('#view').requestFullscreen().catch(e => toast('Full screen not available: ' + e)); };
 
 fetch('/api/config').then(r => r.json()).then(c => { CFG = c; setupSim(); }).catch(() => {});
 const fmtDur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
