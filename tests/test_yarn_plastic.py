@@ -74,4 +74,7 @@ Z = np.array([[0.0, 0, 0], [0.0, 0, 0.15]]); fs = NS(R=0.1, params=NS(mu=0.5)); 
 ef = lambda X: float(sv._energy(X.ravel(), np.ones(1), np.array([[0, 1]]), np.zeros((0, 3), int), np.ones(0), np.zeros((0, 3)), pr, np.zeros(1), 0.0, 0.0, 0.0, 0.0, np.zeros(2, int), np.zeros((1, 3)), np.ones(1), 0.0, None, 0.0, 0.0, fr))
 slide = Z.copy(); slide[1, 0] = 0.02; apart = Z.copy(); apart[1, 2] = 0.2
 assert abs((ef(slide) - ef(Z)) - 0.5*10*0.05*(np.hypot(0.02, 0.001) - 0.001)) < 1e-9 and abs(ef(Z + 0.3) - ef(Z)) < 1e-9 and abs(ef(apart) - ef(Z)) < 1e-9
+# stick anchors persist across solves (no creep below the friction limit): a small slide keeps the anchor, a large one drags it to eps behind
+a0 = fr[0][0].copy(); s1 = Z.copy(); s1[1, 0] = 0.0005; f1 = sv.friction_args(fs, s1.ravel(), pr, np.ones(1), 10.0); assert np.allclose(f1[0][0], a0, atol=1e-5)
+s2 = Z.copy(); s2[1, 0] = 0.05; f2 = sv.friction_args(fs, s2.ravel(), pr, np.ones(1), 10.0); rel = s2[0] - s2[1]; assert abs(np.linalg.norm(rel - f2[0][0]) - 0.001) < 1e-12
 print('ALL OK')

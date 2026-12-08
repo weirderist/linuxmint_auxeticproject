@@ -107,8 +107,8 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
         Ec = Ec + jnp.sign(kc)*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*outer_law(d, jnp)[0])
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
-    if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
-        X0f, nrm, muFn, eps = fr; u = (X[pairs[:, 0]] - X0f[pairs[:, 0]]) - (X[pairs[:, 1]] - X0f[pairs[:, 1]]); ut = u - jnp.sum(u*nrm, 1)[:, None]*nrm
+    if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding away from each contact's stick anchor
+        Af, nrm, muFn, eps = fr; u = (X[pairs[:, 0]] - X[pairs[:, 1]]) - Af; ut = u - jnp.sum(u*nrm, 1)[:, None]*nrm
         Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
     if TIES is not None:          # knitted edges (set_ties): yarn joining two vertices, tension only (a yarn link can go slack but not push)
         dt = jnp.sqrt(jnp.sum((X[TIES[0]] - X[TIES[1]])**2, 1) + 1e-30); Es = Es + 0.5*EA*jnp.sum(jnp.maximum(0.0, dt - TIES[2])**2/TIES[2])
@@ -301,13 +301,25 @@ def watch(sim, X0, X1, seg, off):
 FRICTION = True          # tangential friction in the contact solve (coefficient: sim.params.mu)
 def friction_args(sim, x0, pairs, pmask, kc):
     """() -> the fr argument of _energy, from the state at the START of a solve: contact normal and normal force kc x overlap of every listed pair. A contact slides only when the pull along it
-    beats mu x normal force (incremental lagged friction, as in Li et al. 2020, Incremental Potential Contact). The smoothing length 0.01 R is numerical (UNSOURCED)."""
+    beats mu x normal force (incremental lagged friction, as in Li et al. 2020, Incremental Potential Contact). The smoothing length 0.01 R is numerical (UNSOURCED).
+    Stick anchors persist across solves (2026-12-08): each pair (i, j) keeps the relative position X_i - X_j where it stuck; a pair that slid more than the smoothing length since
+    then has its anchor dragged to that length behind it (it is sliding), a pair that did not keeps it. Before, every solve re-anchored at its start, so a contact below the friction
+    limit still crept up to 0.01 R per round and results depended on the round count. New contacts anchor where they are; the memory resets when the vertex count changes (cuts)."""
     mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
     if not FRICTION or not mu: return None
-    X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
+    X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1); eps = 0.01*sim.R; nrm = v/np.maximum(d, 1e-12)[:, None]
+    mem = getattr(sim, 'fric_anchor', None)
+    if mem is None or mem[0] != len(X): mem = (len(X), {}); sim.fric_anchor = mem
+    A = v.copy()
+    for k, (i, j) in enumerate(pairs):
+        a = mem[1].get((int(i), int(j)))
+        if a is not None:
+            u = v[k] - a; ut = u - np.dot(u, nrm[k])*nrm[k]; m = np.linalg.norm(ut)
+            A[k] = v[k] - ut*min(1.0, eps/m) if m > 0 else v[k] - ut          # kept (stuck) or dragged to eps behind (sliding); the normal part follows v
+    mem[1].clear(); mem[1].update({(int(i), int(j)): A[k] for k, (i, j) in enumerate(pairs) if pmask[k]})
     if OUTER is None: Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d)
     else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*outer_law(d, np)[1]          # both contact phases press (Cirio et al.: friction limited by the normal compression)
-    return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*pmask*Fn, 0.01*sim.R)
+    return (A, nrm, mu*pmask*Fn, eps)
 
 def pack(sim):
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; seg, tri, l0, lbar = [], [], [], []
