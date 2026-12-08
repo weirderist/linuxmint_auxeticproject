@@ -77,7 +77,9 @@ def main():
     A.add_argument('--E', type=float, default=YD.STANDARD['E']); A.add_argument('--mu', type=float, default=YD.STANDARD['mu']); A.add_argument('--kc-ratio', type=float, default=YD.STANDARD['kc_ratio'])
     A.add_argument('--tension', type=float, default=YD.STANDARD['tension_cN'], help='knitting tension, cN: only calibrates the soft contact phase, as in shell_fold')
     A.add_argument('--contact-outer', default='auto', help='off | auto (r_est of the BUILT geometry, fab_axis.csv, as shell_fold) | <x R>')
-    A.add_argument('--outer-pct', type=float, default=90.0); A.add_argument('--core', type=float, default=1.0, help='stiff core x R (see relax_job --core)'); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
+    A.add_argument('--contact-law', choices=('source', 'neckar', 'linear'), default='source', help="soft-phase force (relax_solver.outer_law); 'source' = the law the fabric was folded with")
+    A.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch: free yarn radius from Neckar packing (0 = OUTER_MAX_R)')
+    A.add_argument('--outer-pct', type=float, default=90.0);A.add_argument('--core', type=float, default=1.0, help='stiff core x R (see relax_job --core)'); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     g = A.parse_args()
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')): sys.exit('%s already holds a stretch test; never overwritten' % g.out)
@@ -95,9 +97,15 @@ def main():
     r_out = None
     if g.contact_outer != 'off':
         if g.contact_outer == 'auto':
-            B = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1); r_out = min(sv.effective_radius([B[B[:, 0] == c, 1:] for c in np.unique(B[:, 0])], R, g.outer_pct), YD.OUTER_MAX_R*R)          # a yarn property: never inflated for a loose fabric
+            B = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1); r_out = min(sv.effective_radius([B[B[:, 0] == c, 1:] for c in np.unique(B[:, 0])], R, g.outer_pct), YD.outer_cap(meta, g.tpi)[0])          # a yarn property: never inflated for a loose fabric
         else: r_out = float(g.contact_outer)*R
-        ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness(ten*EA, R, r_out))
+        law = g.contact_law
+        if law == 'source':          # as the fabric was relaxed: a fold from before 2026-12-08 records no law and used the linear one
+            fs = os.path.join(g.src, 'fold_summary.json'); co = (json.load(open(fs)).get('contact_outer') or {}) if os.path.exists(fs) else {}
+            law = co.get('law', 'linear') if co else 'neckar'
+        mu0 = YD.free_packing(meta, r_out) if law == 'neckar' else None
+        ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness(ten*EA, R, r_out, mu0), mu0)
+        print('contact law: %s' % ('Neckar, free packing %.3f at %.3f R' % (mu0, r_out/R) if mu0 else 'linear soft layer'), flush=True)
     sim.crossings = 0
     st = meta.get('structure', {}); ax, tr = (1, 0) if g.direction == 'wale' else (0, 1)
     pitch = st.get('C' if ax == 1 else 'W') or meta.get('C' if ax == 1 else 'W')

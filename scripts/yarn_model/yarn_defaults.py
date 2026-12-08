@@ -103,3 +103,56 @@ OUTER_MAX_R = 1.28          # (2026-12-07 literature: free bulky radius of cotto
 # 0.5-0.6 at loaded crossings (Baser Table 9, p. 144); a two-phase model fitted to knitted cotton gives core/outer 0.54 +- 0.05 (Singal et al. 2023, arXiv:2302.13467, Supp. Table 7).
 # Free (bulky) radius 1.02-1.29 R (specific volumes compiled by Baser 2021, Tables 2, 4, 5; Eldessouki & Ibrahim 2014 TRJ, 1.04). No source measures Ne 10-12 directly.
 CORE_R = 0.70
+
+# ---- Packing density from twist, and the compression law (K 2026-12-08). Neckar's yarn theory as taught in D. Das, "Theory of Yarn Structure", NPTEL / IIT Delhi, lecture 7
+# (relations among count, twist and diameter; Neckar & Das, Theory of Structure and Mechanics of Yarns, 2018):
+#   compression of a fibre assembly (2D homogeneous stress in the yarn section): p = kP b mu^3 / (1 - (mu/mu_m)^(2+a))^3, mu_m = 0.8 (practical maximum in yarn), a = 1;
+#   equated with the radial pressure of twist, p = C sqrt(mu) alpha^2 / sqrt(tau):  mu^2.5 / (1 - (mu/mu_m)^(2+a))^3 = Q Z^2 sqrt(T)
+#   (Z twist per metre, T yarn tex, Q in m^2 tex^-1/2: carded cotton ring yarn 9.61e-8, fitted by Neckar to cross-section measurements; lecture example 29.5 tex, 719.43 /m -> mu 0.46,
+#   d = sqrt(4T / (pi mu rho)) = 0.231 mm). Cotton fibre density 1520 kg/m^3 (same lecture). Combed and rotor Q were garbled in the transcript: not used.
+# Check against measurement (Tyagi et al. 2010, IJFTR 35, 128, Table 1: 14.7 tex combed cotton ring yarn, tex twist factor 33.6 -> 38.4, optical diameter 0.175 -> 0.172 mm):
+#   measured mu 0.40 -> 0.42 (optical diameter includes hairiness), this law 0.465 -> 0.49 with the carded Q; same rise with twist (+5 %).
+# Peirce's R (build_knit, d = 1/(28 sqrt Ne) inch) is a packing of tex / (1520 pi R^2) = 0.60 for any count; OUTER_MAX_R 1.28 R is then mu 0.37, which this law gives at
+# alpha_e 3.0 (Z 405 /m at Ne 12): a usual knitting twist. With a yarn twist given (TPI), the free radius comes from the law instead of 1.28.
+RHO_FIBRE = 1520.0          # kg/m^3, cotton
+MU_MAX, NECKAR_A = 0.8, 1.0
+NECKAR_Q = 9.61e-8          # m^2 tex^-1/2, carded cotton ring yarn
+
+def tex_of(ne): return 590.5 / ne
+
+def neckar_g(mu):
+    """Compression law p / (kP b) of the yarn's fibre assembly at packing density mu (diverges at MU_MAX)."""
+    return mu**3 / (1.0 - (mu / MU_MAX)**(2 + NECKAR_A))**3
+
+def packing_from_twist(tex, tpm, Q=NECKAR_Q):
+    """Packing density of a twisted yarn: root of mu^2.5 / (1 - (mu/mu_m)^3)^3 = Q Z^2 sqrt(T) (bisection; the left side rises monotonically on (0, mu_m))."""
+    rhs = Q * tpm**2 * math.sqrt(tex); lo, hi = 1e-6, MU_MAX * (1 - 1e-12)
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if mid**2.5 / (1.0 - (mid / MU_MAX)**(2 + NECKAR_A))**3 < rhs: lo = mid
+        else: hi = mid
+    return 0.5 * (lo + hi)
+
+def twist_from_packing(tex, mu, Q=NECKAR_Q):
+    """Inverse: twist per metre that packs the yarn to mu."""
+    return math.sqrt(mu**2.5 / (1.0 - (mu / MU_MAX)**(2 + NECKAR_A))**3 / (Q * math.sqrt(tex)))
+
+def packing_at(tex, r_mm, rho=RHO_FIBRE):
+    """Packing density of a yarn of this count spread over a circle of radius r (mm): fibre area tex / rho (mm^2, rho in kg/m^3 / 1000) over pi r^2."""
+    return tex / rho / (math.pi * r_mm**2)
+
+def radius_at(tex, mu, rho=RHO_FIBRE):
+    """Yarn radius (mm) at packing density mu."""
+    return math.sqrt(tex / rho / (math.pi * mu))
+
+def outer_cap(meta, tpi=0.0):
+    """(cap on the soft contact radius in mm or build units, source text). With the count (meta 'ne') and a twist: the free radius at Neckar's packing density;
+    otherwise OUTER_MAX_R x R (UNSOURCED, see above)."""
+    R = meta['R']
+    if tpi and meta.get('ne'):
+        tex = tex_of(meta['ne']); mu = packing_from_twist(tex, tpi / 0.0254); return radius_at(tex, mu), 'Neckar packing %.3f at %.3g TPI' % (mu, tpi)
+    return OUTER_MAX_R * R, 'OUTER_MAX_R %.2f R' % OUTER_MAX_R
+
+def free_packing(meta, r_out):
+    """Packing density of the free (uncompressed) yarn when its soft contact radius is r_out: mm builds with a count only, else None (then the contact law stays linear)."""
+    return packing_at(tex_of(meta['ne']), r_out) if meta.get('ne') else None

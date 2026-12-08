@@ -104,7 +104,7 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, CORE*R2 - d)**2)          # stiff core: axes 2 CORE R apart
     if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
         wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # yarn length per vertex: the pair sum is Sperl's double integral over the two yarns, so the force no longer grows with the number of vertex pairs
-        Ec = Ec + jnp.sign(kc)*0.5*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*jnp.maximum(0.0, 2.0*OUTER[0] - d)**2)
+        Ec = Ec + jnp.sign(kc)*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*outer_law(d, jnp)[0])
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
     if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
@@ -178,16 +178,36 @@ def use_edges(sim, folder, W, mode):
     else: t = knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])
     set_ties(t); return len(t[0])
 
-OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off
-def set_outer(r_out, k_out):
-    """Soft outer contact phase (None or r_out <= R = off). Rebuilds the compiled energy."""
+OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out, mu0) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off
+def set_outer(r_out, k_out, mu0=None):
+    """Soft outer contact phase (None or r_out <= R = off). mu0 = packing density of the free yarn at radius r_out: Neckar's nonlinear compression law (outer_law); None = the linear
+    spring used before 2026-12-08. Rebuilds the compiled energy."""
     global OUTER
-    OUTER = (float(r_out), float(k_out)) if r_out and k_out and r_out > 0 else None; set_law(LAW)
+    OUTER = (float(r_out), float(k_out), float(mu0) if mu0 else None) if r_out and k_out and r_out > 0 else None; set_law(LAW)
 
-def outer_stiffness(F, R, r_out):
-    """k_out (force / length^3) such that two straight yarns crossing at right angles, pressed to axis distance D = 2R, push each other with force F. With the length-weighted soft
-    energy k/2 (2 r_out - d)^2 per unit length of each yarn: F = k pi D (2 r_out - D)^2 (integral over the crossing, d^2 = D^2 + s^2 + t^2)."""
-    D = 2*CORE*R; return F/(np.pi*D*(2*r_out - D)**2)          # pressed to the stiff core
+_GL = np.polynomial.legendre.leggauss(8)
+def outer_law(d, xp=np, outer=None):
+    """(Phi, h) of the soft contact phase at axis distance d: energy per unit length^2 of the pair (x k_out) and its force (-dPhi/dd).
+    Linear (mu0 None): h = 2 r_out - d, Phi = h^2 / 2.
+    Neckar (K 2026-12-08: the 1.28 R -> core compression is not linear): pressing two crossing yarns flattens each to thickness d (width kept, ASSUMPTION), so the packing density
+    rises as mu = mu0 2 r_out / d and the pressure follows Neckar's law p ~ g(mu) = mu^3 / (1 - (mu/0.8)^3)^3 (yarn_defaults.neckar_g): h = (g(mu) - g(mu0)) / N, N chosen so that
+    h = 2 r_out - d to first order (light touch exactly as the linear law; it stiffens toward mu_m = 0.8, at which g diverges). Phi = integral of h from d to 2 r_out
+    (8-point Gauss-Legendre); below mu = 0.97 mu_m the force is held constant (numerical guard: the stiff core stops the yarns first in practice)."""
+    r, k, mu0 = outer or OUTER; c = 2.0*r
+    if not mu0:
+        h = xp.maximum(0.0, c - d); return 0.5*h*h, h
+    mm = 0.8
+    g = lambda m: m**3/(1.0 - (m/mm)**3)**3
+    u0 = 1.0 - (mu0/mm)**3; N = (3*mu0**2/u0**3 + 9*mu0**5/(mm**3*u0**4))*mu0/c          # g'(mu0) mu0 / c
+    dlo = min(c, c*mu0/(0.97*mm)); hs = lambda s: (g(mu0*c/s) - g(mu0))/N
+    dc = xp.clip(d, dlo, c); half = 0.5*(c - dc)
+    Phi = half*sum(w*hs(dc + half*(x + 1.0)) for x, w in zip(*_GL)) + hs(dlo)*xp.maximum(0.0, dlo - d)
+    return Phi, xp.where(d < c, hs(xp.clip(d, dlo, c)), 0.0)
+
+def outer_stiffness(F, R, r_out, mu0=None):
+    """k_out (force / length^3) such that two straight yarns crossing at right angles, pressed to axis distance D = 2 CORE R, push each other with force F. With the length-weighted soft
+    energy k Phi(d) per unit length of each yarn: F = 2 pi k D Phi(D) (integral over the crossing, d^2 = D^2 + s^2 + t^2); linear law: F = k pi D (2 r_out - D)^2."""
+    D = 2*CORE*R; return F/(2*np.pi*D*float(outer_law(np.array(D), np, (r_out, 1.0, mu0))[0]))          # pressed to the stiff core
 
 def vertex_weights(sim):
     """Yarn rest length represented by each vertex (half of each adjacent segment), stacked over all yarns."""
@@ -286,7 +306,7 @@ def friction_args(sim, x0, pairs, pmask, kc):
     if not FRICTION or not mu: return None
     X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1)
     if OUTER is None: Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d)
-    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*np.maximum(0.0, 2*OUTER[0] - d)          # both contact phases press (Cirio et al.: friction limited by the normal compression)
+    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*outer_law(d, np)[1]          # both contact phases press (Cirio et al.: friction limited by the normal compression)
     return (X.copy(), v/np.maximum(d, 1e-12)[:, None], mu*pmask*Fn, 0.01*sim.R)
 
 def pack(sim):
