@@ -23,38 +23,39 @@ def run(cmd, log):
     with open(log, 'a') as f: f.write('$ %s\n' % ' '.join(cmd)); f.flush(); return subprocess.call(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=HERE)
 
 def infinite_view(folder, out):
-    """The relaxed tile repeated tiles x tiles times (the model's size), with per-vertex loop length and fabric strain, written as a result-like folder for the viewer."""
-    meta = json.load(open(os.path.join(folder, 'meta.json'))); M, W, R, nt = meta['matrix'], meta['W'], meta['R'], int(meta.get('tiles') or 1)
+    """The relaxed tile repeated tiles x tiles times (the model's size), with per-vertex loop length and fabric strain, written as a result-like folder for the viewer.
+    Each tile course is a CLOSED loop (its last vertex joins the first vertex of the next copy, tile_sim.topology), so a row is drawn as ONE yarn through all copies, closed at the end
+    (drawing the copies apart left a gap at every seam, K 2026-12-08). The tile course starts where its 3 x 3 cut began, a quarter stitch into a loop: it is turned to start at the next
+    loop boundary (x = k W) and moved to the baseline's origin, so the view lines up with the baseline."""
+    meta = json.load(open(os.path.join(folder, 'meta.json'))); M, W, C, R, nt = meta['matrix'], meta['W'], meta['C'], meta['R'], int(meta.get('tiles') or 1)
     z = np.load(os.path.join(out, 'tile_state.npz')); X, B, off, Lx, Ly, q = z['X'], z['X_built'], z['off'], float(z['Lx']), float(z['Ly']), z['q']
-    nyt, nxt = len(off) - 1, len(M[0]); ncol = nxt * nt
-    rows_X, rows_B, ids = [], [], []          # one entry per (row, copy along x): the display polylines; a row = one course of the whole repeat
+    nyt, nxt = len(off) - 1, len(M[0]); ncol = nxt * nt; sx, sy = 1 + q[0], 1 + q[1]
+    turned = []
+    for k in range(nyt):
+        P, Q = X[off[k]:off[k + 1]], B[off[k]:off[k + 1]]
+        xb = np.ceil(Q[0, 0] / W - 1e-9) * W; i = int(np.argmax(np.maximum.accumulate(Q[:, 0]) >= xb))          # first vertex at the next loop boundary
+        Q2 = np.vstack([Q[i:], Q[:i] + [Lx, 0, 0]]); P2 = np.vstack([P[i:], P[:i] + [Lx * sx, 0, 0]])
+        y0 = np.floor(Q[:, 1].min() / C + 0.5) * C - k * C          # the build's row offset of this tile (rows ny..2ny-1 of the 3 x 3 cut)
+        turned.append((P2 - [xb * sx, y0 * sy, 0.0], Q2 - [xb, y0, 0.0]))
+    rows_X, rows_B, ids = [], [], []          # one polyline per row (course of the whole fabric), all copies along x joined
     for b in range(nt):
         for k in range(nyt):
-            for a in range(nt):
-                P, Q = X[off[k]:off[k + 1]], B[off[k]:off[k + 1]]
-                rows_X.append(P + [a * Lx * (1 + q[0]), b * Ly * (1 + q[1]), 0.0]); rows_B.append(Q + [a * Lx, b * Ly, 0.0])
-                xr = np.maximum.accumulate(Q[:, 0]) - Q[0, 0]          # yarn progress along x from the course start (the tile course starts wherever its 3 x 3 cut begins, mid-loop)
-                ids.append(a * nxt + np.clip(np.floor(xr / W).astype(int), 0, nxt - 1))          # one loop per W of progress: a leaning leg stays with its loop
-    row = lambda L: [np.vstack(L[r * nt:(r + 1) * nt]) for r in range(nt * nyt)]          # copies joined per row for the loop grid
-    rid = [np.concatenate(ids[r * nt:(r + 1) * nt]) for r in range(nt * nyt)]
-    G0, G1 = fs.loop_centres(row(rows_B), rid, ncol), fs.loop_centres(row(rows_X), rid, ncol)
+            P, Q = turned[k]
+            PX = np.vstack([P + [a * Lx * sx, b * Ly * sy, 0.0] for a in range(nt)] + [P[:1] + [nt * Lx * sx, b * Ly * sy, 0.0]])          # closed: the first vertex of the next copy
+            QB = np.vstack([Q + [a * Lx, b * Ly, 0.0] for a in range(nt)] + [Q[:1] + [nt * Lx, b * Ly, 0.0]])
+            rows_X.append(PX); rows_B.append(QB); ids.append(np.clip(np.floor(np.maximum.accumulate(QB[:, 0]) / W + 1e-9).astype(int), 0, ncol - 1))
+    G0, G1 = fs.loop_centres(rows_B, ids, ncol), fs.loop_centres(rows_X, ids, ncol)
     area = fs.grid_strain(G0, G1)[2]
     def arcs(L):          # yarn length per loop: each segment to the loop of its first vertex
-        A = np.zeros((nt * nyt, ncol))
-        for r, (P, v) in enumerate(zip(row(L), rid)):
-            seg = np.linalg.norm(np.diff(P, axis=0), axis=1); seg[np.abs(np.diff(v)) > 1] = 0.0          # no segment across a copy seam
-            np.add.at(A[r], v[:-1], seg)
+        A = np.zeros((len(L), ncol))
+        for r, (P, v) in enumerate(zip(L, ids)): np.add.at(A[r], v[:-1], np.linalg.norm(np.diff(P, axis=0), axis=1))
         return A
-    A0, A1 = arcs(rows_B), arcs(rows_X); loop = np.where(A0 > 0, A1 / np.where(A0 > 0, A0, 1.0), 1.0)          # each loop against its own as-built length (the last loop of a row has no closing segment in either)
-    np.savez(os.path.join(out, 'colour_values.npz'), loop=fs.per_vertex(loop, ids_by_poly(ids, nt)), fabric=fs.per_vertex(area, ids_by_poly(ids, nt)))
+    A0, A1 = arcs(rows_B), arcs(rows_X); loop = np.where(A0 > 0, A1 / np.where(A0 > 0, A0, 1.0), 1.0)          # each loop against its own as-built length
+    np.savez(os.path.join(out, 'colour_values.npz'), loop=fs.per_vertex(loop, ids), fabric=fs.per_vertex(area, ids))
     np.savetxt(os.path.join(out, 'relaxed_axis.csv'), np.vstack([np.c_[np.full(len(P), c), P] for c, P in enumerate(rows_X)]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    json.dump(dict(R=R, W=W, C=meta['C'], matrix=M, tiles=nt, name='infinite repeat of %s' % (meta.get('name') or os.path.basename(folder)), tile_size_change=[float(q[0]), float(q[1])]), open(os.path.join(out, 'meta.json'), 'w'), indent=1)
+    json.dump(dict(R=R, W=W, C=C, matrix=M, tiles=nt, name='infinite repeat of %s' % (meta.get('name') or os.path.basename(folder)), tile_size_change=[float(q[0]), float(q[1])]), open(os.path.join(out, 'meta.json'), 'w'), indent=1)
     import build_knit as bk
     bk.write_obj(os.path.join(out, 'relaxed_tube.obj'), rows_X, R, 8, 'infinite repeat (periodic tile)')
-
-def ids_by_poly(ids, nt):
-    """per_vertex wants one id array per grid row in file order; the file holds the polylines (row, copy) in order, so a row's ids are its copies' ids one after the other."""
-    return [np.concatenate(ids[r * nt:(r + 1) * nt]) for r in range(len(ids) // nt)]
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', required=True, help='JSON list: the finite command')

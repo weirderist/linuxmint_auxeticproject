@@ -17,7 +17,10 @@ with tempfile.TemporaryDirectory() as d:
     np.savez(os.path.join(out, 'tile_state.npz'), X=X, X_built=B, off=np.array([0, 40, 80]), Lx=2 * W, Ly=2 * C, q=q)
     ss.infinite_view(d, out)
     A = np.loadtxt(os.path.join(out, 'relaxed_axis.csv'), delimiter=',', skiprows=1); z = dict(np.load(os.path.join(out, 'colour_values.npz')))          # a copy: an open npz would block the temp-folder cleanup on Windows
-    assert len(A) == 80 * nt * nt and len(np.unique(A[:, 0])) == 2 * nt * nt and len(z['loop']) == len(A) and os.path.exists(os.path.join(out, 'relaxed_tube.bin'))
+    assert len(A) == 2 * nt * (40 * nt + 1) and len(np.unique(A[:, 0])) == 2 * nt and len(z['loop']) == len(A) and os.path.exists(os.path.join(out, 'relaxed_tube.bin'))          # one closed yarn per row
+    for c in np.unique(A[:, 0]):
+        sg = np.linalg.norm(np.diff(A[A[:, 0] == c, 1:], axis=0), axis=1); assert sg.max() < 1.5 * np.median(sg), (c, sg.max(), np.median(sg))          # no gap at the copy seams
+    assert abs(A[:, 1].min()) < 0.1 * W                                                                                   # turned to start at a loop boundary, at the baseline origin
     assert np.allclose(z['loop'], 1.0, atol=0.02), (z['loop'].min(), z['loop'].max())
     assert np.allclose(np.nanmedian(z['fabric']), -0.10, atol=0.01), np.nanmedian(z['fabric'])
 
