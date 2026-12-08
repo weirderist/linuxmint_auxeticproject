@@ -112,3 +112,16 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - straight + soft: top/bottom roll into tubes (strong curl) but cut yarn ends spray at the sides (+100 %); set 0.2 the same; 0.35 weak curl, sides spray; 0.5 holds, flat.
 - Half fold: stiff contact pinches the yarn (2.5 % stage 1, 4.4 % stage 2, guard stops at 0.05) even with bend 0.006; soft contact + set 0.5 folds.
 - OPEN: curl magnitude is far below the measured centimetre scale in every holding setting; a 32 x 32 piece on Kaggle (curl depends on size, Tajiri) is queued.
+
+### 6.5 Yarn set 0.4 adopted (2026-12-08 night, commit 43d7fa9)
+- Curl measured against a plane fitted to the interior (removes rigid tilt), x R, - = toward the face, 8 x 8 cut jersey, 150 rounds:
+  straight + stiff -0.5 / -1.0 / sides +1.6 (holds); straight + soft -9.3 / -9.0 / +1.4 (sides spray); set 0.4 + soft +0.1 / -0.6 / +1.5 (holds); set 0.5 + soft +0.2 / -0.3 / +1.5.
+- Tajiri et al. 2024, Fig. 1b: a near-square piece (Nw/Nc < ~2) shows SIDE curl only (sides roll front to back); wide pieces switch to double and then top/bottom curl.
+  Set 0.4 reproduces the square case (side curl only, top/bottom flat); the straight yarn curls top/bottom strongly, which a square piece should not.
+- Running: wide 32 wales x 8 courses (Nw/Nc 4: Tajiri predicts double / top-bottom curl) and tall 8 x 16 (side curl) with set 0.4 (scratch/a_wide_s4, a_tall_s4).
+- Half fold with set 0.4 + soft: holds (+16 %), reaches 0.35 of the shell path (stage 8 strain 1.12 % > the 1 % guard).
+- Stage-strain guard 1 %: cotton fibre elastic recovery 91 % at 1 % extension, 74 % at 2 % (secondary table, slideshare; classic Meredith data, original not read).
+- Curl magnitude: energy still falling at 150 rounds (slow mode); the absolute curl is not converged.
+- OPEN: the stored knitting tension (10 cN) is not relaxed; the same stress-relaxation data say it should drop 30-50 % in a day (K decided 2026-12-05 to keep the tension).
+- Kaggle 2026-12-08 20:41: two 32 x 32 kernels (sets 0.5/0.3 soft, straight stiff) QUEUED for over an hour; they hold both GPU slots, so a third push (Pattern 1) was refused
+  ("Maximum batch GPU session count of 2 reached"). Pattern 1 with the sourced defaults runs on the ThinkPad instead (webui/results/fold-S000001-k7, scratch/p1_sourced.log).
