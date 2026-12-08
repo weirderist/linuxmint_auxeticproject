@@ -30,7 +30,7 @@ def main():
     a.add_argument('--stretch-scale', type=float, default=1.0); a.add_argument('--bend-scale', type=float, default=1.0)
     a.add_argument('--bend-radius', type=float, default=0.0, help='arc radius for the bending test, mm (default 20 R)')
     g = a.parse_args(); g.stretch_law = g.stretch_law or ''
-    R = g.R if g.R else json.load(open(os.path.join(g.folder, 'meta.json')))['R'] if g.folder else None
+    m = json.load(open(os.path.join(g.folder, 'meta.json'))) if g.folder and not g.R else None; R = g.R or (((m.get('structure') or {}).get('R_section') or m['R']) if m else None)          # stiffness radius (Peirce's R on a Neckar build)
     if not R: sys.exit('give --R (yarn radius, mm) or --folder')
     try: EA, EI = rj.yarn_inputs(g, R)
     except ValueError as e: sys.exit(str(e))

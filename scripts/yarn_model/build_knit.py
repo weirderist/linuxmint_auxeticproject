@@ -367,6 +367,9 @@ def main():
     a.add_argument('--matrix', required=True, help='rows separated by /, digits 1 (front) and 2 (back); first row = bottom course')
     a.add_argument('--W', type=float, default=16.0); a.add_argument('--C', type=float, default=9.0); a.add_argument('--R', type=float, default=1.0)
     a.add_argument('--ne', type=float); a.add_argument('--cpi', type=float); a.add_argument('--wpi', type=float)
+    a.add_argument('--diameter', choices=('neckar', 'peirce'), default='neckar', help="yarn radius of a --ne build: 'neckar' = free radius at Neckar's packing density for the twist "
+                   "(yarn_defaults; K 2026-12-08), 'peirce' = d = 1/(28 sqrt Ne) inch (the rule used before 2026-12-08)")
+    a.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch, for --diameter neckar; 0 = yarn_defaults.TWIST_MULT x sqrt(Ne) (placeholder)')
     a.add_argument('--tiles', type=int, default=25, help='repeats of the matrix in x and y')
     a.add_argument('--out', default='run_knit'); a.add_argument('--cache', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cell_cache'))
     a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--swap-types', action='store_true')
@@ -386,7 +389,13 @@ def main():
     physical = False
     if (g.ne or g.cpi or g.wpi) and not (g.ne and g.cpi and g.wpi): sys.exit('error: give all of --ne --cpi --wpi, or none')
     if g.ne and g.cpi and g.wpi:
-        R = 25.4/(28.0*math.sqrt(g.ne))/2; W = 25.4/g.wpi; C = 25.4/g.cpi; physical = True          # d = 1/(28 sqrt Ne) inch: Peirce's cotton-yarn diameter rule as commonly quoted; NOT in the project's source folder (checked 2026-11-26, Spencer has only 'diameter proportional to count'): UNSOURCED here
+        R = 25.4/(28.0*math.sqrt(g.ne))/2; W = 25.4/g.wpi; C = 25.4/g.cpi; physical = True; R_section = R          # d = 1/(28 sqrt Ne) inch: Peirce's cotton-yarn diameter rule as commonly quoted; NOT in the project's source folder (checked 2026-11-26, Spencer has only 'diameter proportional to count'): UNSOURCED here
+        if g.diameter == 'neckar':          # Wadekar's builder takes R as given: build at the yarn's free radius (Neckar); stiffness stays on Peirce's R (yarn_defaults.section_radius)
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import yarn_defaults as YD
+            tpi = g.tpi or YD.default_tpi(g.ne); R, mu = YD.neckar_radius(g.ne, tpi)
+            neckar = dict(diameter_model='neckar', tpi=fnum(tpi, 4), twist_given=bool(g.tpi), packing=fnum(mu, 4), R_section=fnum(R_section, 6), R_peirce=fnum(R_section, 6), core_over_R=fnum(math.sqrt(mu/YD.MU_MAX), 4))
+            print('yarn radius: Neckar free radius %.4f mm (packing %.3f at %.2f TPI%s) = %.3f x Peirce %.4f mm' % (R, mu, tpi, '' if g.tpi else ', placeholder twist multiplier %.2f' % YD.TWIST_MULT, R/R_section, R_section))
+        else: neckar = dict(diameter_model='peirce')
     print('W = %.4f  C = %.4f  R = %.4f   (W/R = %.2f, C/R = %.2f)' % (W, C, R, W/R, C/R))
     t0 = time.time(); solved, rep = optimise_all(W/R, C/R, cache_dir=g.cache, verbose=True)
     opt_time = time.time()-t0
@@ -426,7 +435,7 @@ def main():
     units = 'mm' if physical else 'R-units (R = %g, dimensionless)' % R
     structure = dict(units=units, W=fnum(W, 6), C=fnum(C, 6), R=fnum(R, 6), W_over_R=fnum(W/R), C_over_R=fnum(C/R), yarn_diameter=fnum(2*R, 6),
                      contact_distance_2R=fnum(2*R, 6), ne=g.ne, cpi=g.cpi, wpi=g.wpi, labels=g.labels, swap_types=bool(g.swap_types),
-                     matrix=M0, tiles=g.tiles, courses=len(rows), stitches_per_course=len(T[0]))
+                     matrix=M0, tiles=g.tiles, courses=len(rows), stitches_per_course=len(T[0]), **(neckar if physical else {}))
     unit_cells = dict(method='Wadekar et al. 2020, 8 unit cells; uniform Catmull-Rom, control points 0-6, nodes 1-5 interpolated',
                       optimiser='L-BFGS-B, node bounds 0<=x<=W/2, 0<=y<=C, contact tolerance 3%, alpha x10 per repeat',
                       weights=dict(alpha=ALPHA, beta=BETA, beta0=BETA0, gamma=GAMMA, gamma0=GAMMA0, eta=ETA), optimisation_seconds=fnum(opt_time, 3),

@@ -145,10 +145,38 @@ def radius_at(tex, mu, rho=RHO_FIBRE):
     """Yarn radius (mm) at packing density mu."""
     return math.sqrt(tex / rho / (math.pi * mu))
 
+# ---- Neckar free-diameter build (K 2026-12-08: build the fabric at the yarn's free diameter instead of Peirce's). Wadekar's builder only needs R; here R = radius_at(tex,
+# packing_from_twist). The yarn's twist is not known yet (to be asked on the Simulate-by-hand page): TWIST_MULT is the placeholder, TPI = alpha_e sqrt(Ne).
+# 3.2: knitting yarns are twisted below weaving yarns; weaving/knitting threshold alpha_e 3.7 combed, 3.9 carded (slide deck "Guidelines for selection of yarn", R. Rao, slideshare,
+# secondary); carded ring-spun 16 tex knitted with alpha_e 3.2, 3.6, 4.0, 4.4 (found in the 2026-12-08 search, not read). 3.2 = the low knitting end: a placeholder, not a measurement.
+TWIST_MULT = 3.2
+
+def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
+
+def default_tpi(ne): return TWIST_MULT * math.sqrt(ne)
+
+def neckar_radius(ne, tpi):
+    """(free yarn radius in mm, packing density) of a cotton yarn of count Ne at this twist (Neckar)."""
+    tex = tex_of(ne); mu = packing_from_twist(tex, tpi / 0.0254); return radius_at(tex, mu), mu
+
+def is_neckar(meta): return (meta.get('structure') or {}).get('diameter_model') == 'neckar'
+
+def section_radius(meta):
+    """Radius for EA and EI. Neckar builds keep Peirce's radius here: E (500 MPa) and bend_scale (0.02) were chosen on it, so the diameter model changes the yarn's size and
+    contact only, not its stiffness (assumption, K 2026-12-08)."""
+    return (meta.get('structure') or {}).get('R_section') or meta['R']
+
+def core_ratio(meta):
+    """Stiff contact core, x R, of a Neckar build: the radius at which the free yarn (packing mu0) would reach the maximum packing MU_MAX if compressed evenly, sqrt(mu0 / MU_MAX).
+    None for other builds (they use --core as given)."""
+    s = meta.get('structure') or {}
+    return math.sqrt(s['packing'] / MU_MAX) if is_neckar(meta) and s.get('packing') else None
+
 def outer_cap(meta, tpi=0.0):
-    """(cap on the soft contact radius in mm or build units, source text). With the count (meta 'ne') and a twist: the free radius at Neckar's packing density;
-    otherwise OUTER_MAX_R x R (UNSOURCED, see above)."""
+    """(cap on the soft contact radius in mm or build units, source text). Neckar build: R itself (built at the free radius). With the count (meta 'ne') and a twist: the free radius
+    at Neckar's packing density; otherwise OUTER_MAX_R x R (UNSOURCED, see above)."""
     R = meta['R']
+    if is_neckar(meta): return R, 'Neckar build: free radius R, packing %.3f at %.3g TPI' % (meta['structure']['packing'], meta['structure']['tpi'])
     if tpi and meta.get('ne'):
         tex = tex_of(meta['ne']); mu = packing_from_twist(tex, tpi / 0.0254); return radius_at(tex, mu), 'Neckar packing %.3f at %.3g TPI' % (mu, tpi)
     return OUTER_MAX_R * R, 'OUTER_MAX_R %.2f R' % OUTER_MAX_R

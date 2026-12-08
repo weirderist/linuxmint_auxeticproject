@@ -14,11 +14,20 @@ assert abs(YD.outer_cap(dict(R=0.1309), 0)[0] - YD.OUTER_MAX_R * 0.1309) < 1e-12
 
 r = 1.28; mu0 = 0.37; d = np.linspace(1.2, 2 * r + 0.1, 400); sv.set_outer(r, 1.0, mu0)
 Phi, h = sv.outer_law(d)
-num = -np.gradient(Phi, d); m = (d > 1.4) & (d < 2 * r - 0.02)          # from the CORE_R 0.7 core outward (closer, the 8-point quadrature meets the singularity at mu_m); assert np.allclose(num[m], h[m], rtol=2e-3, atol=1e-6), np.abs(num[m] - h[m]).max()
+num = -np.gradient(Phi, d); m = (d > 1.4) & (d < 2 * r - 0.02)          # from the CORE_R 0.7 core outward (closer, the 8-point quadrature meets the singularity at mu_m)
+assert np.allclose(num[m], h[m], rtol=2e-3, atol=1e-6), np.abs(num[m] - h[m]).max()
 assert np.all(Phi[d >= 2 * r] == 0) and np.all(h[d >= 2 * r] == 0)
 lin = np.maximum(0, 2 * r - d); near = (2 * r - d > 0) & (2 * r - d < 0.01); assert np.allclose(h[near], lin[near], rtol=0.02)         # light touch = linear spring
 assert h[np.argmin(abs(d - 1.4))] > 2 * lin[np.argmin(abs(d - 1.4))]                                                               # stiffer near the core
 k = sv.outer_stiffness(0.1, 1.0, r, mu0); assert abs(2 * np.pi * k * 2.0 * float(sv.outer_law(np.array(2.0))[0]) - 0.1) < 1e-12
 sv.set_outer(r, 1.0); assert abs(sv.outer_stiffness(0.1, 1.0, r) - 0.1 / (np.pi * 2.0 * (2 * r - 2.0)**2)) < 1e-12                    # linear law unchanged
 sv.set_outer(None, None)
+
+# Neckar free-diameter build (build_knit --diameter neckar): R from the twist, stiffness on Peirce's R, core at the maximum packing
+Rn, mun = YD.neckar_radius(12, YD.default_tpi(12)); Rp = YD.peirce_radius(12)
+assert abs(YD.packing_at(t, Rp) - 0.60) < 0.01 and 0.35 < mun < 0.42 and 1.2 < Rn / Rp < 1.3                                       # Peirce = packing 0.60; alpha_e 3.2 -> 0.38, 1.25 R
+mn = dict(R=Rn, ne=12, structure=dict(diameter_model='neckar', packing=mun, tpi=YD.default_tpi(12), R_section=Rp))
+assert YD.section_radius(mn) == Rp and YD.section_radius(dict(R=0.2)) == 0.2
+assert abs(YD.core_ratio(mn) - (mun / 0.8)**0.5) < 1e-12 and YD.core_ratio(dict(R=0.2)) is None
+assert YD.outer_cap(mn, 30)[0] == Rn and abs(YD.free_packing(mn, Rn) - mun) < 1e-9                                                  # soft layer reaches R itself; mu0 = the build's
 print('ALL OK')

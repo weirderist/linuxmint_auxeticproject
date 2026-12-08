@@ -94,10 +94,10 @@ def apply_shell_strain(sim, sh, sign=-1.0, gain=1.0):
 def load_shell(path):
     z = np.load(path); return dict(X=z['X'], W=float(z['W']), C=float(z['C']), sub=int(z['sub']), nx=int(z['nx']), ny=int(z['ny']))
 
-def build(run, out, s, ne):
+def build(run, out, s, ne, tpi=0.0):
     mat = '/'.join(' '.join(str(int(v)) for v in row) for row in s['matrix'])
     cmd = [sys.executable, os.path.join(os.path.dirname(HERE), 'yarn_model', 'build_knit.py'), '--matrix', mat, '--tiles', str(int(s['tiles'])), '--ne', str(ne), '--cpi', str(s['cpi']), '--wpi', str(s['wpi']),
-           '--out', out, '--no-tube', '--name', 'shell target of %s' % os.path.basename(os.path.normpath(run)), '--id', 'target-%s' % os.path.basename(os.path.normpath(run))]
+           '--out', out, '--no-tube', '--name', 'shell target of %s' % os.path.basename(os.path.normpath(run)), '--id', 'target-%s' % os.path.basename(os.path.normpath(run))] + (['--tpi', repr(tpi)] if tpi else [])          # build_knit default: Neckar free diameter
     print('build: ' + ' '.join(cmd), flush=True); subprocess.run(cmd, check=True)
 
 def check_match(meta, sh):

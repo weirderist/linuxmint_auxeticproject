@@ -262,10 +262,10 @@ def main():
     if (g.ea or g.ei or g.stretch_law) and meta.get('structure', {}).get('units') != 'mm': sys.exit('--ea, --ei and --stretch-law are in N and mm: they need a result built in mm (--ne --cpi --wpi)')
     if (g.macro or g.fold_search) and g.shell: sys.exit('--macro and --fold-search are for runs without the shell')
     sv.MACRO = bool(g.macro)
-    try: EA, EI = yarn_inputs(g, meta['R'])
+    try: EA, EI = yarn_inputs(g, YD.section_radius(meta))          # Peirce's R on a Neckar build
     except ValueError as err: sys.exit(str(err))
     sv.set_limit(g.strain_limit)
-    print('yarn: EA %.4g N, EI %.4g N mm^2 (%.3g x the solid rod of modulus E; EA %.3g x), stretch law %s' % (EA, EI, EI/(g.E*math.pi*meta['R']**4/4.0), EA/(g.E*math.pi*meta['R']**2), ('measured, %d points' % (len(rs.LAW['K']) - 1)) if rs.LAW else 'Hooke'), flush=True)
+    print('yarn: EA %.4g N, EI %.4g N mm^2 (%.3g x the solid rod of modulus E; EA %.3g x), stretch law %s' % (EA, EI, EI/(g.E*math.pi*YD.section_radius(meta)**4/4.0), EA/(g.E*math.pi*YD.section_radius(meta)**2), ('measured, %d points' % (len(rs.LAW['K']) - 1)) if rs.LAW else 'Hooke'), flush=True)
     if g.tension and meta.get('structure', {}).get('units') != 'mm': sys.exit('feeder tension needs a result built in mm (--ne --cpi --wpi)')
     if g.curl and 'matrix' not in meta: sys.exit('curl needs the stitch matrix in meta.json (result built by an older pipeline)')
     if g.creep_tau and g.hours <= 0: sys.exit('creep needs --hours > 0')

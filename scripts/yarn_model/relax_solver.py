@@ -46,7 +46,7 @@ def section(E, R):
 
 def bend_stiffness(sim, E):
     """EA and EI of the yarn. EI is also multiplied by sim.bend_scale (1 unless the straightening factor is on: see relax_job --straight)."""
-    EA, EI = section(E, sim.R); return EA, EI*getattr(sim, 'bend_scale', 1.0)
+    EA, EI = section(E, getattr(sim, 'R_section', sim.R)); return EA, EI*getattr(sim, 'bend_scale', 1.0)          # R_section: Peirce's R on a Neckar build
 
 # ---------------------------------------------------------------- twist drive (2026-11-27, K: torque from the yarn twist TPI, for skewing / spirality)
 # Twist itself is not a degree of freedom here (see the module note: a round yarn with free ends sheds its twist). What makes a twisted yarn skew a knit is twist LOCKED in by friction at
@@ -65,7 +65,7 @@ def twist_args(sim, tri, E):
     tq = np.array([(j, j + 1) for j in range(len(tri) - 1) if tri[j + 1][1] == tri[j][1] + 1 and tri[j + 1][0] == tri[j][1]], int)
     if len(tq) == 0: return ()
     sign = -1.0 if str(getattr(p, 'twist_dir', 'Z')).upper() == 'S' else 1.0
-    GJ = TORSION_SCALE*(E/3.0)*np.pi*sim.R**4/2.0
+    GJ = TORSION_SCALE*(E/3.0)*np.pi*getattr(sim, 'R_section', sim.R)**4/2.0
     return tq, GJ, sign*live*2.0*np.pi*tpi/25.4
 
 def _torsion(X, tri, kb, tq, tau0):

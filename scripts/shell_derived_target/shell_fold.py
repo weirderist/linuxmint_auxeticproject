@@ -358,7 +358,7 @@ def parse(argv):
     A('--yield-strain', type=float, default=0.0, help='final relaxation: elastic strain beyond this becomes plastic after every outer round (0 = off, UNSOURCED)')
     A('--creep-tau', type=float, default=0.0, help='final relaxation: creep time in hours (0 = off, UNSOURCED)'); A('--hours', type=float, default=0.0, help='simulated hours, spread over --outer rounds')
     A('--bend-min', type=float, default=0.0, help='smallest bend radius of the yarn axis, x R (0 = off, the default). The rest curvature is capped at it too. Measured 2026-12-07 at 1 R on S000617: the built loop heads bend tighter (0.64 R), so the fold could not follow the shell (stage 1 energy x7.5, shell rms 1.19 R vs 0.32 R); real yarn flattens there')
-    A('--core', type=float, default=1.0, help='stiff contact core radius x R (yarn compression at crossings; yarn_defaults.CORE_R is the sourced value; 1 = incompressible tube)')
+    A('--core', type=float, default=0.0, help='stiff contact core radius x R; 0 = auto: on a Neckar build with the soft layer on, the radius at maximum packing 0.8 (yarn_defaults.core_ratio), else 1 (incompressible tube)')
     A('--ref-smooth', type=float, default=0.0, help='smooth the remembered loop curvature along the yarn over this length x R (0 = off): removes build wiggles shorter than the yarn, keeps the loop arc')
     A('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer, all phases (default: the breaking strain; 0 = off)')
     A('--set-cap', type=float, default=YD.SET_CAP, help='largest strain plastic flow plus creep may add (0 = no cap)')
@@ -393,7 +393,7 @@ def run_fold(g, out, sh, meta):
     import argparse as ap, relax_state as rs
     rj, sv = _rj(), _sv(); t_all = time.time(); folder = out; ck_path = os.path.join(out, 'fold_checkpoint.npz')
     ns = ap.Namespace(E=g.E, stretch_scale=g.stretch_scale, bend_scale=g.bend_scale, ea=g.ea, ei=g.ei, stretch_law=g.stretch_law)          # E: relax_job.yarn_inputs needs it since 2026-11-27 (crash found 2026-11-28 on the first real run)
-    try: EA, EI = rj.yarn_inputs(ns, meta['R'])
+    try: EA, EI = rj.yarn_inputs(ns, YD.section_radius(meta))          # Peirce's R on a Neckar build (stiffness unchanged by the diameter model)
     except ValueError as err: sys.exit(str(err))
     g.k_contact = YD.k_contact(g.E, meta['R'], g.kc_ratio, EA if (g.ea or g.stretch_law) else None)          # kc_ratio x EA/R (2026-11-28; never an absolute number)
     if g.ref_scale == 0: print('note: --ref-scale 0 (straight-yarn reference): the loops tend to unravel (measured 2026-11-27/28); the standard is in yarn_defaults.py', flush=True)
@@ -401,7 +401,7 @@ def run_fold(g, out, sh, meta):
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p)
-    sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
+    sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))          # 0: Neckar build with the soft layer -> sqrt(mu0/0.8), else 1
     nt = sv.use_edges(sim, folder, meta['W'], g.edges); nt and print('edges: knitted sample, %d yarn ties (selvedge, cast-on, bind-off; edge_ties.csv)' % nt, flush=True)
     if g.loop_grade:
         import loop_grade as lg
@@ -541,7 +541,7 @@ def main():
             if any(os.path.exists(os.path.join(g.out, f)) for f in ('relaxed_axis.csv', 'fold_checkpoint.npz')): sys.exit('--in-model: %s already holds a relaxed fabric; never overwritten' % g.out)
         else:
             if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json'}: sys.exit('%s exists and is not empty; never overwritten' % g.out)          # job.log / job.json: written by the web page before the job starts (this exit was a bare name before 2026-12-08, so it never ran)
-            st.build(g.run, g.out, s, g.ne)
+            st.build(g.run, g.out, s, g.ne, g.tpi)          # build_knit: Neckar free diameter at this twist (0 = placeholder TWIST_MULT)
     sh = st.load_shell(shp); meta = json.load(open(os.path.join(g.out, 'meta.json'))); st.check_match(meta, sh)
     if not g.build_only and not g.linear_path:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)
         pth = shell_path(g.run, sh, g.out); sh['path'] = (pth['fractions'], pth['sheets'])

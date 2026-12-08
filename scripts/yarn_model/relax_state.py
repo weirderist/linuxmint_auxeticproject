@@ -71,6 +71,10 @@ class Sim:
     state: S = S.LOADED; contacts: list = field(default_factory=list); history: list = field(default_factory=list)
     energy_log: list = field(default_factory=list)
 
+    def __post_init__(self):          # radius for EA, EI (yarn_defaults.section_radius): Peirce's R on a Neckar free-diameter build, else R
+        try: self.R_section = json.load(open(os.path.join(self.folder, 'meta.json'))).get('structure', {}).get('R_section') or self.R
+        except (OSError, ValueError): self.R_section = self.R
+
     # ---- state machine
     def to(self, new, note=''):
         if new not in ALLOWED[self.state]: raise RuntimeError('illegal transition %s -> %s' % (self.state.value, new.value))

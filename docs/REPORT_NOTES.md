@@ -1,0 +1,68 @@
+# Report notes (for K's report; kept by Claude)
+
+What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
+Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
+
+## 1. Yarn size and compression (2026-12-08)
+
+### 1.1 Packing density depends on twist (Neckar)
+- Law (Neckar & Das 2018; taught in D. Das, NPTEL "Theory of Yarn Structure", lecture 7): mu^2.5 / (1 - (mu/mu_m)^3)^3 = Q Z^2 sqrt(T),
+  mu packing density (fibre share of the yarn section), mu_m = 0.8 (practical maximum), Z twist per metre, T tex, Q = 9.61e-8 m^2 tex^-1/2 (carded cotton ring yarn).
+  Diameter d = sqrt(4T / (pi mu rho)), rho = 1520 kg/m^3 (cotton).
+- Checked: the code reproduces the lecture's table (f(0.38) = 0.1251 ... f(0.50) = 0.4094) and its example (29.5 tex, 719 /m -> mu 0.46, d 0.231 mm).
+- Against measurement: Tyagi et al. 2010 (IJFTR 35, 128) measured 0.40 -> 0.42 where the law gives 0.465 -> 0.49 (optical diameters include hair); same +5 % rise with twist.
+- Ne 12 (49.2 tex): alpha_e 2.8 -> mu 0.354, 3.2 -> 0.383, 3.6 -> 0.408, 4.0 -> 0.430.
+- Peirce's rule d = 1/(28 sqrt Ne) inch (used until now) is a packing of 0.60 for any count: denser than free cotton yarn (0.35-0.46).
+  The old soft-layer reach 1.28 R (Peirce) = mu 0.367 = alpha_e 3.0 by this law: a normal knitting twist, so the old value was reasonable.
+- Code: yarn_defaults.packing_from_twist, radius_at, neckar_radius; tests/test_packing.py. (98bb29b)
+
+### 1.2 Compression of the yarn at a crossing is nonlinear (Neckar)
+- Same theory: pressure p proportional to mu^3 / (1 - (mu/mu_m)^3)^3 (fibre-assembly compression, a = 1).
+- Implemented as the soft contact phase (relax_solver.outer_law): light touch = the old linear spring, then stiffens steeply toward mu_m (~40x the linear spring at 0.7 R).
+- ASSUMPTION (UNSOURCED, in SOURCES.md): a pressed yarn flattens keeping its width (mu = mu0 * free diameter / axis gap).
+- Contact energy integrated by 8-point Gauss-Legendre; force = -d(energy)/d(gap) checked to 0.2 % (test_packing). Calibrated so a fully pressed crossing pushes with the knitting tension (UNSOURCED rule).
+
+### 1.3 Building the fabric at the Neckar free diameter (2026-12-08, K)
+- Wadekar et al. 2020 (the builder) only needs W, C and R; R now comes from Neckar (build_knit --diameter neckar, default; --diameter peirce keeps the old rule).
+- Twist not known yet: placeholder alpha_e = 3.2 (TPI = 3.2 sqrt Ne = 11.1 at Ne 12; knitting yarns lie below the weaving threshold alpha_e ~3.7-3.9; 3.2 used in knitted-cotton studies). The Simulate form will ask for TPI (task 76).
+- Ne 12, alpha_e 3.2: mu 0.383, R = 0.164 mm = 1.253 x Peirce (0.131 mm). Pattern 1 (CPI 22, WPI 16): W/R 12.1 -> 9.7, C/R 8.8 -> 7.0; the Wadekar cells still fit (closest axes 99.4 % of 2R, PASS).
+- Soft contact reaches R itself (nothing to swell into); stiff core at the radius where the yarn would reach mu_m = 0.8: sqrt(mu0/0.8) = 0.69 R (the old UNSOURCED core 0.70 lands on it).
+- ASSUMPTION: stretch and bending stiffness stay computed on Peirce's radius (E 500 MPa and bend scale 0.02 were chosen on it), so the diameter model changes size and contact only.
+- RESULT: see 2.1.
+
+## 2. Edge unravelling and curl of the finite piece
+
+### 2.1 Cause of the large edge opening in the fold path (2026-12-08)
+- 8 x 8 single jersey, shell fold, edge loop size vs built (interior in brackets):
+  soft layer on (old, linear) +75 % (+6 %); soft layer off +10 % (+3 %) but the fold then pinches the yarn (5.6 % stretch at stage 1);
+  soft layer at 1/5 stiffness +75 % (+7 %); Neckar law, fold 0.5 +65 % (+7 %).
+- So it is the REACH of the soft layer, not its stiffness or law shape: built at Peirce's dense diameter, yarns at a free edge swell to the free size (2 x 1.28 R) and push loops open.
+- Neckar free-diameter build: RESULT PENDING (scratch/j8_nk05).
+
+### 2.2 Bending stiffness of spun yarn (2026-12-08)
+- Solid-rod bending (EI = E pi R^4/4) made edge loops unravel (+79 % on a 10 x 10 jersey with cut edges).
+- A spun yarn bends like its fibres when they slide: lower bound n_f E_f pi r_f^4/4 = 0.006 x rod (Xiong et al. 2026: 15 um fibres, ~186 in Ne 12). bend_scale 0.02 (ESTIMATE in 0.006-0.035).
+- With 0.006 / 0.02 / 0.035: edges +7 / +10..14 / +11 %; curl the Niu / Tajiri way (top and bottom roll to the face, sides to the back); curl grows with rounds (slow mode).
+
+## 3. Yarn solver and fold (27 Nov - 8 Dec)
+- One standard settings file (yarn_defaults.py): E 500 MPa, mu 0.49, contact 30 EA/R, tension 10 cN, ref-scale 0.95, stall rule. The fold path had used contact 0.19 EA/R absolute (yarns passed through each other): fixed 2026-11-28.
+- Progressive fold (shell_fold.py): pre-clear, 10 stages, bounded steps, per-course rest-length conservation, friction (mu 0.49, Cirio et al. 2015 normal force), plastic set and creep (UNSOURCED times), strain limits.
+- r3 (fold 0.5): first fold that keeps the loops: spacing change 7.1 %, 0 pass-throughs, strain 0.03 %, x -67 %. K "really happy".
+- Two-phase contact (Sperl et al. 2022): closes the tow gap K saw (contact share 64.8 % -> 90.6 %, r6c; K satisfied).
+- Loop-head "omega dip" K saw: already in the flat Wadekar build; ref-scale 0.95 keeps it as the stress-free shape. Tube narrowing tried and reverted (looked pinched).
+- L-BFGS stop rule = FIRE's (max |grad| < 1e-6 EA); old absolute 1e-9 was never reached, so every solve ran to its cap.
+- FIRE vs L-BFGS (S000617): Kaggle GPU FIRE ~60 s per stage vs ThinkPad L-BFGS 500-1200 s; end energies equal after settling (9.71 vs 9.44). Not yet an equal-budget benchmark.
+- Stage strain guard: a fold stage that stretches yarn past 1 % (UNSOURCED) is undone and the fold stops there.
+- Tensile test to rupture (stretch_test.py): grips, breaking strain 7 % (read from Xiong 2026 Fig. 7a, +-0.2 %), cut and re-relax, force curve, Poisson's ratio per 2 x 2 cell against measured Pattern 1 (nu -0.69 at 0.21 ... -0.41).
+- Twist drive (preferred torsion) does NOT make wale skew (~1000x smaller than real fabric); parked.
+
+## 4. Shell model and rules (to 3 Dec)
+- shell2 rules on 299 unseen runs: shrink_x 66 % success (average guess 28 %), shrink_y 74 % (29 %), wave amplitude 80 % (62 %); thickness and fold turns no better than average.
+- Software prediction test on 3 new patterns: 1 of 6 (two were extrapolations): NOT passed.
+- Strain location (shell2): TM lines compressed along themselves, mildly stretched across; knit/purl boundaries in tension; effects 0.1-0.4 % strain.
+
+## 5. Open, to state honestly in the report
+- Twist (TPI) of the real yarn unknown: alpha_e 3.2 placeholder.
+- Combed and rotor Q not readable in the lecture transcript; carded Q used for all cotton.
+- Flattening assumption, calibration of the soft stiffness, stage strain limit 1 %, creep times, bend_scale 0.02: UNSOURCED or estimates.
+- Sha 2021 and Petrulyte & Petrulis 2021 (cited in old code) could not be found: possibly invented citations, flagged in SOURCES.md.
