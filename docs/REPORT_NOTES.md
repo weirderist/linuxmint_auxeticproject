@@ -84,3 +84,31 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Combed and rotor Q not readable in the lecture transcript; carded Q used for all cotton.
 - Flattening assumption, calibration of the soft stiffness, stage strain limit 1 %, creep times, bend_scale 0.02: UNSOURCED or estimates.
 - Sha 2021 and Petrulyte & Petrulis 2021 (cited in old code) could not be found: possibly invented citations, flagged in SOURCES.md.
+
+## 6. Sourcing the yarn model (2026-12-08 evening, K: "source anything", "most authentic fabric")
+
+### 6.1 How curl is simulated in the literature, and what our collapse meant
+- Tajiri et al. 2024 (and Kaldor 2008, their base): naturally STRAIGHT rod + stiff penalty contact + pre-stretch 0.2 + bound-off top/bottom; reproduces the three curl shapes
+  (side, double, top/bottom) qualitatively; they list yarn plasticity (spontaneous curvature) as a missing piece.
+- Sperl et al. 2022 (source of our soft two-phase contact): soft contact is paired with a rest shape = the knitted shape ("heavily influenced by plasticity during knitting");
+  their model does not include curl, though jersey "showed evident curling on the yarn model".
+- Our collapse (cut edges +84-100 %) came from mixing them: straight yarn + soft contact (no paper does this). Both published pairings hold together.
+- Measured curl target: Hasani et al. 2014, a 10 cm slit in single jersey curls 1.6-2.0 cm (CD/L 0.16-0.26).
+
+### 6.2 The yarn is wavy: set grows with time (sourced)
+- Nasir et al. 2013 (cotton/acrylic, 75 tex, flat bed): yarn unravelled soon after knitting is straight; after 24 h dry relaxation the knitting crimp is noticeable; after
+  steaming/washing the crimp is full ("fully dimensionally stable").
+- J. Text. Inst. 1954 (45(6), paper 27): cotton loses 30-50 % of its stress between 0.1 s and one day (linear in log time).
+- So a dry-relaxed cotton knit keeps about 0.4 of its knitted curvature as set (yarn set / ref_scale ~0.4), more after wetting; relaxation continues slowly (creep).
+
+### 6.3 Values now sourced (commits 3c71c4a, dc64350)
+- Friction mu 0.5: Xiong et al. 2026 fit of cotton fibre-fibre friction to ring-yarn tensile tests (was 0.49, no source).
+- Bending 0.006 x solid rod: cotton free-fibre bound from Xiong's fibre data; Ding et al. measured 0.0032 for a spun yarn (was 0.02 estimate).
+- Soft contact stiffness: El Messiry & Eltahan 2023 compression modulus 0.78 N/mm^2 (50 tex cotton ring yarn), k_out = Ec / (2 r_out) (was my tension rule; similar size).
+- Yarn diameter: Neckar free diameter from twist (section 1.3); core at maximum packing 0.8.
+
+### 6.4 Test results (8 x 8 cut jersey, nearly flat, 150 rounds, L-BFGS with bending modes)
+- straight + stiff contact, bend 0.02: edges +16 %, curl top/bottom -2.7 R, sides +2.5 R (holds AND curls); with the sourced bend 0.006: +12 %, -0.75 R (weaker).
+- straight + soft: top/bottom roll into tubes (strong curl) but cut yarn ends spray at the sides (+100 %); set 0.2 the same; 0.35 weak curl, sides spray; 0.5 holds, flat.
+- Half fold: stiff contact pinches the yarn (2.5 % stage 1, 4.4 % stage 2, guard stops at 0.05) even with bend 0.006; soft contact + set 0.5 folds.
+- OPEN: curl magnitude is far below the measured centimetre scale in every holding setting; a 32 x 32 piece on Kaggle (curl depends on size, Tajiri) is queued.
