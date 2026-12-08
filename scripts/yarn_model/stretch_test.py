@@ -75,10 +75,11 @@ def main():
     print('stretch test of %s, %s direction, %d axis points, grips %d + %d points (%.3g rows/columns), solver %s, kb0 %s, soft contact %s' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R))), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, strain_limit=g.strain_limit, bend_min=g.bend_min,
-               r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, step=g.step, kb0=kb_note, started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
+               r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch), pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, kb0=kb_note, started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
     def solve(rounds=None):
         sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=rounds or g.rounds, step=sv.CONTACT_STEP, fixed=fixed); return sv.energy_parts(sim, kc, g.E)['total'], bool(sim.last_converged)
-    E0, c0 = solve(g.settle); P = np.vstack([y.X for y in sim.yarns]); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo
+    def save_axis(eg): np.savetxt(os.path.join(g.out, 'axis_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+    E0, c0 = solve(g.settle); P = np.vstack([y.X for y in sim.yarns]); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of stretch_report's strain maps
     rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, energy=E0, converged=c0, crossings=sim.crossings)]
     if not c0: print('WARNING: step 0 did not settle in %d rounds: the curve below includes settling' % g.settle, flush=True)
     print('step 0 (grips on, no pull): E %.6g, converged %s, marker gauge %.4f, mid width %.4f (model units)' % (E0, c0, b0 - a0, w0), flush=True)
@@ -98,7 +99,7 @@ def main():
         el = (b - a)/(b0 - a0) - 1.0; et = w/w0 - 1.0
         rows.append(dict(eps_grip=eg, eps_long=el, eps_trans=et, nu=(-et/el if abs(el) > 1e-9 else None), energy=E, converged=conv, crossings=sim.crossings))
         print('grip %.3f: eps_long %.4f eps_trans %+.4f nu %s, E %.6g, converged %s, pass-throughs %d' % (eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', E, conv, sim.crossings), flush=True)
-        np.savetxt(os.path.join(g.out, 'axis_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+        save_axis(eg)
         save()
     rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
