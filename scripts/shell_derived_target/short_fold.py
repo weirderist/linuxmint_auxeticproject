@@ -6,9 +6,10 @@ Usage: python short_fold.py --settings <shell settings.json> --shell-out <dir> -
 import argparse, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SCRIPTS = os.path.dirname(HERE)
-# r6c (CLAUDE.md task 75) with the released yarn of 2026-12-08: straight stress-free yarn (ref-scale 0, Tajiri), no plastic set or creep, so edges curl from the yarn's own stress
-# (10 x 10 jersey test: holds together, curls as Niu PNAS Fig 2). Same as Kaggle run fold-S000001-k4. The UNSOURCED magnitudes (settle rounds, fold share) are marked in shell_fold.
-R6C = ['--fold-to', '0.5', '--ref-scale', '0', '--outer', '40', '--settle-rounds', '20', '--maxiter', '300', '--sides', '16', '--contact-outer', 'auto']
+# r6c (CLAUDE.md task 75), no plastic set or creep. Yarn set = the standard ref-scale (yarn_defaults): the straight yarn (ref-scale 0) used 2026-12-08 morning held on a flat
+# relaxation without the soft contact layer, but in the fold with it the cut edges unravelled (8 x 8 jersey: edge loops +84-88 %; see docs/REPORT_NOTES.md 2.1).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'yarn_model')); import yarn_defaults as YD
+R6C = ['--fold-to', '0.5', '--ref-scale', repr(YD.STANDARD['ref_scale']), '--outer', '40', '--settle-rounds', '20', '--maxiter', '300', '--sides', '16', '--contact-outer', 'auto']
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])

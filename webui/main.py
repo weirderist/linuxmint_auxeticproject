@@ -482,7 +482,7 @@ def short_simulate(rid: str):
     (sd / "settings.json").write_text(json.dumps(s), encoding="utf8")
     cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(d), "--ne", repr(float(ne)), "--in-model"]
     (d / "job_request.json").unlink(missing_ok=True)          # a Short simulate run is not resumable from the page (its checkpoint is shell_fold's); an old request must not make Resume start relax_job here
-    _launch(rid, d, _suite_cmd(d, cmd, 0.0, CONFIG["yarn_E_MPa"]))          # 0.0 = short_fold's released yarn (ref-scale 0)
+    _launch(rid, d, _suite_cmd(d, cmd, YD.STANDARD['ref_scale'], CONFIG["yarn_E_MPa"]))          # the same yarn set as short_fold (the standard)
     return {"started": rid, "shell": sid, "stitches": n}
 
 def _resumable(d):
@@ -765,7 +765,11 @@ def delete_result(rid: str):
     if (d / "fold_source.json").exists():
         import campaign
         if "shell_fold.py" in campaign.busy_reason(): raise HTTPException(409, "a command-line shell fold is running: delete this fold after it has finished")
-    shutil.rmtree(d)
+    for k in range(10):          # Windows (2026-12-08, WinError 32 -> 500): a mesh the viewer is still streaming or gzipping stays open for a few seconds and cannot be removed yet
+        try: shutil.rmtree(d); break
+        except PermissionError:
+            if k == 9: raise HTTPException(409, "a file of this result is still in use (the viewer may be loading its mesh): try Delete again in a few seconds")
+            time.sleep(0.5)
     JOBS.pop(rid, None); JOBS.pop(rid + "#tile", None)
     return {"deleted": rid}
 

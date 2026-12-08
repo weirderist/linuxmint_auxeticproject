@@ -144,7 +144,12 @@ def shellsim_delete(rid: str):
     d = _run_dir(rid)
     if _state(d) == "running": raise HTTPException(409, "this shell run is still running: cancel it first")
     if d.resolve().parent != DIR.resolve(): raise HTTPException(404, "unknown shell run")
-    import shutil; shutil.rmtree(d)
+    import shutil
+    for k in range(10):          # Windows: a file the viewer is still reading cannot be removed yet (WinError 32, was a 500)
+        try: shutil.rmtree(d); break
+        except PermissionError:
+            if k == 9: raise HTTPException(409, "a file of this shell run is still in use: try Delete again in a few seconds")
+            time.sleep(0.5)
     return {"deleted": rid}
 
 
