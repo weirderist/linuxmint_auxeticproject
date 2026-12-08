@@ -18,6 +18,11 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
+    bend_scale=0.02,    # yarn bending stiffness EI as a share of the solid rod (2026-12-08; was 1 = solid rod). A spun yarn bends like its fibres when they slide: EI >= n_f E_f pi r_f^4 / 4.
+                        # Xiong et al. 2026 (Materials 19, 560, Tables 2-3): cotton fibre 15 um, E1 1520 MPa -> Ne 12 (49.2 tex) holds ~186 fibres -> 7.0e-4 N mm^2 = 0.006 x rod (lower bound,
+                        # fibres free); a 5-8 GPa fibre modulus (UNSOURCED here) gives ~0.02-0.035. Twisted fibres also rub, so the yarn sits above the bound. 0.02 is an ESTIMATE in that range.
+                        # 10 x 10 jersey, cut edges, ref-scale 0, 10 cN (scratch/jersey10_*): rod 1.0 unravels (edge loops +79 %); 0.006 / 0.02 / 0.035 hold (+7 / +10..14 / +11 %) and curl the
+                        # Niu / Tajiri way, more with EI and with rounds (0.02: top/bottom -0.18 after 40 rounds, -0.46 after 120; slow mode, use --macro and enough rounds)
     curl=0.0,           # stored curl, rad per vertex (off)
     tension_cN=10.0,    # feeder tension, cN (mm builds only; source note in webui/main.py CONFIG)
     perturb=0.02,       # out-of-plane symmetry-breaking amplitude, x R (numerical device)

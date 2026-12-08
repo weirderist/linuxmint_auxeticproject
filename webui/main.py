@@ -38,7 +38,7 @@ CONFIG = {
     "perturb": 0.02, "outer": 40, "maxiter": 300,
     "shell_w": 1.0,                          # hold on the shell fold, x EA/R per vertex. Numerical choice, not tested on the real solver.
 }
-CONFIG.update(yarn_E_MPa=YD.STANDARD['E'], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
+CONFIG.update(yarn_E_MPa=YD.STANDARD["E"], bend_scale=YD.STANDARD["bend_scale"], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
               stall_tol=YD.STANDARD['stall_tol'], tension_cN=YD.STANDARD['tension_cN'], ref_scale=YD.STANDARD['ref_scale'])          # one source: scripts/yarn_model/yarn_defaults.py
 
 def _orphan(d):
@@ -279,7 +279,7 @@ class SimBody(BaseModel):
     seed_only: bool = False
     straight: float = Field(0.0, ge=0, le=100, description='straightening factor: extra pull toward a straight yarn, length unchanged (0 = off)')
     shell_frame: bool = True
-    bend_scale: float = Field(1.0, gt=0, le=1, description='multiplies the bending stiffness EI only (spun yarn is far softer than a solid rod)')
+    bend_scale: float = Field(YD.STANDARD['bend_scale'], gt=0, le=1, description='multiplies the bending stiffness EI only (spun yarn is far softer than a solid rod)')
     length_ratio: float = Field(1.0, ge=0.5, le=1.0, description='rest length ratio eta (<1: yarn knitted tighter than the built geometry)')
     shell_w: float = Field(1.0, ge=0, le=1000, description="hold on the shell fold, x EA/R per vertex (0 = start from the fold only)")
     ramp: int = Field(0, ge=0, le=40, description="no shell: grow the stress-free state from the built loop shape to the target in this many stages (0 = off)")
@@ -301,6 +301,7 @@ class SimBody(BaseModel):
     slip_drive: float = Field(0.0, ge=-0.1, le=0.1, description="persistent slip drive e (0 = off) from the sectioned loop field (grade target and minimum strength). UNSOURCED (task 25)")
     slip_drive_decay: float = Field(0.0, ge=0, le=1000, description="drive decay N in outer rounds (0 = none); needs a slip drive. UNSOURCED (task 25)")
     diagnostics: bool = Field(False, description="write diagnostics.csv, one row per outer round; no effect on the result (task 25)")
+    edges: str = Field("cut", pattern="^(knitted|cut)$", description="knitted: selvedge, cast-on and bind-off as on a knitted sample; cut: free yarn ends (2026-12-08)")
     stall_tol: float = Field(YD.STANDARD['stall_tol'], ge=0, le=0.01, description="stop: relative energy change per outer round below this for 3 rounds (0 = off; on by default since 2026-11-28)")
 
 class TileBody(BaseModel):
@@ -346,7 +347,7 @@ def _relax_cmd(d, b, R):
         if b.seed_only: cmd += ["--seed-only"]
         if not b.shell_frame: cmd += ["--no-shell-frame"]
     cmd += ["--stretch-scale", repr(b.stretch_scale), "--bend-scale", repr(b.bend_scale), "--straight", repr(b.straight), "--length-ratio", repr(b.length_ratio),
-            "--ramp", str(b.ramp), "--ramp-iter", str(b.ramp_iter), "--seed-stitch", repr(b.seed_stitch), "--stall-tol", repr(b.stall_tol)]
+            "--ramp", str(b.ramp), "--ramp-iter", str(b.ramp_iter), "--seed-stitch", repr(b.seed_stitch), "--stall-tol", repr(b.stall_tol), "--edges", b.edges]
     if b.macro: cmd += ["--macro"]
     if b.fold_search: cmd += ["--fold-search", str(b.fold_search), "--fold-iter", str(b.fold_iter), "--fold-delta", repr(b.fold_delta)]
     if b.warp_kx: cmd += ["--warp-kx", repr(b.warp_kx)]
@@ -443,7 +444,7 @@ def simulate(rid: str, b: SimBody):
         raise HTTPException(422, "give either EA or a stretch curve (the curve's first point already fixes EA)")
     if (b.ea or b.stretch_law) and b.stretch_scale != 1.0:
         raise HTTPException(422, "the axial stiffness scale does not apply together with EA or a stretch curve: set it to 1")
-    if b.ei and b.bend_scale != 1.0:
+    if b.ei and b.bend_scale not in (1.0, YD.STANDARD['bend_scale']):
         raise HTTPException(422, "the bending stiffness scale does not apply together with EI: set it to 1")
     if b.stretch_law:
         try: _law_points(b.stretch_law)

@@ -359,9 +359,10 @@ def parse(argv):
     A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
     A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='fire for a Kaggle GPU'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
     A('--seed', type=int, default=0); A('--sides', type=int, default=8); A('--length-ratio', type=float, default=1.0); A('--stretch-scale', type=float, default=1.0)
-    A('--bend-scale', type=float, default=1.0); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
+    A('--bend-scale', type=float, default=YD.STANDARD['bend_scale']); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
     A('--stages-only', action='store_true', help='stop after the stages (no final 40 x 200 relaxation)'); A('--build-only', action='store_true'); A('--resume', action='store_true')
+    A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
@@ -388,6 +389,7 @@ def run_fold(g, out, sh, meta):
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p)
     sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
+    nt = sv.use_edges(sim, folder, meta['W'], g.edges); nt and print('edges: knitted sample, %d yarn ties (selvedge, cast-on, bind-off; edge_ties.csv)' % nt, flush=True)
     if g.loop_grade:
         import loop_grade as lg
         try: lg.apply_start_grade(sim, folder, meta, g.loop_grade, g.loop_grade_target, g.loop_grade_min_strength, with_shell=True)
@@ -508,7 +510,7 @@ def main():
     marker = os.path.join(g.out, 'fold_source.json')
     if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
         old = json.load(open(marker)).get('args', {})
-        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

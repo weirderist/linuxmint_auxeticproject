@@ -23,7 +23,7 @@ import jax, jax.numpy as jnp
 from scipy.optimize import minimize
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import relax_solver as sv, build_knit as bk
+import relax_solver as sv, build_knit as bk, yarn_defaults as YD
 jax.config.update('jax_enable_x64', True)
 
 BLK = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]          # image blocks; block index = (i+1)*3 + (j+1); (0,0) is block 4
@@ -210,13 +210,14 @@ def main():
     a.add_argument('--ne', type=float); a.add_argument('--cpi', type=float); a.add_argument('--wpi', type=float)
     a.add_argument('--W', type=float, default=16.0); a.add_argument('--C', type=float, default=9.0); a.add_argument('--R', type=float, default=1.0)
     a.add_argument('--E', type=float, default=500.0, help='yarn modulus, MPa for mm results (default 500 MPa, derived from Xiong et al. 2026, see webui/main.py CONFIG; was 3700)'); a.add_argument('--kc-ratio', type=float, default=30.0)
+    a.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='EI share of the solid rod (yarn_defaults; the finite run uses the same)')
     a.add_argument('--ref-scale', type=float, default=1.0, help='initial rest curvature = ref_scale x baseline curvature (paper: rest = registered geometry, so 1)')
     a.add_argument('--ds', type=float, default=1.0, help='vertex spacing in yarn radii'); a.add_argument('--rounds', type=int, default=6, help='rest-shape reset rounds (Sperl 7.2)')
     a.add_argument('--reset', type=float, default=1.0, help='fraction of the way l0 and kb0 move to the current state per reset')
     a.add_argument('--strain', default='0.05,0.1,0.2'); a.add_argument('--delta', type=float, default=0.05, help='bending angle across the tile for the stiffness difference (rad)')
     a.add_argument('--maxiter', type=int, default=1500); a.add_argument('--perturb', type=float, default=0.02); a.add_argument('--seed', type=int, default=0)
     a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--free-size', action='store_true', help='rest state at zero mean in-plane stress (tile size free) instead of the built size'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', help='output folder (default: --folder, else tile_out)')
-    g = a.parse_args(); W, C, R = g.W, g.C, g.R
+    g = a.parse_args(); W, C, R = g.W, g.C, g.R; sv.BEND_SCALE = g.bend_scale
     if g.folder:
         meta = json.load(open(os.path.join(g.folder, 'meta.json'))); M = meta['matrix']; W, C, R = meta['W'], meta['C'], meta['R']; g.out = g.out or g.folder
         if (meta.get('structure') or {}).get('swap_types'): M = [[3 - v for v in r] for r in M]

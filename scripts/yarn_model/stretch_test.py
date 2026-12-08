@@ -73,6 +73,7 @@ def main():
     A.add_argument('--grip', type=float, default=1.0, help='grip band at each end, in stitch rows (course spacing C) or columns (W)')
     A.add_argument('--solver', choices=('lbfgs', 'fire'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
     A.add_argument('--settle', type=int, default=200, help='rounds per settle try for step 0 (grips on, no pull)'); A.add_argument('--settle-tries', type=int, default=5, help='settle tries until step 0 is converged')
+    A.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='EI share of the solid rod (yarn_defaults); give the value the fabric was relaxed with')
     A.add_argument('--E', type=float, default=YD.STANDARD['E']); A.add_argument('--mu', type=float, default=YD.STANDARD['mu']); A.add_argument('--kc-ratio', type=float, default=YD.STANDARD['kc_ratio'])
     A.add_argument('--tension', type=float, default=YD.STANDARD['tension_cN'], help='knitting tension, cN: only calibrates the soft contact phase, as in shell_fold')
     A.add_argument('--contact-outer', default='auto', help='off | auto (r_est of the BUILT geometry, fab_axis.csv, as shell_fold) | <x R>')
@@ -82,10 +83,11 @@ def main():
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')): sys.exit('%s already holds a stretch test; never overwritten' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
-    EA, EI = sv.section(g.E, R); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
+    sv.BEND_SCALE = g.bend_scale; EA, EI = sv.section(g.E, R); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
     sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core)
+    if os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
     for k, y in enumerate(sim.yarns): y.origin = k
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale

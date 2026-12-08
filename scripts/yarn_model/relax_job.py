@@ -187,7 +187,7 @@ def yarn_inputs(g, R):
     sv.STRETCH_SCALE = g.stretch_scale; sv.BEND_SCALE = g.bend_scale; sv.EA_FIXED = g.ea or None; sv.EI_FIXED = g.ei or None; law = None
     if g.ea and g.stretch_law: raise ValueError('give either --ea or --stretch-law (the law already fixes EA from its first point)')
     if (g.ea or g.stretch_law) and g.stretch_scale != 1.0: raise ValueError('--stretch-scale does not apply together with --ea or --stretch-law')
-    if g.ei and g.bend_scale != 1.0: raise ValueError('--bend-scale does not apply together with --ei')
+    if g.ei and g.bend_scale not in (1.0, YD.STANDARD['bend_scale']): raise ValueError('--bend-scale does not apply together with --ei')
     if g.stretch_law:
         pr = parse_law(g.stretch_law); law = rs.build_law([p[0] for p in pr], [p[1] for p in pr]); sv.EA_FIXED = law['EA']
     rs.LAW = law; sv.set_law(law)
@@ -207,6 +207,7 @@ def main():
     a.add_argument('--curl', type=float, default=0.0, help='stored curl, turning angle (rad) per vertex, front loops +, back loops -')
     a.add_argument('--curl-aniso', action='store_true', help='anticlastic curl: course-direction yarn opposite to wale-direction yarn')
     a.add_argument('--ref-smooth', type=float, default=0.0, help='smooth the remembered loop curvature along the yarn over this length x R (0 = off): removes build wiggles shorter than the yarn, keeps the loop arc')
+    a.add_argument('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: the yarn turns into the next course at the sides, the first course is cast on and the last bound off (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     a.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='stress-free curvature = ref_scale x baseline loop curvature: 1 knitted loop shape, 0 straight yarn (the loops unravel); default in yarn_defaults.py')
     a.add_argument('--tension', type=float, default=0.0, help='feeder tension in cN (mm results only); the yarn is knitted stretched by this force')
     a.add_argument('--creep-tau', type=float, default=0.0, help='creep relaxation time in hours (0 = no creep). NOTE: creep moves every rest length toward its current length each round and does NOT conserve the total, so it can partly erase a starting --loop-grade'); a.add_argument('--hours', type=float, default=0.0, help='simulated duration in hours (with creep)')
@@ -221,7 +222,7 @@ def main():
     a.add_argument('--shell-kappa', choices=('guess', 'tile'), default='guess', help='shell curvature: the fixed guess of Niu et al. (kx = -k, ky = +k, k = 1.2/C) or the natural curvature computed by tile_sim.py from the yarn energy')
     a.add_argument('--kappa-scale', type=float, default=1.0, help='calibration factor on the shell curvature (negative flips the fold direction); fit it to a measured fold height'); a.add_argument('--tile-ref', type=float, default=0.5, help='rest-curvature scale used inside the tile analysis (unsourced)')
     a.add_argument('--seed-only', action='store_true', help='quick mode (needs --shell): place the yarn on the shell fold, then 3 short relaxation rounds (150 iterations each) to clear local overlaps; not an equilibrium');
-    a.add_argument('--bend-scale', type=float, default=1.0, help='multiplies the bending stiffness EI only (1 = solid rod; spun yarns are far softer, see relax_solver.BEND_SCALE)'); a.add_argument('--length-ratio', type=float, default=1.0, help='extra rest-length ratio eta (<1: yarn knitted tighter than the built geometry; Ding et al. 2023, A.7), on top of the feeder-tension ratio')
+    a.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='multiplies the bending stiffness EI only (1 = solid rod; spun yarns are far softer: yarn_defaults bend_scale)'); a.add_argument('--length-ratio', type=float, default=1.0, help='extra rest-length ratio eta (<1: yarn knitted tighter than the built geometry; Ding et al. 2023, A.7), on top of the feeder-tension ratio')
     a.add_argument('--straight', type=float, default=0.0, help='straightening factor s >= 0: extra bending energy pulling the yarn straight, s x EI/2 |k|^2 on top of the loop-holding term (0 = off). Yarn length is not changed.')
     a.add_argument('--stretch-scale', type=float, default=1.0, help='multiplies the axial stiffness EA only (1 = solid rod); lower values let rest length migrate more')
     a.add_argument('--no-shell-frame', action='store_true', help='keep kb0 as fixed vectors in the global frame (previous behaviour) instead of rotating it into the local frame of the shell')
@@ -303,6 +304,7 @@ def main():
     sim = rs.load(g.folder, p)
     sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
     st_ = meta.get('structure', {})
+    nt = sv.use_edges(sim, g.folder, st_.get('W') or meta['W'], g.edges); nt and print('edges: knitted sample, %d yarn ties (selvedge, cast-on, bind-off; edge_ties.csv)' % nt, flush=True)
     sv.set_spacing(sv.loop_spacing(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if g.spacing_tol and 'W' in st_ and 'C' in st_ else None, g.spacing_tol, YD.SPACING_STIFF*EA)          # from the FLAT build
     sim.crossings = 0          # interlooping watch (relax_solver.crossings)
     if sv.SPACING is None: print('note: the loop-spacing limit is OFF (tolerance 0, or no stitch size in meta.json)', flush=True)

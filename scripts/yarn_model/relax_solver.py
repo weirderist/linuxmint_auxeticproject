@@ -27,6 +27,7 @@ Twist is NOT in this energy: for an isotropic circular section with free ends an
 minimise the twist energy to zero, so the term would add nothing. Gradients by JAX reverse-mode autodiff (exact), solver scipy L-BFGS-B.
 Section properties of a solid circular rod of radius R and effective modulus E: EA = E pi R^2, EI = E pi R^4 / 4 (standard).
 """
+import os
 import numpy as np
 import jax, jax.numpy as jnp
 from scipy.optimize import minimize, Bounds
@@ -109,6 +110,8 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding since the start of this solve
         X0f, nrm, muFn, eps = fr; u = (X[pairs[:, 0]] - X0f[pairs[:, 0]]) - (X[pairs[:, 1]] - X0f[pairs[:, 1]]); ut = u - jnp.sum(u*nrm, 1)[:, None]*nrm
         Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
+    if TIES is not None:          # knitted edges (set_ties): yarn joining two vertices, tension only (a yarn link can go slack but not push)
+        dt = jnp.sqrt(jnp.sum((X[TIES[0]] - X[TIES[1]])**2, 1) + 1e-30); Es = Es + 0.5*EA*jnp.sum(jnp.maximum(0.0, dt - TIES[2])**2/TIES[2])
     if tq is None: return Es + Eb + Ec + Esh          # twist drive off: exactly the energy used before 2026-11-27
     return Es + Eb + Ec + Esh + 0.5*GJ*_torsion(X, tri, kb, tq, tau0)[0]
 _vg = jax.jit(jax.value_and_grad(_energy))
@@ -139,6 +142,41 @@ def set_core(c):
     """Stiff core radius as a fraction of R (None or 0 = 1.0). Rebuilds the compiled energy."""
     global CORE
     CORE = float(c) if c else 1.0; set_law(LAW)
+
+TIES = None              # knitted edges: (i, j, L) global vertex pairs joined by yarn of rest length L, tension only; call set_ties(). None = free cut edges (before 2026-12-08)
+def set_ties(t):
+    """Install the edge ties (i, j, L arrays, or None) and rebuild the compiled energy. Indices are global vertex indices of pack(sim); cut_over keeps them (pieces keep vertices and order)."""
+    global TIES
+    TIES = None if t is None or not len(t[0]) else (jnp.asarray(t[0], dtype=jnp.int32), jnp.asarray(t[1], dtype=jnp.int32), jnp.asarray(t[2], dtype=float)); set_law(LAW)
+
+def knit_edges(sim, W):
+    """The edges of a knitted sample, from the AS-BUILT positions (call before anything moves the yarn). Real samples do not end in free yarn: the yarn turns into the next course at the
+    sides (selvedge), the last course is bound off and the first is cast on (Spencer, Knitting Technology; Cirio et al. 2014: 'the first and last row are stitched in a different way to avoid
+    unraveling, while the beginning and end of a yarn are simply tied to the fabric'; Tajiri et al. 2024 bind the top and bottom loops with extra rods and find the boundary crucial for curl).
+    Modelled as yarn links, tension only, stiffness EA (the same yarn):
+      selvedge  course k and k+1 joined at alternating sides (k even: right ends, k odd: left ends), L = pi/2 x their distance (a half-circle turn; geometric assumption)
+      bind-off  neighbouring loop heads of the top course (highest vertex in each x-bin of width W), L = their built distance
+      cast-on   neighbouring sinker loops of the bottom course (lowest vertex in each x-bin centred on x = k W), L = their built distance
+    Returns (i, j, L) as numpy arrays."""
+    off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; order = sorted(range(len(sim.yarns)), key=lambda k: sim.yarns[k].course); I, J = [], []
+    for n, (a, b) in enumerate(zip(order, order[1:])):
+        if n % 2 == 0: I.append(off[a + 1] - 1); J.append(off[b + 1] - 1)
+        else: I.append(off[a]); J.append(off[b])
+    X = np.vstack([y.X for y in sim.yarns]); Ls = list(np.pi/2*np.linalg.norm(X[I] - X[J], axis=1))
+    for k, pick, shift in ((order[-1], np.argmax, 0.0), (order[0], np.argmin, 0.5)):
+        P = sim.yarns[k].X; bins = np.maximum(np.floor(P[:, 0]/W + shift - 1e-6), 0).astype(int); pts = []          # the course end vertices at x = 0 and ncol W belong to the first / last loop, not to bins of their own
+        for b in np.unique(bins):
+            idx = np.flatnonzero(bins == b); pts.append(off[k] + idx[pick(P[idx, 1])])
+        for u, v in zip(pts, pts[1:]): I.append(u); J.append(v); Ls.append(float(np.linalg.norm(X[u] - X[v])))
+    return np.array(I), np.array(J), np.array(Ls)
+
+def use_edges(sim, folder, W, mode):
+    """mode 'knitted': load <folder>/edge_ties.csv (a resumed run, or the stretch test, keeps the ties of the start) or make them with knit_edges and save; 'cut': no ties."""
+    if mode != 'knitted': set_ties(None); return 0
+    f = os.path.join(folder, 'edge_ties.csv')
+    if os.path.exists(f): T = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); t = (T[:, 0].astype(int), T[:, 1].astype(int), T[:, 2])
+    else: t = knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])
+    set_ties(t); return len(t[0])
 
 OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off
 def set_outer(r_out, k_out):
