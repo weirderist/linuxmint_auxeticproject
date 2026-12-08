@@ -130,3 +130,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Tajiri attribute the switch to the LOOP shape: their wide pieces had horizontally elongated loops (w/c grows with Nw/Nc, Fig. 2b) from the tension on the machine. Our builder
   gives every piece the same loop (from CPI/WPI), so the model cannot switch curl type with piece size: a limit of the build, not of the yarn set. To test it: build the wide
   piece with its measured loop shape (if CPI/WPI of wide samples are known) and repeat.
+- Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
+  horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
+  NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
+  moment that drives top/bottom curl is smaller. Not resolved: either the switch needs more elongation than CPI 30 gives, or our set yarn under-predicts the
+  top/bottom curl of wide pieces. Report as a known difference from Tajiri, not as agreement.
