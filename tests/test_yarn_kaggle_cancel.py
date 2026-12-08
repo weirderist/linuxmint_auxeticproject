@@ -12,4 +12,7 @@ with tempfile.TemporaryDirectory() as d:
     n = len(calls); assert not yk.cancel(d, log=lambda *a: None) and len(calls) == n          # already cancelled: no second delete
     json.dump(dict(rec, state='fetched'), open(os.path.join(d, 'kaggle.json'), 'w'))
     assert not yk.cancel(d, log=lambda *a: None) and len(calls) == n                          # a finished run is never deleted
+    json.dump(dict(rec, state='running'), open(os.path.join(d, 'kaggle.json'), 'w'))
+    yk.kc.run = lambda args, **k: (1, 'ConnectionError: read timed out')
+    st, _ = yk.status(d); assert st.startswith('unknown') and json.load(open(os.path.join(d, 'kaggle.json')))['state'] == 'running', st   # a failed check never marks the kernel as failed
 print('ALL OK')

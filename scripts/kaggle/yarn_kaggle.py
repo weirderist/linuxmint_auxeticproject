@@ -117,7 +117,8 @@ def status(folder):
     rec = _rj(os.path.join(folder, 'kaggle.json'))
     if not rec: raise SystemExit('no kaggle.json in this folder')
     rc, o = kc.run(['kernels', 'status', '%s/%s' % (rec['user'], rec['slug'])]); s = o.strip().lower()
-    st = 'complete' if 'complete' in s else 'error' if 'error' in s else 'cancelled' if 'cancel' in s else 'running' if 'running' in s else 'queued' if 'queued' in s else ('unknown: ' + o.strip()[-120:])
+    if rc != 0: return 'unknown: ' + o.strip()[-120:], rec          # a failed check (network) says nothing about the kernel: 2026-12-08 a failed call was saved as state 'error'
+    st ='complete' if 'complete' in s else 'error' if 'error' in s else 'cancelled' if 'cancel' in s else 'running' if 'running' in s else 'queued' if 'queued' in s else ('unknown: ' + o.strip()[-120:])
     if rec.get('state') not in ('fetched',): rec['state'] = st; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return st, rec
 
