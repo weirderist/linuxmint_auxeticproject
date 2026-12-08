@@ -238,16 +238,26 @@ def substeps(sh, t0, t1, move):
     gy, gx = np.asarray(sh['X']).shape[:2]; X = [shell_at(sh, np.full((gy, gx), t))['X'] for t in np.linspace(t0, t1, 9)]
     return max(1, int(math.ceil(sum(float(np.linalg.norm(b - a, axis=-1).max()) for a, b in zip(X, X[1:]))/move)))
 
-def run_stages(ctx, state, n_stages, ks_stage, relax_fn, thresh, dmin_fn=None, on_stage=None, move=None, t_max=1.0):
-    """Stages state.stage_done + 1 .. n_stages (a resumed run continues). relax_fn(sim) relaxes; dmin_fn() (default ctx.min_distance) gives the closest axis distance per cell. Returns the stage records."""
+def run_stages(ctx, state, n_stages, ks_stage, relax_fn, thresh, dmin_fn=None, on_stage=None, move=None, t_max=1.0, strain_max=None):
+    """Stages state.stage_done + 1 .. n_stages (a resumed run continues). relax_fn(sim) relaxes; dmin_fn() (default ctx.min_distance) gives the closest axis distance per cell. Returns the stage records.
+    strain_max (2026-12-08): a stage that stretches the yarn beyond this is undone and the fold stops at the stage before, every cell frozen at its fraction there: the shell has gone where the
+    knit cannot follow (8 x 8 jersey: stages 1-9 <= 0.8 %, stage 10 5.9 %, loops pulled open). A real fabric stops folding instead of stretching its yarn toward breaking."""
     recs = []
     for s in range(state.stage_done + 1, n_stages + 1):
+        snap = ([(y.X.copy(), y.l0.copy()) for y in ctx.sim.yarns], ctx.sim.kb0.copy() if hasattr(ctx.sim, 'kb0') else None, state.frac.copy(), state.frozen.copy())
         t = t_max*s/n_stages; t0 = time.time(); ta = t_max*(s - 1)/n_stages; n = substeps(ctx.sh, ta, t, move) if move else 1; new = 0; low = np.inf
         for k in range(1, n + 1):
             tk = ta + (t - ta)*k/n; state.frac[~state.frozen] = tk
             ctx.apply(state.targets(tk), tk, ks_stage)
             relax_fn(ctx.sim); d = (dmin_fn or ctx.min_distance)(); new += int(update_fractions(state, s, tk, d, thresh).sum()); low = min(low, float(d.min()) if len(d) else np.inf)
         rec = dict(stage=s, t=t, substeps=n, frozen=int(state.frozen.sum()), newly_frozen=new, dmin_min=low if np.isfinite(low) else None, yarn_strain=YD.max_strain(ctx.sim.yarns)[0], conservation_err=ctx.conservation_error(), seconds=round(time.time() - t0, 2))
+        if strain_max and rec['yarn_strain'] > strain_max and s > 1:
+            for y, (X, l0) in zip(ctx.sim.yarns, snap[0]): y.X, y.l0 = X, l0
+            if snap[1] is not None: ctx.sim.kb0 = snap[1]
+            state.frac[:], state.frozen[:] = snap[2], True; state.stage_done = s - 1
+            rec.update(reverted=True, stopped_at=ta); recs.append(rec)
+            print('stage %d undone: largest yarn strain %.2f %% > %.2f %%; the fold stops at %.2f of the shell path' % (s, 100*rec['yarn_strain'], 100*strain_max, ta), flush=True)
+            break
         recs.append(rec)
         if on_stage: on_stage(s, rec)
     return recs
@@ -362,6 +372,7 @@ def parse(argv):
     A('--bend-scale', type=float, default=YD.STANDARD['bend_scale']); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
     A('--stages-only', action='store_true', help='stop after the stages (no final 40 x 200 relaxation)'); A('--build-only', action='store_true'); A('--resume', action='store_true')
+    A('--stage-strain-max', type=float, default=0.01, help='undo a fold stage that stretches the yarn beyond this and stop the fold there (0 = off; 1 %% = the old visible-stretch flag, UNSOURCED: K to choose)')
     A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
@@ -456,7 +467,7 @@ def run_fold(g, out, sh, meta):
         print('   loop spacing: largest change %.1f %%, %.2f %% of pairs beyond the limit; yarns through each other so far: %d' % (100*sv.spacing_state(sim)[1], 100*sv.spacing_state(sim)[2], sim.crossings), flush=True)
         save_checkpoint(ck_path, sim, ctx, state, 'stage', s)
     stages = []
-    if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max)
+    if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max, strain_max=g.stage_strain_max)
     # ---- final relaxation
     sv.FIRE_MAXIT = 20000
     ctx.apply(state.targets(t_max), t_max, ks_final, set_rest=(phase == 'stage'), set_kb0=(phase == 'stage'))
@@ -510,7 +521,7 @@ def main():
     marker = os.path.join(g.out, 'fold_source.json')
     if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
         old = json.load(open(marker)).get('args', {})
-        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):
