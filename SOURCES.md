@@ -106,5 +106,6 @@ These are marked UNSOURCED in the code, and K decides them:
 - The knitted-edge selvedge length of π/2 × the distance (a geometric assumption).
 - The stability-selection q, top_k and boots.
 - The twist multiplier α_e 3.2 when the yarn's TPI is not given (`yarn_defaults.TWIST_MULT`; a placeholder until the Simulate form asks for TPI).
+  Candidate primary source, NOT read (the publisher returns 403 to automated fetches, 2026-12-09): "Effect of twist multiplier on single jersey and 1x1 rib knitted fabrics loop length, loop shape and tightness factors", *Adv. Mater. Sci. Eng.* 2016, doi:10.1155/2016/5628387 (open access; 40 Ne carded ring cotton at three twist levels). K: download it in a browser into Auxetic Work\claude if wanted.
 - Stiffness of a Neckář build computed on Peirce's radius (`yarn_defaults.section_radius`): the modulus and bend scale were chosen on it (assumption, 2026-12-08).
 - The contact flattening assumption: a pressed yarn flattens with its width kept, so μ = μ0 · 2 r_out / d (`relax_solver.outer_law`, 2026-12-08).
