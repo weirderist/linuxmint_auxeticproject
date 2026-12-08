@@ -4,7 +4,7 @@ Local strain: the gauge (between the grips) is cut into cells of --cell stitches
 pulled state is fitted to the yarn axis points (least squares); the stretch of the material lines along the wales and the courses gives eps_long and eps_trans. In-plane = the fabric seen from
 above, as the phone video + Tracker measurement of data/pattern1_npr saw it. Local nu = -eps_trans / eps_long. The whole-fabric nu is stretch_test's (marker bands, as tape marks).
 Usage: python stretch_report.py <stretch folder> [--measured data/pattern1_npr/data.csv] [--cell 2]
-Writes into the folder: stretch_cells.csv, nu_curve.png, map_grip<strain>.png (eps_long | eps_trans | local nu, drawn on the pulled shape)."""
+Writes into the folder: stretch_cells.csv, nu_curve.png (nu, transverse strain, grip force to rupture with the yarn breaks), map_grip<strain>.png (eps_long | eps_trans | local nu, on the pulled shape)."""
 import argparse, csv, glob, json, os, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -72,25 +72,29 @@ def chart(d, box, series, xl, yl, title):
 
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
-    A.add_argument('--measured', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'pattern1_npr', 'data.csv')); A.add_argument('--cell', type=float, default=2.0)
+    A.add_argument('--measured', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'pattern1_npr', 'data.csv')); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
     g = A.parse_args(); f = g.folder; rec = json.load(open(os.path.join(f, 'stretch_summary.json')))
     ax = rec['axis']; tr = 1 - ax; lo, hi = rec['grip_lo'], rec['grip_hi']; pl, pt = g.cell*rec['pitch_long'], g.cell*rec['pitch_trans']
-    P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); rows_out = []
-    for p in sorted(glob.glob(os.path.join(f, 'axis_grip*.csv'))):
+    P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); rows_out = []; files = sorted(glob.glob(os.path.join(f, 'axis_grip*.csv')), key=lambda p: float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1)))
+    for p in files:
         eg = float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1))
-        if eg == 0: continue
+        if eg == 0 or (abs(eg/g.map_every - round(eg/g.map_every)) > 1e-6 and p != files[-1]): continue          # maps every --map-every of grip strain, and the last step
         cs = cells(P0, axis(p), ax, tr, lo, hi, pl, pt)
         draw_map(cs, eg, os.path.join(f, 'map_grip%.3f.png' % eg), '(%s, cells %g x %g stitches, strains against step 0)' % (rec['direction'], g.cell, g.cell))
         rows_out += [dict(eps_grip=eg, i=c['i'], j=c['j'], eps_long=c['el'], eps_trans=c['et']) for c in cs]
     if rows_out:
         with open(os.path.join(f, 'stretch_cells.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(rows_out[0])); w.writeheader(); w.writerows(rows_out)
-    R = [r for r in rec['rows'] if r['eps_long']]; el = np.array([r['eps_long'] for r in R]); et = np.array([r['eps_trans'] for r in R])
+    R = [r for r in rec['rows'] if r['eps_long'] and r['eps_long'] == r['eps_long']]; el = np.array([r['eps_long'] for r in R]); et = np.array([r['eps_trans'] for r in R])
+    allr = rec['rows']; eg_all = np.array([r['eps_grip'] for r in allr]); F = np.array([r.get('force_N', np.nan) for r in allr], float); brk = np.array([r.get('breaks', 0) for r in allr])
     series_nu = [(el, -et/el, (178, 24, 43), 'line', 'model (marker bands)')]; series_et = [(el, et, (178, 24, 43), 'line', 'model')]
     if g.measured and os.path.exists(g.measured):
         M = [r for r in csv.DictReader(open(g.measured)) if r.get('usable') == '1']
         ml = np.array([float(r['eps_long']) for r in M]); mt = np.array([float(r['eps_trans']) for r in M])
         series_nu.append((ml, -mt/ml, (90, 90, 90), 'dot', 'measured (usable rows)')); series_et.append((ml, mt, (90, 90, 90), 'dot', 'measured (usable rows)'))
-    img = Image.new('RGB', (1000, 900), 'white'); d = ImageDraw.Draw(img)
+    img = Image.new('RGB', (1000, 1330), 'white'); d = ImageDraw.Draw(img)
+    fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
+    if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))
+    if np.isfinite(F).any(): chart(d, (90, 950, 960, 1280), fs, 'grip strain', 'force (N)', 'grip force (N) to rupture%s' % (('; torn at grip strain %.2f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else ('; not torn (stopped at %.2f)' % eg_all.max())))
     chart(d, (90, 70, 960, 400), series_nu, 'longitudinal strain (wale)' if ax == 1 else 'longitudinal strain (course)', 'Poisson\'s ratio', 'Poisson\'s ratio  nu = -eps_trans / eps_long')
     chart(d, (90, 520, 960, 850), series_et, 'longitudinal strain', 'transverse strain', 'transverse strain (positive = widens: auxetic)')
     img.save(os.path.join(f, 'nu_curve.png')); print('wrote nu_curve.png, %d strain maps, stretch_cells.csv in %s' % (len(set(r['eps_grip'] for r in rows_out)), f))

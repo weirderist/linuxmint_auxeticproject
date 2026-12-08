@@ -320,9 +320,9 @@ def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0):
     for y, old in zip(sim.yarns, l_old): y.l0 = y.l0*(old.sum()/y.l0.sum())
     return mx
 
-def near_pairs(sim, off, skin=None, skip=6, pad=8192):
+def near_pairs(sim, off, skin=None, skip=6, pad=8192):          # yarn id = y.origin when set (the pieces of a yarn cut by stretch_test stay one yarn: two broken ends are never a contact pair), else the list index
     if skin is None: skin = 1.5 if OUTER is None else max(1.5, OUTER[0]/sim.R + 0.5)          # listed out to 2 r_out + R: with moves bounded by CONTACT_STEP no outer contact is missed
-    P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)])
+    P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[getattr(y, 'origin', k)]*len(y.X) for k, y in enumerate(sim.yarns)])
     pr = cKDTree(P).query_pairs(skin*2*sim.R, output_type='ndarray')
     keep = (yid[pr[:, 0]] != yid[pr[:, 1]]) | (np.abs(pr[:, 0] - pr[:, 1]) > skip); pr = pr[keep]
     n = max(pad, int(np.ceil(len(pr)/pad))*pad); out = np.zeros((n, 2), int); m = np.zeros(n); out[:len(pr)] = pr; m[:len(pr)] = 1.0
@@ -451,7 +451,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
         if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
 
 def min_axis_distance(sim, skip=6):
-    P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.concatenate([np.arange(len(y.X)) for y in sim.yarns])
+    P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[getattr(y, 'origin', k)]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.arange(len(P))          # global index: within one yarn the same differences as before; across the pieces of a cut yarn (origin, stretch_test) still the distance along it
     pr = cKDTree(P).query_pairs(2*sim.R*1.5, output_type='ndarray')
     pr = pr[(yid[pr[:, 0]] != yid[pr[:, 1]]) | (np.abs(ix[pr[:, 0]] - ix[pr[:, 1]]) > skip)]
     return float(np.linalg.norm(P[pr[:, 0]] - P[pr[:, 1]], axis=1).min()) if len(pr) else float('inf')
