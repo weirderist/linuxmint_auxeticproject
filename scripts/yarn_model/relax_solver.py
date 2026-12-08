@@ -151,7 +151,7 @@ def set_ties(t):
 
 def knit_edges(sim, W):
     """The edges of a knitted sample, from the AS-BUILT positions (call before anything moves the yarn). Real samples do not end in free yarn: the yarn turns into the next course at the
-    sides (selvedge), the last course is bound off and the first is cast on (Spencer, Knitting Technology; Cirio et al. 2014: 'the first and last row are stitched in a different way to avoid
+    sides (selvedge), the last course is bound off and the first is cast on (Spencer, Knitting Technology; Cirio et al. 2015: 'the first and last row are stitched in a different way to avoid
     unraveling, while the beginning and end of a yarn are simply tied to the fabric'; Tajiri et al. 2024 bind the top and bottom loops with extra rods and find the boundary crucial for curl).
     Modelled as yarn links, tension only, stiffness EA (the same yarn):
       selvedge  course k and k+1 joined at alternating sides (k even: right ends, k odd: left ends), L = pi/2 x their distance (a half-circle turn; geometric assumption)

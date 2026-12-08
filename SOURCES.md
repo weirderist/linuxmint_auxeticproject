@@ -7,19 +7,19 @@ Started 2026-12-08 from the citations in the code, CLAUDE.md, HANDOVER_yarn.md a
 Each entry gives the citation, what it was used for, and where (file or CLAUDE.md task). Mark values read off a graph, values taken from a review of a source, or values extrapolated beyond a source's range.
 
 **Sources folder (PDFs):** `C:\Users\USER\OneDrive\Attachments\Desktop\College stuff\Sources and stuff\Project\Sources\Auxetic Work`.
-"[folder]" means the PDF is in that folder.
+"[folder]" means the PDF is in that folder; "[claude folder]" means its subfolder `claude`, where Claude saves every PDF it downloads (legal free copies only: arXiv, open access, author pages). Paid and not downloaded (2026-12-08): Munden 1959, Peirce 1937/1947, Kurbak & Ekmen, Eldessouki & Ibrahim 2014, Breen TRJ 1994, ASTM D2256, Nocedal & Wright, Neckář & Das 2018; Kharkova 2011 (free, server timed out: retry); Ozmen 1990 (thesis, not online).
 
 ## Knitted fabric geometry and mechanics
 
 | Source | Used for | Where |
 |---|---|---|
 | Wadekar, Perumal, Dion, Kontsos, Breen (2020), "An Optimized Yarn-Level Geometric Model for Finite Element Analysis of Weft-Knitted Fabrics", *Computer Aided Geometric Design* [folder, full text and abstract] | As-built yarn geometry: 8 unit cells, Catmull-Rom leg and head splines, Table 1 control points, cost function eq. 2-9 with Table 5 weights | `scripts/yarn_model/build_knit.py` and the unit-cell code |
-| Breen et al. (1994), as cited by Wadekar 2020 | K_Join parameters (the paper refers to it for rho and tau) | Wadekar unit-cell join code |
+| Breen, House, Wozny (1994), "A particle-based model for simulating the draping behavior of woven cloth", *Textile Res. J.* 64(11) 663-685, cited by Wadekar 2020 (paywalled); the same model in their SIGGRAPH 94 paper "Predicting the drape of woven cloth using interacting particles" [claude folder] (constants chosen for C0 and C1 continuity at θ = π/4) | K_Join parameters (the paper refers to it for rho and tau) | Wadekar unit-cell join code |
 | Niu, Dion, Kamien (2025), "Geometric modeling of knitted fabrics", *PNAS* 122(7) e2416536122 [folder] | The thin-shell fabric model (elastic sheet with a flat rest metric); kappa = 1 and h = 0.5 for a 1.4 × 1.2 stitch; the growth method; the jersey curl direction (top and bottom to the face, sides to the back, Fig. 2) | `scripts/shell_model/shell_sim.py`, `SHELL_KAPPA_C` / `SHELL_H_C`, `shell_fold.py`, the curl check of 2026-12-08 |
 | Tajiri et al. (2024), "Curling morphology of knitted fabrics: structure and mechanics" [folder] | Stress-free straight yarn (ref-scale 0); boundary loops bound by extra rods, and the finding that the boundary matters for curl; the curl direction | `relax_solver.knit_edges` docstring, `short_fold.py` R6C, CLAUDE.md 2026-12-08 notes |
 | Sperl, Narain, Wojtan (2021), "Mechanics-Aware Deformation of Yarn Pattern Geometry", *ACM TOG* (and supplement S2.1) [folder] | Two-phase contact (Sec. 6.3 / 7.3.2, effective radius r_est); periodic tile (Sec. 7.1); directors carried with the surface, J = [F, n] (adapted for kb0 rotation) | `relax_solver.set_outer`, `tile_sim.py`, `relax_job.py`, `shell_fold.py` |
 | Sperl, Sanchez-Banderas, Li, Wojtan, Otaduy (2022), "Estimation of Yarn-Level Simulation Models for Production Fabrics", *ACM TOG* 41(4) 65 [folder] | Procedure for fitting the model to fabric data; bending stiffness k_b explored over 1e-3 to 10 × the solid-rod value | `tile_sim.py` docstring, `yarn_defaults.STANDARD['bend_scale']` note |
-| Cirio, Lopez-Moreno, Otaduy, "Efficient Simulation of Knitted Cloth Using Persistent Contacts" [folder] (cited in the code as 2014; check the year against the PDF) | Friction normal force limited by compression; persistent sliding contacts; "the first and last row are stitched in a different way to avoid unraveling" (knitted edges) | `relax_solver` contact and friction, `knit_edges` |
+| Cirio, Lopez-Moreno, Otaduy (2015), "Efficient Simulation of Knitted Cloth Using Persistent Contacts", SCA 2015, doi:10.1145/2786784.2786801 [folder] (the code said 2014; corrected 2026-12-08) | Friction normal force limited by compression; persistent sliding contacts; "the first and last row are stitched in a different way to avoid unraveling" (knitted edges) | `relax_solver` contact and friction, `knit_edges` |
 | Spencer, D. J. (2001), *Knitting Technology*, 3rd ed. [folder] | Munden and Knapton k values (sec. 22.5, p. 281: kc 5.0-5.5, kw 3.8-4.2, dry to fully relaxed, plain worsted); TF = sqrt(tex)/l (sec. 22.6, pp. 281-282); the ±10 % loop-spacing tolerance; bind-off, cast-on and selvedge; robbing back (pp. 275, 277) | `shell_tightness.py`, `--spacing-tol`, `knit_edges`, task 44 |
 | Munden (1959), plain-knit loop geometry, through Spencer and the ScienceDirect "Loop Geometry" topic page | Loop-length relations; the S = c·w ∝ l² diagnostic (Doyle's relation, reported by the same ScienceDirect page) | Stitch-density check script, TF_rel |
 | Kurbak and Ekmen (cited qualitatively) | Face and back curl asymmetry (qualitative only; no closed-form equation was found) | Curl notes in the code |
@@ -27,8 +27,8 @@ Each entry gives the citation, what it was used for, and where (file or CLAUDE.m
 | Bueno et al., "The Influence of Fibre Morphology on the 3D Loop" [folder] | Checked on 2026-11-21 for TF constants (none found; cites Munden only qualitatively) | `shell_tightness.py` note |
 | Amanatides (2022), "Characterizing and predicting the self-folding behaviour of weft-knit fabrics" [folder] | Checked on 2026-11-26: it gives no support for a loop-length direction effect that another AI attributed to it | CLAUDE.md literature review note |
 | Basiri (2010) | Attributed by another AI; NOT in the folder, so the claim is marked UNSOURCED | CLAUDE.md |
-| Sha et al. (2021); Čiukas's elliptical-head form; Petrulyte and Petrulis (2021) | Representative loop shapes for visualisation (needle and sinker heads with a spline pillar) | Legacy visual loop model |
-| Cotton Incorporated, TRI (2002), "Knit Fabrics and the Reduction of Torque" (technical bulletin and skewness presentation) | Twist direction and spirality: Z-twist gives right-hand skew | CLAUDE.md task 65 |
+| Sha et al. (2021); Čiukas's elliptical-head form; Petrulyte and Petrulis (2021). UNVERIFIED: a search on 2026-12-08 found no such Sha 2021 or Petrulyte & Petrulis 2021 paper (possibly invented by an earlier AI); a real free source for the Čiukas form is Mikucioniene, Halavska et al. (2021), *Materials* 14, 3059 | Representative loop shapes for visualisation (needle and sinker heads with a spline pillar) | Legacy visual loop model |
+| Cotton Incorporated, TRI (2002), "Knit Fabrics and the Reduction of Torque" (technical bulletin and skewness presentation) [claude folder] | Twist direction and spirality: Z-twist gives right-hand skew | CLAUDE.md task 65 |
 | `data/ten_patterns_pure_shell/chapters.docx` (K's project report) | TF definition (sec. 3.1); fold results (qualitative); it has no CPI, WPI, loop length or GSM | `shell_tightness.py`, CLAUDE.md 2026-12-07 |
 
 ## Yarn properties
@@ -37,24 +37,28 @@ Each entry gives the citation, what it was used for, and where (file or CLAUDE.m
 |---|---|---|
 | Xiong et al. (2026), "An Experiment and Simulation Study on the Tensile Behavior of ... cotton ring-spun yarns", *Materials* 19, 560 (ASTM D2256 tests) [folder] | Yarn E 500 MPa: from 36.9 tex E 594 MPa on SEM d 0.208 mm (Fig. 8b p. 9, Table 1 p. 4), scaled to Ne 12 (range 500-880 MPa); breaking strain 0.070 read off Fig. 7a (Y4, about ±0.002) and extrapolated to 49.2 tex; fibre 15 µm and E1 1520 MPa (Tables 2 and 3) for the fibre-bundle bending bound of 0.006 × rod | `yarn_defaults.py` (`yarn_E_MPa`, `BREAK_STRAIN`, `bend_scale` note), `webui/main.py` CONFIG |
 | Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), "Elastic properties of cotton fabric based polymer composites", Engineering for Rural Development, Jelgava | Previous default yarn E of 3.7 GPa (replaced on 2026-11-26) | `yarn_defaults.py` `yarn_E_source` history |
-| Baser (2021), *Tekstil ve Mühendis* 28(122), Tables 7 and 9 (pp. 142, 144), citing Ozmen | Cotton yarn compression: free bulky radius about 1.15 R, core at 10 cN 0.72-0.77 R, 0.5-0.6 R at loaded crossings (Table 7 extracted garbled; CHECK) | `yarn_defaults.py`, `--core`, outer contact cap |
-| Singal et al. (2023), arXiv:2302.13467, Supp. Table 7 | Two-phase core-to-outer radius ratio 0.54 ± 0.05 fitted to knitted cotton | `yarn_defaults.py` |
-| Ding et al. (2023), arXiv:2307.12360 | Bending-to-tensile stiffness ratio 0.0032 for a 16/2 acrylic spun yarn; extra rest-length ratio eta (A.7) | `relax_job --bend-scale` help, `--eta` help |
-| Shiryaev et al. (2018), *Lubricants* 6, 33, Eqs. 20-23, p. 8, Eq. 53 | Capstan tension redistribution between neighbouring elements (slip toward the greater force); tied contact nodes | Yarn slip / redistribution code |
+| Baser (2021), *Tekstil ve Mühendis* 28(122), "Determination of yarn diameter and relevant applications..." [claude folder], Tables 7 and 9 (pp. 142, 144), citing Ozmen | Cotton yarn compression: free bulky radius about 1.15 R, core at 10 cN 0.72-0.77 R, 0.5-0.6 R at loaded crossings (Table 7 extracted garbled; CHECK) | `yarn_defaults.py`, `--core`, outer contact cap |
+| Singal et al. (2023), arXiv:2302.13467, Supp. Table 7 [claude folder] | Two-phase core-to-outer radius ratio 0.54 ± 0.05 fitted to knitted cotton | `yarn_defaults.py` |
+| Ding et al. (2023), arXiv:2307.12360 [claude folder] | Bending-to-tensile stiffness ratio 0.0032 for a 16/2 acrylic spun yarn; extra rest-length ratio eta (A.7) | `relax_job --bend-scale` help, `--eta` help |
+| Shiryaev, Neusius, Orlik (2018), *Lubricants* 6, 33 [folder, saved as "Vladimir's Extension of One-Dimensional Models"], Eqs. 20-23, p. 8, Eq. 53 | Capstan tension redistribution between neighbouring elements (slip toward the greater force); tied contact nodes | Yarn slip / redistribution code |
 | ASTM D2256 | The yarn tensile test standard behind the Xiong data | `yarn_defaults` note |
+| Neckář's yarn theory, as taught in D. Das, "Theory of Yarn Structure", NPTEL / IIT Delhi, lecture 7 (also lectures 6 and 8 [claude folder]: packing density 0.38 carded to 0.55 combed; Q carded cotton ring 9.61e-8 confirmed; combed / rotor cotton Q not readable; journal table: Neckář & Das 2019, J. Text. Inst., doi:10.1080/00405000.2019.1611524, login only), "Relations among yarn count, twist and diameter" [claude folder] (http://digimat.in/nptel/courses/video/116102051/lec7.pdf); book: Neckář and Das, *Theory of Structure and Mechanics of Yarns* (2018) | Packing density from twist: μ^2.5/(1−(μ/0.8)^3)^3 = Q Z² √T, carded cotton Q = 9.61e-8 m² tex^-½, μ_m = 0.8, cotton density 1520 kg/m³. Compression law p ∝ μ³/(1−(μ/μ_m)^3)^3, used for the soft contact phase. The combed and rotor Q values were garbled in the transcript and are not used | `yarn_defaults.packing_from_twist`, `outer_cap`; `relax_solver.outer_law`; `tests/test_packing.py` (2026-12-08) |
+| Tyagi, Bhattacharyya, Bhowmick, Narang (2010), "Study of cotton ring- and compact-spun yarn fabrics: Part II", *Indian J. Fibre Text. Res.* 35, 128-133, Table 1 [claude folder] | Measured diameters of 14.7 tex cotton ring yarn at tex twist factors 33.6-38.4: packing 0.40-0.42, used as a check of Neckář's law (law: 0.465-0.49) | `yarn_defaults` note |
+| Demir (2023), "Exploring the relationship between yarn type and packing density", *Tekstil ve Mühendis* 30(130), 124-130 [claude folder] | Read on 2026-12-08: measured cotton packing is the lowest of the fibres; no twist relation used | None |
+| Moučková, Mertová, Hajská, Vysanská (2018), "Behavior of two and three-fold twisted multifilament yarns", *Vlákna a textil* 25(4) [claude folder] | Packing rises with twist up to a limit (multifilament; context only) | None |
 
 ## Numerical methods
 
 | Source | Used for | Where |
 |---|---|---|
-| Bergou, Wardetzky, Robinson, Audoly, Grinspun (2008), "Discrete Elastic Rods", *ACM TOG* 27(3) | Rod bending and twist energy, discrete curvature binormal | `relax_solver._energy` |
-| Grinspun, Hirani, Desbrun, Schröder (2003), "Discrete Shells" | Hinge bending energy of the shell | `shell_sim.py` |
-| Grinspun et al. (2006), "Computing discrete shape operators on general meshes" | A curvature estimator that was tried and failed `test_shell_plate.py` (2026-11-26) | `shell_sim.py` note |
-| Wang, Jüttler, Zheng, Liu (2008), "Computation of Rotation Minimizing Frames", *ACM TOG* 27(1) | Double-reflection rotation-minimising frames for the yarn tubes | `build_knit.write_obj` / tube mesh |
-| Bitzek, Koskinen, Gähler, Moseler, Gumbsch (2006), *Phys. Rev. Lett.* 97, 170201 (FIRE) | FIRE relaxation solver | `relax_solver` FIRE, `--solver fire` |
-| Guénolé et al. (2020), *Comput. Mater. Sci.* 175, 109584 (FIRE 2.0) | FIRE 2.0 corrections | Same |
+| Bergou, Wardetzky, Robinson, Audoly, Grinspun (2008), "Discrete Elastic Rods", *ACM TOG* 27(3) [claude folder] | Rod bending and twist energy, discrete curvature binormal | `relax_solver._energy` |
+| Grinspun, Hirani, Desbrun, Schröder (2003), "Discrete Shells" [claude folder] | Hinge bending energy of the shell | `shell_sim.py` |
+| Grinspun et al. (2006), "Computing discrete shape operators on general meshes" [claude folder] | A curvature estimator that was tried and failed `test_shell_plate.py` (2026-11-26) | `shell_sim.py` note |
+| Wang, Jüttler, Zheng, Liu (2008), "Computation of Rotation Minimizing Frames", *ACM TOG* 27(1) [claude folder: the HKU tech-report preprint TR-2007-07] | Double-reflection rotation-minimising frames for the yarn tubes | `build_knit.write_obj` / tube mesh |
+| Bitzek, Koskinen, Gähler, Moseler, Gumbsch (2006), *Phys. Rev. Lett.* 97, 170201 (FIRE) [claude folder] | FIRE relaxation solver | `relax_solver` FIRE, `--solver fire` |
+| Guénolé et al. (2020), *Comput. Mater. Sci.* 175, 109584 (FIRE 2.0) [claude folder] | FIRE 2.0 corrections | Same |
 | Nocedal and Wright (2006), *Numerical Optimization*, 2nd ed., ch. 4 and 10.3, Alg. 4.1 | Newton steps with a Levenberg-Marquardt shift, and the trust update | Shell growth step |
-| Meinshausen and Bühlmann (2010), *J. R. Stat. Soc. B* 72(4) 417-473 | Stability selection (pi_thr 0.6-0.9) for the fold-rule regression | Campaign analysis script, `PARAM_SOURCES` |
+| Meinshausen and Bühlmann (2010), *J. R. Stat. Soc. B* 72(4) 417-473 [claude folder] | Stability selection (pi_thr 0.6-0.9) for the fold-rule regression | Campaign analysis script, `PARAM_SOURCES` |
 
 ## Software and data
 
@@ -83,7 +87,6 @@ These are kept for the report, or as candidates for future checks:
 - Ravandi, "Bond Based Model".
 - Ravandi, "Numerical Simulation of the Weft Knitted Fabric under Load".
 - Ravandi, "Uncertainty analysis of mechanical behavior of natural ...".
-- Vladimir, "Extension of One-Dimensional Models".
 - Wadekar, "Helicoid Scaffolding".
 - Zhao, "Approximating 3D surfaces: waterbomb tessellations".
 
@@ -96,3 +99,4 @@ These are marked UNSOURCED in the code, and K decides them:
 - `STRAIN_STIFF`.
 - The knitted-edge selvedge length of π/2 × the distance (a geometric assumption).
 - The stability-selection q, top_k and boots.
+- The contact flattening assumption: a pressed yarn flattens with its width kept, so μ = μ0 · 2 r_out / d (`relax_solver.outer_law`, 2026-12-08).
