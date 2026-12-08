@@ -11,16 +11,19 @@ import math
 
 STANDARD = dict(
     E=500.0,            # yarn modulus, MPa (K's choice 2026-11-26; Xiong et al. 2026 give 480-880 MPa for cotton yarns; source note in webui/main.py CONFIG)
-    mu=0.49,            # yarn-yarn friction coefficient (the Simulate page default)
+    mu=0.5,             # yarn-yarn friction (2026-12-09; was 0.49, no source): Xiong et al. 2026 (Materials 19, 560) fit cotton fibre-fibre friction 0.5 to tensile tests of
+                        # cotton ring yarns (FE fit error < 2 %, p. 9-10); yarn-on-yarn contact is fibre surface on fibre surface. Cotton yarns from fabrics: 0.36-0.52 (J. Nat. Fibers 2022, abstract only)
     kc_ratio=30.0,      # contact stiffness as a multiple of EA/R (numerical choice, the Simulate page since 13 Nov 2026). NEVER pass an absolute number: it does not scale with the yarn
     ref_scale=0.95,     # stress-free curvature = ref_scale x knitted loop curvature (1 = no drive, 0 = straight yarn: the loops unravel). UNSOURCED (K 2026-12-04: a weak drive towards straight).
                         # Sweep 2026-12-04, flat S000617 patch 6 x 6, 10 cN, stopped at 52 outer rounds, energy still falling slowly (not stalled). size x / y, median / max vertex move, max strain:
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=0.02,    # yarn bending stiffness EI as a share of the solid rod (2026-12-08; was 1 = solid rod). A spun yarn bends like its fibres when they slide: EI >= n_f E_f pi r_f^4 / 4.
+    bend_scale=0.006,   # yarn bending stiffness EI as a share of the solid rod (2026-12-09: 0.006, was 0.02 estimate, was 1 = solid rod). A spun yarn bends like its fibres when they slide:
+                        # EI = n_f E_f pi r_f^4 / 4. MEASURED for a spun yarn: Ding et al. (arXiv 2307.12360, Table 1 and App. B) bending modulus 0.249 MPa against tensile 79 MPa = 0.0032
+                        # (acrylic 16/2, bending test); computed for cotton below = 0.006. Both put spun yarn at the free-fibre level, so 0.006 (cotton) is the sourced value.
                         # Xiong et al. 2026 (Materials 19, 560, Tables 2-3): cotton fibre 15 um, E1 1520 MPa -> Ne 12 (49.2 tex) holds ~186 fibres -> 7.0e-4 N mm^2 = 0.006 x rod (lower bound,
-                        # fibres free); a 5-8 GPa fibre modulus (UNSOURCED here) gives ~0.02-0.035. Twisted fibres also rub, so the yarn sits above the bound. 0.02 is an ESTIMATE in that range.
+                        # fibres free); a 5-8 GPa fibre modulus (UNSOURCED here) would give ~0.02-0.035 (the 2026-12-08 estimate 0.02 came from this).
                         # 10 x 10 jersey, cut edges, ref-scale 0, 10 cN (scratch/jersey10_*): rod 1.0 unravels (edge loops +79 %); 0.006 / 0.02 / 0.035 hold (+7 / +10..14 / +11 %) and curl the
                         # Niu / Tajiri way, more with EI and with rounds (0.02: top/bottom -0.18 after 40 rounds, -0.46 after 120; slow mode, use --macro and enough rounds)
     curl=0.0,           # stored curl, rad per vertex (off)
@@ -166,7 +169,7 @@ def neckar_radius(ne, tpi):
 def is_neckar(meta): return (meta.get('structure') or {}).get('diameter_model') == 'neckar'
 
 def section_radius(meta):
-    """Radius for EA and EI. Neckar builds keep Peirce's radius here: E (500 MPa) and bend_scale (0.02) were chosen on it, so the diameter model changes the yarn's size and
+    """Radius for EA and EI. Neckar builds keep Peirce's radius here: E (500 MPa) and bend_scale were chosen on it, so the diameter model changes the yarn's size and
     contact only, not its stiffness (assumption, K 2026-12-08)."""
     return (meta.get('structure') or {}).get('R_section') or meta['R']
 
