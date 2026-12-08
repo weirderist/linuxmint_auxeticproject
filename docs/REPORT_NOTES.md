@@ -37,7 +37,25 @@ Every number below was measured in this project unless a source is named. UNSOUR
   soft layer on (old, linear) +75 % (+6 %); soft layer off +10 % (+3 %) but the fold then pinches the yarn (5.6 % stretch at stage 1);
   soft layer at 1/5 stiffness +75 % (+7 %); Neckar law, fold 0.5 +65 % (+7 %).
 - So it is the REACH of the soft layer, not its stiffness or law shape: built at Peirce's dense diameter, yarns at a free edge swell to the free size (2 x 1.28 R) and push loops open.
-- Neckar free-diameter build: RESULT PENDING (scratch/j8_nk05).
+- Neckar free-diameter build (soft layer reaches R, nothing to swell into): edges STILL +83 % (interior +15 %). So the reach was NOT the cause either. Knitted edges
+  (cast-on, bind-off, selvedge ties): +82 %: no help (K: a real cut piece does not unravel, so the model must hold with cut edges).
+- REAL CAUSE: the fold runs used ref-scale 0 (the yarn's stress-free shape = straight; no set from knitting). At a free edge nothing holds a loop, so the yarn unbends and the
+  10 cN tension drags the last course over the loops below (picture: top course pulled straight). Sweep, same piece, Neckar build, soft layer on, friction fix on:
+  ref 0: edges +84-88 %, interior +15 %; 0.5: +11 % / +5 %; 0.7: +8 % / +4 %; 0.85: +5 % / +2 %; 0.95: +3 % / +1 % (settled, spacing 2.3 %). All >= 0.5 look like intact fabric.
+  Without the soft layer ref 0 holds better (+12 %) because the hard contact resists the pull; with it (compliant, as real fibre bulk) the set is what holds the loops.
+- Physical reading: cotton loops keep most of the shape they were knitted into (plastic / viscoelastic set); ref-scale is the share kept. Its value is UNSOURCED.
+- Pattern 1 on Kaggle (k5, old settings: Peirce, linear soft layer, ref 0, fold 0.5): 0 pass-throughs, strain 0.05 %, spacing 10.0 %, edges +70-98 %: the same fault.
+
+- Curl needs the yarn's elastic bending stress: flat 10 x 10 jersey, 120 rounds, Neckar build: ref 0.5 / 0.7 / 0.95 hold (edges +7 / +5 / +1 %) but stay FLAT (curl <= 0.55 R);
+  the straight yarn with hard contact (this morning, Peirce) holds (+10 %) AND curls the right way. Stored tension is not the cause of the collapse (0 / 2 / 10 cN: same +84 %).
+- Hard contact cannot fold: the half fold pinches the yarn (6 % at stage 2, guard stops at 0.05). Set 0.5 + soft layer folds to 0.5 (0 pass-throughs, strain 0.06 %, edges +31-37 %,
+  interior +19 % from the fold's loop changes; old settings +65 %, k5 +70-98 %).
+- OPEN TRADE-OFF: holding edges vs curl. Missing physics candidate: a sourced soft-layer stiffness (Neckar's kP b is not measurable per Das; my calibration to the 10 cN tension is UNSOURCED).
+- Pattern 1 on Kaggle (k6, 2026-12-08 18:42): Neckar build (closest built axes 80 % of 2R_free = Peirce's diameter at knit/purl transitions), friction fix, soft layer, set 0.5 vs 0.95.
+
+### 2.1b Friction creep fixed (2026-12-08, 23e114b)
+- Lagged Coulomb friction re-anchored at every solve, so a contact below the friction limit still crept up to 0.01 R per round: results depended on the round count.
+- Now each contact keeps a stick anchor across solves; only a contact that slides more than the smoothing length drags it. Test: tests/test_yarn_plastic.py.
 
 ### 2.2 Bending stiffness of spun yarn (2026-12-08)
 - Solid-rod bending (EI = E pi R^4/4) made edge loops unravel (+79 % on a 10 x 10 jersey with cut edges).
