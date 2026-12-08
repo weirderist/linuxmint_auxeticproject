@@ -14,7 +14,11 @@ STANDARD = dict(
     mu=0.5,             # yarn-yarn friction (2026-12-09; was 0.49, no source): Xiong et al. 2026 (Materials 19, 560) fit cotton fibre-fibre friction 0.5 to tensile tests of
                         # cotton ring yarns (FE fit error < 2 %, p. 9-10); yarn-on-yarn contact is fibre surface on fibre surface. Cotton yarns from fabrics: 0.36-0.52 (J. Nat. Fibers 2022, abstract only)
     kc_ratio=30.0,      # contact stiffness as a multiple of EA/R (numerical choice, the Simulate page since 13 Nov 2026). NEVER pass an absolute number: it does not scale with the yarn
-    ref_scale=0.95,     # stress-free curvature = ref_scale x knitted loop curvature (1 = no drive, 0 = straight yarn: the loops unravel). UNSOURCED (K 2026-12-04: a weak drive towards straight).
+    ref_scale=0.4,      # YARN SET (2026-12-09, was 0.95 UNSOURCED): stress-free curvature = ref_scale x knitted loop curvature. Cotton relaxes 30-50 % of its stress between 0.1 s and
+                        # one day, linear in log time (J. Text. Inst. 45(6), 1954, paper 27), so a dry-relaxed knit keeps ~0.4 of the loop curvature as set; Nasir et al. 2013: yarn
+                        # unravelled soon after knitting is straight, after 24 h dry relaxation visibly crimped, after washing fully. Tests 2026-12-08 (8 x 8 cut jersey, soft contact,
+                        # sourced bending/friction, 150 rounds): holds (edges +12 %), side curl to the back, top/bottom flat = Tajiri et al. 2024's side-curl regime for a square piece;
+                        # 0 and 0.2 let cut yarn ends spray out; washed fabric -> nearer 1. Earlier sweep for the old 0.95 below.
                         # Sweep 2026-12-04, flat S000617 patch 6 x 6, 10 cN, stopped at 52 outer rounds, energy still falling slowly (not stalled). size x / y, median / max vertex move, max strain:
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.

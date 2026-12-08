@@ -36,7 +36,7 @@ d = dict(zip(sta.DEFAULTS[0::2], sta.DEFAULTS[1::2]))
 check('shell_target passes the STANDARD settings to relax_job and no absolute --k-contact in its defaults', '--k-contact' not in d and float(d['--ref-scale']) == S['ref_scale'] and float(d['--perturb']) == S['perturb'] and float(d['--curl']) == S['curl'] and int(d['--outer']) == S['outer'] and "'--k-contact', repr(kc)" in src_tgt)
 C = main.CONFIG
 check('Simulate page CONFIG = STANDARD', (C['yarn_E_MPa'], C['kc_ratio'], C['perturb'], C['outer'], C['maxiter'], C['stall_tol'], C['tension_cN']) == (S['E'], S['kc_ratio'], S['perturb'], S['outer'], S['maxiter'], S['stall_tol'], S['tension_cN']))
-check('ref_scale is the weak drive (below 1, not far) and the Simulate form takes it from CONFIG', 0.9 <= S['ref_scale'] < 1.0 and C['ref_scale'] == S['ref_scale'] and "$('#fRef').value = CFG.ref_scale" in open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(), S['ref_scale'])
+check('ref_scale is the sourced yarn set (between straight and fully set) and the Simulate form takes it from CONFIG', 0.3 <= S['ref_scale'] <= 0.5 and C['ref_scale'] == S['ref_scale'] and "$('#fRef').value = CFG.ref_scale" in open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(), S['ref_scale'])
 B = main.SimBody()
 check('Simulate API defaults (fields omitted in a POST) = STANDARD: E, bending, friction, tension, yarn set', (B.E, B.bend_scale, B.mu, B.tension_cN, B.ref_scale) == (S['E'], S['bend_scale'], S['mu'], S['tension_cN'], S['ref_scale']))
 check('no absolute contact constant of 40 is left in the fold path', not re.search(r"k_contact\s*=\s*40|'--k-contact',\s*'40'", src_fold + src_tgt))
