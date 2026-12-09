@@ -178,6 +178,18 @@ Every number below was measured in this project unless a source is named. UNSOUR
   FIX (0ab5102): relax_solver.corotate_kb0, shell_fold --corotate: kb0 is turned every round by the best rotation (Kabsch) of each vertex's 64 nearest
   baseline vertices, i.e. the rest curvature lives in the fabric's own frame, as a rod's lives in its material frame (Bergou et al. 2008). Self-check: a
   rigid rotation of the whole sheet turns kb0 exactly. Tests running on Kaggle: k12_c1mu05, k12_c2mu0, k12_c3warp (8 x 8), k12_g32co (32 x 32, FIRE GPU).
+  RESULTS (8 x 8, set 0.4, soft contact, 150 rounds; kx along the courses, ky along the wales, 1/mm):
+    tile (natural curl, soft, free size) kx +0.32, ky -0.28 | tile at set 1.0: 0 / 0 (the tile method is sound: no drive when the yarn keeps its loop shape)
+    no fix, any setting: kx +0.02..0.04, ky about -0.015 | no fix, started rolled, mu 0 / 0.5: UNROLLS to +0.038 (k10_w1mu0, k10_w2mu05)
+    FIX, flat start, mu 0.5 (k12_c1mu05): kx +0.030, ky -0.108 (top/bottom roll to the face), edges +14 %, no crossings
+    FIX, flat start, mu 0   (k12_c2mu0):  kx +0.034, ky -0.169 = the tile's natural wale curvature, edges +13 %, no crossings
+    FIX, rolled start, mu 0.5 (k12_c3warp): STAYS ROLLED, kx +0.319 = the tile's natural course curvature (radius 3.1 mm), edges +15 %, no crossings
+  So with the fix a cut piece curls at the material's own curvature (radii 3-6 mm, the order Hasani's slit test implies) and holds together. The natural
+  curl is a saddle, which a small flat piece cannot take whole: it picks one direction (from flat: top/bottom to the face; from a side roll: sides to the
+  back). Which one a real square piece picks (Tajiri: side curl) depends on the path; larger pieces can roll different edges different ways (k12_g32co).
+  For comparison, the straight yarn + stiff contact 32 x 32 (scratch/j32_B, no fix needed: kb0 = 0) rolls its edge stitches (+0.35 /mm) but its edge loops
+  grow +96 %: the edges come apart. DEFAULT: --corotate ON in shell_fold's final relaxation since 3a4a596 (resumed older runs keep the fixed frame).
+  Pattern 1 with the fix: webui/results/fold-S000001-k9 on Kaggle GPU (pushed 10:33, about 2.5 h).
 - TILE AT TODAY'S VALUES (2026-12-09 08:35, Kaggle CPU, scratch/k9_tnew_run, tile_sim --do curl, Neckar build R 0.164 mm, E 500, bend 0.006, set 0.4; the tile has
   stiff vertex contact and NO friction): natural curvature kx +0.295 /mm (roll radius 3.4 mm), ky -0.161 /mm (6.2 mm): a strong saddle, sides to the back,
   top/bottom to the face, as real jersey. With solid-rod bending (k9_tb1_run, bend 1.0): +0.401 / -0.337 /mm. So TODAY'S YARN VALUES DO DRIVE A REAL ROLL.
