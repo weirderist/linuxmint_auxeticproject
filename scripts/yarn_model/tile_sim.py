@@ -148,17 +148,18 @@ def rest_shape(t, rounds=6, a=1.0, bound=0.2, it_first=200, it_last=1500, log=pr
     return hist
 
 # ------------------------------------------------------------------ analyses
-def natural_curvature(t0, mode, delta=0.05, maxiter=1500, log=print):
+def natural_curvature(t0, mode, delta=0.05, maxiter=1500, log=print, size_free=False):
     """Bending about one axis, other direction flat. Returns kappa at zero bending stress (free minimisation), the flat bending moment per area, and the
-    bending stiffness per area from central differences of the relaxed energy at +-delta (radians across the tile)."""
+    bending stiffness per area from central differences of the relaxed energy at +-delta (radians across the tile). size_free: the tile's in-plane size (q0, q1)
+    relaxes in every solve (zero mean in-plane stress, as a cut piece); default False = held at the built size (2026-12-09: the finite pieces curl far less)."""
     t = t0.copy(); t.q[:] = 0; t.mode = None; t.vg = None; t.set_mode(mode); ax = 0 if mode == 'x' else 1; L = t.Lx if mode == 'x' else t.Ly; A = t.Lx*t.Ly
     t.X = t.X - np.r_[[t.X[:, k].mean() if k in (ax, 2) else 0.0 for k in range(3)]]; base = t.X.copy()          # centre the tile on the cylinder axis plane
-    E = {}
+    E = {}; fr = (0, 1) if size_free else ()
     for name, ang in (('0', 0.0), ('+', delta), ('-', -delta)):
-        t.X = base.copy(); t.q[:] = 0; t.q[2] = ang; E[name] = t.solve((), maxiter=maxiter); log('   %s bend %+.3g rad: E %.6g' % (mode, ang, E[name]))
+        t.X = base.copy(); t.q[:] = 0; t.q[2] = ang; E[name] = t.solve(fr, maxiter=maxiter); log('   %s bend %+.3g rad: E %.6g' % (mode, ang, E[name]))
     k_b = (E['+'] + E['-'] - 2*E['0'])/(delta/L)**2/A; m0 = (E['+'] - E['-'])/(2*delta/L)/A
     kq = -m0/k_b if k_b > 0 else float('nan')
-    t.X = base.copy(); t.q[:] = 0; Ef = t.solve((2,), maxiter=maxiter*2, rounds=6); kap = t.q[2]/L
+    t.X = base.copy(); t.q[:] = 0; Ef = t.solve(fr + (2,), maxiter=maxiter*2, rounds=6); kap = t.q[2]/L
     log('   %s: flat moment/area %.4g, stiffness/area %.4g -> quadratic kappa* %.4g; free minimisation kappa* %.4g (E %.6g -> %.6g)' % (mode, m0, k_b, kq, kap, E['0'], Ef))
     return dict(mode=mode, kappa_free=float(kap), kappa_quadratic=float(kq), kappa_free_times_R=float(kap*t.R), flat_moment_per_area=float(m0), bending_stiffness_per_area=float(k_b),
                 E_flat=E['0'], E_free=Ef, E_plus=E['+'], E_minus=E['-'], delta=delta)
@@ -174,7 +175,7 @@ def poisson_curve(t0, strains, direction='x', maxiter=1500, log=print):
     return out
 
 def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, rounds=6, reset=1.0, strains=(0.05, 0.1, 0.2), delta=0.05, maxiter=1500, perturb=0.02,
-             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000, free_size=False):
+             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000, free_size=False, curl_size_free=False):
     cache = cache or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(bk.__file__))), 'cell_cache'); t0 = time.time()
     loops, Lx, Ly, res = build_tile(M, W, C, R, ds_over_R*R, cache, labels_swapped)
     log('tile %d x %d stitches, Lx %.4g Ly %.4g, %d courses, %d vertices; periodicity residual %.2g (%.2g R)' % (len(M[0]), len(M), Lx, Ly, len(loops), sum(len(l) for l in loops), res, res/R))
@@ -186,7 +187,7 @@ def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, r
     if 'rest' in do: out['rest'] = rest_shape(t, rounds, reset, log=log, free=(0, 1) if free_size else ()); out['rest_state'] = dict(t.stress(), q=t.q.tolist()); save and save(out)
     if 'curl' in do:
         out['curl'] = []
-        for m in ('x', 'y'): out['curl'].append(natural_curvature(t, m, delta, maxiter, log)); save and save(out)
+        for m in ('x', 'y'): out['curl'].append(natural_curvature(t, m, delta, maxiter, log, size_free=curl_size_free)); save and save(out)
     if 'poisson' in do:
         out['poisson_x'] = poisson_curve(t, strains, 'x', maxiter, log); save and save(out); out['poisson_y'] = poisson_curve(t, strains, 'y', maxiter, log)
     out['seconds'] = time.time() - t0; return out, t
@@ -219,6 +220,7 @@ def main():
     a.add_argument('--strain', default='0.05,0.1,0.2'); a.add_argument('--delta', type=float, default=0.05, help='bending angle across the tile for the stiffness difference (rad)')
     a.add_argument('--maxiter', type=int, default=1500); a.add_argument('--perturb', type=float, default=0.02); a.add_argument('--seed', type=int, default=0)
     a.add_argument('--contact-outer', choices=('off', 'auto'), default='off', help='auto (needs --folder of a mm Neckar build): the two-phase soft contact of shell_fold --contact-outer auto (soft layer out to the free radius, Neckar law, El Messiry modulus, stiff core); off = stiff contact at 2R as before 2026-12-09')
+    a.add_argument('--curl-size-free', action='store_true', help='natural curvature with the in-plane size relaxing (zero mean in-plane stress, as a cut piece) instead of held at the built size')
     a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--free-size', action='store_true', help='rest state at zero mean in-plane stress (tile size free) instead of the built size'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', help='output folder (default: --folder, else tile_out)')
     g = a.parse_args(); W, C, R = g.W, g.C, g.R; sv.BEND_SCALE = g.bend_scale
     if g.folder:
@@ -237,7 +239,7 @@ def main():
     g.out = g.out or 'tile_out'; os.makedirs(g.out, exist_ok=True); rp = os.path.join(g.out, 'tile_result.json'); t_start = time.time()
     def save(o, status='running'):
         d = dict(o, status=status, args=vars(g), matrix=M, elapsed=time.time() - t_start); json.dump(d, open(rp + '.tmp', 'w'), indent=1); os.replace(rp + '.tmp', rp)
-    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts, free_size=g.free_size)
+    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts, free_size=g.free_size, curl_size_free=g.curl_size_free)
     save(out, 'done')
     np.savetxt(os.path.join(g.out, 'tile_axis.csv'), np.vstack([np.c_[np.full(n, k), t.X[o:o+n]] for k, (o, n) in enumerate(zip(t.off[:-1], t.ns))]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savez(os.path.join(g.out, 'tile_state.npz'), X_built=t.X_built, off=t.off, X=t.X, q=t.q, l0=t.l0, kb0=t.kb0, ns=t.ns, Lx=t.Lx, Ly=t.Ly, R=t.R)
