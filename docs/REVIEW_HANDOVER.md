@@ -1,0 +1,51 @@
+# Handover for the review (written 2026-12-09 08:10 IST)
+
+For: the reviewing instance. Written by the instance that did the work, so check the claims, do not take them on trust.
+
+## Read first
+1. `docs/REPORT_NOTES.md` - findings and changes since studyv2, newest in section 6.
+2. `SOURCES.md` - what each value rests on, and the list of values with no source.
+3. `CLAUDE.md` (local, gitignored) - K's rules, task list, dated log.
+
+## Scope
+`git log --since=2026-12-07` on `main` (about 40 commits). The main changes:
+- Neckar free yarn radius and two-phase soft contact (`build_knit.py`, `yarn_defaults.py`, `relax_solver.py`, `shell_fold.py`).
+- Persistent friction anchors (`relax_solver.friction_args`).
+- Defaults: mu 0.5, bend_scale 0.006, ref_scale (yarn set) 0.4, soft stiffness from the measured compression modulus.
+- Simulate page reduced to the values in use; Short simulate and Tile panel removed (`webui/main.py`, `index.html`).
+
+## Verified
+- 2026-12-09 08:0x, all pass: test_api, shellsim, yarn_defaults, packing, yarn_plastic, yarn_core, yarn_outer_contact, shell_fold, runview, theme, sim_suite,
+  parse_scripts, yarn_kaggle_cancel, loop_grade.
+- The FULL suite was not re-run today (last full run 2026-12-08: 47 of 48; test_boot fails only while solver jobs run).
+- Measurement tools used for the curl / edge numbers: `scripts/tools/measure_curl.py`, `scripts/tools/measure_edges.py` (run from the repo root on a `scratch/` run folder).
+
+## What is NOT solved (most important first)
+1. **Curl is far too small.** Finite pieces lift at the sides (8 x 8: +1.5 R; 32 x 32: about 1 mm on 51 mm) and do not roll. Hasani 2014 implies edge rolls of
+   several mm (different measure: only the order of magnitude is compared). The endless tile gives a saddle with 5.5-7 mm radii (computed at E 3700, set 0.5,
+   older contact: NOT recomputed under today's defaults).
+   Ruled out on the 8 x 8: rounds (600 vs 150), bending x3.3, tension 0, loop-spacing wall off. Friction 0 roughly doubles it (+2.8 R), no more.
+   NOT yet tested, suggested: (a) tile curvature under today's defaults; (b) the same flat piece relaxed with `relax_job.py` instead of `shell_fold.py --fold-to 0.02`
+   (the curl tests go through the fold path, with per-course rest-length conservation); (c) how the stress-free curvature (ref_scale) is defined for the rest shape;
+   (d) the soft contact.
+2. **Many of those runs end in state `failed`** ("the last solve stopped at its step or iteration limit"): s4mu0, kc_bend02, kc_ten0, kc_sp0, j32. Of today's curl
+   runs only s4c and s4c600 (the baseline and its 600-round repeat) are `settled`. The comparisons above are between runs that are not all converged by the code's own check.
+3. **Loop-spacing wall** (+-10 % on neighbouring loop centres, 10 x EA, unsourced). Spencer's +-10 % is a bulk fabric figure, not a per-loop limit. Without it
+   the 8 x 8 still holds (edges +22 % vs +12 %, no yarn crossings) and curls about the same (sides +1.7 vs +1.5 R). Default NOT changed: K to decide.
+4. **Two "sourced" values are judgements from indirect evidence**, not measurements: yarn set 0.4 (Nasir 2013 is qualitative; the 1954 data are tensile stress
+   relaxation, not curvature set) and bend_scale 0.006 (a free-fibre bound and one acrylic yarn). Treat both as weak.
+5. **Wide pieces disagree with Tajiri 2024**: we keep side curl, they find top/bottom curl, also with elongated loops (CPI 30).
+6. **No finished half fold of Pattern 1 with today's defaults.** Running on Kaggle GPU (below).
+7. TPI is a placeholder (twist multiplier 3.2) when not given; Neckar builds compute EA/EI on Peirce's radius (assumption); contact flattening is an assumption.
+8. `yarn_kaggle.py fetch --into B` after `--into A` overwrites A's files in the result folder (copy `<workdir>/output/x_<job>/run` out instead). Not fixed.
+9. The cleaned Simulate page has not been run end to end in a browser. The web service needs a restart to serve the new defaults (CONFIG is read at startup).
+
+## Runs still going (Kaggle)
+- `webui/results/fold-S000001-k8` (Pattern 1, half fold, FIRE GPU). A local `yarn_kaggle.py run` process downloads it when done; if the laptop restarted:
+  `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch webui/results/fold-S000001-k8`
+- `scratch/j32_B` (32 x 32, straight yarn + stiff contact, comparison): `... yarn_kaggle.py fetch scratch/j32_B --into stiff0`
+- Result folders of today: `scratch/s4c`, `s4c600`, `s4mu0`, `kc_bend02`, `kc_ten0`, `kc_sp0_run`, `kc_sp0ten0_run`, `j32_soft05`, `j32_soft03`, `a_wide30_s4`.
+
+## Rules the work was done under
+Simulations only on Kaggle (K, 2026-12-09). No invented constants (mark UNSOURCED). No deleting files. Never read or commit keys. Do not edit Study/ or studyv2/.
+The laptop has a memory leak in `wlanext.exe` (6.4 GB, 2026-12-09): background shells get stopped until it is rebooted.
