@@ -30,6 +30,10 @@ For: the reviewing instance. Written by the instance that did the work, so check
    anchors, mu 0.5), the soft contact layer, and the quasi-static solver. Pushed for you: scratch/k9_stiffmu0 (finite, stiff contact, mu 0) - fetch with
    `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch scratch/k9_stiffmu0 --into stiffmu0`, then measure with scripts/tools/measure_curl.py.
    If it rolls, the soft layer and/or friction block the roll; if not, the solver (try FIRE with many steps, as Tajiri's dynamic relaxation).
+   08:52: scratch/k9b_t1mu0_run (finite, soft contact, mu 0, set 0.4, 100 rounds, no creep): sides +2.15 R, edges +25 %, no crossings, "failed" (limit);
+   the 150-round s4mu0 reached +2.82 R: WITHOUT friction the curl is still growing when the run stops. With friction (mu 0.5) it stops at +1.5 R.
+   Not fetched before 09:00: scratch/k9b_t2set02 (set 0.2, mu 0.5, 100 rounds) and scratch/k9_stiffmu0 (see above): fetch each with
+   `yarn_kaggle.py fetch scratch/<folder> --into <job>` (job names t2set02, stiffmu0) and measure with scripts/tools/measure_curl.py and measure_edges.py.
    Still open from the earlier list: (b) the same flat piece relaxed with `relax_job.py` instead of `shell_fold.py --fold-to 0.02`
    (the curl tests go through the fold path, with per-course rest-length conservation); (c) how the stress-free curvature (ref_scale) is defined for the rest shape;
    (d) the soft contact.
