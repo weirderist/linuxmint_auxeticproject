@@ -201,3 +201,23 @@ Every number below was measured in this project unless a source is named. UNSOUR
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
   moment that drives top/bottom curl is smaller. Not resolved: either the switch needs more elongation than CPI 30 gives, or our set yarn under-predicts the
   top/bottom curl of wide pieces. Report as a known difference from Tajiri, not as agreement.
+
+### 6.6 How a cut jersey piece MUST curl (literature, 2026-12-09; K: "edges roll, not a cylinder; corners neutral; narrow strips become rope-like")
+- DIRECTIONS: top and bottom edges roll from the back to the FACE, the sides from the face to the BACK (Ucar 2000 Part 2, p. 120 and Fig. 2; Tajiri 2024;
+  Niu, Dion, Kamien PNAS 2025). The natural curl is therefore a SADDLE (opposite signs), which a sheet cannot take whole (Gaussian curvature costs stretching).
+- HOW FAR (Ucar 2000 Part 2, Table 1, 12 dry-relaxed cotton jerseys, 1 m x 1 m on a table, corners cut at 45 deg "because the curling of one edge will
+  prevent the curling of the other edges"): top/bottom curling distance 2.3-5.7 cm = 55-114 courses; side 7.2-14.8 cm = 93-193 wales; "not more than 20 cm".
+  Side curl reaches further than top/bottom although the loop moment about the course axis is larger, because the fabric is stiffer in that bending.
+  The roll stops when its weight (moment of inertia of the rolled mass) balances the loop moments: GRAVITY sets the curling distance on a table.
+- SO: a large fabric on a table (>> 20 cm): edges roll inward 5-15 cm, the bulk stays flat under its weight, and at the corners the two curls oppose each
+  other (K's observation; Ucar's reason for the 45-deg cut). A piece smaller than the curling distance has nothing holding it flat and rolls up COMPLETELY.
+- WIDTH (Guo, Mehta, Grover, Chen, Lynn, Chen 2013, arXiv:1312.3571, saddle-curved elastic strips): critical width Wc ~ 2.5 sqrt(H / kappa). Narrow strips
+  (W << Wc) keep both curvatures and twist into a helix (rope-like); wide ones (W >> Wc) have one curvature ~0 "for the most parts (except near the edges)" and,
+  when the two natural curvatures have opposite signs (jersey), are BISTABLE: they roll about one axis or the other. Ours: H ~ 0.66 mm (2 yarn diameters),
+  kappa ~ 0.3 /mm (tile) -> Wc ~ 3.7 mm, about 2-3 stitches. Near the free edges the shape departs from the bulk in a boundary layer whose width scales with
+  sqrt(thickness) (Efrati, Sharon, Kupferman 2009, PRE 80 016602).
+- FOR OUR RUNS: every model so far (1.3-5 cm) is far below the curling distance and the model has no gravity or table, so a correct result is a piece that
+  rolls up FULLY in one of the two directions (a tube along the courses or along the wales; a strip becomes a rope). The 8 x 8 with the corotation fix does
+  this (flat start -> top/bottom roll toward the face, k12_c1mu05 / k12_c2mu0; side-roll start -> stays rolled, k12_c3warp): both are valid bistable states.
+  The 32 x 32 from flat (k12_g32co, FIRE GPU, mu 0.5, 300 rounds) stayed flat (kx +0.003, edge stitches +0.033 /mm): WRONG by this standard, still open.
+  "Edges only, bulk flat" needs gravity and a table (or pieces >> 20 cm), which the model does not have.
