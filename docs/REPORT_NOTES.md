@@ -124,7 +124,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Curl magnitude: energy still falling at 150 rounds (slow mode). CHECKED 2026-12-09 (scratch/s4c600, 600 rounds, same 8 x 8 set 0.4 + soft):
   energy 0.10347 at 150 -> 0.10325 at 600 (-0.2 %); curl top +0.03 / bottom -0.59 / sides +1.44 R vs +0.06 / -0.60 / +1.50 at 150 rounds, edges 1.12.
   The curl at 150 rounds is converged within ~4 %: 150 rounds are enough.
-- OPEN: the stored knitting tension (10 cN) is not relaxed; the same stress-relaxation data say it should drop 30-50 % in a day (K decided 2026-12-05 to keep the tension).
+- TENSION RESOLVED (2026-12-09): the 10 cN is the feeder INPUT tension of a circular-knitting study (Mechanika, KTU), applied as a 0.37 % rest-length
+  shortening. It is NOT kept: at the end of every free relaxation the largest yarn strain is 0.003-0.006 % (s4c, s4c600, s4mu0, a_wide30_s4, j32_soft05),
+  i.e. about 0.1 cN left: the free piece shortens its loops by 0.37 % and releases the tension itself, as a fabric off the machine does (consistent with
+  the 1954 stress-relaxation data and Nasir 2013). The input only changes the loop length by 0.37 %, inside the error of a measured loop length.
+  Tension 0 tests running on Kaggle CPU (scratch/kc_curl ten0, scratch/kc_sp0 sp0ten0) to confirm it does not change hold or curl.
+- WAS OPEN: the stored knitting tension (10 cN) is not relaxed; the same stress-relaxation data say it should drop 30-50 % in a day (K decided 2026-12-05 to keep the tension).
 - Kaggle 2026-12-08 20:41: two 32 x 32 kernels (sets 0.5/0.3 soft, straight stiff) QUEUED for over an hour; they hold both GPU slots, so a third push (Pattern 1) was refused
   ("Maximum batch GPU session count of 2 reached"). Pattern 1 with the sourced defaults runs on the ThinkPad instead (webui/results/fold-S000001-k7, scratch/p1_sourced.log).
 - Aspect test, set 0.4 + soft, 150 rounds: TALL 8 wales x 16 courses: side curl +1.6 R, top/bottom small, edges +10 % (Tajiri: side curl, agrees).
@@ -141,6 +146,14 @@ Every number below was measured in this project unless a source is named. UNSOUR
   mu 0 test (8 x 8, set 0.4, 150 rounds, 2026-12-09 06:00): side curl +1.5 -> +2.8 R, top/bottom stay small, edges loosen 1.12 -> 1.30.
   Friction holds back about half of the curl (agrees with Hasani: friction reduces curl) but cannot explain a ~10x shortfall. Next: bending scale
   (0.006 vs 0.02) and the stored tension, one run at a time after Pattern 1.
+- CURL LITERATURE CHECK (2026-12-09): no yarn-level model reproduces curl MAGNITUDE. Tajiri 2024: naturally straight rod, stiff contact, pre-stretch 0.2,
+  dynamic relaxation, bind-off: curl TYPE only ("do not agree quantitatively"). Cirio 2015: edge curl from an added "stitch wrapping" energy with an
+  empirically set stiffness and rest angle pi/2 chosen "for a visually realistic wrapping effect" (not physics: our model resolves the wrapping with real
+  contact, so adding it would count it twice). Sperl 2022: curling explicitly left out. Mahadevan 2026 (Knitting Multistability): cut jersey curls on all
+  four edges, curvature CONCENTRATED AT THE EDGES (rolls), saddle overall.
+- SUSPECT FOUND: the loop-spacing limit (+-10 % on neighbouring loop-centre distances, 10 x EA wall, added 2026-12-05). Spencer's +-10 % is the spread of
+  BULK fabric dimensions between dry and fully relaxed, not a wall on every loop pair at a cut edge. Every run ends at exactly "largest change 10.0 %":
+  the wall is active. It may both hold the edges (the earlier "holds" results) and stop them rolling. Test without it on Kaggle CPU (scratch/kc_sp0).
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
