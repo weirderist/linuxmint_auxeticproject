@@ -158,6 +158,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   kx +0.18 /mm, ky -0.145 /mm: a SADDLE with roll radii 5.5-7 mm, sides to the back and top/bottom to the face = real jersey, at a realistic size.
   The yarn model therefore produces the right natural curl; the FINITE pieces only show a U-bend of radius ~300 mm. A saddle cannot be taken by a flat
   sheet without stretching, so real fabric puts the curvature into edge rolls (Mahadevan 2026); something in the finite runs blocks that edge layer.
+- Kaggle CPU (scratch/kc_bend02, kc_ten0; 8 x 8, set 0.4, 150 rounds, spacing wall ON): bending 0.02 (3.3x) -> sides +1.51 R, top/bottom +0.05/-0.56,
+  edges 1.12; tension 0 -> +1.50 / +0.06 / -0.60, edges 1.12; baseline s4c +1.50 / +0.06 / -0.60. NEITHER changes the curl: a force balance would move
+  with a 3.3x bending moment, so the curl is set by a GEOMETRIC limit, i.e. the spacing wall. Tension 0 also holds exactly as 10 cN (tension confirmed irrelevant).
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
