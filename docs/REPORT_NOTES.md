@@ -288,3 +288,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (capped at 7 %). A spun yarn bends with its fibres sliding (its bending set is the yarn set); so now --no-yield-bending (axial yield only, ef61a92).
   The axial set also MOVES rest length along each course from slack to stretched segments, total kept (relax_solver.permanent): this is yarn length
   migration driven by the tension/compression sites, as K describes; it is OFF in default runs (yield 0). Test with axial-only yield: scratch/k22_f4yax.
+- TABLE, tall 8 x 16, bend 0.11, fix, NO macro modes (scratch/k20_tblface_run, k20_tblback_run): face down -> nearly flat (sides +1.7 R toward the back,
+  top/bottom blocked by the table); back down -> bottom -8 R toward the face (free), sides +0.8 R (blocked). Both curl far less than the same piece with the
+  macro modes and no table (k16_b011_tall: bottom -24.5 R): without the large-scale bending modes the solver crawls on the slow curl mode, so these do not
+  test the table. Gravity is negligible at 1-2 cm, as estimated. Re-run with --macro: scratch/k23_tbmface, k23_tbmback.
