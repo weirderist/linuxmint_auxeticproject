@@ -164,6 +164,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Spacing wall OFF (scratch/kc_sp0_run, kc_sp0ten0_run): sides +1.68 / +1.72 R (was +1.50), top +0.03, bottom -0.33, edges 1.22 (was 1.12), no yarn crossings.
   The wall is NOT why the edges do not roll. Cause still unknown; see docs/REVIEW_HANDOVER.md, item 1.
 - CAVEAT: the mu 0, bending, tension, spacing and 32 x 32 runs end "failed" (last solve hit its step / iteration limit); only s4c and s4c600 are "settled".
+- TILE AT TODAY'S VALUES (2026-12-09 08:35, Kaggle CPU, scratch/k9_tnew_run, tile_sim --do curl, Neckar build R 0.164 mm, E 500, bend 0.006, set 0.4; the tile has
+  stiff vertex contact and NO friction): natural curvature kx +0.295 /mm (roll radius 3.4 mm), ky -0.161 /mm (6.2 mm): a strong saddle, sides to the back,
+  top/bottom to the face, as real jersey. With solid-rod bending (k9_tb1_run, bend 1.0): +0.401 / -0.337 /mm. So TODAY'S YARN VALUES DO DRIVE A REAL ROLL.
+  The finite 8 x 8 piece reaches about 0.012 /mm (25 x less). The block is in the finite-piece relaxation, not in the yarn values: friction (stick anchors,
+  mu 0.5) and/or the soft contact layer (the tile has neither), or the quasi-static solver not reaching the rolled state. Test pushed for the reviewer:
+  scratch/k9_stiffmu0 (finite 8 x 8, stiff contact, mu 0, set 0.4, 150 rounds) = the tile's assumptions on a cut piece.
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending

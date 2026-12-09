@@ -25,7 +25,12 @@ For: the reviewing instance. Written by the instance that did the work, so check
    several mm (different measure: only the order of magnitude is compared). The endless tile gives a saddle with 5.5-7 mm radii (computed at E 3700, set 0.5,
    older contact: NOT recomputed under today's defaults).
    Ruled out on the 8 x 8: rounds (600 vs 150), bending x3.3, tension 0, loop-spacing wall off. Friction 0 roughly doubles it (+2.8 R), no more.
-   NOT yet tested, suggested: (a) tile curvature under today's defaults; (b) the same flat piece relaxed with `relax_job.py` instead of `shell_fold.py --fold-to 0.02`
+   DONE 08:35 (a): tile curvature under today's values = kx +0.295 /mm, ky -0.161 /mm (radii 3.4 / 6.2 mm; stiff contact, no friction; scratch/k9_tnew_run):
+   the yarn values DO drive a real roll; the finite piece takes ~1/25 of it. So look at what the finite run has and the tile has not: friction (stick
+   anchors, mu 0.5), the soft contact layer, and the quasi-static solver. Pushed for you: scratch/k9_stiffmu0 (finite, stiff contact, mu 0) - fetch with
+   `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch scratch/k9_stiffmu0 --into stiffmu0`, then measure with scripts/tools/measure_curl.py.
+   If it rolls, the soft layer and/or friction block the roll; if not, the solver (try FIRE with many steps, as Tajiri's dynamic relaxation).
+   Still open from the earlier list: (b) the same flat piece relaxed with `relax_job.py` instead of `shell_fold.py --fold-to 0.02`
    (the curl tests go through the fold path, with per-course rest-length conservation); (c) how the stress-free curvature (ref_scale) is defined for the rest shape;
    (d) the soft contact.
    Checked 08:20: the baseline `s4c` ran WITH creep (creep_tau 1 h, hours 0.1, after round 30: 120 "plastic:" lines, energy falls steadily), `s4c600` and all
