@@ -257,3 +257,24 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - DEFAULT CHANGED (2026-12-09 14:10, K's decision): bend_scale 0.006 -> 0.11 (yarn_defaults.STANDARD; Ucar 2000 measured cotton yarn, scaled to the count).
   shell_fold --resume now also compares bend_scale, so an older run is not silently continued at the new value (pass --bend-scale 0.006 to resume it).
   The web page reads the defaults at start-up: restart the web service to see 0.11 there. Pattern 1 at 0.11: not run yet (GPU budget).
+
+### 6.7 Yarn length migration (K 2026-12-09: "yarn must not be concretely fixed; loops supply yarn where it is needed; keep the loop shape")
+- LITERATURE (PDFs in Auxetic Work\claude): Poincloux, Adda-Bedia, Lechenault 2018 PRX 8 021075 (arXiv:1801.08355): a knit's shape and elasticity follow from
+  yarn bending + CONSERVATION OF THE TOTAL YARN LENGTH + fixed stitch topology; "the yarn is not attached to these topological units and is allowed to slide
+  from one stitch to another". Poincloux et al. 2018 PRL 121 058002 (arXiv:1803.00815): under load the yarn slides at the crossings in stick-slip events
+  (friction), smaller than a stitch; "the connectivity of the network is locked". Munden 1959 (via citing works): in relaxation the loop length stays about
+  constant and the dimensions follow from it; yarn moves between loops under load (and by "robbing back" during knitting, Spencer).
+- IN THE CODE, three routes: (1) fold stages: rest lengths follow the shell strain map (stage_factors; K's strain-map rule, 2026-12-05: shortened where
+  compressed, lengthened where stretched); (2) every final round: capstan slip moves rest length toward the higher tension (relax_state.migrate, Shiryaev
+  2018) - nearly inert in a free piece because tensions equalise; (3) material sliding: the yarn's own points slide through the crossings (vertices move
+  along the yarn), limited by stick friction and contact.
+- MEASURED (scripts/tools/measure_migration.py: crossings with each neighbouring course, built resampled to the relaxed resolution, matched in order):
+  s4c600 (0.006, no fix): yarn slid through a crossing median 0.17 mm, 95th 0.64, max 0.88; yarn between neighbouring crossings changed median 13 %, 95th 62 %.
+  k12_c1mu05 (fix): 0.30 / 0.74 / 0.82 mm, 18 % / 64 %. k16_b011_tall (fix, 0.11): 0.24 / 0.79 / 0.97 mm, 18 % / 56 %. Course length -0.37 % = exactly the
+  10 cN knitting-tension shortening released. Crossing counts per course pair unchanged in almost all pairs: the interlooping holds.
+  -> the yarn is NOT fixed: it slides 1-2 R through crossings and loops trade length, with the topology kept. Upper bounds: the contact point can also move
+  along a long contact without sliding.
+- WHAT STOPS RELAXATION SHORT OF THE PHYSICAL LIMITS: the fold's stage-strain guard (--stage-strain-max 0.01: undo a stage above 1 % yarn strain and stop;
+  the code calls it UNSOURCED, "K to choose"; the cotton recovery table puts the elastic limit near 1 %) and the +-10 % loop-spacing wall (unsourced).
+  The physical alternative: strain allowed up to breaking (7 %), with a permanent set above the elastic limit (--yield-strain 0.01, existing). Test queued
+  (scratch/k21_f4yield, the f4 half fold at bend 0.11 with --stage-strain-max 0.07 --yield-strain 0.01).
