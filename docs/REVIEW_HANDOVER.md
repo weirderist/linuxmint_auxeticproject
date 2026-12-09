@@ -28,11 +28,16 @@ For: the reviewing instance. Written by the instance that did the work, so check
 1. **Curl is far too small - CAUSE FOUND 09:45, fix under test (details: docs/REPORT_NOTES.md, "CURL CAUSE FOUND").** The stress-free curvature kb0 is
    stored as global vectors, so pre-curved yarn pays bending energy for turning over as a rigid body; a roll turns the edges 1-2 rad, so cut pieces could not
    roll (a piece started rolled unrolled, with or without friction), while the endless tile (small turns) wants kx +0.3..0.4 /mm. Fix: `shell_fold --corotate`
-   (relax_solver.corotate_kb0, rest curvature in the fabric's own frame, after Bergou et al. 2008). Tested 10:27 (results table in REPORT_NOTES): cut pieces
-   now curl at the tile's natural curvature and hold together; ON by default since 3a4a596 (`--no-corotate` = old behaviour; resumed old runs keep it).
+   (relax_solver.corotate_kb0, rest curvature in the fabric's own frame, after Bergou et al. 2008). Tested 10:27 (results table in REPORT_NOTES): the 8 x 8
+   now curls at the tile's natural curvature and holds together; ON by default since 3a4a596 (`--no-corotate` = old behaviour; resumed old runs keep it).
+   NOT YET SHOWN ON A LARGE PIECE: scratch/k12_g32co (32 x 32, fix, FIRE GPU, mu 0.5, 300 rounds, flat start) stayed flat (kx +0.003 /mm) with the energy
+   still falling slowly (1.8086 -> 1.7992): FIRE without the large-scale bending modes crawls. Re-run with L-BFGS + --macro on Kaggle CPU: scratch/k14_c32lb
+   (pushed 11:10, may take 8-10 h; fetch `yarn_kaggle.py fetch scratch/k14_c32lb --into c32lb`, then copy <workdir>/output/x_c32lb/run as usual).
+   WHAT A CORRECT RESULT IS (docs/REPORT_NOTES.md 6.6, Ucar 2000, Guo 2013): pieces smaller than the curling distance (5-15 cm) roll up fully, in ONE of two
+   directions (bistable); only large pieces on a table (gravity) roll at the edges with a flat bulk. All our pieces are below that, and there is no gravity.
    CHECK: (a) Pattern 1 with the fix, webui/results/fold-S000001-k9 (Kaggle GPU, pushed 10:33; fetch: `yarn_kaggle.py fetch webui/results/fold-S000001-k9`),
-   compare with k8 (no fix); (b) scratch/k12_g32co (32 x 32, fix, FIRE GPU): do different edges roll different ways (saddle) on a large piece?
-   (c) a small flat piece picks ONE curl direction (top/bottom from flat, sides from a side roll): path-dependent; say so when reporting curl type.
+   compare with k8 (no fix); (b) k14_c32lb as above; (c) scratch/k13_wide (32 x 8) and k13_tall (8 x 16) with the fix (Kaggle CPU, pushed 10:38).
+   (d) a small flat piece picks ONE curl direction (top/bottom from flat, sides from a side roll): bistable, path-dependent; say so when reporting curl type.
    Only shell_fold's FINAL relaxation uses it; stretch_test, relax_job and tile_sim still keep kb0 fixed in the global frame (large turns of loops or fabric,
    e.g. in a stretch test, still pay that energy): review whether they need it. The frame is the best rotation of the 64 nearest BASELINE vertices (radius about
    1 mm, about one stitch): it follows the fabric, so a loop turning relative to its neighbours still costs energy (no material frame / twist in this model).
