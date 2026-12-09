@@ -84,6 +84,21 @@ Each entry gives the citation, what it was used for, and where (file or CLAUDE.m
 | Kaggle (GPU batch notebooks) | Long fold and stretch runs |
 | `_from_server/home/polymers-14-00451-with-cover.pdf` (*Polymers* 14, 451) | Copied from the old server; no use found in the code. Ask K what it is |
 
+## Downloaded 2026-12-09 17:00, NOT yet read (for the next tasks; see docs/NEXT_INSTANCE_BRIEF.md)
+
+Title page and abstract checked only. All [claude folder], arXiv (free).
+- Crassous, Poincloux, Steinberger (2024), "Metastability of a periodic network of threads: what are the shapes of a knitted fabric?", arXiv:2404.07811:
+  friction between threads holds a jersey knit in a continuous set of metastable rest shapes (history dependent); discrete elastic rods with dry friction.
+  For T1 (what holds the cut edge) and caveat 3 (path dependence).
+- Faulconnier, Michel, Adda-Bedia, Crassous, Steinberger (2026), "Laddering of a knitted fabric: a topology-induced failure", arXiv:2604.20580:
+  unravelling after a broken thread; friction at the contacts sets its speed. For T1.
+- Niu, Dion, Kamien (2024), "You have to grow wefts to fold them", arXiv:2408.08409: geometric model of self-folding; per the search summary it argues
+  edge curl is a bulk rather than a boundary stress (CHECK in the text). For T1/T3.
+- Dresselhaus, Mahmoudi, Niu, Poincloux, Sanchez, Dimitriyev (2026), "Textiles: from twisted yarn to topology and mechanics", arXiv:2604.09005 (review). Background.
+- Mahadevan et al., "Knitting Multistability", arXiv:2410.14810: already in K's folder (not downloaded twice). For T3 (caveat 15).
+- Abstract only (no free PDF found): "Bending rigidity of yarns using beam method on a two-support configuration", Indian J. Fibre Text. Res. 45(1)
+  40-48 (2020): the two-support beam reads at least 1.6 x KES-FB-2 for yarns, so Ucar's two-support value (bend 0.11) may be high. Caveat 9.
+
 ## In the sources folder but not cited in the code yet
 
 These are kept for the report, or as candidates for future checks:

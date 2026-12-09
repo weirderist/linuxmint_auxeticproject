@@ -114,6 +114,9 @@ Facts so far (details in REPORT_NOTES 2026-12-09):
   Mahadevan 2026; Tajiri 2024). That saddle needs in-plane strain, which the wall blocks.
 - Without the wall (k19_b011sp0, bend 0.11) the edge loops open +77 % and yarn ends splay: something that holds real cut-edge loops together
   is missing from the model.
+- Start R1 with the papers downloaded at handover (SOURCES.md, "Downloaded 2026-12-09 17:00, NOT yet read"): Crassous, Poincloux, Steinberger 2024
+  (friction holds a jersey knit in metastable rest shapes; DER + dry friction: the closest model to ours), Faulconnier 2026 (laddering /
+  unravelling), Niu 2024 (edge curl from bulk stress?).
 - Find out what it is from the literature BEFORE coding (research **R1**). Candidates: friction with the real normal force at flattened crossings
   (Cirio 2015 persistent contacts; Poincloux 2018 PRL stick-slip); the set (plastic rest shape) of the loops, which our model gives only past the
   1 % yield; fibre cohesion / hairiness at a cut end; how the edges of our pieces are made (`relax_solver.knit_edges`: which edges are bound off,
@@ -184,6 +187,8 @@ changed, and anything still running on Kaggle (folder, slug, expected end, fetch
 
 **Parameters**
 9. Bend 0.11 rests on one measurement (Ucar 2000, 29.5 tex) scaled with the count; tex^2 scaling would give 0.19. Pattern 1 not folded at 0.11.
+   NEW (17:00): Ucar used a two-support method; the abstract of IJFTR 45(1) 40-48 (2020) says the two-support beam reads at least 1.6 x the
+   KES-FB-2 pure-bending value, so 0.11 may be too high (docs/PAPERS_TO_SOURCE.md 7b; abstract only, not yet in SOURCES.md).
 10. Yarn set 0.4 rests on indirect evidence (Nasir is qualitative; the 1954 data are tensile stress relaxation, not curvature set).
 11. Friction 0.5 is fibre-on-fibre used as yarn-on-yarn; the measured yarn-on-yarn 0.36-0.40 is unread (paywalled).
 12. Yield 1 % from a secondary source; one yield value, no hardening; the 7 % set cap is a judgement.

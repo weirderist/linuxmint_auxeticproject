@@ -13,6 +13,7 @@ Details marked "check" are from memory or a citing paper: verify the exact title
 | 4 | "Relaxation of stress in stretched cellulose fibres", *J. Textile Institute Transactions* 45(6), 1954, doi:10.1080/19447027.1954.10807250 (only the abstract was read) | Basis of the yarn set 0.4 | 10 |
 | 5 | Postle & Munden, dry-relaxed knitted-loop configuration, *J. Textile Institute* 1967 (check; cited by Ucar 2000 Part 1 for the worsted bending rigidity 1.2e-2 gf cm^2) | Second measured knitting-yarn bending rigidity, to check the bend 0.11 scaling | 9 |
 | 6 | Kurbak & Ekmen (2008), *Textile Research Journal* 78(3): geometrical model of the widthwise curling of plain knitted fabrics (check) | Curl of jersey edges (only cited qualitatively so far) | 1, 4 |
+| 7b | "Bending rigidity of yarns using beam method on a two-support configuration", *Indian J. Fibre Text. Res.* 45(1), 40-48 (2020) (Heriot-Watt research portal; ICAR krishi repository record 563895; NISCAIR open access, PDF not found by Claude) | Abstract: the two-support beam method gives values at least 1.6 x the KES-FB-2 pure-bending tester, with high scatter for spun yarns. Ucar 2000 measured our bend 0.11 basis with a two-support method, so 0.11 may be high: we need the paper's numbers | 9 |
 | 7 | Behera, Sardana, Verma (2001), *Indian J. Fibre Text. Res.* 26, 280-286 (a clean PDF: our text extraction garbled the units of Table 3) | Flexural rigidity of a 21.6 tex cotton ring yarn: a second check of bend 0.11 | 9 |
 
 ## Background (already used through secondary sources)
