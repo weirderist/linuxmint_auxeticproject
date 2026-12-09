@@ -237,3 +237,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - WIDE 32 x 8 strip with the fix (scratch/k13_wide_run, flat start, mu 0.5): across the narrow width the strip curls toward the FACE (ky -0.113 /mm, bottom
   edge -5.6 R), along its length the ends lift to the BACK in a shallow U (sides +13 R): a saddle / "double curl" (Tajiri), the start of a rope. Without the
   fix the same strip only did the U (a_wide_s4). Edges +17 %, no crossings. So the wide piece now shows top/bottom curl, as Tajiri's wide pieces do.
+- 2026-12-09 13:10, with the fix (curvatures after removing the piece's rigid turn, measure_curvature):
+    tall 8 x 16, mu 0.5: ky -0.020 (bottom edge -6.8 R) | mu 0.36: -0.023 (bottom -7.7 R) | mu 0: -0.066 (bottom -14.2 R, top -7.9 R; edges +23-28 %)
+    -> friction limits how far the edge roll runs; the measured yarn-yarn range (0.36-0.5) makes little difference, only no friction does.
+    8 x 8, bend_scale 0.11 (Ucar's measured cotton B scaled to our count), mu 0.5: ky -0.219 /mm (top and bottom roll to the face; the piece also turned
+    91 deg as a whole, which is free now), edges +21 / +33 % (some spreading of the corner yarn ends). With 0.006 the same run gave -0.108.
+    -> with the measured bending rigidity the curl reaches the tile's natural curvature range from a flat start, with normal friction.
+  Fold check with 0.11 pushed: scratch/k17_f4b011 (the f4 half fold of the 8 x 8, which reached 0.35 at 0.006); tall with 0.11: scratch/k16_b011_tall.
