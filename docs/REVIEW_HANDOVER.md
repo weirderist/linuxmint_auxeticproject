@@ -20,7 +20,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
 - 2026-12-09 10:45, after the corotation change, all 23 pass: yarn_corotate (new), measure_curvature (new), shell_fold, yarn_core, yarn_outer_contact,
   yarn_plastic, yarn_defaults, packing, api, shellsim, sim_suite, parse_scripts, yarn_kaggle_cancel, kaggle_controller, loop_grade, runview, yarn_fire,
   yarn_contact_step, yarn_bend_min, yarn_twist, yarn_ref_smooth, stretch_test, knit_edges.
-- The FULL suite was not re-run today (last full run 2026-12-08: 47 of 48; test_boot fails only while solver jobs run).
+- 2026-12-09 13:55, FULL suite: all 51 test files pass (tests/test_*.py, incl. test_boot with no local jobs, and the new test_yarn_corotate,
+  test_measure_curvature, test_yarn_gravity).
 - Measurement tools used for the curl / edge numbers: `scripts/tools/measure_curl.py` (lift in R), `scripts/tools/measure_edges.py` (edge loop growth),
   `scripts/tools/measure_curvature.py` (1/mm, comparable with tile_sim) - run from the repo root on a `scratch/` run folder.
 
