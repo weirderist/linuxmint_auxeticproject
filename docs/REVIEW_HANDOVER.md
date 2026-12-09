@@ -70,6 +70,11 @@ For: the reviewing instance. Written by the instance that did the work, so check
    runs only s4c and s4c600 (the baseline and its 600-round repeat) are `settled`. The comparisons above are between runs that are not all converged by the code's own check.
 3. **Loop-spacing wall** (+-10 % on neighbouring loop centres, 10 x EA, unsourced). Spencer's +-10 % is a bulk fabric figure, not a per-loop limit. Without it
    the 8 x 8 still holds (edges +22 % vs +12 %, no yarn crossings) and curls about the same (sides +1.7 vs +1.5 R). Default NOT changed: K to decide.
+   UPDATE 14:55 (bend 0.11, fix): without the wall the 8 x 8 curls on all four edges (saddle) but the edge loops open +77 % and yarn ends splay (loop shape
+   damaged); with it they hold. So at 0.11 the wall does real work. Needed: a physical mechanism that keeps cut-edge loops (fibre cohesion, yarn flattening).
+3b. **Yarn length migration** (REPORT_NOTES 6.7, scripts/tools/measure_migration.py): the yarn slides 1-2 R through crossings and loops trade length, with the
+   topology kept; the fold stage guard (1 % strain, "K to choose") stops folds long before the breaking strain. Test with plastic yield at 1 % and the guard
+   at 7 %: scratch/k21_f4yield (Kaggle CPU, pushed 14:53).
 4. **Two "sourced" values are judgements from indirect evidence**, not measurements: yarn set 0.4 (Nasir 2013 is qualitative; the 1954 data are tensile stress
    relaxation, not curvature set). bend_scale is now 0.11 from Ucar 2000's MEASURED cotton knitting yarn (0.8e-2 gf cm^2, 29.5 tex), scaled to 49.2 tex in
    proportion to the count (tex^2 would give 0.19): the scaling is the judgement. Pattern 1 has NOT been folded at 0.11 (GPU budget): run it first.
