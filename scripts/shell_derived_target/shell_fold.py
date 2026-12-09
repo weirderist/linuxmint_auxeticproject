@@ -377,6 +377,7 @@ def parse(argv):
     A('--stage-strain-max', type=float, default=0.01, help='undo a fold stage that stretches the yarn beyond this and stop the fold there (0 = off; 1 %% = the old visible-stretch flag, UNSOURCED: K to choose)')
     A('--warp-kx', type=float, default=0.0, help='final relaxation starts from the sheet bent into a cylinder, curvature along the courses (1/mm, + toward +z); a start, not held (relax_job --warp-kx)')
     A('--warp-ky', type=float, default=0.0, help='same along the wales')
+    A('--yield-bending', action=argparse.BooleanOptionalAction, default=True, help='the yield strain also sets bending (surface strain of a solid rod); --no-yield-bending: axial yield only (a spun yarn bends with its fibres sliding; its bending set is the yarn set, --ref-scale)')
     A('--table', choices=('off', 'face', 'back'), default='off', help='final relaxation: the piece lies on a table with that side down, under the yarn weight (from the count; mm builds). Curl is measured on a flat surface and the roll weight limits it (Ucar 2000). off = no weight (before 2026-12-09)')
     A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
@@ -509,7 +510,7 @@ def run_fold(g, out, sh, meta):
             if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
             sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP); nround[0] += 1
             if nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True); return
-            if g.yield_strain or a_creep: print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap), 100*g.set_cap), flush=True)
+            if g.yield_strain or a_creep: print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap, bend=g.yield_bending), 100*g.set_cap), flush=True)
         energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
         rs.run(sim, relax_final, energy, on_round, k0=(k0 if phase == 'final' else 0)); status = sim.state.value
     dmin_f = ctx.min_distance(); e1 = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim)
@@ -552,7 +553,7 @@ def main():
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0
         if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
-        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

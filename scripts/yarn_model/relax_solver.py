@@ -394,22 +394,25 @@ def creep(sim, a):
     off, seg, tri, l0, lbar = pack(sim); kb0 = baseline_curvature(sim, tri); kb, _ = _kb_np(sim, tri); sim.kb0 = kb0 + a*(kb - kb0)
     for y in sim.yarns: y.l0 = y.l0 + a*(np.linalg.norm(np.diff(y.X, axis=0), axis=1) - y.l0)
 
-def plastic(sim, eps_y):
-    """Permanent set: elastic strain beyond eps_y (axial, and surface bending strain R x |kb - kb0| / lbar) moves into the stress-free state at once; what stays below eps_y stays stored
-    (and creeps, see creep). One yield strain for both, no hardening: a modelling choice, UNSOURCED. Returns the largest strain that was set."""
-    off, seg, tri, l0, lbar = pack(sim); kd = _kb_np(sim, tri)[0] - baseline_curvature(sim, tri); eb = sim.R*np.linalg.norm(kd, axis=1)/lbar
-    sim.kb0 = sim.kb0 + kd*np.maximum(0.0, 1.0 - eps_y/np.maximum(eb, 1e-30))[:, None]; mx = max(0.0, float((eb - eps_y).max())) if len(eb) else 0.0
+def plastic(sim, eps_y, bend=True):
+    """Permanent set: elastic strain beyond eps_y (axial, and with bend=True also surface bending strain R x |kb - kb0| / lbar) moves into the stress-free state at once; what stays
+    below eps_y stays stored (and creeps, see creep). One yield strain for both, no hardening: a modelling choice, UNSOURCED. bend=False: axial only (2026-12-09: the solid-rod surface
+    strain is far above a spun yarn's fibre strains, so a 1 % yield set nearly every loop's curvature). Returns the largest strain that was set."""
+    off, seg, tri, l0, lbar = pack(sim); mx = 0.0
+    if bend:
+        kd = _kb_np(sim, tri)[0] - baseline_curvature(sim, tri); eb = sim.R*np.linalg.norm(kd, axis=1)/lbar
+        sim.kb0 = sim.kb0 + kd*np.maximum(0.0, 1.0 - eps_y/np.maximum(eb, 1e-30))[:, None]; mx = max(0.0, float((eb - eps_y).max())) if len(eb) else 0.0
     for y in sim.yarns:
         l = np.linalg.norm(np.diff(y.X, axis=0), axis=1); e = l/y.l0 - 1.0; ex = np.sign(e)*np.maximum(0.0, np.abs(e) - eps_y)
         y.l0 = l/(1.0 + e - ex); mx = max(mx, float(np.abs(ex).max()))
     return mx
 
-def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0):
+def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0, bend=True):
     """Plastic set (eps_y > 0) then creep (a_creep > 0), with the TOTAL they add to the stress-free state held within cap (axial and surface bending strain; 0 = no cap). Slip between
     segments is not counted. Returns the largest strain set by the plastic step."""
     off, seg, tri, l0, lbar = pack(sim); k_old = baseline_curvature(sim, tri).copy(); l_old = [y.l0.copy() for y in sim.yarns]
     if not hasattr(sim, 'set_kb'): sim.set_kb = np.zeros_like(k_old); sim.set_l = np.zeros(len(l0))
-    mx = plastic(sim, eps_y) if eps_y else 0.0
+    mx = plastic(sim, eps_y, bend) if eps_y else 0.0
     if a_creep: creep(sim, a_creep)
     if cap:
         tot = sim.set_kb + (sim.kb0 - k_old); n = sim.R*np.linalg.norm(tot, axis=1)/lbar; tot = tot*np.minimum(1.0, cap/np.maximum(n, 1e-30))[:, None]

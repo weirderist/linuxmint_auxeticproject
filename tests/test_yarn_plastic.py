@@ -14,6 +14,8 @@ assert np.allclose(e, [0.02, 0.0]), e                          # elastic strain 
 y.X = np.array([[0.0, 0, 0], [1.0, 0, 0], [1.0, 1.0, 0]]); y.l0 = np.ones(2); sim.kb0 = np.zeros((1, 3))
 sv.plastic(sim, 0.02); kb = sv._kb_np(sim, sv.pack(sim)[2])[0]
 assert abs(sim.R*np.linalg.norm(kb - sim.kb0) - 0.02) < 1e-9    # a sharp bend keeps only the yield bending strain
+y.X = np.array([[0.0, 0, 0], [1.0, 0, 0], [1.0, 1.0, 0]]); y.l0 = np.ones(2); sim.kb0 = np.zeros((1, 3))
+sv.plastic(sim, 0.02, bend=False); assert np.allclose(sim.kb0, 0.0)          # axial-only yield: the bend is not set
 
 def stretch_energy():
     y.X = np.array([[0.0, 0, 0], [1.1, 0, 0], [2.1, 0, 0]]); off, seg, tri, l0, lbar = sv.pack(sim)
