@@ -35,8 +35,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
    (pushed 11:10, may take 8-10 h; fetch `yarn_kaggle.py fetch scratch/k14_c32lb --into c32lb`, then copy <workdir>/output/x_c32lb/run as usual).
    WHAT A CORRECT RESULT IS (docs/REPORT_NOTES.md 6.6, Ucar 2000, Guo 2013): pieces smaller than the curling distance (5-15 cm) roll up fully, in ONE of two
    directions (bistable); only large pieces on a table (gravity) roll at the edges with a flat bulk. All our pieces are below that, and there is no gravity.
-   CHECK: (a) Pattern 1 with the fix, webui/results/fold-S000001-k9 (Kaggle GPU, pushed 10:33; fetch: `yarn_kaggle.py fetch webui/results/fold-S000001-k9`),
-   compare with k8 (no fix); (b) k14_c32lb as above; (c) scratch/k13_wide (32 x 8) and k13_tall (8 x 16) with the fix (Kaggle CPU, pushed 10:38).
+   CHECKED (a) 13:10: Pattern 1 with the fix (webui/results/fold-S000001-k9) = k8 within median 0.11 mm, fold 0.50, no crossings: the fix is safe for folds.
+   CHECK: (b) k14_c32lb as above; (c) scratch/k13_wide (32 x 8) and k13_tall (8 x 16) with the fix (Kaggle CPU, pushed 10:38).
    (e) NEW, untested in a run: `--table face|back` (yarn weight over a table, relax_solver.set_gravity; tests/test_yarn_gravity.py), for large pieces.
    (d) a small flat piece picks ONE curl direction (top/bottom from flat, sides from a side roll): bistable, path-dependent; say so when reporting curl type.
    Only shell_fold's FINAL relaxation uses it; stretch_test, relax_job and tile_sim still keep kb0 fixed in the global frame (large turns of loops or fabric,

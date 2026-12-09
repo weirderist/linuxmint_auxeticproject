@@ -244,3 +244,5 @@ Every number below was measured in this project unless a source is named. UNSOUR
     91 deg as a whole, which is free now), edges +21 / +33 % (some spreading of the corner yarn ends). With 0.006 the same run gave -0.108.
     -> with the measured bending rigidity the curl reaches the tile's natural curvature range from a flat start, with normal friction.
   Fold check with 0.11 pushed: scratch/k17_f4b011 (the f4 half fold of the 8 x 8, which reached 0.35 at 0.006); tall with 0.11: scratch/k16_b011_tall.
+- PATTERN 1 WITH THE FIX (webui/results/fold-S000001-k9, Kaggle FIRE GPU): fold 0.50 reached, strain 0.04 %, no crossings, edges +22 / +17 %, interior +13 %:
+  the same as without it (k8); vertices differ by median 0.11 mm (95th 0.22, max 0.63 mm). The corotating rest curvature does not change the fold.
