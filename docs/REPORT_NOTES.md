@@ -234,3 +234,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (0.19 if it scaled with tex^2 as a solid rod). The 0.006 (free-fibre bound with a low fibre modulus; Ding's acrylic 0.0032) is therefore probably too low
   for cotton. Test with 0.11 pushed (scratch/k16_b011_8x8; the tall one waits for a Kaggle CPU slot). Default NOT changed yet: it also changes folds and
   stretch tests; K to decide with the results.
+- WIDE 32 x 8 strip with the fix (scratch/k13_wide_run, flat start, mu 0.5): across the narrow width the strip curls toward the FACE (ky -0.113 /mm, bottom
+  edge -5.6 R), along its length the ends lift to the BACK in a shallow U (sides +13 R): a saddle / "double curl" (Tajiri), the start of a rope. Without the
+  fix the same strip only did the U (a_wide_s4). Edges +17 %, no crossings. So the wide piece now shows top/bottom curl, as Tajiri's wide pieces do.
