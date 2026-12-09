@@ -218,6 +218,7 @@ def main():
     a.add_argument('--reset', type=float, default=1.0, help='fraction of the way l0 and kb0 move to the current state per reset')
     a.add_argument('--strain', default='0.05,0.1,0.2'); a.add_argument('--delta', type=float, default=0.05, help='bending angle across the tile for the stiffness difference (rad)')
     a.add_argument('--maxiter', type=int, default=1500); a.add_argument('--perturb', type=float, default=0.02); a.add_argument('--seed', type=int, default=0)
+    a.add_argument('--contact-outer', choices=('off', 'auto'), default='off', help='auto (needs --folder of a mm Neckar build): the two-phase soft contact of shell_fold --contact-outer auto (soft layer out to the free radius, Neckar law, El Messiry modulus, stiff core); off = stiff contact at 2R as before 2026-12-09')
     a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--free-size', action='store_true', help='rest state at zero mean in-plane stress (tile size free) instead of the built size'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', help='output folder (default: --folder, else tile_out)')
     g = a.parse_args(); W, C, R = g.W, g.C, g.R; sv.BEND_SCALE = g.bend_scale
     if g.folder:
@@ -229,6 +230,10 @@ def main():
     if g.folder: pass
     elif g.ne and g.cpi and g.wpi: R = 25.4/(28.0*math.sqrt(g.ne))/2; W = 25.4/g.wpi; C = 25.4/g.cpi
     elif g.ne or g.cpi or g.wpi: sys.exit('give all of --ne --cpi --wpi, or none')
+    if g.contact_outer == 'auto':          # the same soft contact as the finite fold (shell_fold): set before the tile's energy is compiled
+        if not g.folder: sys.exit('--contact-outer auto needs --folder')
+        r_out = YD.outer_cap(meta)[0]; mu0 = YD.free_packing(meta, r_out); sv.set_core(YD.core_ratio(meta)); sv.set_outer(r_out, sv.outer_stiffness_modulus(YD.YARN_EC, r_out), mu0)
+        print('two-phase contact: soft layer out to 2 x %.4f mm (free packing %s), stiff core from 2 x %.2f R, compression modulus %.2f N/mm^2' % (r_out, mu0, sv.CORE, YD.YARN_EC), flush=True)
     g.out = g.out or 'tile_out'; os.makedirs(g.out, exist_ok=True); rp = os.path.join(g.out, 'tile_result.json'); t_start = time.time()
     def save(o, status='running'):
         d = dict(o, status=status, args=vars(g), matrix=M, elapsed=time.time() - t_start); json.dump(d, open(rp + '.tmp', 'w'), indent=1); os.replace(rp + '.tmp', rp)
