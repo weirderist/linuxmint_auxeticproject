@@ -132,6 +132,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Tajiri attribute the switch to the LOOP shape: their wide pieces had horizontally elongated loops (w/c grows with Nw/Nc, Fig. 2b) from the tension on the machine. Our builder
   gives every piece the same loop (from CPI/WPI), so the model cannot switch curl type with piece size: a limit of the build, not of the yarn set. To test it: build the wide
   piece with its measured loop shape (if CPI/WPI of wide samples are known) and repeat.
+- LARGE piece (K's request), Kaggle FIRE GPU, 32 x 32 cut jersey, soft contact, 300 rounds (scratch/j32_soft05, j32_soft03; 2026-12-09):
+  set 0.5: edges +10 %, curl top +0.2 / bottom -1.1 / sides +6.4 R; set 0.3: edges +14 %, top 0.0 / bottom -1.6 / sides +6.0 R. No pass-throughs, no unravelling.
+  Square piece -> side curl only, as Tajiri; the side curl is a shallow U across the width (sides lift ~1 mm on a 51 mm piece), not a tight edge roll.
+  MAGNITUDE vs Hasani 2014: their slit (10 cm, clamped frame) opens CD 1.6-2.6 cm seen from above, i.e. each edge rolls back several mm. Our edges barely
+  roll: the model UNDER-PREDICTS curl by roughly an order of magnitude (different measures, so only the order is compared). Being diagnosed: friction
+  holding the roll back (mu 0 test, scratch/s4mu0) or the quasi-static minimiser staying in the flat state.
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
