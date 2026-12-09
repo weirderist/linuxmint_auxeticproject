@@ -246,3 +246,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Fold check with 0.11 pushed: scratch/k17_f4b011 (the f4 half fold of the 8 x 8, which reached 0.35 at 0.006); tall with 0.11: scratch/k16_b011_tall.
 - PATTERN 1 WITH THE FIX (webui/results/fold-S000001-k9, Kaggle FIRE GPU): fold 0.50 reached, strain 0.04 %, no crossings, edges +22 / +17 %, interior +13 %:
   the same as without it (k8); vertices differ by median 0.11 mm (95th 0.22, max 0.63 mm). The corotating rest curvature does not change the fold.
+- FOLD CHECK with bend 0.11 + fix (scratch/k17_f4b011: the f4 half fold of the 8 x 8 jersey along its shell path): stops at 0.35 like the 0.006 run (stage 8
+  strain 2.16 % > 1 % guard; 1.12 % at 0.006), final course curvature +0.377 /mm (0.006: +0.391), no crossings, but edge loops +29 / +34 % (0.006: +16 %).
+  Stiffer bending opens the edge loops more (the solid rod unravelled at +79 %, yarn_defaults note); 0.11 is in between.
