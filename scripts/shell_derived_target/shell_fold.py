@@ -377,6 +377,7 @@ def parse(argv):
     A('--stage-strain-max', type=float, default=0.01, help='undo a fold stage that stretches the yarn beyond this and stop the fold there (0 = off; 1 %% = the old visible-stretch flag, UNSOURCED: K to choose)')
     A('--warp-kx', type=float, default=0.0, help='final relaxation starts from the sheet bent into a cylinder, curvature along the courses (1/mm, + toward +z); a start, not held (relax_job --warp-kx)')
     A('--warp-ky', type=float, default=0.0, help='same along the wales')
+    A('--corotate', action='store_true', help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
@@ -487,6 +488,11 @@ def run_fold(g, out, sh, meta):
     if (g.warp_kx or g.warp_ky) and phase == 'stage':          # a START for the final relaxation (as relax_job --warp-kx), after the flat rest state is set above; nothing holds it
         from relax_job import warp_sheet
         warp_sheet(sim, g.warp_kx, g.warp_ky); sim.fric_anchor = None; print('warp: sheet bent to kx %g, ky %g 1/mm before the final relaxation (friction anchors reset)' % (g.warp_kx, g.warp_ky), flush=True)
+    co = None
+    if g.corotate:          # rest curvature in the fabric's own frame (Bergou et al. 2008), updated before every round from the flat-frame kb0
+        off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; ix = np.concatenate([np.arange(o + 1, o + len(y.X) - 1) for y, o in zip(sim.yarns, off)])
+        co = (sv.corotation_neighbours(ctx.P0, ix), ctx.kb0_flat.copy()); sim.kb0 = sv.corotate_kb0(np.vstack([y.X for y in sim.yarns]), ctx.P0, co[1], co[0])
+        print('corotation: the rest curvature turns with the fabric (64 nearest baseline vertices per vertex, updated every round)', flush=True)
     status = 'stages only'
     if not g.stages_only:
         save_checkpoint(ck_path, sim, ctx, state, 'final', k0 if phase == 'final' else 0)
@@ -494,6 +500,7 @@ def run_fold(g, out, sh, meta):
             print('outer round %d: E %.6g, largest rest-length change %.3g, largest yarn strain %.2f %%' % (k + 1, E, dmax, 100*YD.max_strain(sim.yarns)[0]), flush=True); save_checkpoint(ck_path, sim, ctx, state, 'final', k + 1)
         nround = [k0 if phase == 'final' else 0]
         def relax_final(s):
+            if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
             sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP); nround[0] += 1
             if nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True); return
             if g.yield_strain or a_creep: print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap), 100*g.set_cap), flush=True)
@@ -538,7 +545,7 @@ def main():
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0
         if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
-        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

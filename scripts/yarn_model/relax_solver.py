@@ -362,6 +362,21 @@ def baseline_curvature(sim, tri):
         sim.kb0 = kb
     return sim.kb0
 
+def corotation_neighbours(P0, ix, k=64):
+    """For corotate_kb0: the k nearest baseline vertices (all yarns) of every interior vertex ix, indices into P0 (vertices stacked by yarn)."""
+    return cKDTree(P0).query(P0[ix], k=min(k, len(P0)))[1]
+
+def corotate_kb0(X, P0, kb0_flat, nb):
+    """Rest curvature that turns with the fabric (2026-12-09). kb0 is stored as global vectors, so a pre-curved yarn that turns over as a rigid body paid bending
+    energy ~ EI |kb0|^2 (1 - cos angle) (rotate_kb0: 'only valid for small tilts'), which stopped cut edges from rolling. A rod's rest curvature belongs to its
+    material frame (Bergou et al. 2008, Discrete Elastic Rods); here the frame is the best rotation (Kabsch) of each vertex's baseline neighbourhood nb from the
+    flat baseline P0 to the current positions X, so a local rigid turn costs nothing while bending and loop distortion still do. Returns the rotated kb0."""
+    A = P0[nb] - P0[nb].mean(1, keepdims=True); B = X[nb] - X[nb].mean(1, keepdims=True)
+    U, _, Vt = np.linalg.svd(np.einsum('nki,nkj->nij', A, B)); V = np.swapaxes(Vt, 1, 2); Ut = np.swapaxes(U, 1, 2)
+    d = np.sign(np.linalg.det(V @ Ut)); D = np.ones((len(d), 3)); D[:, 2] = d
+    Q = (V*D[:, None, :]) @ Ut          # maps baseline directions to current ones: B ~ Q A
+    return np.einsum('nij,nj->ni', Q, kb0_flat)
+
 def creep(sim, a):
     """One creep step, a = 1 - exp(-dt/tau): rest lengths and reference curvatures move a fraction a toward the current state."""
     off, seg, tri, l0, lbar = pack(sim); kb0 = baseline_curvature(sim, tri); kb, _ = _kb_np(sim, tri); sim.kb0 = kb0 + a*(kb - kb0)
