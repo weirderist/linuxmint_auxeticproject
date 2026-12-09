@@ -292,3 +292,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   top/bottom blocked by the table); back down -> bottom -8 R toward the face (free), sides +0.8 R (blocked). Both curl far less than the same piece with the
   macro modes and no table (k16_b011_tall: bottom -24.5 R): without the large-scale bending modes the solver crawls on the slow curl mode, so these do not
   test the table. Gravity is negligible at 1-2 cm, as estimated. Re-run with --macro: scratch/k23_tbmface, k23_tbmback.
+- WHY ONE SIDE CURLS (K 2026-12-09: "it must curl all sides: top and bottom the same way, left and right the other way"): the natural curl is a saddle, and
+  a saddle needs in-plane strain (Gaussian curvature; Guo 2013, Efrati 2009). Real knit is very compliant in-plane, so a real piece curls on all four
+  edges (Mahadevan 2026 5 x 20 cm samples). The +-10 % loop-spacing wall makes the model's lattice stiff in-plane, which pushes it to ONE roll direction
+  (bistable cylinder): with the wall the 8 x 8 / tall pieces roll one way; without it (k19_b011sp0) the 8 x 8 curls both ways (kx +0.29, ky -0.12) at once.
+  But without it the edge loops open +77 % at bend 0.11: the model lacks a physical mechanism that holds cut-edge loops (candidates: friction with the
+  real normal forces at flattened crossings, fibre cohesion/hairiness at the cut ends). The wall is a stand-in for it. Decision for K / the review.
