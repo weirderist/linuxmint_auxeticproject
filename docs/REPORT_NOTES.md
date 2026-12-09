@@ -228,3 +228,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   the bulk stays nearly flat (median ky -0.02 /mm), edges +12 %, no crossings: an edge curl, as K describes, but it stops after about two courses where real
   jersey keeps rolling for dozens. No gravity in the model, so what stops it is friction or the solver. Friction tests pushed: scratch/k15_tallmu036
   (mu 0.36, the measured ring-yarn value, source unverified) and k15_tallmu0 (no friction).
+- BENDING RIGIDITY, SOURCED CHECK (Ucar 2000 Part 1, p. 113): measured B of 20 Ne (29.5 tex) cotton knitting yarn = 0.8e-2 gf cm^2 = 7.8e-3 N mm^2 (mean of 10;
+  a simple two-support method). Our yarn (Ne 12, 49.2 tex): bend_scale 0.006 x solid rod (E 500 MPa on Peirce's radius, 0.115 N mm^2) = 6.9e-4 N mm^2, i.e.
+  11 x LOWER than that measurement although our yarn is coarser. Scaled to 49.2 tex in proportion to the count (free fibres): 1.3e-2 N mm^2 = bend_scale 0.11
+  (0.19 if it scaled with tex^2 as a solid rod). The 0.006 (free-fibre bound with a low fibre modulus; Ding's acrylic 0.0032) is therefore probably too low
+  for cotton. Test with 0.11 pushed (scratch/k16_b011_8x8; the tall one waits for a Kaggle CPU slot). Default NOT changed yet: it also changes folds and
+  stretch tests; K to decide with the results.
