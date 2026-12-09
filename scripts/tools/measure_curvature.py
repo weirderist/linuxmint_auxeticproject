@@ -10,6 +10,9 @@ import numpy as np
 def kasa(u, z, n=5):
     """Signed curvature of the least-squares circle through the points (u, z): + when its centre lies at +z of the points (needs n points)."""
     if len(u) < n: return np.nan
+    P = np.c_[u, z] - [np.mean(u), np.mean(z)]; _, s, Vt = np.linalg.svd(P, full_matrices=False)
+    if s[1] < 0.1*s[0]:          # shallow (near-straight) points: the circle fit is ill-conditioned there; a parabola across the main direction instead
+        return 2*np.polyfit(P @ Vt[0], P @ Vt[1], 2)[0]*np.sign(Vt[1][1])
     D, E, F = np.linalg.lstsq(np.c_[u, z, np.ones_like(u)], -(u*u + z*z), rcond=None)[0]
     uc, zc = -D/2, -E/2; r2 = uc*uc + zc*zc - F
     return np.sign(zc - z.mean())/np.sqrt(r2) if r2 > 0 else np.nan
@@ -37,6 +40,6 @@ def curvatures(d, axes='relaxed_axis.csv'):
 
 if __name__ == '__main__':
     for d in sys.argv[1:]:
-        r, b = curvatures(d), curvatures(d, 'fab_axis.csv')          # built values shown for reference: the flat build reads kx ~0, but ky about -0.33 /mm on the 8 x 8 (an artefact of the column binning)
+        r, b = curvatures(d), curvatures(d, 'fab_axis.csv')          # built values for reference: a flat build reads 0
         print('%-22s kx %+.3f /mm (built %+.3f)   ky %+.3f /mm (built %+.3f)   edge stitches kx %+.3f, edge columns ky %+.3f'
               % (os.path.basename(os.path.normpath(d)), r[0], b[0], r[2], b[2], r[1], r[3]))
