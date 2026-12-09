@@ -23,9 +23,13 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=0.006,   # yarn bending stiffness EI as a share of the solid rod (2026-12-09: 0.006, was 0.02 estimate, was 1 = solid rod). A spun yarn bends like its fibres when they slide:
+    bend_scale=0.11,    # yarn bending stiffness EI as a share of the solid rod (2026-12-09 afternoon, K: switch to 0.11; was 0.006 that morning, 0.02 estimate, 1 = solid rod).
+                        # MEASURED for COTTON KNITTING YARN: Ucar 2000 (J. Text. Eng. 46: 109-117, p. 113) B = 0.8e-2 gf cm^2 = 7.8e-3 N mm^2 for 20 Ne (29.5 tex), mean of 10
+                        # (two-support method; Postle & Munden 1.2e-2 gf cm^2 for 88.6 tex worsted). Scaled to our 49.2 tex in proportion to the count (fibre number):
+                        # 1.31e-2 N mm^2 / 0.1153 (rod: E 500 MPa on Peirce's radius 0.1309 mm) = 0.113 -> 0.11 (tex^2 scaling would give 0.19). With the corotating rest
+                        # curvature this rolls cut edges inward from flat with mu 0.5 (docs/REPORT_NOTES.md 6.6). The lower bounds below are kept for the record:
                         # EI = n_f E_f pi r_f^4 / 4. MEASURED for a spun yarn: Ding et al. (arXiv 2307.12360, Table 1 and App. B) bending modulus 0.249 MPa against tensile 79 MPa = 0.0032
-                        # (acrylic 16/2, bending test); computed for cotton below = 0.006. Both put spun yarn at the free-fibre level, so 0.006 (cotton) is the sourced value.
+                        # (acrylic 16/2, bending test); computed for cotton below = 0.006 (free fibres: a lower bound; Ucar's measured cotton yarn is 11 x that).
                         # Xiong et al. 2026 (Materials 19, 560, Tables 2-3): cotton fibre 15 um, E1 1520 MPa -> Ne 12 (49.2 tex) holds ~186 fibres -> 7.0e-4 N mm^2 = 0.006 x rod (lower bound,
                         # fibres free); a 5-8 GPa fibre modulus (UNSOURCED here) would give ~0.02-0.035 (the 2026-12-08 estimate 0.02 came from this).
                         # 10 x 10 jersey, cut edges, ref-scale 0, 10 cN (scratch/jersey10_*): rod 1.0 unravels (edge loops +79 %); 0.006 / 0.02 / 0.035 hold (+7 / +10..14 / +11 %) and curl the

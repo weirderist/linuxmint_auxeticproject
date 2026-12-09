@@ -11,7 +11,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
 `git log --since=2026-12-07` on `main` (about 40 commits). The main changes:
 - Neckar free yarn radius and two-phase soft contact (`build_knit.py`, `yarn_defaults.py`, `relax_solver.py`, `shell_fold.py`).
 - Persistent friction anchors (`relax_solver.friction_args`).
-- Defaults: mu 0.5, bend_scale 0.006, ref_scale (yarn set) 0.4, soft stiffness from the measured compression modulus.
+- Defaults: mu 0.5, bend_scale 0.11 (since 2026-12-09 14:10, K's decision; was 0.006), ref_scale (yarn set) 0.4, soft stiffness from the measured
+  compression modulus, corotating rest curvature ON in shell_fold's final relaxation.
 - Simulate page reduced to the values in use; Short simulate and Tile panel removed (`webui/main.py`, `index.html`).
 
 ## Verified
@@ -69,7 +70,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
 3. **Loop-spacing wall** (+-10 % on neighbouring loop centres, 10 x EA, unsourced). Spencer's +-10 % is a bulk fabric figure, not a per-loop limit. Without it
    the 8 x 8 still holds (edges +22 % vs +12 %, no yarn crossings) and curls about the same (sides +1.7 vs +1.5 R). Default NOT changed: K to decide.
 4. **Two "sourced" values are judgements from indirect evidence**, not measurements: yarn set 0.4 (Nasir 2013 is qualitative; the 1954 data are tensile stress
-   relaxation, not curvature set) and bend_scale 0.006 (a free-fibre bound and one acrylic yarn). Treat both as weak.
+   relaxation, not curvature set). bend_scale is now 0.11 from Ucar 2000's MEASURED cotton knitting yarn (0.8e-2 gf cm^2, 29.5 tex), scaled to 49.2 tex in
+   proportion to the count (tex^2 would give 0.19): the scaling is the judgement. Pattern 1 has NOT been folded at 0.11 (GPU budget): run it first.
 5. **Wide pieces disagree with Tajiri 2024**: we keep side curl, they find top/bottom curl, also with elongated loops (CPI 30).
 6. **No finished half fold of Pattern 1 with today's defaults.** Running on Kaggle GPU (below).
 7. TPI is a placeholder (twist multiplier 3.2) when not given; Neckar builds compute EA/EI on Peirce's radius (assumption); contact flattening is an assumption.

@@ -254,3 +254,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   SUMMARY for bend_scale: the measured cotton yarn rigidity (0.11) gives edge rolls that run inward from a flat start with normal friction, in the
   directions the literature gives; 0.006 curls only the last ~2 courses. The fold pipeline still works with 0.11 (k17_f4b011), edge loops open a little more.
   Default still 0.006: changing it also changes folds and stretch tests (Pattern 1 at 0.11 not run: GPU budget). K to decide.
+- DEFAULT CHANGED (2026-12-09 14:10, K's decision): bend_scale 0.006 -> 0.11 (yarn_defaults.STANDARD; Ucar 2000 measured cotton yarn, scaled to the count).
+  shell_fold --resume now also compares bend_scale, so an older run is not silently continued at the new value (pass --bend-scale 0.006 to resume it).
+  The web page reads the defaults at start-up: restart the web service to see 0.11 there. Pattern 1 at 0.11: not run yet (GPU budget).
