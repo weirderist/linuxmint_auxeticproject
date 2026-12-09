@@ -249,3 +249,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - FOLD CHECK with bend 0.11 + fix (scratch/k17_f4b011: the f4 half fold of the 8 x 8 jersey along its shell path): stops at 0.35 like the 0.006 run (stage 8
   strain 2.16 % > 1 % guard; 1.12 % at 0.006), final course curvature +0.377 /mm (0.006: +0.391), no crossings, but edge loops +29 / +34 % (0.006: +16 %).
   Stiffer bending opens the edge loops more (the solid rod unravelled at +79 %, yarn_defaults note); 0.11 is in between.
+- TALL 8 x 16 with bend 0.11 + fix, mu 0.5 (scratch/k16_b011_tall_run): top and bottom both curl toward the face, the bottom ROLLS over about 6 courses
+  (-24.5 R from the interior plane, about 4 mm; top -7.7 R), whole-piece ky -0.126 /mm (0.006: -0.020), edges +13 / +18 %, no crossings.
+  SUMMARY for bend_scale: the measured cotton yarn rigidity (0.11) gives edge rolls that run inward from a flat start with normal friction, in the
+  directions the literature gives; 0.006 curls only the last ~2 courses. The fold pipeline still works with 0.11 (k17_f4b011), edge loops open a little more.
+  Default still 0.006: changing it also changes folds and stretch tests (Pattern 1 at 0.11 not run: GPU budget). K to decide.
