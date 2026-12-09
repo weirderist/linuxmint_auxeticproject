@@ -154,6 +154,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - SUSPECT FOUND: the loop-spacing limit (+-10 % on neighbouring loop-centre distances, 10 x EA wall, added 2026-12-05). Spencer's +-10 % is the spread of
   BULK fabric dimensions between dry and fully relaxed, not a wall on every loop pair at a cut edge. Every run ends at exactly "largest change 10.0 %":
   the wall is active. It may both hold the edges (the earlier "holds" results) and stop them rolling. Test without it on Kaggle CPU (scratch/kc_sp0).
+- KEY EVIDENCE: the ENDLESS tile (tile_sim natural curvature, scripts/cell_cache/tile_kappa_cache.json, our pattern W 1.5875 C 1.1545 mm, set 0.5, E 3700):
+  kx +0.18 /mm, ky -0.145 /mm: a SADDLE with roll radii 5.5-7 mm, sides to the back and top/bottom to the face = real jersey, at a realistic size.
+  The yarn model therefore produces the right natural curl; the FINITE pieces only show a U-bend of radius ~300 mm. A saddle cannot be taken by a flat
+  sheet without stretching, so real fabric puts the curvature into edge rolls (Mahadevan 2026); something in the finite runs blocks that edge layer.
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending

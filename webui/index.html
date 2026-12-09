@@ -478,7 +478,7 @@ function renderSuite(force) {
   if (!cmpOn) return;
   const sig = current + JSON.stringify(su); if (!force && sig === suiteSig) return; suiteSig = sig;
   const body = $('#cmpStrainBody'); body.textContent = '';
-  if (!su) { body.textContent = 'No Simulate run with the three parts in this result yet. Simulate (or Short simulate) runs the endless repeat, the finite piece and the strain tests.'; return; }
+  if (!su) { body.textContent = 'No Simulate run with the three parts in this result yet. Simulate runs the endless repeat, the finite piece and the strain tests.'; return; }
   const n = document.createElement('div');
   const sc = su.infinite_size_change; n.textContent = 'Quick strain tests: finite piece pulled to 2, 4, 6 % grip strain along the wales and along the courses (3 rounds per step, so the steps need not be converged: an estimate, not the test to rupture); endless repeat stretched 1, 3, 5 % with the other direction free. \u03bd = \u2212transverse / longitudinal strain; \u03bd < 0 is auxetic.' + (sc ? ' Endless repeat at rest against the build: course ' + (100 * sc[0]).toFixed(1) + ' %, wale ' + (100 * sc[1]).toFixed(1) + ' %.' : '');
   body.append(n);

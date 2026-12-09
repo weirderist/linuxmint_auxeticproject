@@ -194,7 +194,7 @@ def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, r
 def stitch_kappas(W, C, R, E, kc_ratio=30.0, ref_scale=0.5, maxiter=2500, rounds=3, cache=None, log=lambda m: print(m, flush=True)):
     """Natural curvatures (1/length, > 0 toward +z) of a digit-1 stitch, from the periodic tile of an all-digit-1 fabric: returns (kx, ky). A digit-2 stitch gets the negatives
     (front/back mirror symmetry of the model; checked on a purl tile: kx -0.2242 vs knit +0.2239, ky +0.211 vs -0.213 at ref_scale 0.5). Cached in tile_kappa_cache.json.
-    kappa* scales with ref_scale, which is UNSOURCED: calibrate with the shell curvature scale against a measured fold."""
+    kappa* scales with ref_scale (yarn set; sourced 0.4 since 2026-12-09, yarn_defaults.STANDARD). Units 1/mm for mm builds."""
     key = '%.5g|%.5g|%.5g|%.6g|%.5g|%.4g|%d|%d' % (W, C, R, E, kc_ratio, ref_scale, maxiter, rounds); cache = cache or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(bk.__file__))), 'cell_cache')
     cp = os.path.join(cache, 'tile_kappa_cache.json'); db = {}
     if os.path.exists(cp):

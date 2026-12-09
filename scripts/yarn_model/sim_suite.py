@@ -2,7 +2,7 @@
   1. infinite  tile_sim.py on ONE repeat of the stitch matrix with periodic images (Sperl et al. 2022 Sec 7.1), the same straight yarn as the finite run (--ref-scale), no rest-shape reset,
                tile size free (zero mean in-plane stress); Poisson stretch 1, 3, 5 % along courses and wales. Output <folder>/infinite/: the tile repeated to the model's size for the
                viewer (relaxed_axis.csv, relaxed_tube.bin, meta.json) and per-vertex colours (colour_values.npz: loop length, fabric strain).
-  2. finite    the finite command given with --finite (relax_job, or short_fold for Short simulate), free edges, into <folder> itself.
+  2. finite    the finite command given with --finite (short_fold from the Simulate page; relax_job before 2026-12-09), free edges, into <folder> itself.
   3. strain    stretch_test.py on the finite result, wale then course, 2, 4, 6 % grip strain, 3 rounds x 300 iterations per step (a QUICK estimate: steps need not converge;
                the full test to rupture is stretch_test.py with its defaults), then stretch_report.py (maps, curve) into <folder>/strain/<direction>/.
 A part that fails is recorded and the next one still runs. Progress: <folder>/suite.json.  Resume: --resume skips the parts already done and resumes the finite command.

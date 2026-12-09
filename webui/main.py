@@ -68,7 +68,7 @@ import runview                                              # read-only run view
 runview.setup(app, RESULTS)
 
 def _no_fold(d, what):
-    """Folders written by shell_fold.py (command line) must not be re-simulated or resumed here: that deletes their result files. A fold made by this page (suite.json, Short simulate
+    """Folders written by shell_fold.py (command line) must not be re-simulated or resumed here: that deletes their result files. A fold made by this page (suite.json: Simulate, earlier Short simulate
     since 2026-12-08) is the page's own and may be simulated again (the old run is moved to history/ first)."""
     if (d / "fold_source.json").exists() and not (d / "suite.json").exists(): raise HTTPException(409, "this is a shell-fold run made from the command line: %s would destroy its results" % what)
 
