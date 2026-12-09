@@ -21,7 +21,14 @@ For: the reviewing instance. Written by the instance that did the work, so check
 - Measurement tools used for the curl / edge numbers: `scripts/tools/measure_curl.py`, `scripts/tools/measure_edges.py` (run from the repo root on a `scratch/` run folder).
 
 ## What is NOT solved (most important first)
-1. **Curl is far too small.** Finite pieces lift at the sides (8 x 8: +1.5 R; 32 x 32: about 1 mm on 51 mm) and do not roll. Hasani 2014 implies edge rolls of
+1. **Curl is far too small - CAUSE FOUND 09:45, fix under test (details: docs/REPORT_NOTES.md, "CURL CAUSE FOUND").** The stress-free curvature kb0 is
+   stored as global vectors, so pre-curved yarn pays bending energy for turning over as a rigid body; a roll turns the edges 1-2 rad, so cut pieces could not
+   roll (a piece started rolled unrolled, with or without friction), while the endless tile (small turns) wants kx +0.3..0.4 /mm. Fix: `shell_fold --corotate`
+   (relax_solver.corotate_kb0, rest curvature in the fabric's own frame, after Bergou et al. 2008). OFF by default until the tests below are judged.
+   Only shell_fold's FINAL relaxation uses it; stretch_test, relax_job and tile_sim still keep kb0 fixed in the global frame (large turns of loops or fabric,
+   e.g. in a stretch test, still pay that energy): review whether they need it. The frame is the best rotation of the 64 nearest BASELINE vertices (about
+   half a stitch): it follows the fabric, so a loop turning relative to its neighbours still costs energy (no material frame / twist in this model).
+   Earlier text of this item, kept for the record: Finite pieces lift at the sides (8 x 8: +1.5 R; 32 x 32: about 1 mm on 51 mm) and do not roll. Hasani 2014 implies edge rolls of
    several mm (different measure: only the order of magnitude is compared). The endless tile gives a saddle with 5.5-7 mm radii (computed at E 3700, set 0.5,
    older contact: NOT recomputed under today's defaults).
    Ruled out on the 8 x 8: rounds (600 vs 150), bending x3.3, tension 0, loop-spacing wall off. Friction 0 roughly doubles it (+2.8 R), no more.
