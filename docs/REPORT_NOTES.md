@@ -304,3 +304,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   a permanent set that moves rest length from slack to stretched segments along the course (migration). Checked on the f4 half fold (k21/k22): fold 0.50
   (was 0.35), stage strains up to 5.2 %, end strain 0.075 %, no crossings. Pattern 1's stage strains are 0.04 %, so these limits do not act there.
   Resuming a run started with the old values now refuses unless they are passed (both are in the resume check).
+- TABLE + MACRO, back down (scratch/k23_tbmback_run; tall 8 x 16, bend 0.11, corotate, --macro, --table back; Kaggle CPU, fetched 2026-12-09 17:00):
+  the same as without a table (k16_b011_tall_run): bottom -23.1 R (k16 -24.5), top -7.3 R (-7.7), sides -1.5 R (-1.4), all toward the FACE, i.e. away
+  from the table; measure_curvature ky -0.119 /mm (k16 -0.126), kx 0.000; edge columns 1.12 / 1.12 vs interior 1.09 (wall on); yarn slid median 0.17 mm
+  (95th 0.76), course length -0.36 %. No table penetration (axis z max 0.57 mm on the table side). NOT converged: the last solve stopped at its iteration
+  limit. Reading: a table under the back does not block rolls toward the face, and the weight is negligible at this size (as estimated): the table
+  changes nothing here. Still one-sided (wall on). k23_tbmface (face down: rolls INTO the table) still running at 17:00.

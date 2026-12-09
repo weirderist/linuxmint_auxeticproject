@@ -77,7 +77,7 @@ Pushed 2026-12-09 on Kaggle CPU (run from the repository root, Git Bash):
 | Folder | Pushed | Job name | What | Kaggle hard stop (12 h) |
 |---|---|---|---|---|
 | scratch/k23_tbmface | 15:47 | tbmface | tall 8 x 16, bend 0.11, corotate, --macro, table under the FACE | 03:47 on 12-10 |
-| scratch/k23_tbmback | 15:48 | tbmback | same, table under the BACK | 03:48 on 12-10 |
+| scratch/k23_tbmback | 15:48 | tbmback | same, table under the BACK. FETCHED 17:00 -> scratch/k23_tbmback_run, measured (REPORT_NOTES: same as no table) | done |
 | scratch/k14_c32lb | 11:10 | c32lb | 32 x 32, bend 0.006 (the default when pushed), corotate, --macro | 23:10 on 12-09 |
 | scratch/k18_c32b011 | 14:10 | c32b011 | 32 x 32, bend 0.11, corotate, --macro | 02:10 on 12-10 |
 
