@@ -4,7 +4,8 @@
     python yarn_kaggle.py push  <result folder> --job NAME "relax_job arguments" [--job NAME2 "..."] [--cpu]
     python yarn_kaggle.py status <result folder>
     python yarn_kaggle.py cancel <result folder>          (deletes the kernel: frees its GPU slot; the Simulate page Cancel does this too)
-    python yarn_kaggle.py fetch  <result folder> [--into NAME]       (NAME: which job's output to copy into the folder; default the first job)
+    python yarn_kaggle.py fetch  <result folder> [--into NAME] [--to DIR]   (NAME: which job's output to copy into the folder; default the first job;
+                                                                      DIR: copy that job's whole folder into a new folder DIR instead, for several jobs)
     python yarn_kaggle.py run    <result folder> --job ...            (push, wait, fetch: what the Simulate page starts in the background)
     --fold: the job arguments are shell_fold.py's; --stretch: stretch_test.py's (the folder holds a relaxed fabric)
 
@@ -143,7 +144,7 @@ def cancel(folder, log=print):
     return rc == 0
 
 
-def fetch(folder, into=None, log=print):
+def fetch(folder, into=None, log=print, to=None):
     folder = os.path.abspath(folder); rec = _rj(os.path.join(folder, 'kaggle.json')); od = os.path.join(rec['workdir'], 'output'); os.makedirs(od, exist_ok=True)
     rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od], timeout=3600); log('output:', rc, o.strip()[-200:])
     man = _rj(os.path.join(od, 'yarn_manifest.json'), {}) or {}; name = into or rec['jobs'][0]['name']; tp = os.path.join(od, 'out_%s.tar' % name)
@@ -153,7 +154,11 @@ def fetch(folder, into=None, log=print):
         try: tf.extractall(ex, filter='data')
         except TypeError: tf.extractall(ex)
     run = os.path.join(ex, 'run'); copied = []
-    for f in sorted(os.listdir(run)):
+    if to:          # the job's whole folder into a NEW folder of its own (2026-12-09: fetching job B into the result folder overwrote job A's files there)
+        to = os.path.abspath(to)
+        if os.path.exists(to): raise SystemExit('--to %s exists: never overwritten' % to)
+        shutil.copytree(run, to); copied = [to]
+    for f in ([] if to else sorted(os.listdir(run))):
         if f.startswith(FETCH_PREFIX) and f != 'fold_source.json' and os.path.isfile(os.path.join(run, f)): shutil.copy2(os.path.join(run, f), os.path.join(folder, f)); copied.append(f)
     job = man.get('jobs', {}).get(name, {})
     rec.update(state='fetched' if job.get('status') == 'done' else 'job %s (exit %s)' % (job.get('status', 'unknown'), job.get('exit')), fetched=time.strftime('%Y-%m-%dT%H:%M:%S'), fetched_job=name, manifest=man, copied=copied); _wj(os.path.join(folder, 'kaggle.json'), rec)
@@ -194,7 +199,7 @@ def main():
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
     elif cmd == 'cancel': print('cancelled' if cancel(folder) else 'nothing to cancel or delete failed')
-    elif cmd == 'fetch': print(json.dumps(fetch(folder, a[a.index('--into') + 1] if '--into' in a else None).get('copied')))
+    elif cmd == 'fetch': print(json.dumps(fetch(folder, a[a.index('--into') + 1] if '--into' in a else None, to=a[a.index('--to') + 1] if '--to' in a else None).get('copied')))
     else: sys.exit(__doc__)
 
 

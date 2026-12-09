@@ -71,7 +71,7 @@ For: the reviewing instance. Written by the instance that did the work, so check
 5. **Wide pieces disagree with Tajiri 2024**: we keep side curl, they find top/bottom curl, also with elongated loops (CPI 30).
 6. **No finished half fold of Pattern 1 with today's defaults.** Running on Kaggle GPU (below).
 7. TPI is a placeholder (twist multiplier 3.2) when not given; Neckar builds compute EA/EI on Peirce's radius (assumption); contact flattening is an assumption.
-8. `yarn_kaggle.py fetch --into B` after `--into A` overwrites A's files in the result folder (copy `<workdir>/output/x_<job>/run` out instead). Not fixed.
+8. FIXED 2026-12-09 11:25: `yarn_kaggle.py fetch <folder> --into B` after `--into A` overwrote A's files in the result folder; now `--to DIR` copies one job's whole folder into a new DIR (refuses an existing one). Checked on scratch/k12_c1mu05: identical to the hand copy. Without --to the old behaviour is kept.
 9. The cleaned Simulate page has not been run end to end in a browser. The web service needs a restart to serve the new defaults (CONFIG is read at startup).
 
 ## Bug introduced and fixed on 2026-12-09 (check it)
