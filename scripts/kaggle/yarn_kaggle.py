@@ -57,6 +57,7 @@ for j in JOBS:
     cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'relax_job.py'), '--folder', d] + j['args']
     if j.get('script') == 'fold': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py'), '--run', os.path.join(d, 'shellrun'), '--out', d] + j['args']
     if j.get('script') == 'stretch': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + j['args']
+    if j.get('script') == 'tile': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'tile_sim.py'), '--folder', d] + j['args']
     t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w')
     try: rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d, timeout=max(60.0, HARD_S - (time.time() - t0))).returncode
     except subprocess.TimeoutExpired: rc = 'timeout'
@@ -187,6 +188,8 @@ def main():
             for j in jobs: j['script'] = 'fold'
         if '--stretch' in a:          # stretch_test.py on a relaxed folder (relaxed_*, meta.json, fab_axis.csv, fold_checkpoint.npz); the arguments are stretch_test's (without --src / --out)
             for j in jobs: j['script'] = 'stretch'
+        if '--tile' in a:          # tile_sim.py on the folder's meta.json (endless tile: natural curvature kx, ky into tile_result.json); the arguments are tile_sim's (without --folder)
+            for j in jobs: j['script'] = 'tile'
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])

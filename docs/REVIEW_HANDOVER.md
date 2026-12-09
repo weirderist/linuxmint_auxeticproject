@@ -45,6 +45,12 @@ For: the reviewing instance. Written by the instance that did the work, so check
 8. `yarn_kaggle.py fetch --into B` after `--into A` overwrites A's files in the result folder (copy `<workdir>/output/x_<job>/run` out instead). Not fixed.
 9. The cleaned Simulate page has not been run end to end in a browser. The web service needs a restart to serve the new defaults (CONFIG is read at startup).
 
+## Bug introduced and fixed on 2026-12-09 (check it)
+- 3bc8924 (a log-message edit in `shell_fold.py` line 423) passed the core radius into the `%s` slot: every fold with the soft contact crashed with
+  `TypeError: must be real number, not str` before relaxing. Fixed in 198534d; all three message variants were executed to check. Affected: only the two
+  Kaggle tests pushed at 08:16 (scratch/k9_t1mu0, k9_t2set02, re-run as k9b_*). `tests/test_shell_fold.py` does NOT reach `run_fold`'s messages: a gap.
+- `yarn_kaggle.py`: same-second pushes collided (fixed, 68b873d); new `--tile` job type runs `tile_sim.py --folder <job>` on Kaggle (not covered by a test).
+
 ## Runs still going (Kaggle)
 - `webui/results/fold-S000001-k8` (Pattern 1, half fold, FIRE GPU). A local `yarn_kaggle.py run` process downloads it when done; if the laptop restarted:
   `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch webui/results/fold-S000001-k8`
