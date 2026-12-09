@@ -39,6 +39,7 @@ For: the reviewing instance. Written by the instance that did the work, so check
    directions (bistable); only large pieces on a table (gravity) roll at the edges with a flat bulk. All our pieces are below that, and there is no gravity.
    CHECKED (a) 13:10: Pattern 1 with the fix (webui/results/fold-S000001-k9) = k8 within median 0.11 mm, fold 0.50, no crossings: the fix is safe for folds.
    CHECK: (b) k14_c32lb as above; (c) scratch/k13_wide (32 x 8) and k13_tall (8 x 16) with the fix (Kaggle CPU, pushed 10:38).
+   (b2) scratch/k18_c32b011: the same 32 x 32 at bend_scale 0.11 (Kaggle CPU, pushed 14:15; fetch with `--into c32b011 --to scratch/k18_c32b011_run`).
    (e) NEW, untested in a run: `--table face|back` (yarn weight over a table, relax_solver.set_gravity; tests/test_yarn_gravity.py), for large pieces.
    (d) a small flat piece picks ONE curl direction (top/bottom from flat, sides from a side roll): bistable, path-dependent; say so when reporting curl type.
    Only shell_fold's FINAL relaxation uses it; stretch_test, relax_job and tile_sim still keep kb0 fixed in the global frame (large turns of loops or fabric,
