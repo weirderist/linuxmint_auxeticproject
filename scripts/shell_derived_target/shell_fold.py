@@ -377,7 +377,7 @@ def parse(argv):
     A('--stage-strain-max', type=float, default=0.01, help='undo a fold stage that stretches the yarn beyond this and stop the fold there (0 = off; 1 %% = the old visible-stretch flag, UNSOURCED: K to choose)')
     A('--warp-kx', type=float, default=0.0, help='final relaxation starts from the sheet bent into a cylinder, curvature along the courses (1/mm, + toward +z); a start, not held (relax_job --warp-kx)')
     A('--warp-ky', type=float, default=0.0, help='same along the wales')
-    A('--corotate', action='store_true', help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy')
+    A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
@@ -542,6 +542,7 @@ def main():
     marker = os.path.join(g.out, 'fold_source.json')
     if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
         old = json.load(open(marker)).get('args', {})
+        if 'corotate' not in old and g.corotate: print('resume: a run from before the corotating rest curvature (2026-12-09): kept on the fixed frame', flush=True); g.corotate = False
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0
         if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
