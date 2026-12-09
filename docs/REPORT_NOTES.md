@@ -282,3 +282,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   face: the four-edge saddle) but edge loops +77 % (interior +22 %), top-course yarn ends splay: the loop shape at the edges is damaged (the solid rod
   unravelled at +79 %). With the wall ON (k16_b011_8x8) loops hold (+21/+33 %) and one direction dominates. So at 0.11 the unsourced wall is what keeps the
   edge loops; real fabric keeps them by mechanisms the model lacks or underplays (fibre cohesion/hairiness, yarn flattening at crossings). OPEN, K to decide.
+- FOLD TO THE PHYSICAL LIMIT (scratch/k21_f4yield_run: f4 half fold, bend 0.11, fix, guard at 7 % = breaking, yield 1 %): reaches fold 0.50 (was 0.35 with
+  the 1 % guard), stage yarn strain up to 5.2 % (< 7 %), no crossings, edges +23 / +24 %, yarn slid median 0.48 mm through crossings. BUT the yield also acted
+  on BENDING (solid-rod surface strain R x d-kappa, tens of % in loops): "plastic: strain beyond yield 23 %", i.e. it set nearly every loop's curvature
+  (capped at 7 %). A spun yarn bends with its fibres sliding (its bending set is the yarn set); so now --no-yield-bending (axial yield only, ef61a92).
+  The axial set also MOVES rest length along each course from slack to stretched segments, total kept (relax_solver.permanent): this is yarn length
+  migration driven by the tension/compression sites, as K describes; it is OFF in default runs (yield 0). Test with axial-only yield: scratch/k22_f4yax.
