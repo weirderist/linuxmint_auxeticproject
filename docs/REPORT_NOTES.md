@@ -278,3 +278,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   the code calls it UNSOURCED, "K to choose"; the cotton recovery table puts the elastic limit near 1 %) and the +-10 % loop-spacing wall (unsourced).
   The physical alternative: strain allowed up to breaking (7 %), with a permanent set above the elastic limit (--yield-strain 0.01, existing). Test queued
   (scratch/k21_f4yield, the f4 half fold at bend 0.11 with --stage-strain-max 0.07 --yield-strain 0.01).
+- SPACING WALL at bend 0.11 (scratch/k19_b011sp0_run, 8 x 8, fix, mu 0.5, wall OFF): curls BOTH ways (kx +0.291 sides to the back, ky -0.124 top/bottom to the
+  face: the four-edge saddle) but edge loops +77 % (interior +22 %), top-course yarn ends splay: the loop shape at the edges is damaged (the solid rod
+  unravelled at +79 %). With the wall ON (k16_b011_8x8) loops hold (+21/+33 %) and one direction dominates. So at 0.11 the unsourced wall is what keeps the
+  edge loops; real fabric keeps them by mechanisms the model lacks or underplays (fibre cohesion/hairiness, yarn flattening at crossings). OPEN, K to decide.
