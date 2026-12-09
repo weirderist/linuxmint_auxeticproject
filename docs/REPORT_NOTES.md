@@ -167,6 +167,17 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - PATTERN 1 HALF FOLD, sourced defaults (2026-12-09, Kaggle FIRE GPU, webui/results/fold-S000001-k8): all 10 stages done, fold 0.50 reached (the local
   L-BFGS 8 x 8 test had stopped at 0.35 on the 1 % stage-strain guard), largest yarn strain 0.04 %, no yarn crossings, closest axes 0.77 x 2R at the end,
   edge loops +22 % / +17 %, interior +13 %. Front view: four zigzag pleats (the auxetic fold). State "failed" = a final check (not a collapse).
+- CURL CAUSE FOUND (2026-12-09 09:45). Curvature now measured with scripts/tools/measure_curvature.py (circle fits to per-loop points, 1/mm, as tile_sim).
+  Endless tile (stiff contact) +0.295 / -0.161 /mm; with the soft contact +0.414 / -0.350; soft and in-plane size free +0.321 / -0.276. Cut 8 x 8 pieces: kx
+  +0.02..0.04 whatever the friction (0.5 / 0), contact (soft / stiff, k9_stiffmu0 +0.024), solver (L-BFGS / FIRE GPU 300 rounds, k10_g1fire +0.020) or start:
+  a piece STARTED ROLLED at the tile's kx 0.295 with no friction UNROLLED back to +0.038 (k10_w1mu0). (A saddle start, k10_w3mu0saddle, pushed yarns through
+  each other: invalid.) Cause: the stress-free curvature kb0 is a set of GLOBAL vectors, so a pre-curved yarn that turns over as a rigid body pays bending
+  energy ~ EI |kb0|^2 (1 - cos angle); a roll turns the edges by 1-2 rad. relax_job.rotate_kb0 already says so ("only valid for small tilts") and turns kb0 with
+  the SHELL during a fold, but nothing turned it when the fabric itself rolls. This fits every earlier result: set 0.2 curls more than 0.4 (smaller kb0),
+  the straight yarn (kb0 = 0) rolls and sprays, and bending x3.3, tension, friction, spacing wall and solver barely change it.
+  FIX (0ab5102): relax_solver.corotate_kb0, shell_fold --corotate: kb0 is turned every round by the best rotation (Kabsch) of each vertex's 64 nearest
+  baseline vertices, i.e. the rest curvature lives in the fabric's own frame, as a rod's lives in its material frame (Bergou et al. 2008). Self-check: a
+  rigid rotation of the whole sheet turns kb0 exactly. Tests running on Kaggle: k12_c1mu05, k12_c2mu0, k12_c3warp (8 x 8), k12_g32co (32 x 32, FIRE GPU).
 - TILE AT TODAY'S VALUES (2026-12-09 08:35, Kaggle CPU, scratch/k9_tnew_run, tile_sim --do curl, Neckar build R 0.164 mm, E 500, bend 0.006, set 0.4; the tile has
   stiff vertex contact and NO friction): natural curvature kx +0.295 /mm (roll radius 3.4 mm), ky -0.161 /mm (6.2 mm): a strong saddle, sides to the back,
   top/bottom to the face, as real jersey. With solid-rod bending (k9_tb1_run, bend 1.0): +0.401 / -0.337 /mm. So TODAY'S YARN VALUES DO DRIVE A REAL ROLL.
