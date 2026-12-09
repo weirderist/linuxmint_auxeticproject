@@ -221,3 +221,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   this (flat start -> top/bottom roll toward the face, k12_c1mu05 / k12_c2mu0; side-roll start -> stays rolled, k12_c3warp): both are valid bistable states.
   The 32 x 32 from flat (k12_g32co, FIRE GPU, mu 0.5, 300 rounds) stayed flat (kx +0.003, edge stitches +0.033 /mm): WRONG by this standard, still open.
   "Edges only, bulk flat" needs gravity and a table (or pieces >> 20 cm), which the model does not have.
+- Yarn weight and a table (2026-12-09, 92efa91, OFF by default): `shell_fold --table face|back` puts the piece on a frictionless table with that side down,
+  under the yarn weight from the count (49.2 tex -> 4.8e-7 N per mm of yarn). Per stitch the weight is tiny next to the loop moments, so it can only matter
+  for pieces of many centimetres (Ucar's gravity-limited curling distances); not yet run. Test: tests/test_yarn_gravity.py.
