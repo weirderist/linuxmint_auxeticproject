@@ -2,6 +2,9 @@
 
 For: the reviewing instance. Written by the instance that did the work, so check the claims, do not take them on trust.
 
+**UPDATE 2026-12-09 17:00:** the next work is done by a temporary instance: its instructions are `docs/NEXT_INSTANCE_BRIEF.md`
+(the 27 caveats, K's decisions, the Kaggle runs to fetch), its log `docs/WORKLOG_TEMP_INSTANCE.md`. Papers not read: `docs/PAPERS_TO_SOURCE.md`.
+
 ## Read first
 1. `docs/REPORT_NOTES.md` - findings and changes since studyv2, newest in section 6.
 2. `SOURCES.md` - what each value rests on, and the list of values with no source.

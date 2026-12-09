@@ -1,0 +1,31 @@
+# Papers we could not read (for K to source) - 2026-12-09
+
+If you get one, put the PDF into `Auxetic Work\claude` as `<First author>'s <Title>.pdf`; the next Claude instance reads it and updates SOURCES.md.
+Details marked "check" are from memory or a citing paper: verify the exact title when you find it.
+
+## Most useful now (they feed open caveats)
+
+| # | Paper | Why we need it | Caveat |
+|---|---|---|---|
+| 1 | Yarn-on-yarn friction of ring-spun cotton (measured 0.36-0.40), *J. Natural Fibers*, doi:10.1080/15440478.2021.1875349 (paywalled) | Replace the inferred friction 0.5 (fibre-on-fibre) with a measured yarn-on-yarn value | 11 |
+| 2 | "Effect of twist multiplier on single jersey and 1x1 rib knitted fabrics loop length, loop shape and tightness factors", *Advances in Materials Science and Engineering* 2016, doi:10.1155/2016/5628387 (OPEN ACCESS; the publisher blocks automated downloads: a browser download works) | Source for the twist multiplier (placeholder 3.2) | 13 |
+| 3 | Meredith, R. (1945), "The tensile behaviour of raw cotton and other textile fibres", *J. Textile Institute* 36, T107 (check) | Primary source for the 1 % elastic limit of cotton (we only have a secondary table) | 12 |
+| 4 | "Relaxation of stress in stretched cellulose fibres", *J. Textile Institute Transactions* 45(6), 1954, doi:10.1080/19447027.1954.10807250 (only the abstract was read) | Basis of the yarn set 0.4 | 10 |
+| 5 | Postle & Munden, dry-relaxed knitted-loop configuration, *J. Textile Institute* 1967 (check; cited by Ucar 2000 Part 1 for the worsted bending rigidity 1.2e-2 gf cm^2) | Second measured knitting-yarn bending rigidity, to check the bend 0.11 scaling | 9 |
+| 6 | Kurbak & Ekmen (2008), *Textile Research Journal* 78(3): geometrical model of the widthwise curling of plain knitted fabrics (check) | Curl of jersey edges (only cited qualitatively so far) | 1, 4 |
+| 7 | Behera, Sardana, Verma (2001), *Indian J. Fibre Text. Res.* 26, 280-286 (a clean PDF: our text extraction garbled the units of Table 3) | Flexural rigidity of a 21.6 tex cotton ring yarn: a second check of bend 0.11 | 9 |
+
+## Background (already used through secondary sources)
+
+| # | Paper | Status |
+|---|---|---|
+| 8 | Munden, D. L. (1959), "The geometry and dimensional properties of plain-knit fabrics", *J. Textile Institute* 50, T448 | Paywalled; used through Spencer's *Knitting Technology* |
+| 9 | Peirce, F. T. (1937), "The geometry of cloth structure", *J. Textile Institute* 28, T45; Peirce (1947), *Textile Research Journal* 17, 123 | Paywalled; loop geometry used through later texts |
+| 10 | Breen, House, Wozny (1994), *Textile Research Journal* 64(11) 663-685 | Paywalled; their SIGGRAPH 94 paper (same model) is in the claude folder |
+| 11 | Eldessouki & Ibrahim (2014) (as listed in SOURCES.md) | Paywalled |
+| 12 | Neckar & Das (2018), *Theory of Structure and Mechanics of Yarns* (book); Neckar & Das (2019), *J. Textile Institute*, doi:10.1080/00405000.2019.1611524 | Book / login only; used through Das's NPTEL lectures (claude folder) |
+| 13 | Kharkova et al. (2011), Engineering for Rural Development, Jelgava (free; the server timed out) | No longer used (old yarn modulus); low priority |
+| 14 | Ozmen (1990), thesis | Not online; cited by Baser 2021 (claude folder) |
+| 15 | ASTM D2256 (yarn tensile test standard) | Paid standard; only the method behind Xiong 2026's data |
+| 16 | Nocedal & Wright (2006), *Numerical Optimization*, 2nd ed. | Book; standard numerical methods |
+| 17 | R. Rao, "Guidelines for selection of yarn, part 2" (slide deck) and a study of 16 tex carded ring cotton knitted at twist multipliers 3.2-4.4 (title not recorded) | Secondary; #2 above would replace them |
