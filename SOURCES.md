@@ -110,4 +110,4 @@ These are marked UNSOURCED in the code, and K decides them:
 - Stiffness of a Neckář build computed on Peirce's radius (`yarn_defaults.section_radius`): the modulus and bend scale were chosen on it (assumption, 2026-12-08).
 - The contact flattening assumption: a pressed yarn flattens with its width kept, so μ = μ0 · 2 r_out / d (`relax_solver.outer_law`, 2026-12-08).
 - The corotating rest curvature's frame (`relax_solver.corotate_kb0`, 2026-12-09): the principle (rest curvature belongs to the material frame) is Bergou et al.
-  2008; the frame used here, the best rotation of the 64 nearest baseline vertices (about half a stitch), is our numerical choice (64 UNSOURCED).
+  2008; the frame used here, the best rotation of the 64 nearest baseline vertices (radius about 1 mm, about one stitch, on the 8 x 8 build), is our numerical choice (64 UNSOURCED).

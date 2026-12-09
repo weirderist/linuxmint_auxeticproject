@@ -17,8 +17,12 @@ For: the reviewing instance. Written by the instance that did the work, so check
 ## Verified
 - 2026-12-09 08:0x, all pass: test_api, shellsim, yarn_defaults, packing, yarn_plastic, yarn_core, yarn_outer_contact, shell_fold, runview, theme, sim_suite,
   parse_scripts, yarn_kaggle_cancel, loop_grade.
+- 2026-12-09 10:45, after the corotation change, all 23 pass: yarn_corotate (new), measure_curvature (new), shell_fold, yarn_core, yarn_outer_contact,
+  yarn_plastic, yarn_defaults, packing, api, shellsim, sim_suite, parse_scripts, yarn_kaggle_cancel, kaggle_controller, loop_grade, runview, yarn_fire,
+  yarn_contact_step, yarn_bend_min, yarn_twist, yarn_ref_smooth, stretch_test, knit_edges.
 - The FULL suite was not re-run today (last full run 2026-12-08: 47 of 48; test_boot fails only while solver jobs run).
-- Measurement tools used for the curl / edge numbers: `scripts/tools/measure_curl.py`, `scripts/tools/measure_edges.py` (run from the repo root on a `scratch/` run folder).
+- Measurement tools used for the curl / edge numbers: `scripts/tools/measure_curl.py` (lift in R), `scripts/tools/measure_edges.py` (edge loop growth),
+  `scripts/tools/measure_curvature.py` (1/mm, comparable with tile_sim) - run from the repo root on a `scratch/` run folder.
 
 ## What is NOT solved (most important first)
 1. **Curl is far too small - CAUSE FOUND 09:45, fix under test (details: docs/REPORT_NOTES.md, "CURL CAUSE FOUND").** The stress-free curvature kb0 is
@@ -30,8 +34,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
    compare with k8 (no fix); (b) scratch/k12_g32co (32 x 32, fix, FIRE GPU): do different edges roll different ways (saddle) on a large piece?
    (c) a small flat piece picks ONE curl direction (top/bottom from flat, sides from a side roll): path-dependent; say so when reporting curl type.
    Only shell_fold's FINAL relaxation uses it; stretch_test, relax_job and tile_sim still keep kb0 fixed in the global frame (large turns of loops or fabric,
-   e.g. in a stretch test, still pay that energy): review whether they need it. The frame is the best rotation of the 64 nearest BASELINE vertices (about
-   half a stitch): it follows the fabric, so a loop turning relative to its neighbours still costs energy (no material frame / twist in this model).
+   e.g. in a stretch test, still pay that energy): review whether they need it. The frame is the best rotation of the 64 nearest BASELINE vertices (radius about
+   1 mm, about one stitch): it follows the fabric, so a loop turning relative to its neighbours still costs energy (no material frame / twist in this model).
    Earlier text of this item, kept for the record: Finite pieces lift at the sides (8 x 8: +1.5 R; 32 x 32: about 1 mm on 51 mm) and do not roll. Hasani 2014 implies edge rolls of
    several mm (different measure: only the order of magnitude is compared). The endless tile gives a saddle with 5.5-7 mm radii (computed at E 3700, set 0.5,
    older contact: NOT recomputed under today's defaults).
