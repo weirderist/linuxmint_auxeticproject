@@ -224,3 +224,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Yarn weight and a table (2026-12-09, 92efa91, OFF by default): `shell_fold --table face|back` puts the piece on a frictionless table with that side down,
   under the yarn weight from the count (49.2 tex -> 4.8e-7 N per mm of yarn). Per stitch the weight is tiny next to the loop moments, so it can only matter
   for pieces of many centimetres (Ucar's gravity-limited curling distances); not yet run. Test: tests/test_yarn_gravity.py.
+- TALL 8 x 16 with the fix (scratch/k13_tall_run, flat start, mu 0.5, 150 rounds): the BOTTOM edge curls toward the face (-6.8 R from the interior plane),
+  the bulk stays nearly flat (median ky -0.02 /mm), edges +12 %, no crossings: an edge curl, as K describes, but it stops after about two courses where real
+  jersey keeps rolling for dozens. No gravity in the model, so what stops it is friction or the solver. Friction tests pushed: scratch/k15_tallmu036
+  (mu 0.36, the measured ring-yarn value, source unverified) and k15_tallmu0 (no friction).
