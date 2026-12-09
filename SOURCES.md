@@ -105,7 +105,7 @@ These are kept for the report, or as candidates for future checks:
 ## Values with no source (for completeness)
 
 These are marked UNSOURCED in the code, and K decides them:
-- `--stage-strain-max` 0.01.
+- (was) `--stage-strain-max` 0.01: since 2026-12-09 the default is the breaking strain 0.07 (Xiong 2026); the yield strain 0.01 (cotton elastic limit) rests on a SECONDARY table (Meredith's data via a slide deck).
 - The spacing-tolerance stiffness of 10 × EA.
 - `STRAIN_STIFF`.
 - The knitted-edge selvedge length of π/2 × the distance (a geometric assumption).

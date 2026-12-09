@@ -298,3 +298,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (bistable cylinder): with the wall the 8 x 8 / tall pieces roll one way; without it (k19_b011sp0) the 8 x 8 curls both ways (kx +0.29, ky -0.12) at once.
   But without it the edge loops open +77 % at bend 0.11: the model lacks a physical mechanism that holds cut-edge loops (candidates: friction with the
   real normal forces at flattened crossings, fibre cohesion/hairiness at the cut ends). The wall is a stand-in for it. Decision for K / the review.
+- DEFAULTS CHANGED (2026-12-09 16:00, K: "relaxation should occur until physical properties such as strain and strength allow", "yarn must not be fixed"):
+  shell_fold --stage-strain-max 0.01 -> 0.07 (the breaking strain), --yield-strain 0 -> 0.01 (yarn_defaults.YIELD_STRAIN, cotton elastic limit, secondary
+  source), axial only (--yield-bending off). So a fold continues until the yarn nears its breaking strain, and yarn stretched past its elastic limit takes
+  a permanent set that moves rest length from slack to stretched segments along the course (migration). Checked on the f4 half fold (k21/k22): fold 0.50
+  (was 0.35), stage strains up to 5.2 %, end strain 0.075 %, no crossings. Pattern 1's stage strains are 0.04 %, so these limits do not act there.
+  Resuming a run started with the old values now refuses unless they are passed (both are in the resume check).

@@ -60,6 +60,10 @@ SPACING_STIFF = 10.0          # penalty stiffness beyond the tolerance, x EA (nu
 # Cap on what plastic flow plus creep may ADD to the stress-free state, as axial or surface bending strain. The breaking strain is used: a yarn cannot be permanently set further than it
 # can be stretched. For bending this transfer is an assumption.
 SET_CAP = BREAK_STRAIN
+# Elastic limit of the yarn in TENSION (2026-12-09, K: relax until strain and strength allow; yarn length must migrate): above it the axial strain is set
+# permanently and rest length moves from slack to stretched segments along the course (relax_solver.permanent). Cotton fibre recovers 91 % of a 1 % extension
+# and 74 % of a 2 % one (secondary table: slideshare deck citing Meredith's classic data; original not read): 1 % taken as the elastic limit. Axial only.
+YIELD_STRAIN = 0.01
 
 
 def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossings, converged):
