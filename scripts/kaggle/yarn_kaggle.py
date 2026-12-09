@@ -96,8 +96,12 @@ def fold_inputs(folder):
 def push(folder, jobs, gpu=True, log=print):
     user = kc.username()
     if not user: raise SystemExit('no KAGGLE_USERNAME in %s' % kc.ENV)
-    folder = os.path.abspath(folder); stamp = time.strftime('%m%d%H%M%S'); slug = 'auxetic-yarn-%s' % stamp
-    wd = os.path.join(pc.ws_home(), 'kaggle_yarn', slug); dsd = os.path.join(wd, 'dataset'); kd = os.path.join(wd, 'kernel'); os.makedirs(dsd); os.makedirs(kd)
+    folder = os.path.abspath(folder)
+    while True:          # two pushes in the same second got the same name and the second crashed (2026-12-09): claim the work folder atomically, else wait a second
+        stamp = time.strftime('%m%d%H%M%S'); slug = 'auxetic-yarn-%s' % stamp; wd = os.path.join(pc.ws_home(), 'kaggle_yarn', slug)
+        try: os.makedirs(wd); break
+        except FileExistsError: time.sleep(1.0)
+    dsd = os.path.join(wd, 'dataset'); kd = os.path.join(wd, 'kernel'); os.makedirs(dsd); os.makedirs(kd)
     skip = lambda tarinfo: None if ('__pycache__' in tarinfo.name or tarinfo.name.endswith('.pyc') or '/legacy' in tarinfo.name) else tarinfo
     with tarfile.open(os.path.join(dsd, 'code.tar'), 'w') as tf: tf.add(SCRIPTS, arcname='scripts', filter=skip)
     items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]

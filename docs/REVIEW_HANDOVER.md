@@ -28,6 +28,11 @@ For: the reviewing instance. Written by the instance that did the work, so check
    NOT yet tested, suggested: (a) tile curvature under today's defaults; (b) the same flat piece relaxed with `relax_job.py` instead of `shell_fold.py --fold-to 0.02`
    (the curl tests go through the fold path, with per-course rest-length conservation); (c) how the stress-free curvature (ref_scale) is defined for the rest shape;
    (d) the soft contact.
+   Checked 08:20: the baseline `s4c` ran WITH creep (creep_tau 1 h, hours 0.1, after round 30: 120 "plastic:" lines, energy falls steadily), `s4c600` and all
+   Kaggle tests WITHOUT (energies identical to s4c up to round 30, then split). Same curl either way: creep is not the limiter either.
+   Friction source: `SOURCES.md` turns Xiong's FIBRE-fibre 0.5 into the YARN-yarn mu at crossings ("-> yarn-yarn 0.5"): an inference. A web search (2026-12-09)
+   found measured ring-spun cotton YARN-yarn mu 0.36 (after finishing) to 0.40 (after dyeing), J. Natural Fibers, doi:10.1080/15440478.2021.1875349 (abstract
+   snippet only; the page refused automated reading: NOT verified, default NOT changed). Cirio 2015 used 0.3 (graphics, not a measurement).
 2. **Many of those runs end in state `failed`** ("the last solve stopped at its step or iteration limit"): s4mu0, kc_bend02, kc_ten0, kc_sp0, j32. Of today's curl
    runs only s4c and s4c600 (the baseline and its 600-round repeat) are `settled`. The comparisons above are between runs that are not all converged by the code's own check.
 3. **Loop-spacing wall** (+-10 % on neighbouring loop centres, 10 x EA, unsourced). Spencer's +-10 % is a bulk fabric figure, not a per-loop limit. Without it
