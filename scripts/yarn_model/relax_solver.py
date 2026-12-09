@@ -112,6 +112,10 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
         Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
     if TIES is not None:          # knitted edges (set_ties): yarn joining two vertices, tension only (a yarn link can go slack but not push)
         dt = jnp.sqrt(jnp.sum((X[TIES[0]] - X[TIES[1]])**2, 1) + 1e-30); Es = Es + 0.5*EA*jnp.sum(jnp.maximum(0.0, dt - TIES[2])**2/TIES[2])
+    if GRAVITY is not None:          # yarn weight over a table (set_gravity); jnp.sign(kc) as OUTER: in the total, out of the stretch / bend / shell splits
+        wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # yarn length per vertex
+        w, z0, sg = GRAVITY; z = sg*X[:, 2]          # sg = +1: weight toward -z, table below; -1: weight toward +z, table above
+        Esh = Esh + jnp.sign(kc)*(w*jnp.sum(wv*z) + 0.5*kc*jnp.sum(jnp.maximum(0.0, sg*z0 + 0.5*R2 - z)**2))
     if tq is None: return Es + Eb + Ec + Esh          # twist drive off: exactly the energy used before 2026-11-27
     return Es + Eb + Ec + Esh + 0.5*GJ*_torsion(X, tri, kb, tq, tau0)[0]
 _vg = jax.jit(jax.value_and_grad(_energy))
@@ -142,6 +146,14 @@ def set_core(c):
     """Stiff core radius as a fraction of R (None or 0 = 1.0). Rebuilds the compiled energy."""
     global CORE
     CORE = float(c) if c else 1.0; set_law(LAW)
+
+GRAVITY = None           # (yarn weight per length N/mm, table height z0, sign): set_gravity(); None = no weight, no table (all runs before 2026-12-09)
+def set_gravity(w, z0=0.0, sign=1):
+    """Yarn weight w (N per mm of yarn) pulling toward -z (sign +1) or +z (sign -1), and a frictionless table at z = z0 that the yarn axis may not pass
+    closer than R (penalty kc, as contact). Curl is measured on a flat surface and the roll's own weight limits it (Ucar 2000, J. Text. Eng. 46: 118).
+    w = 0 or None = off. Rebuilds the compiled energy."""
+    global GRAVITY
+    GRAVITY = (float(w), float(z0), float(sign)) if w else None; set_law(LAW)
 
 TIES = None              # knitted edges: (i, j, L) global vertex pairs joined by yarn of rest length L, tension only; call set_ties(). None = free cut edges (before 2026-12-08)
 def set_ties(t):
