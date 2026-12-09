@@ -121,7 +121,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Running: wide 32 wales x 8 courses (Nw/Nc 4: Tajiri predicts double / top-bottom curl) and tall 8 x 16 (side curl) with set 0.4 (scratch/a_wide_s4, a_tall_s4).
 - Half fold with set 0.4 + soft: holds (+16 %), reaches 0.35 of the shell path (stage 8 strain 1.12 % > the 1 % guard).
 - Stage-strain guard 1 %: cotton fibre elastic recovery 91 % at 1 % extension, 74 % at 2 % (secondary table, slideshare; classic Meredith data, original not read).
-- Curl magnitude: energy still falling at 150 rounds (slow mode); the absolute curl is not converged.
+- Curl magnitude: energy still falling at 150 rounds (slow mode). CHECKED 2026-12-09 (scratch/s4c600, 600 rounds, same 8 x 8 set 0.4 + soft):
+  energy 0.10347 at 150 -> 0.10325 at 600 (-0.2 %); curl top +0.03 / bottom -0.59 / sides +1.44 R vs +0.06 / -0.60 / +1.50 at 150 rounds, edges 1.12.
+  The curl at 150 rounds is converged within ~4 %: 150 rounds are enough.
 - OPEN: the stored knitting tension (10 cN) is not relaxed; the same stress-relaxation data say it should drop 30-50 % in a day (K decided 2026-12-05 to keep the tension).
 - Kaggle 2026-12-08 20:41: two 32 x 32 kernels (sets 0.5/0.3 soft, straight stiff) QUEUED for over an hour; they hold both GPU slots, so a third push (Pattern 1) was refused
   ("Maximum batch GPU session count of 2 reached"). Pattern 1 with the sourced defaults runs on the ThinkPad instead (webui/results/fold-S000001-k7, scratch/p1_sourced.log).
