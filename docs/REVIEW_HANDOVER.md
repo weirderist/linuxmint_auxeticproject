@@ -13,6 +13,8 @@ For: the reviewing instance. Written by the instance that did the work, so check
 - Persistent friction anchors (`relax_solver.friction_args`).
 - Defaults: mu 0.5, bend_scale 0.11 (since 2026-12-09 14:10, K's decision; was 0.006), ref_scale (yarn set) 0.4, soft stiffness from the measured
   compression modulus, corotating rest curvature ON in shell_fold's final relaxation.
+- Since 2026-12-09 16:00 (K): shell_fold stage guard 1 % -> 7 % (breaking strain) and axial yield 1 % (yarn_defaults.YIELD_STRAIN; rest length then moves
+  from slack to stretched segments). --table face|back (yarn weight over a table), --warp-kx/ky, --yield-bending are new options; --no-corotate restores the old frame.
 - Simulate page reduced to the values in use; Short simulate and Tile panel removed (`webui/main.py`, `index.html`).
 
 ## Verified
