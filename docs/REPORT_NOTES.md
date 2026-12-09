@@ -138,6 +138,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   MAGNITUDE vs Hasani 2014: their slit (10 cm, clamped frame) opens CD 1.6-2.6 cm seen from above, i.e. each edge rolls back several mm. Our edges barely
   roll: the model UNDER-PREDICTS curl by roughly an order of magnitude (different measures, so only the order is compared). Being diagnosed: friction
   holding the roll back (mu 0 test, scratch/s4mu0) or the quasi-static minimiser staying in the flat state.
+  mu 0 test (8 x 8, set 0.4, 150 rounds, 2026-12-09 06:00): side curl +1.5 -> +2.8 R, top/bottom stay small, edges loosen 1.12 -> 1.30.
+  Friction holds back about half of the curl (agrees with Hasani: friction reduces curl) but cannot explain a ~10x shortfall. Next: bending scale
+  (0.006 vs 0.02) and the stored tension, one run at a time after Pattern 1.
 - Loop-shape test (2026-12-09 00:12, scratch/a_wide30_s4): same wide 32 x 8, set 0.4 + soft, 150 rounds, CPI 30 (C 0.847 mm, W 1.588 mm: loops elongated
   horizontally). Side U-bend halves (+15.3 R -> +8.6 R), top/bottom stay flat (+0.1 / -0.2 R), edges +18 %. So the elongated loop weakens the side curl but does
   NOT switch it to top/bottom in our model. Tajiri get the switch with a straight rest yarn + stiff contact; with a set (wavy) yarn the course-wise bending
