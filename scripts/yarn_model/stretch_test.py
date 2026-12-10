@@ -98,6 +98,7 @@ def main():
     A.add_argument('--contact-law', choices=('source', 'neckar', 'linear'), default='source', help="soft-phase force (relax_solver.outer_law); 'source' = the law the fabric was folded with")
     A.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch: free yarn radius from Neckar packing (0 = OUTER_MAX_R)')
     A.add_argument('--outer-pct', type=float, default=90.0);A.add_argument('--core', type=float, default=0.0, help='stiff core x R; 0 = auto as shell_fold --core'); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
+    A.add_argument('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10, needs --corotate); after the first yarn cut the anchors are global again')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
     g = A.parse_args()
@@ -114,6 +115,8 @@ def main():
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale
     sv.baseline_curvature(sim, sv.pack(sim)[2])          # kb0 fixed now, before any cut
     cref = corot_reference(sim) if g.corotate else None          # reference = the loaded relaxed frame (P0 = loaded positions)
+    if cref is not None and g.friction_frame:          # 2026-12-10: contact friction anchors in the fabric frame (as shell_fold / relax_job); after a yarn is cut the vertex set changes and
+        sim.fric_frame = (cref['P0'], sv.corotation_neighbours(cref['P0'], np.arange(len(cref['P0'])))); sim.fric_anchor = None          # friction_args falls back to global anchors (printed below)
     r_out = None
     if g.contact_outer != 'off':
         if g.contact_outer == 'auto':
@@ -176,6 +179,7 @@ def main():
         for _ in range(g.cut_rounds):
             c = cut_over(sim, g.break_strain)
             if not c: break
+            if getattr(sim, 'fric_frame', None) is not None and not getattr(sim, '_ff_note', False): print('note: a yarn was cut: the vertex set changed, so the friction anchors are GLOBAL from here on', flush=True); sim._ff_note = True
             nstep += c; E, conv = solve()
         nb += nstep; F = force(); Fmax = max(Fmax, F); P = getP()
         try: a, b, w = marks(P, ax, tr, lo0, hi); el = (b - a)/(b0 - a0) - 1.0; et = w/w0 - 1.0

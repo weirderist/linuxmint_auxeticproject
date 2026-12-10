@@ -193,7 +193,7 @@ def radius_at(tex, mu, rho=RHO_FIBRE):
 # packing_from_twist). The yarn's twist is not known yet (to be asked on the Simulate-by-hand page): TWIST_MULT is the placeholder, TPI = alpha_e sqrt(Ne).
 # 3.2: knitting yarns are twisted below weaving yarns; weaving/knitting threshold alpha_e 3.7 combed, 3.9 carded (slide deck "Guidelines for selection of yarn", R. Rao, slideshare,
 # secondary); carded ring-spun 16 tex knitted with alpha_e 3.2, 3.6, 4.0, 4.4 (found in the 2026-12-08 search, not read). 3.2 = the low knitting end: a placeholder, not a measurement.
-TWIST_MULT = 3.2
+TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & Govindan 2024 (IJFTR 49, 63-71, Table 1 p. 65) knitted 100 % cotton single jersey from 16 tex ring yarns of twist factor 3.2 / 3.6 / 4.0 / 4.4 (alpha_e), so 3.2 is the low end of a measured knitting-yarn range (R4b's judgement was 3.5, range 3.2-4.0); K's yarn TPI still decides when given
 
 def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
 

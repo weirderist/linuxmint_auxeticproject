@@ -5,6 +5,15 @@ For: the reviewing instance. Written by the instance that did the work, so check
 **UPDATE 2026-12-09 17:00:** the next work is done by a temporary instance: its instructions are `docs/NEXT_INSTANCE_BRIEF.md`
 (the 27 caveats, K's decisions, the Kaggle runs to fetch), its log `docs/WORKLOG_TEMP_INSTANCE.md`. Papers not read: `docs/PAPERS_TO_SOURCE.md`.
 
+**STATE 2026-12-10 ~11:40 (for tonight's audit; details in docs/WORKLOG_TEMP_INSTANCE.md, "ONE LIST FOR K" at the top of "For the audit"):**
+- Commits by this instance (K allowed them 12-10 ~09:30): f0dcdee (all work since 4a64fd6, suite 62/62), 066d1d8 (worklog). Audit commit by commit.
+- Default changes and K's decisions: the ONE LIST. Highlights: wall off + checks (interior wale/course <= 10 %, edge p95 <= 25 % provisional); capstan
+  off; corotation in relax_job/stretch_test; bend 0.06 frozen; contact friction anchors in the fabric frame (bug: global anchors charged rigid turns).
+- Re-tests with the corrected friction: friction holds the interior loop shape, not the cut edges (k36); the one-axis roll is friction-held (k37).
+- The default model fails the edge check on a cut 8 x 8 (edge p95 67 %); the split set (--ref-inplane 0.95) passes but has no physical basis found.
+- Running: Pattern 1 GPU fold with the split set (webui/results/fold-S000001-k10); bend trio k38/k39; then the Pattern 1 stretch (Poisson's ratio).
+- Bending friction built, calibrated, NOT adopted (the fit is an upper bound: the model's crossings are barely pressed).
+
 **UPDATE 2026-12-10 (temporary instance; details and the audit list in `docs/WORKLOG_TEMP_INSTANCE.md`, section "For the audit"):**
 - NOTHING COMMITTED (K: no commit, push or pull). All changes are in the working tree; full suite 57 of 57 ALL OK at 01:50 on 2026-12-10.
 - Default changes in the working tree: `shell_fold` capstan rest-length transfer OFF (`--capstan-slip` restores it; the solver's Coulomb friction

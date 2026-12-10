@@ -638,6 +638,55 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
   decides the default afterwards. Prediction from the earlier split-set runs (old code, bend 0.11, scored with the new checks): s95 flat edge p95 14.0 %,
   s85 18.5 %, s70 24.4 %, tall ts95 10.7 %: all pass; only the warped-start s95w (26.7 %) fails.
 
+### 2026-12-10 11:13-11:30 - Pattern 1 pushed (GPU, split set); k40 bending-friction calibration fetched
+- PUSHED 11:11 webui/results/fold-S000001-k10, kernel auxetic-yarn-1210111123-k, Kaggle GPU (K: yes), code.tar sha256 5a8286d6... = the scripts of
+  f0dcdee (and of 066d1d8, which changed no code). Job p1split: --solver fire --ne 12.0 --outer 40 --settle-rounds 20 --maxiter 300 --sides 16
+  --contact-outer auto --corotate --ref-inplane 0.95; everything else the new defaults (fold to the physical limit --fold-to 1.0 with the 7 % stage
+  guard, set 0.4 out of plane, bend 0.06, mu 0.5, wall off, capstan off, fabric-frame friction). Reason for the split set: k36 (K's plan point 3).
+- k40 (scratch/k_mc_<job>, code 5a8286d6 = f0dcdee): Assefa Sj1 tile, bend 0.06, set 1.0, crossing friction mu 0.5, KES cycle +-0.25 /mm, mode x
+  (course curvature); contacts never lost:
+     M_c (N mm)  eps     2HB (gf cm/cm)   B (gf cm^2/cm)
+     0           1e-3    0.0001           0.0255      <- baseline: crossing friction alone
+     3e-5        1e-3    0.0010           0.0255
+     1e-4        1e-3    0.0030           0.0254
+     3e-4        1e-3    0.0084           0.0266
+     1e-4        1e-4    0.0036           0.0258      <- eps 10x smaller: +20 %
+  Measured COURSE 2HB (Sj1): 0.022. 2HB is linear in M_c (~28 gf cm/cm per N mm); 0.022 needs M_c ~ 8e-4 N mm (EXTRAPOLATED beyond 3e-4; 6.5e-4 with
+  eps 1e-4). That is ~11 x the 16-tex yarn's elastic moment at 0.1 /mm (EI kappa ~ 7e-5 N mm), which would nearly freeze the yarn's curvature.
+  READING: the crossing friction alone gives almost no hysteresis on this tile (0.0001; the 2 x 2 rigid-contact test tile gave 0.0022): with the soft
+  contact the built crossings sit at the free radius, so the contact pressure and the friction are small, while real crossings are pressed and
+  flattened (an inference, not tested). Fitting M_c to the whole 2HB would therefore put the missing crossing friction into the fibres: M_c ~ 8e-4
+  N mm is an UPPER BOUND, NOT adopted. Bending friction stays OFF (opt-in); K decides. The branch slope B is unchanged by friction (0.0255 vs measured
+  course 0.02), consistent with bend 0.06 at 16 tex. Open: how much crossing pressure the real fabric has (yarn flattening at crossings).
+
+### 2026-12-10 11:20-11:30 - caveat work while Pattern 1 runs; k37 (pair P2) fetched
+- Caveat 13: TWIST_MULT 3.2 now SOURCED (Assefa & Govindan 2024 knitted cotton jersey from 16 tex yarns at alpha_e 3.2 / 3.6 / 4.0 / 4.4: 3.2 = the low
+  end of a measured knitting range; the 12-08 note "found, not read" was this paper). yarn_defaults comment + SOURCES row.
+- Caveat 11 (yarn-on-yarn friction): the 0.36-0.40 source is Roy, Ghosh, Sivasamy 2022, J. Nat. Fibers, doi:10.1080/15440478.2021.1875349 (yarn
+  unravelled from fabrics; ring-combed after finishing ~0.36). No legal free copy (publisher blocks scripted download; Unpaywall: closed): stays
+  "abstract only". Evidence range unchanged: Ute 2016 dynamic 0.18 (read) ... 0.36 (abstract) ... 0.5 (fibre-fibre, Xiong): mu 0.5 is the upper end.
+- Caveat 10 (set 0.4): no measurement of the curvature kept by unravelled cotton knitting yarn found (searched); only Faulconnier's nylon (about the full
+  loop curvature). Stays indirectly sourced.
+- Caveat 5 (convergence): the runs are genuinely unsettled, not just strict: energy still falling over the last 50 of 150 rounds 1.1 % (k_new_std),
+  2.2 % (k_new_stdmu0); 312 rounds (k_l400) still 0.3 % per 50 rounds. Every curvature is a snapshot of a slowly moving run; say so with each number.
+- stretch_test: contact friction anchors in the fabric frame too (--friction-frame, default on with --corotate); after the first yarn cut the vertex set
+  changes and they fall back to global anchors (printed). stretch / rupture / corotate / defaults tests ALL OK. Full suite running (full_suite_1210f).
+- k37 (scratch/k_new_p2mu05, k_new_p2mu0; code 5a8286d6 = f0dcdee; fabric-frame anchors), pair P2 at k30's settings (split 0.95, bend 0.11, flat):
+     mu    kx / ky (/mm)     curl top / bottom / sides (R)   E (round 150)   interior wale / course   edge p95   crossings
+     0.5   +0.050 / -0.261    -9.7 / -9.2 / +1.8             0.3712          2.1 / 0.6 %              12.7 %     0      passes the physical checks
+     0     +0.111 / -0.189    -6.0 / -4.2 / +6.7             0.3422          2.7 / 2.9 %              24.0 %     0      (= k30 m0 exactly)
+  RESULT: "the one-axis rolls are friction-held" STANDS with the corrected friction: with mu 0.5 the flat start stays in the top/bottom roll at a HIGHER
+  energy than the frictionless four-edge saddle. (With the old anchors ky was -0.315: slightly stronger, same state.) Both unconverged (iteration limit).
+
+### 2026-12-10 ~11:35 - is the split set physical? fibre-yield test on the built loop curvatures: NOT supported
+- Idea tested: the in-plane loop outline is formed round the needle at a small radius, so its fibres would yield (permanent set) while the gentler
+  out-of-plane crimp stays elastic -> a split set from physics. Built 8 x 8 (scratch/s4, Neckar, resampled 0.02 mm), cotton fibre radius 7.5 um
+  (Xiong et al. 2026): in-plane curvature median 0.89 /mm (95th 3.00), out-of-plane median 1.20 /mm (95th 4.12); fibre surface strain r_f kappa
+  in-plane 0.67 % (95th 2.25 %), out-of-plane 0.90 % (95th 3.09 %). In the relaxed built geometry the CRIMP is the tighter bend, so fibre yield would
+  set the out-of-plane part MORE, the opposite of --ref-inplane 0.95 / --ref-scale 0.4. The idea could only hold if loops on the needle are much
+  tighter than in the relaxed fabric (needle / sinker geometry not sourced). CONCLUSION: the split set has NO physical basis found so far; it is used
+  for Pattern 1 because K's plan says so (it held the edges), and must be presented as such.
+
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 
 ### ONE LIST FOR K: every DEFAULT change since 4a64fd6 (all uncommitted), evidence, status
@@ -702,4 +751,4 @@ NOT DONE / OPEN: T2 (gravity on a long strip: needs a built piece of ~75-135 cou
   (defaults for K), 17, 18, 21 (GPU: K) (22 fixed 04:45); preset "x" in webui/presets.json still says bend 0.006 (K's file, not edited: caveat 23).
 K DECIDED 2026-12-10: wall off (done), keep the yarn softness (set 0.4 uniform; ref_inplane stays opt-in); constants by research; bend 0.06 FROZEN (any change needs K's sign-off; comparison 0.02 / 0.06 / 0.12 = k34 / k35); bending friction BUILT (opt-in, default off; M_c to be calibrated). K DECIDES: the 95th-percentile spacing limit (0.25, UNSOURCED); the controlled friction pairs P1 / P2 (REPORT_NOTES 6.8); the M_c calibration push; whether bending friction becomes a default; yield 1 % vs 1.5 %;
   mu range 0.2-0.5 (Ute 2016 dynamic 0.18); whether to commit all of this.
-RUNS ON KAGGLE: k36_std, k37_pair, k38_bend, k39_folds (fabric-frame anchors, pushed 09:18-09:21), k40_mc (09:24). k33 fetched into scratch/k_old_std/stdw/stdmu0 (labelled). k34/k35 fetched into scratch/k_old_* (OLD global anchors, labelled). Code hashes: code_sha256.txt in each folder (worklog 09:40). Both assefa_sj1 kernels fetched. k30_trap fetched 06:20 (scratch/k_m0_run, k_m0w_run, k_l400_run). All earlier kernels are fetched (scratch/k_<job>_run).
+RUNS ON KAGGLE: k37_pair, k38_bend, k39_folds (pushed 09:18-09:21); Pattern 1 GPU webui/results/fold-S000001-k10 (11:11). k36 and k40 fetched (scratch/k_new_*, k_mc_*). k33 fetched into scratch/k_old_std/stdw/stdmu0 (labelled). k34/k35 fetched into scratch/k_old_* (OLD global anchors, labelled). Code hashes: code_sha256.txt in each folder (worklog 09:40). Both assefa_sj1 kernels fetched. k30_trap fetched 06:20 (scratch/k_m0_run, k_m0w_run, k_l400_run). All earlier kernels are fetched (scratch/k_<job>_run).

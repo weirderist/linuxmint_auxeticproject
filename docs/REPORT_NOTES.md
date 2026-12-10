@@ -367,14 +367,25 @@ Every number below was measured in this project unless a source is named. UNSOUR
       resistance can only lower what friction holds; the conclusion is on the conservative side.
   (b) "friction limits how far the edge roll runs" / "mu 0 rolls further" (12-09, k15 tall: ky -0.066 at mu 0 vs -0.020 at 0.5): SUSPECT. Rolling
       is a rigid turn of contact pairs, exactly what the artefact charged. Needs pair P1 below.
+      RE-TESTED 2026-12-10 (k36, pair P1 at the new defaults, fabric-frame anchors): mu 0.5 ky -0.036 vs mu 0 ky -0.073, kx +0.220 vs +0.239: friction
+      still shortens the top/bottom roll (about half) and barely changes the side curl; it keeps the interior loop shape (6.6 vs 13.2 %).
   (c) "the one-axis rolls are friction-held" (k30: mu 0 -> four-edge saddle from both starts; mu 0.5 -> stays in the top/bottom roll): SUSPECT
       for the same reason (leaving a roll turns whole regions). The mu 0 part (saddle) is unaffected (no friction). Needs pair P2.
+      RE-TESTED 2026-12-10 (k37, pair P2, fabric-frame anchors): STANDS. mu 0.5: ky -0.261 /mm, E 0.371 (top/bottom roll kept); mu 0: saddle, E 0.342.
   Proposed controlled pairs (NOT pushed; K to approve), each mu 0 vs mu 0.5, current code (fabric-frame anchors), everything else equal, Kaggle CPU:
     P1 (current defaults): 8 x 8 from scratch/s4, flat start: --fold-to 0.02 --outer 150 --settle-rounds 150 --macro --contact-outer auto --ne 12.0
        --corotate, with --mu 0 and with --mu 0.5 (set 0.4 uniform, bend 0.06, wall off, capstan off by default). Answers (b) for the model as it now is.
     P2 (k30 settings): the same + --ref-inplane 0.95 --bend-scale 0.11, flat start, --mu 0 and --mu 0.5. Answers (c) as it was stated.
   Runs in flight (k33, k34, k35, pushed 07:33-07:58) used the GLOBAL anchors: compare them only with each other; nothing about the new defaults is
   decided from their mu > 0 results without this note.
+- FRICTION WITH THE CORRECTED ANCHORS, pair P1 (2026-12-10, k36, commit f0dcdee; 8 x 8 at the new defaults, flat start, 150 rounds, unconverged):
+  mu 0.5: kx +0.220 / ky -0.036 /mm, interior wale / course spacing 6.6 / 0.3 %, edge p95 67.3 %; mu 0: +0.239 / -0.073, 13.2 / 5.3 %, edge 68.1 %;
+  0 crossings. Friction keeps the INTERIOR loop shape within Munden's band (13.2 % without it); it does not hold the cut edges (67 vs 68 %); the side
+  curl is about the same with and without friction. The default model therefore fails the edge check on a small cut piece.
+- BENDING FRICTION CALIBRATION (2026-12-10, k40): on a model of Assefa's 16-tex jersey with crossing friction mu 0.5 the crossing friction alone gives
+  2HB 0.0001 gf cm/cm against the measured course 0.022; the fibres' couple would have to be M_c ~ 8e-4 N mm (extrapolated; eps sensitivity 20 %),
+  ~11 x the yarn's elastic moment at 0.1 /mm. Because the model's crossings are barely pressed (soft contact at the free radius), that value would carry
+  the missing crossing friction too: an UPPER BOUND, not adopted; bending friction stays opt-in. Open: the real contact pressure at crossings.
 - FABRIC BENDING CHECK AND bend_scale 0.06 (2026-12-10 07:40). Target: Assefa & Govindan 2024 (IJFTR 49, 63-71), 100 % cotton single jersey,
   16 tex, twist factor 3.2-4.4, KES-FB2 pure bending: B course 0.02, wale 0.03 gf cm^2/cm at twist factor 3.2 (Fig. 3, read off the graph).
   Model: the same fabric built with our generator (Ne 36.9, TPI 19.4, CPC 14.5 x WPC 11.2 with the ratio 1.3 assumed; yarn per stitch 3.31 mm vs
