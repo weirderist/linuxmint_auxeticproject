@@ -15,6 +15,9 @@ Cylindrical bending (as in the paper, Sec 7.1): mode 'x' bends about an axis par
 rotation about the cylinder axis, so the lattice stays exactly periodic. A saddle (both curvatures at once) is not representable because the two lattice rotations
 do not commute; kappa_x* and kappa_y* are therefore found one at a time, each with the other direction flat.
 Sign: kappa > 0 bends toward +z (digit 1 = front loops are at +z). All unsourced inputs (mu is not used here; E, kc_ratio, ref_scale, ds) are as in relax_job.
+Corotation of the rest curvature (relax_solver.corotate_kb0, used by shell_fold / relax_job / stretch_test since 2026-12-09) is NOT needed here: the home block of the tile never turns
+as a rigid body (the periodic frame is fixed; only the neighbouring IMAGES are rotated by the macro angle q[2] = kappa L, a variable of the solve), so the fixed kb0 of the home vertices is
+always in the frame it was made in, and the whole point of the search is the stress-free kappa* under that fixed frame. Revisit only if a tile is ever used with a large rigid turn of the loops.
 Usage: python3 tile_sim.py --matrix "1 1/1 1" --ne 10 --cpi 14 --wpi 18 --out tile_out [--E 500] [--kc-ratio 30] [--ref-scale 1] [--rounds 6] [--strain 0.05,0.1,0.2]
 """
 import argparse, json, math, os, sys, time
@@ -77,10 +80,10 @@ class Tile:
         if mode == s.mode and s.vg is not None: return
         s.mode = mode; N, seg, tri, EA, EI, kc, R2, cell = s.N, s.seg, s.tri, s.EA, s.EI, s.kc, 2*s.R, s.cell
         tgt, cnt, Lx0, Ly0, Lk = np.zeros((1, 3)), np.ones(1), s.Lx, s.Ly, (s.Lx if mode == 'x' else s.Ly)
-        def Efun(x, q, l0, lbar, kb0, pairs, pm):
+        def Efun(x, q, l0, lbar, kb0, pairs, pm, bfr=None, fr=None):
             X = x.reshape(-1, 3); Lx = Lx0*(1 + q[0]); Ly = Ly0*(1 + q[1]); kap = q[2]/Lk          # q[2] = kappa * L0 = bending angle across the tile
             Xall = jnp.concatenate([xform(X, i, j, Lx, Ly, kap, mode) for (i, j) in BLK])
-            return sv._energy(Xall.ravel(), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, R2, cell, tgt, cnt, 0.0)
+            return sv._energy(Xall.ravel(), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, R2, cell, tgt, cnt, 0.0, fr=fr, bfr=bfr)          # bfr: bending friction, fr: contact friction (kes_cycle); None = off
         s.vg = jax.jit(jax.value_and_grad(Efun, argnums=(0, 1)))
     def images(s):
         Lx, Ly = s.Lx*(1 + s.q[0]), s.Ly*(1 + s.q[1]); Lk = s.Lx if s.mode == 'x' else s.Ly
@@ -113,7 +116,9 @@ class Tile:
         out = np.zeros((n, 2), int); m = np.zeros(n); out[:len(pr)] = pr; m[:len(pr)] = 1.0
         return out, m, len(pr)
     def evalg(s, x, q, pr):
-        v, (gx, gq) = s.vg(x, q, s.l0, s.lbar(), s.kb0, pr[0], pr[1]); return float(v), np.asarray(gx, float), np.asarray(gq, float)
+        fric = getattr(s, 'fric', None)          # contact friction (kes_cycle): built once per contact list pr, anchored at the step start
+        if fric is not None and getattr(s, '_frkey', None) is not pr: s._fr = fric(pr); s._frkey = pr
+        v, (gx, gq) = s.vg(x, q, s.l0, s.lbar(), s.kb0, pr[0], pr[1], getattr(s, 'bfr', None), s._fr if fric is not None else None); return float(v), np.asarray(gx, float), np.asarray(gq, float)
     def solve(s, free=(), maxiter=1500, rounds=4, verbose=False):
         """Minimise over nodal positions (and the coarse variables listed in free: 0 = s_x, 1 = s_y, 2 = bending angle). Contact pairs rebuilt between rounds."""
         free = list(free); n3 = 3*s.N
@@ -129,7 +134,7 @@ class Tile:
     def stress(s):
         """Coarse stress per rest area at the current state: dE/dq / (Lx Ly). q[2] is the bending angle, so the third entry is dE/d(kappa) / A = bending moment per area."""
         pr = s.pairs(); v, gx, gq = s.evalg(s.X.ravel(), s.q, pr); A = s.Lx*s.Ly
-        return dict(E=v, sx=gq[0]/A, sy=gq[1]/A, m=gq[2]/(A*(s.Lx if s.mode == 'x' else s.Ly)), gx_max=float(np.abs(gx).max()))
+        return dict(E=v, sx=gq[0]/A, sy=gq[1]/A, m=gq[2]*(s.Lx if s.mode == 'x' else s.Ly)/A, gx_max=float(np.abs(gx).max()))          # dE/dkappa = dE/dq2 x L (q2 = kappa L); was / L before 2026-12-10 (stored 'm' of older tile_result.json files is off by L^2)
     def copy(s):
         import copy as cp; t = cp.copy(s); t.X, t.q, t.l0, t.kb0 = s.X.copy(), s.q.copy(), s.l0.copy(), s.kb0.copy(); return t
 
@@ -174,8 +179,63 @@ def poisson_curve(t0, strains, direction='x', maxiter=1500, log=print):
         log('   stretch %.3g along %s: orthogonal strain %+.4g, nu %+.4g, E %.6g' % (s, direction, eps, -eps/s, E))
     return out
 
+GF_CM_PER_N_MM = 0.1/9.80665e-3          # 1 N mm = 10.197 gf cm: KES B (gf cm^2/cm) and HB (gf cm/cm) from N mm (per mm width) of an mm build
+def kk_of(k, kappas): return min(kappas, key=lambda kk: abs(kk - k))
+def kes_bending(t0, mode, kappas=(0.05, 0.15), maxiter=1500, log=print, size_free=False, dk=0.0125):
+    """Virtual KES-FB2 pure bending of the endless tile (2026-12-10; to compare with measured fabric B, e.g. Assefa & Govindan 2024 Fig. 3, Ramaiah et al.).
+    KES-FB2 bends a 20 x 1 cm strip to +-2.5 /cm and reports B = the slope of moment per width against curvature between 0.5 and 1.5 /cm, averaged over
+    the + and - sides (Kawabata's definition; the paper's method p. 65 gives the +-2.5 /cm range). Here: the tile is solved at curvature 0 -> k1 -> k2 on each
+    side (path following), the moment per width is dE/dkappa / area at each solved state (stress()['m'], the coarse gradient at fixed bending), and
+    B = (m(k2) - m(k1)) / (k2 - k1). ELASTIC ONLY: the tile has no friction, so the hysteresis 2HB cannot come from it. Units: an mm build with EA in N gives
+    B in N mm, converted with GF_CM_PER_N_MM. mode 'x' = curvature along x (the courses bend), 'y' = along y (the wales bend). Mode y is NOT valid in this tile
+    (no yarn crosses the y boundary; see run_tile)."""
+    t = t0.copy(); t.q[:] = 0; t.mode = None; t.vg = None; t.set_mode(mode); ax = 0 if mode == 'x' else 1; L = t.Lx if mode == 'x' else t.Ly
+    t.X = t.X - np.r_[[t.X[:, k].mean() if k in (ax, 2) else 0.0 for k in range(3)]]; base = t.X.copy(); fr = (0, 1) if size_free else (); res = {}
+    n0 = t.pairs()[2]; lost = False
+    for sg in (1, -1):
+        t.X = base.copy(); t.q[:] = 0; k = 0.0
+        while k < kappas[-1] - 1e-12:          # small steps (dk): one jump of the bending angle moves the periodic images past each other and the tile solve has no step bound
+            k = min(kappas[-1], k + dk); t.q[2] = sg*k*L; E = t.solve(fr, maxiter=maxiter)
+            if any(abs(k - kk) < 1e-9 for kk in kappas):
+                n = t.pairs()[2]; res[sg*kk_of(k, kappas)] = dict(E=E, m=t.stress()['m'], pairs=int(n)); lost |= n < 0.5*n0
+                log('   kes %s kappa %+.3f /mm: E %.6g, moment/width %.5g, contact pairs %d (flat %d)' % (mode, sg*k, E, res[sg*kk_of(k, kappas)]['m'], n, n0))
+    k1, k2 = kappas; Bp = (res[k2]['m'] - res[k1]['m'])/(k2 - k1); Bm = (res[-k1]['m'] - res[-k2]['m'])/(k2 - k1); B = 0.5*(Bp + Bm)          # - side: (m(-k1) - m(-k2)) / (-k1 - (-k2))
+    log('   kes %s: B+ %.4g, B- %.4g, B %.4g (model units) = %.4g gf cm^2/cm if the build is in mm and N%s' % (mode, Bp, Bm, B, B*GF_CM_PER_N_MM, '  CONTACTS LOST (courses came apart): NOT VALID' if lost else ''))
+    return dict(mode=mode, contacts_lost=bool(lost), kappas=list(kappas), B_plus=float(Bp), B_minus=float(Bm), B=float(B), B_gf_cm2_per_cm=float(B*GF_CM_PER_N_MM), points={str(k): v for k, v in res.items()}, size_free=size_free)
+
+def kes_cycle(t0, mode, Mc, kmax=0.25, dk=0.0125, maxiter=1500, log=print, size_free=False, mu=0.0, beps=1e-3):
+    """Virtual KES-FB2 CYCLE with bending friction (relax_solver.set_bend_friction, 2026-12-10): curvature 0 -> +kmax -> -kmax -> +kmax (KES: +-2.5 /cm) in
+    steps dk; before every step the friction anchors are taken from the current state (stick / slip rule of bend_friction_args) in the fabric frame (Kabsch of
+    each vertex's 64 nearest flat image-stacked vertices, so the turn of the bent tile is not counted as bending); the moment per width after each step includes
+    the friction. mu > 0: Coulomb friction at the yarn crossings as in the fold (relax_solver.friction_args, anchors in the same fabric frame, soft-layer normal
+    force), so 2HB contains both crossing friction and the fibres' couple M_c (fit M_c only WITH the crossing friction, else it is counted twice). beps: smoothing of
+    the bending friction (radians). 2HB = width of the loop (ascending - descending branch) averaged at |kappa| = 0.05, 0.10, 0.15 /mm; B = mean branch slope between 0.05 and
+    0.15 /mm. Units as kes_bending (gf cm/cm for 2HB). Mode x only (see run_tile)."""
+    t = t0.copy(); t.q[:] = 0; t.mode = None; t.vg = None; t.set_mode(mode); ax = 0 if mode == 'x' else 1; L = t.Lx if mode == 'x' else t.Ly; A = t.Lx*t.Ly
+    t.X = t.X - np.r_[[t.X[:, k].mean() if k in (ax, 2) else 0.0 for k in range(3)]]; fr = (0, 1) if size_free else ()
+    t.q[:] = 0; P0all = np.asarray(t.images()); ixc = 4*t.N + np.arange(t.N)
+    fake = type('S', (), {})(); fake.bf_frame = (P0all, sv.corotation_neighbours(P0all, ixc, k=min(64, len(P0all)))); sv.set_bend_friction(Mc, beps)
+    if mu > 0:          # crossing friction: frame rows for every image-stacked vertex (pairs start at a centre vertex), tile vertex weights for the soft layer
+        fake.params = type('P', (), dict(mu=mu))(); fake.R = t.R; fake.fric_frame = (P0all, sv.corotation_neighbours(P0all, np.arange(len(P0all)), k=min(64, len(P0all)))); w_all = np.tile(t.lbar(), 9)
+    path = list(np.arange(dk, kmax + 1e-12, dk)) + list(np.arange(kmax - dk, -kmax - 1e-12, -dk)) + list(np.arange(-kmax + dk, kmax + 1e-12, dk))
+    rec = []; n0 = t.pairs()[2]; lost = False
+    try:
+        for i, k in enumerate(path):
+            xs = np.asarray(t.images()).ravel(); t.bfr = sv.bend_friction_args(fake, xs, t.tri)          # anchors at the step start (lagged)
+            if mu > 0: t.fric = (lambda pr, xs=xs: sv.friction_args(fake, xs, pr[0], pr[1], t.kc, w=w_all)); t._frkey = None
+            t.q[2] = k*L; E = t.solve(fr, maxiter=maxiter); m = t.stress()['m']; branch = 0 if i < len(path)//5 else (1 if i < 3*len(path)//5 else 2)
+            rec.append((float(k), float(m), branch)); lost |= t.pairs()[2] < 0.5*n0
+    finally:
+        sv.set_bend_friction(0); t.bfr = None; t.fric = None
+    def at(br, k): r = [(kk, mm) for kk, mm, b in rec if b == br and abs(kk - k) < 1e-9]; return r[0][1] if r else float('nan')
+    w = [at(2, k) - at(1, k) for k in (-0.15, -0.10, -0.05, 0.05, 0.10, 0.15)]          # ascending (2) minus descending (1)
+    slopes = [(at(b, 0.15) - at(b, 0.05))/0.10 for b in (1, 2)] + [(at(b, -0.05) - at(b, -0.15))/0.10 for b in (1, 2)]
+    two_hb = float(np.nanmean(w)); B = float(np.nanmean(slopes))
+    log('   kes cycle %s, mu %g, M_c %.3g (eps %g): 2HB %.4g (model units) = %.4g gf cm/cm; B %.4g = %.4g gf cm^2/cm%s' % (mode, mu, Mc, beps, two_hb, two_hb*GF_CM_PER_N_MM, B, B*GF_CM_PER_N_MM, '  CONTACTS LOST: NOT VALID' if lost else ''))
+    return dict(mode=mode, Mc=Mc, mu=mu, beps=beps, two_HB=two_hb, two_HB_gf_cm_per_cm=two_hb*GF_CM_PER_N_MM, B=B, B_gf_cm2_per_cm=B*GF_CM_PER_N_MM, widths=w, contacts_lost=bool(lost), path=rec)
+
 def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, rounds=6, reset=1.0, strains=(0.05, 0.1, 0.2), delta=0.05, maxiter=1500, perturb=0.02,
-             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000, free_size=False, curl_size_free=False):
+             seed=0, do=('rest', 'curl', 'poisson'), cache=None, labels_swapped=True, log=lambda m: print(m, flush=True), save=None, max_verts=3000, free_size=False, curl_size_free=False, bend_friction=0.0, kes_mu=0.0, bend_friction_eps=1e-3):
     cache = cache or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(bk.__file__))), 'cell_cache'); t0 = time.time()
     loops, Lx, Ly, res = build_tile(M, W, C, R, ds_over_R*R, cache, labels_swapped)
     log('tile %d x %d stitches, Lx %.4g Ly %.4g, %d courses, %d vertices; periodicity residual %.2g (%.2g R)' % (len(M[0]), len(M), Lx, Ly, len(loops), sum(len(l) for l in loops), res, res/R))
@@ -188,6 +248,10 @@ def run_tile(M, W, C, R, E=500.0, kc_ratio=30.0, ref_scale=1.0, ds_over_R=1.0, r
     if 'curl' in do:
         out['curl'] = []
         for m in ('x', 'y'): out['curl'].append(natural_curvature(t, m, delta, maxiter, log, size_free=curl_size_free)); save and save(out)
+    if 'kescycle' in do:
+        out['kes_cycle'] = [kes_cycle(t, 'x', bend_friction, maxiter=maxiter, log=log, size_free=curl_size_free, mu=kes_mu, beps=bend_friction_eps)]; save and save(out)
+    if 'kes' in do:
+        out['kes'] = [kes_bending(t, 'x', maxiter=maxiter, log=log, size_free=curl_size_free)]; save and save(out)          # mode x only: in mode y the course yarns do not cross the tile's y boundary, so only contacts with the images resist and on one side they open (2026-12-10: E -> 0 at negative curvature; also why k11_tref1 gave y stiffness 0)
     if 'poisson' in do:
         out['poisson_x'] = poisson_curve(t, strains, 'x', maxiter, log); save and save(out); out['poisson_y'] = poisson_curve(t, strains, 'y', maxiter, log)
     out['seconds'] = time.time() - t0; return out, t
@@ -221,6 +285,8 @@ def main():
     a.add_argument('--maxiter', type=int, default=1500); a.add_argument('--perturb', type=float, default=0.02); a.add_argument('--seed', type=int, default=0)
     a.add_argument('--contact-outer', choices=('off', 'auto'), default='off', help='auto (needs --folder of a mm Neckar build): the two-phase soft contact of shell_fold --contact-outer auto (soft layer out to the free radius, Neckar law, El Messiry modulus, stiff core); off = stiff contact at 2R as before 2026-12-09')
     a.add_argument('--curl-size-free', action='store_true', help='natural curvature with the in-plane size relaxing (zero mean in-plane stress, as a cut piece) instead of held at the built size')
+    a.add_argument('--kes-mu', type=float, default=0.0, help='--do kescycle: Coulomb friction at the crossings (0.5 = yarn_defaults mu); fit M_c only with it'); a.add_argument('--bend-friction-eps', type=float, default=1e-3, help='--do kescycle: smoothing of the bending friction, radians')
+    a.add_argument('--bend-friction', type=float, default=0.0, help='--do kescycle: frictional couple M_c of the yarn fibres (N mm per radian), relax_solver.set_bend_friction')
     a.add_argument('--do', default='rest,curl,poisson'); a.add_argument('--free-size', action='store_true', help='rest state at zero mean in-plane stress (tile size free) instead of the built size'); a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--out', help='output folder (default: --folder, else tile_out)')
     g = a.parse_args(); W, C, R = g.W, g.C, g.R; sv.BEND_SCALE = g.bend_scale
     if g.folder:
@@ -239,7 +305,7 @@ def main():
     g.out = g.out or 'tile_out'; os.makedirs(g.out, exist_ok=True); rp = os.path.join(g.out, 'tile_result.json'); t_start = time.time()
     def save(o, status='running'):
         d = dict(o, status=status, args=vars(g), matrix=M, elapsed=time.time() - t_start); json.dump(d, open(rp + '.tmp', 'w'), indent=1); os.replace(rp + '.tmp', rp)
-    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts, free_size=g.free_size, curl_size_free=g.curl_size_free)
+    out, t = run_tile(M, W, C, R, g.E, g.kc_ratio, g.ref_scale, g.ds, g.rounds, g.reset, tuple(float(x) for x in g.strain.split(',')), g.delta, g.maxiter, g.perturb, g.seed, tuple(g.do.split(',')), None, g.labels == 'swapped', save=save, max_verts=g.max_verts, free_size=g.free_size, curl_size_free=g.curl_size_free, bend_friction=g.bend_friction, kes_mu=g.kes_mu, bend_friction_eps=g.bend_friction_eps)
     save(out, 'done')
     np.savetxt(os.path.join(g.out, 'tile_axis.csv'), np.vstack([np.c_[np.full(n, k), t.X[o:o+n]] for k, (o, n) in enumerate(zip(t.off[:-1], t.ns))]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savez(os.path.join(g.out, 'tile_state.npz'), X_built=t.X_built, off=t.off, X=t.X, q=t.q, l0=t.l0, kb0=t.kb0, ns=t.ns, Lx=t.Lx, Ly=t.Ly, R=t.R)

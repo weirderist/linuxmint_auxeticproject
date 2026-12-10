@@ -19,7 +19,8 @@ def mk(case, boot, cancelled=False, rid="r"):
     main.RESULTS = SM / "results_boot" / case; d = main.RESULTS / rid; d.mkdir(parents=True, exist_ok=True)
     json.dump({"R": 0.1, "structure": {"units": "mm"}, "simulations": [{"status": "cancelled" if cancelled else "running"}]}, open(d / "meta.json", "w"))
     json.dump({"state": "relaxing"}, open(d / "state.json", "w")); (d / "checkpoint.npz").write_bytes(b"x")
-    json.dump({"E": 3700, "mu": 0.5, "kc_ratio": 30}, open(d / "job_request.json", "w"))
+    (d / "fold_checkpoint.npz").write_bytes(b"x")          # 2026-12-09: since 3c71c4a (Simulate = the fold pipeline) main._resumable needs a fold checkpoint and a shell_dir
+    json.dump({"E": 3700, "mu": 0.5, "kc_ratio": 30, "shell_dir": "shell", "ne": 12.0}, open(d / "job_request.json", "w"))          # as main.py line ~363 writes it
     jj = {"started": 1.0}
     if boot: jj["boot_id"] = boot
     json.dump(jj, open(d / "job.json", "w"))

@@ -240,6 +240,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - 2026-12-09 13:10, with the fix (curvatures after removing the piece's rigid turn, measure_curvature):
     tall 8 x 16, mu 0.5: ky -0.020 (bottom edge -6.8 R) | mu 0.36: -0.023 (bottom -7.7 R) | mu 0: -0.066 (bottom -14.2 R, top -7.9 R; edges +23-28 %)
     -> friction limits how far the edge roll runs; the measured yarn-yarn range (0.36-0.5) makes little difference, only no friction does.
+    [2026-12-10 09:30: SUSPECT. These runs had GLOBAL friction anchors, which charged sliding friction for a rigid turn of touching yarns, i.e. for
+     rolling itself; the mu 0 vs 0.36/0.5 difference may be partly that artefact. Re-test before reporting: see 'FRICTION FINDINGS RE-CHECKED' in 6.8.]
     8 x 8, bend_scale 0.11 (Ucar's measured cotton B scaled to our count), mu 0.5: ky -0.219 /mm (top and bottom roll to the face; the piece also turned
     91 deg as a whole, which is free now), edges +21 / +33 % (some spreading of the corner yarn ends). With 0.006 the same run gave -0.108.
     -> with the measured bending rigidity the curl reaches the tile's natural curvature range from a flat start, with normal friction.
@@ -310,3 +312,77 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (95th 0.76), course length -0.36 %. No table penetration (axis z max 0.57 mm on the table side). NOT converged: the last solve stopped at its iteration
   limit. Reading: a table under the back does not block rolls toward the face, and the weight is negligible at this size (as estimated): the table
   changes nothing here. Still one-sided (wall on). k23_tbmface (face down: rolls INTO the table) still running at 17:00.
+
+### 6.8 Night of 2026-12-09/10 (temporary instance; details and run folders in docs/WORKLOG_TEMP_INSTANCE.md, literature notes in docs/research/)
+- MEASUREMENT TOOLS: measure_curvature now fits circles with Taubin's algebraic fit (no circle/parabola switch) and prints IQRs; measure_curl
+  removes the piece's rigid turn first. Earlier curl numbers of turned pieces were wrong: k16_b011_8x8 read top +27.85 / bottom -14.88 R
+  (old), -7.82 / -7.99 R (rigid turn of 91 deg removed): both edges roll toward the face. Tall ky -0.126 -> -0.105 (old parabola branch).
+- TABLE, face down (scratch/k23_tbmface_run, tall 8 x 16, bend 0.11): the top/bottom roll toward the face goes into the table and is blocked
+  (ky +0.005 vs -0.126 without a table); the sides curl toward the back, away from the table (kx +0.059). The table side decides which curl a
+  small piece shows; the weight itself is negligible at this size. Ucar 2000 Part 2 clamped the side edges when measuring top/bottom curl
+  (docs/research/R2_table.md). No sourced friction coefficient for cotton knit on a table was found: the table stays frictionless.
+- 32 x 32 L-BFGS + macro (k14 bend 0.006, k18 bend 0.11; not converged): the bulk stays flat (ky -0.003 / -0.020), only the bottom edge rolls
+  toward the face (-7.5 R / -29 R, i.e. ~1.2 / ~4.8 mm). Large pieces do NOT roll up fully in the model.
+- WHAT HOLDS A CUT EDGE (wall OFF, 8 x 8, bend 0.11; reference k19: edges +77 %, interior +22 %): mu 1.0 still +60 % (friction is not the
+  lever: Faulconnier et al. 2026, laddering, show a free loop is pinned by B kappa_bar^2 of its natural curvature, "not due to fibre-fibre
+  friction"); uniform set 0.7 +7 % but weak curl; no soft layer +16 % weak curl; SPLIT SET (in-plane loop curvature set 0.95, out-of-plane
+  crimp 0.4, shell_fold --ref-inplane): edges +16 %, interior +10 %, strong top/bottom roll toward the face (ky -0.315 /mm, top -11 R,
+  bottom -10.6 R) but almost no side curl (kx +0.03); the reverse split (in 0.4, out 0.95) holds (+5 %) and does not curl. So the elastic
+  out-of-plane part of the loop curvature drives the curl, and a set in-plane loop shape holds the edge. Which part of the real yarn's
+  curvature is set more is an inference (no measurement found). The four-edge saddle with intact loops is NOT yet reproduced.
+- LOCKED-IN TENSION (Mahadevan et al. 2026, implemented as shell_fold --lock-wale-cN / --lock-course-cN): with the sourced tensions (legs
+  12 cN from Spencer p. 279, heads 10 cN) the curl is unchanged (ky -0.254 vs control -0.257) and ~3 % of the prestrain is kept; even a
+  5.6 % leg prestrain (diagnostic) is released (0.3 % kept) and changes ky by -0.04 /mm. In the model the interlocked loops do not keep a
+  locked tension: it relaxes by loop-shape change (Spencer p. 279: relaxation changes loop shape, not loop length). Mahadevan's yarn was
+  elastomeric and stretched ~105 % on the machine; cotton is knitted at ~0.4 %. The mechanism is real for their yarn, negligible for ours.
+- CAPSTAN SLIP: the rest-length transfer of relax_state.migrate double-counted the slip the solver's friction already allows; shell_fold
+  now runs without it (--capstan-slip restores it).
+- TWO STABLE ROLLS (2026-12-10, Kaggle CPU, 8 x 8 and 8 x 16, wall off, bend 0.11, all unconverged at the iteration limit, 0 crossings):
+  with the split set 0.95 a FLAT start ends in the top/bottom roll (ky -0.315 /mm), while a start bent about the other axis (warp kx +0.3)
+  keeps the side roll (kx +0.281 /mm, as k19's +0.29) with the edge loops held (+23 % against k19's +77 %). The same piece therefore has two
+  stable one-axis rolls, which is the bistability of saddle-curved strips (Guo et al. 2013) and Ucar 2000's corner observation (one edge's curl
+  prevents the other's). The four-edge saddle of k19 was most likely a symptom of its opening edge loops, not an equilibrium of an intact
+  piece (inference from unconverged runs). An in-plane set of 0.7 shares the curl between both axes (kx +0.06, ky -0.24) with edges +25 %.
+  The tall 8 x 16 repeats this: uniform set 0.4 without the wall opens the side edges (+69 %) and rolls the sides; split 0.95 / 0.7 holds them
+  (+11 / +17 %) and rolls the bottom edge toward the face (~3 mm). Rolls are still ~2-3 courses long against 55-114 on a table (Ucar 2000).
+  Energy (round 150): side roll 0.333 vs top/bottom roll 0.376 (built units): the side roll is ~11 % lower, but a flat start ends in the
+  top/bottom roll: a metastable, friction-held state (Crassous et al. 2024), as caveat 3 said for the uniform set.
+  CORRECTED BY k30 (2026-12-10 06:20; scratch/k_m0_run, k_m0w_run, k_l400_run; same piece and set): with NO friction, the flat start and the
+  side-roll start end in the SAME state, a saddle curling all four edges (kx +0.11..0.12, ky -0.19..-0.20 /mm; top/bottom to the face, sides to
+  the back, as Spencer p. 62 describes for cut jersey), E 0.337-0.339; with friction 0.5 the flat start stays in the top/bottom roll for 312 rounds
+  (E 0.375). So BOTH one-axis rolls are friction-held rest states (Crassous et al. 2024), and the frictionless equilibrium is the saddle. The
+  sentence above about k19's saddle being only a symptom of opening loops is therefore NOT supported: an intact piece also takes a saddle when
+  friction does not hold it. Still unconverged, one 8 x 8 piece, split set (which is NOT the default: K 2026-12-10 keeps the sourced softness).
+  CAUTION (2026-12-10 09:00): until then the contact friction kept its stick anchors as GLOBAL vectors, so yarns that turn together rigidly (a rolling
+  edge) were charged sliding friction (a 0.3 rad rigid turn: 0.0083 of the full sliding work 0.0086; tests/test_friction_frame.py). Fixed (anchors in the
+  fabric frame). Every earlier friction result, including "friction holds the one-axis rolls" and "friction limits how far the roll runs", carries this
+  artefact and must be re-tested before it is reported.
+  POLICY (K 2026-12-10): the model must not carry features real fabric lacks. The loop-spacing wall is now OFF by default (it was binding, so it
+  had set the loop shape); spacing is reported against Munden's 10 % band (Spencer p. 281) without a force. Uniform set 0.4 without the wall
+  opens cut edge loops (+60-77 %); no source measures this for cut cotton jersey (Spencer pp. 61-62: cut plain edges unrove and fray), so it is
+  reported as a model prediction without a measured target.
+- FRICTION FINDINGS RE-CHECKED (2026-12-10 09:30) after the anchor artefact (contact friction charged sliding work for a rigid turn of touching yarns;
+  fixed: anchors in the fabric frame). The artefact only ADDS friction work, and only for rigid turning of contact pairs, so:
+  (a) "friction does not hold a cut edge" (k25 sp0mu1: mu 1.0 still +60 % edge loops; k12 mu 0 vs 0.5 +13 vs +14 %): STANDS. Removing a spurious
+      resistance can only lower what friction holds; the conclusion is on the conservative side.
+  (b) "friction limits how far the edge roll runs" / "mu 0 rolls further" (12-09, k15 tall: ky -0.066 at mu 0 vs -0.020 at 0.5): SUSPECT. Rolling
+      is a rigid turn of contact pairs, exactly what the artefact charged. Needs pair P1 below.
+  (c) "the one-axis rolls are friction-held" (k30: mu 0 -> four-edge saddle from both starts; mu 0.5 -> stays in the top/bottom roll): SUSPECT
+      for the same reason (leaving a roll turns whole regions). The mu 0 part (saddle) is unaffected (no friction). Needs pair P2.
+  Proposed controlled pairs (NOT pushed; K to approve), each mu 0 vs mu 0.5, current code (fabric-frame anchors), everything else equal, Kaggle CPU:
+    P1 (current defaults): 8 x 8 from scratch/s4, flat start: --fold-to 0.02 --outer 150 --settle-rounds 150 --macro --contact-outer auto --ne 12.0
+       --corotate, with --mu 0 and with --mu 0.5 (set 0.4 uniform, bend 0.06, wall off, capstan off by default). Answers (b) for the model as it now is.
+    P2 (k30 settings): the same + --ref-inplane 0.95 --bend-scale 0.11, flat start, --mu 0 and --mu 0.5. Answers (c) as it was stated.
+  Runs in flight (k33, k34, k35, pushed 07:33-07:58) used the GLOBAL anchors: compare them only with each other; nothing about the new defaults is
+  decided from their mu > 0 results without this note.
+- FABRIC BENDING CHECK AND bend_scale 0.06 (2026-12-10 07:40). Target: Assefa & Govindan 2024 (IJFTR 49, 63-71), 100 % cotton single jersey,
+  16 tex, twist factor 3.2-4.4, KES-FB2 pure bending: B course 0.02, wale 0.03 gf cm^2/cm at twist factor 3.2 (Fig. 3, read off the graph).
+  Model: the same fabric built with our generator (Ne 36.9, TPI 19.4, CPC 14.5 x WPC 11.2 with the ratio 1.3 assumed; yarn per stitch 3.31 mm vs
+  measured 3.36 mm), endless tile, virtual KES (tile_sim --do kes: slope of moment per width between 0.05 and 0.15 /mm, both signs). Without a
+  set the model gives B = 0.41 x bend_scale gf cm^2/cm (linear to 1 % over 0.03-0.11), so the measured fabric needs bend 0.05-0.07; the yarn-level
+  route (Ucar's two-support value / 1.6, Alshukur & Macintyre 2020) gives 0.07. Default changed 0.11 -> 0.06: 0.11 included frictional bending,
+  which the model does not have. With set 0.4 the flat tile is an energy maximum in course bending (negative KES slope), unlike the real fabric;
+  the model's curl moment there (0.003-0.024 gf cm/cm) is of the size of the real fabric's bending friction (HB 0.011-0.045 gf cm/cm), so
+  friction between the fibres of the yarn is a plausible real mechanism that keeps a real jersey's bulk flat (inference; not built).
+  Limits: one fabric, KES direction labels not stated in the paper, only the course-bending mode of the tile is valid (the wale mode has no yarn
+  across its boundary), frictionless tile.

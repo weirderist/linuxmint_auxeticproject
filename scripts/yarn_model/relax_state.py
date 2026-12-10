@@ -41,12 +41,18 @@ class Params:
     ref_smooth: float = 0.0            # smoothing length of the remembered (baseline) curvature along the yarn, x R; 0 = off. A loop is set around round needles and sinkers, so wiggles
                                        # shorter than the yarn (the unit-cell build's loop-head dips) are not part of the set shape (2026-12-07)
     ref_scale: float = 0.0             # stress-free curvature = ref_scale * baseline loop curvature (+ curl bias). 0 = straight yarn (latent-energy model), 1 = knitted shape
+    ref_inplane: float = None          # 2026-12-09: set of the IN-PLANE part of the loop curvature (binormal along the flat build's normal z: the loop outline seen from the face);
+                                       # ref_scale then acts on the out-of-plane part only (the interlooping crimp). None = one set for both (all runs before). relax_solver.baseline_curvature
     creep_tau: float = 0.0             # creep relaxation time (hours); 0 = no creep. NOT sourced: no single certified value exists for cotton yarn.
     hours: float = 0.0                 # simulated duration (hours); only used with creep
     tpi: float = 0.0                   # yarn twist, turns per inch (2026-11-27): a measurable yarn property; drives skew only together with twist_live (relax_solver twist drive)
     twist_dir: str = 'Z'               # Z or S twist (sign of the drive; which sign skews which way is NOT verified against a fabric yet)
     twist_live: float = 0.0            # share of the twist that still acts (0..1): a FOLD property, fitted; 0 = off. UNSOURCED
     slip_step_max: float = 0.2         # max fraction of a segment's rest length moved per outer iteration (numerical control)
+    capstan_slip: bool = False          # the capstan rest-length transfer of migrate() after every outer round (Shiryaev 2018). It stands in for sliding at FIXED contact
+                                       # nodes (Shiryaev pp. 5-6); with the solver's own Coulomb friction the vertices already slide through the crossings (as Cirio 2015 p. 3,
+                                       # Crassous 2024 p. 1), so both together count the same slip twice (docs/research/R5_migration.md); the transfer moved ~1e-5 mm per round.
+                                       # 2026-12-10: default False, as shell_fold and relax_job (each passes its own flag; relax_job turns it on for the slip extensions). Was True.
     outer_max: int = 200; tol_len: float = 1e-6; tol_energy: float = 1e-8
     stall_tol: float = 0.0; stall_rounds: int = 3; stall_move: float = 0.01   # early stop, 0 = off: relative energy change < stall_tol, rest-length change < tol_len and largest vertex move < stall_move x R, for stall_rounds rounds in a row. Numerical choice, not sourced.
     def missing(self): return [k for k in ('mu', 'EA', 'EI', 'GJ', 'k_contact') if getattr(self, k) is None]
@@ -194,7 +200,7 @@ def run(sim, relax_fn, energy_fn, on_round=None, k0=0):
     for k in range(k0, p.outer_max):
         relax_fn(sim); X_now = np.vstack([y.X for y in sim.yarns])            # positions only change inside relax_fn
         dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now
-        sim.round_index = k; sim.contacts = build_contacts(sim); dmax = migrate(sim, getattr(sim, 'slip_stats', None)); E = energy_fn(sim); sim.energy_log.append(dict(iter=k, E=E, max_dl0=dmax, max_dx=dx)); on_round and on_round(k, E, dmax)
+        sim.round_index = k; sim.contacts = build_contacts(sim); dmax = migrate(sim, getattr(sim, 'slip_stats', None)) if getattr(p, 'capstan_slip', True) else 0.0; E = energy_fn(sim); sim.energy_log.append(dict(iter=k, E=E, max_dl0=dmax, max_dx=dx)); on_round and on_round(k, E, dmax)
         if not np.isfinite(E): return sim.to(S.FAILED, 'non-finite energy')
         if not p.creep_tau and dmax < p.tol_len and E_prev is not None and abs(E - E_prev) < p.tol_energy*max(1.0, abs(E)): return sim.to(S.SETTLED, 'iter %d' % k)
         calm = calm + 1 if (p.stall_tol > 0 and E_prev is not None and dx is not None and abs(E - E_prev) < p.stall_tol*max(abs(E), 1e-30) and dmax < p.tol_len and dx < p.stall_move*sim.R) else 0

@@ -58,6 +58,7 @@ if os.path.basename(_S) == 'scripts': sys.path.extend(os.path.join(_S, _d) for _
 import shell_target as st
 
 SCHEMA = 'shell_fold_summary_v1'
+GIVEN = set()          # dests of the options given on the command line (set by parse)
 EPS = 1e-3                                        # UNSOURCED: a change or strain below this is not counted in a sign-agreement share
 DEFAULT_STAGES, STAGE_SHELL_W, FINAL_SHELL_W, STAGE_ITER, STAGE_ROUNDS, BLOCKED_FRAC = 10, 0.005, 0.0, 30, 3, 0.8          # holds 2026-12-04 (were 0.5, 0.05: largest yarn strain 235 %, 64 %); the shell is only a start
 STAGE_MOVE = 1.0          # a stage is split so that no hold target moves more than this x R per sub-step (UNSOURCED)
@@ -352,6 +353,12 @@ def parse(argv):
     A('--stages', type=int, default=DEFAULT_STAGES, help='UNSOURCED'); A('--blocked-frac', type=float, default=BLOCKED_FRAC, help='blocked when the closest axis distance in a cell < this x 2R (UNSOURCED)')
     A('--stage-iter', type=int, default=STAGE_ITER, help='UNSOURCED'); A('--stage-rounds', type=int, default=STAGE_ROUNDS); A('--stage-move', type=float, default=STAGE_MOVE, help='largest hold-target motion per sub-step, x R (UNSOURCED)'); A('--stage-shell-w', type=float, default=STAGE_SHELL_W, help='hold during the stages, x EA/R (UNSOURCED)')
     A('--shell-w', type=float, default=FINAL_SHELL_W, help='hold in the final relaxation, x EA/R'); A('--ref-scale', type=float, default=YD.STANDARD['ref_scale']); A('--no-shell-frame', action='store_true')
+    A('--ref-inplane', type=float, default=None, help='yarn set of the IN-PLANE loop curvature (outline seen from the face); --ref-scale then sets only the out-of-plane part (interlooping crimp). '
+      'Default: one set for both (as before 2026-12-09). relax_solver.baseline_curvature')
+    A('--lock-wale-cN', type=float, default=None, help="locked-in knitting tension (Mahadevan et al. 2026, arXiv 2410.14810, p. 2: tension the interlocked loops keep) of the WALE-direction segments "
+      "(loop legs, |t_y| > |t_x| in the flat build), cN; default = --tension. Spencer p. 279: take-down 15-25 gf per needle, ~7-12 cN per leg")
+    A('--lock-course-cN', type=float, default=None, help='the same for the COURSE-direction segments (heads, sinker loops), cN; default = --tension (the feeder tension). Both at the default = one '
+      'uniform prestrain, exactly the runs before 2026-12-09, which a free piece releases by an affine shrink')
     for k, v in RELAX_DEFAULTS.items(): A('--' + k.replace('_', '-'), type=type(v), default=v)
     A('--rules', help='rules_model.json of a shell campaign: its shrink_x / shrink_y prediction for this pattern is blended into the hold targets')
     A('--rules-weight', type=float, default=0.5, help='0 = the shell alone, 1 = the rules alone (UNSOURCED)')
@@ -379,12 +386,23 @@ def parse(argv):
     A('--warp-ky', type=float, default=0.0, help='same along the wales')
     A('--yield-bending', action=argparse.BooleanOptionalAction, default=False, help='also apply the yield strain to bending (surface strain of a solid rod). Default off since 2026-12-09: axial yield only, since a spun yarn bends with its fibres sliding and its bending set is the yarn set (--ref-scale)')
     A('--table', choices=('off', 'face', 'back'), default='off', help='final relaxation: the piece lies on a table with that side down, under the yarn weight (from the count; mm builds). Curl is measured on a flat surface and the roll weight limits it (Ucar 2000). off = no weight (before 2026-12-09)')
+    A('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10; needs --corotate): a rigid turn of touching yarns is not sliding. --no-friction-frame = the global anchors used before (a resumed older run keeps them)')
+    A('--bend-friction', type=float, default=0.0, help='frictional restraint couple of the yarn fibres, N mm per radian of bending change (Grosberg; KES 2HB is its fabric trace); 0 = off (default). Needs --corotate (anchors turn with the fabric). Value to be calibrated on fabric 2HB (tile_sim --do kescycle)')
     A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
-    A('--aggregate', nargs='+', metavar='DIR'); return a.parse_args(argv)
+    A('--capstan-slip', action=argparse.BooleanOptionalAction, default=False, help='capstan rest-length transfer after every final round (relax_state.migrate, Shiryaev 2018). Default OFF since 2026-12-09: the Coulomb friction of the solver already lets the yarn slide through the crossings, so both would count the same slip twice (docs/research/R5_migration.md); --capstan-slip = the runs before')
+    A('--aggregate', nargs='+', metavar='DIR'); g = a.parse_args(argv)
+    global GIVEN          # caveat 22 (2026-12-10): the options written on the command line (a second pass with every default suppressed); --resume takes the rest from the run
+    saved = [(act, act.default) for act in a._actions]          # review 2026-12-10: restore the defaults afterwards, so the parser is never left suppressed
+    try:
+        for act, _ in saved: act.default = argparse.SUPPRESS
+        GIVEN = set(vars(a.parse_known_args(argv)[0]))
+    finally:
+        for act, d in saved: act.default = d
+    return g
 
 def save_checkpoint(path, sim, ctx, state, phase, k):
     d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
@@ -403,9 +421,19 @@ def run_fold(g, out, sh, meta):
     g.k_contact = YD.k_contact(g.E, meta['R'], g.kc_ratio, EA if (g.ea or g.stretch_law) else None)          # kc_ratio x EA/R (2026-11-28; never an absolute number)
     if g.ref_scale == 0: print('note: --ref-scale 0 (straight-yarn reference): the loops tend to unravel (measured 2026-11-27/28); the standard is in yarn_defaults.py', flush=True)
     ten_strain = rs.strain_at(0.01*g.tension/EA); ratio = g.length_ratio/(1.0 + ten_strain)
-    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours)
+    p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, ref_inplane=g.ref_inplane, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours, capstan_slip=g.capstan_slip)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p)
+    wale_cls = [np.abs(np.diff(y.X, axis=0))[:, 1] > np.abs(np.diff(y.X, axis=0))[:, 0] for y in sim.yarns]          # per segment of the FLAT build: wale-direction (legs) vs course-direction (heads, sinker loops)
+    lock = None
+    if g.lock_wale_cN is not None or g.lock_course_cN is not None:          # T3 (K 2026-12-09: Mahadevan's locked-in tension): per-class prestrain instead of the one uniform ratio
+        tw = g.tension if g.lock_wale_cN is None else g.lock_wale_cN; tc = g.tension if g.lock_course_cN is None else g.lock_course_cN
+        ew, ec = rs.strain_at(0.01*tw/EA), rs.strain_at(0.01*tc/EA)
+        for y, w in zip(sim.yarns, wale_cls): y.l0 = y.l0*(1.0 + ten_strain)/(1.0 + np.where(w, ew, ec))          # l0 = built length x length_ratio / (1 + eps of the class)
+        lock = dict(wale_cN=tw, course_cN=tc, eps_wale=float(ew), eps_course=float(ec))
+        print('locked-in tension (Mahadevan et al. 2026): wale segments %.3g cN (strain %.3f %%), course segments %.3g cN (%.3f %%); %d wale / %d course segments' % (tw, 100*ew, tc, 100*ec,
+              sum(int(w.sum()) for w in wale_cls), sum(int((~w).sum()) for w in wale_cls)), flush=True)
+    if g.ref_inplane is not None: print('yarn set split: in-plane loop curvature %.3g, out-of-plane (interlooping crimp) %.3g' % (g.ref_inplane, g.ref_scale), flush=True)
     sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))          # 0: Neckar build with the soft layer -> sqrt(mu0/0.8), else 1
     nt = sv.use_edges(sim, folder, meta['W'], g.edges); nt and print('edges: knitted sample, %d yarn ties (selvedge, cast-on, bind-off; edge_ties.csv)' % nt, flush=True)
     if g.loop_grade:
@@ -436,6 +464,13 @@ def run_fold(g, out, sh, meta):
         preclear.update(end=dmin, reached=bool(dmin >= PRECLEAR_TARGET*sv.CORE)); print('pre-clear (flat, contact only): closest axes %.3f -> %.3f x 2R in %d rounds' % (preclear['start'], dmin, preclear['rounds']), flush=True)
         e0 = sv.energy_parts(sim, g.k_contact, g.E)
     ctx = Ctx(sim, sh, g.sign, g.gain, not g.no_shell_frame, kb0_flat=sim.kb0); R = sim.R; thresh = g.blocked_frac*2*sv.CORE*R; ks_stage = g.stage_shell_w*(EA/g.stretch_scale)/R; ks_final = g.shell_w*(EA/g.stretch_scale)/R
+    if g.corotate and g.friction_frame:          # 2026-12-10: contact friction anchors in the fabric frame (relax_solver.friction_args): a rigid turn of touching yarns is not sliding
+        sim.fric_frame = (ctx.P0, sv.corotation_neighbours(ctx.P0, np.arange(len(ctx.P0)))); sim.fric_anchor = None
+    if g.bend_friction:          # 2026-12-10, opt-in: fibre friction in bending, anchors in the fabric's own frame (flat build -> current, 64-neighbour Kabsch), all phases
+        if not g.corotate: sys.exit('--bend-friction needs --corotate (its anchors turn with the fabric)')
+        off_ = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; ix_ = np.concatenate([np.arange(o + 1, o + len(y.X) - 1) for y, o in zip(sim.yarns, off_)])
+        sim.bf_frame = (ctx.P0, sv.corotation_neighbours(ctx.P0, ix_)); sv.set_bend_friction(g.bend_friction)
+        print('bending friction: couple %.3g (N mm in an mm build) per radian of bending change at every yarn vertex, anchors in the fabric frame' % g.bend_friction, flush=True)
     guide = None; t_max = g.fold_to
     if g.rules:
         import shell_rules_model as srm
@@ -444,8 +479,16 @@ def run_fold(g, out, sh, meta):
         t_max, got, _ = ctx.fold_limit(want)
         guide = dict(rules=os.path.abspath(g.rules), weight=g.rules_weight, shrink_shell=own.tolist(), shrink_rule=rule.tolist(), shrink_wanted=want.tolist(), fold_fraction=t_max, shrink_at_fraction=got.tolist())
         print('guide: plan shrink x / y: shell %+.1f / %+.1f %%, rules %+.1f / %+.1f %%; the shell is folded to %.2f of its path (%+.1f / %+.1f %%)%s' % (*(100*own), *(100*rule), t_max, *(100*got), ': the rules ask for more than the shell holds' if t_max >= 1 and want[0] < got[0] - 0.01 else ''), flush=True)
-    sv.set_spacing(sv.loop_spacing(ctx.P0, sh['W'], sh['C']) if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
-    if sv.SPACING is None: print('note: the loop-spacing limit is OFF', flush=True)
+    sp_layout = sv.loop_spacing(ctx.P0, sh['W'], sh['C'])          # always measured (spacing_report); a force only with --spacing-tol > 0
+    loop_id, ncol_ = None, None          # review 2026-12-10: loop spacing between ACTUAL loop centres (build loop identity, fabric_strain.loop_spacing_report); cell grid = fallback
+    try:
+        import fabric_strain as fstr
+        A_ = np.loadtxt(os.path.join(out, 'fab_axis.csv'), delimiter=',', skiprows=1); fine_ = {int(c): A_[A_[:, 0] == c, 1:4] for c in np.unique(A_[:, 0])}
+        st0_ = meta.get('structure') or {}; ncol_ = int(meta.get('stitches_per_course') or len(meta['matrix'][0])*int(meta.get('tiles', 1)))
+        loop_id = fstr.loop_ids([fine_[int(y.course)] for y in sim.yarns], ctx.flatX, float(st0_.get('W', meta['W'])), ncol_)
+    except Exception as e_: loop_id = None; print('note: loop identity not available (%s): loop spacing measured on the W x C cell grid' % e_, flush=True)
+    sv.set_spacing(sp_layout if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
+    if sv.SPACING is None: print('note: the loop-spacing limit is OFF (default since 2026-12-10): spacing is measured and reported, not forced', flush=True)
     sv.SOLVER = g.solver; sv.FIRE_MAXIT = g.fire_stage_steps          # FIRE ignores maxiter: the stages get their own step cap
     d0 = ctx.min_distance()
     if np.isfinite(d0).any() and float(d0[np.isfinite(d0)].min()) < thresh: sys.exit('the flat start already has axes closer than the blocked threshold (%.3f x 2R < %.3f x 2R): lower --blocked-frac' % (d0[np.isfinite(d0)].min()/(2*R), g.blocked_frac))
@@ -509,8 +552,9 @@ def run_fold(g, out, sh, meta):
         def relax_final(s):
             if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
             sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP); nround[0] += 1
-            if nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True); return
-            if g.yield_strain or a_creep: print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap, bend=g.yield_bending), 100*g.set_cap), flush=True)
+            if nround[0] > g.settle_rounds and (g.yield_strain or a_creep): print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap, bend=g.yield_bending), 100*g.set_cap), flush=True)
+            elif nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True)
+            if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])          # review 2026-12-10: kb0 in the frame of the END positions, so the logged energy, the checkpoint and stretch_test's reference agree with X (the next round recomputes the same)
         energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
         rs.run(sim, relax_final, energy, on_round, k0=(k0 if phase == 'final' else 0)); status = sim.state.value
     dmin_f = ctx.min_distance(); e1 = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim)
@@ -520,10 +564,21 @@ def run_fold(g, out, sh, meta):
     write_cells_csv(os.path.join(out, 'fold_cell_metrics.csv'), cells, nx, ny); json.dump(dict(schema=SCHEMA, sign=g.sign, gain=g.gain, eps=EPS, relations=chk, state=status), open(os.path.join(out, 'fold_check.json'), 'w'), indent=1, default=_jd)
     write_fraction_csv(os.path.join(out, 'fold_fraction.csv'), state, ctx.uniq, nx, dmin_f/(2*R), g.blocked_frac)
     strain = YD.strain_report(sim.yarns, g.tension, EA, rs.strain_at, mm=meta.get('structure', {}).get('units') == 'mm'); print(YD.strain_text(strain), flush=True)
-    sp = sv.spacing_state(sim); failures = YD.run_checks(strain['max_stretch'], strain['max_compression'], sp[1], g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, g.stages_only or getattr(sim, 'last_converged', True))
+    sp_chk = sv.spacing_report(sim, sp_layout, YD.MUNDEN_SPACING_BAND, sv.spacing_edge_pairs(ctx.P0, sh['W'], sh['C']), sv.spacing_pair_direction(ctx.P0, sh['W'], sh['C'])) if len(sp_layout[2]) else None          # interior median / edge p95 (review 2026-12-10)
+    sp_loop = fstr.loop_spacing_report(ctx.flatX, [y.X for y in sim.yarns], loop_id, ncol_, YD.MUNDEN_SPACING_BAND) if loop_id is not None else None
+    sp_cells = sp_chk; sp_chk = sp_loop or sp_cells          # the checks use loop centres; the cell grid only when the build has no loop identity
+    sp = sv.spacing_state(sim); failures = YD.run_checks(strain['max_stretch'], strain['max_compression'], sp[1], g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, g.stages_only or getattr(sim, 'last_converged', True), spacing_edge_p95=(sp_chk or {}).get('edge_p95'), spacing_wale_median=(sp_chk or {}).get('interior_wale_spacing_median'), spacing_course_median=(sp_chk or {}).get('interior_course_spacing_median'))
     if failures: print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
     print('end: loop spacing largest change %.1f %%, %.2f %% of pairs beyond; yarns through each other: %d%s' % (100*sp[1], 100*sp[2], sim.crossings, '  INTERLOOPING CHANGED' if sim.crossings else ''), flush=True)
-    extra = dict(state=status, contact_outer=(None if r_out is None else dict(radius_over_R=r_out/R, stiff_over_EA_R=g.outer_stiff_used, from_tension=not g.outer_stiff, pct=g.outer_pct, law=g.contact_law if g.outer_mu0 else 'linear', free_packing=g.outer_mu0, tpi=g.tpi, stiffness_rule=g.outer_k if not g.outer_stiff else 'given')), guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2]), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
+    sp_rep = sp_chk
+    if sp_rep: print('end: loop spacing (no force) largest change %.1f %%, median %.1f %%, 95th %.1f %%, %.1f %% of pairs beyond the Munden band %.0f %% (plain wool, dry -> fully relaxed; a yardstick)' % (100*sp_rep['largest'], 100*sp_rep['median'], 100*sp_rep['p95'], 100*sp_rep['share_beyond_band'], 100*sp_rep['band']), flush=True)
+    if sp_rep and sp_rep.get('edge_p95') is not None: print('end: loop spacing (%s), interior median: wale spacing %.1f %%, course spacing %.1f %% (Munden band %.0f %% each), edge rows / columns p95 %.1f %% (limit %.0f %%, UNSOURCED)' % (sp_rep.get('method'), 100*(sp_rep.get('interior_wale_spacing_median') or 0), 100*(sp_rep.get('interior_course_spacing_median') or 0), 100*sp_rep['band'], 100*sp_rep['edge_p95'], 100*YD.EDGE_SPACING_LIMIT), flush=True)
+    es = [np.linalg.norm(np.diff(y.X, axis=0), axis=1)/y.l0 - 1.0 for y in sim.yarns]; ew_ = np.concatenate([e[w] for e, w in zip(es, wale_cls)]); ec_ = np.concatenate([e[~w] for e, w in zip(es, wale_cls)])
+    class_strain = dict(wale_mean=float(ew_.mean()) if len(ew_) else None, course_mean=float(ec_.mean()) if len(ec_) else None, n_wale=int(len(ew_)), n_course=int(len(ec_)))          # T3: how much of a locked-in prestrain is left at the end
+    if lock: lock.update(kept_wale=class_strain['wale_mean']/lock['eps_wale'] if lock['eps_wale'] and class_strain['wale_mean'] is not None else None, kept_course=class_strain['course_mean']/lock['eps_course'] if lock['eps_course'] and class_strain['course_mean'] is not None else None)          # None when a piece has no segment of that class (review 2026-12-10)
+    print('end strain by segment class: wale (legs) mean %+.4f %%, course (heads, sinker loops) mean %+.4f %%%s' % (100*(class_strain['wale_mean'] or 0), 100*(class_strain['course_mean'] or 0),
+          '' if not lock else '; locked-in share kept: wale %s, course %s' % tuple('%.3f' % v if v is not None else '-' for v in (lock['kept_wale'], lock['kept_course']))), flush=True)
+    extra = dict(state=status, lock=lock, class_strain=class_strain, ref_inplane=g.ref_inplane, contact_outer=(None if r_out is None else dict(radius_over_R=r_out/R, stiff_over_EA_R=g.outer_stiff_used, from_tension=not g.outer_stiff, pct=g.outer_pct, law=g.contact_law if g.outer_mu0 else 'linear', free_packing=g.outer_mu0, tpi=g.tpi, stiffness_rule=g.outer_k if not g.outer_stiff else 'given')), guide=guide, solver=g.solver, loop_shape=dict(tol=g.spacing_tol, largest_change=sp[1], share_beyond=sp[2], measured=sp_rep, measured_cells=sp_cells), interlooping=dict(crossings=sim.crossings, ok=sim.crossings == 0), material=dict(friction_frame=bool(g.corotate and g.friction_frame), bend_friction=g.bend_friction, yield_strain=g.yield_strain, creep_tau_h=g.creep_tau, hours=g.hours, strain_limit=g.strain_limit, capstan_slip=g.capstan_slip), preclear=preclear, yarn_strain=strain, settings=dict(stage_move=g.stage_move, stages=g.stages, blocked_frac=g.blocked_frac, stage_iter=g.stage_iter, stage_rounds=g.stage_rounds, stage_shell_w=g.stage_shell_w, shell_w=g.shell_w, sign=g.sign, gain=g.gain, ref_scale=g.ref_scale,
                  shell_frame=not g.no_shell_frame, E=g.E, mu=g.mu, k_contact=g.k_contact, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, curl=g.curl, tension_cN=g.tension, loop_grade=g.loop_grade),
                  end=dict(e1, min_dist_over_2R=float(sv.min_axis_distance(sim)/(2*R))), shell_rms_over_R=(dv['rms']/R if dv else None), seconds=round(time.time() - t_all, 1), start=dict(e0))
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
@@ -553,7 +608,18 @@ def main():
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0
         if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
-        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        if 'capstan_slip' not in old: g.capstan_slip = True          # runs before 2026-12-09 had the capstan transfer on
+        if 'friction_frame' not in old: old['friction_frame'] = False          # runs before 2026-12-10 09:00 had global friction anchors: kept (never switched mid-run); an explicit --friction-frame then refuses
+        keys = ('contact_law', 'tpi', 'outer_k', 'stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame')
+        took = [k for k in keys if k in old and k not in GIVEN and old[k] != getattr(g, k, None)]          # caveat 22: not on the command line -> the run's own value (no refusal)
+        if old.get('rules') and 'rules' not in GIVEN and not g.rules:          # review 2026-12-10: rules_weight was adopted but the rules file was not
+            if os.path.isfile(old['rules']): took.append('rules')
+            else: sys.exit('--resume: the run used --rules %s, which is not found here; give --rules with that model' % old['rules'])
+        for k in took: setattr(g, k, old[k])
+        if took: print('resume: settings taken from the run (not given on the command line): %s' % ', '.join('%s=%r' % (k, old[k]) for k in took), flush=True)
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        if 'bend_friction' not in old: old['bend_friction'] = 0.0          # runs before 2026-12-10 had none
+        diff += [k for k in ('ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame') if old.get(k) != getattr(g, k)]          # 2026-12-09: absent in older runs = None = off
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):

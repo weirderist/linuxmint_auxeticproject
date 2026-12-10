@@ -37,3 +37,28 @@ if __name__ == '__main__':          # self-check: a 10 % course stretch and a pu
     P = [np.c_[np.arange(16.0) / 2, np.full(16, i), np.zeros(16)] for i in range(3)]; ids = [(np.arange(16) // 2) for _ in range(3)]
     G = loop_centres(P, ids, 8); assert np.allclose(G[1, 3], [3.25, 1, 0]) and per_vertex(np.arange(24.0).reshape(3, 8), ids).shape == (48,)
     print('ALL OK')
+
+def loop_ids(fine, flat, W, ncol):
+    """Loop (column) index of every solver vertex, per course, from the BUILD's loop boundaries (loop_grade.course_boundaries: control points on x = k W of the
+    fine as-built curve, else the first crossing; as webui/runview.py). fine: as-built course curves (fab_axis.csv), flat: the solver's flat courses (same order)."""
+    import loop_grade as lg
+    out = []
+    for P, X in zip(fine, flat):
+        beta = lg.course_boundaries(np.asarray(P, float), np.asarray(X, float), W, ncol)[1]; out.append(np.clip(np.searchsorted(beta, np.arange(len(X)), side='right') - 1, 0, ncol - 1))
+    return out
+
+def loop_spacing_report(flat, now, ids, ncol, band):
+    """Spacing between ACTUAL LOOP CENTRES (each loop's own vertices: course i, loop j), as Munden's kc / kw count loops (2026-12-10, review: the W x C cell grid of
+    relax_solver.loop_spacing mixes two courses per cell and smooths distortion). Wale spacing = neighbours along a course (i, j)-(i, j+1) (Munden kw); course
+    spacing = neighbours across courses (i, j)-(i+1, j) (kc). Edge pairs touch the first / last course or loop column. Returns medians / p95 as spacing_report."""
+    G0, G1 = loop_centres(flat, ids, ncol), loop_centres(now, ids, ncol); nI, nJ = G0.shape[:2]
+    def ratio(a0, b0, a1, b1): return np.abs(np.linalg.norm(b1 - a1, axis=-1)/np.linalg.norm(b0 - a0, axis=-1) - 1.0)
+    rw = ratio(G0[:, :-1], G0[:, 1:], G1[:, :-1], G1[:, 1:]); rc = ratio(G0[:-1], G0[1:], G1[:-1], G1[1:])
+    I, J = np.meshgrid(np.arange(nI), np.arange(nJ - 1), indexing='ij'); ew = (I == 0) | (I == nI - 1) | (J == 0) | (J + 1 == nJ - 1)
+    I2, J2 = np.meshgrid(np.arange(nI - 1), np.arange(nJ), indexing='ij'); ec = (J2 == 0) | (J2 == nJ - 1) | (I2 == 0) | (I2 + 1 == nI - 1)
+    rw, ew, rc, ec = rw.ravel(), ew.ravel(), rc.ravel(), ec.ravel(); kw, kc = np.isfinite(rw), np.isfinite(rc)
+    r = np.r_[rw[kw], rc[kc]]; edge = np.r_[ew[kw], ec[kc]]
+    med = lambda v: float(np.median(v)) if len(v) else None; p95 = lambda v: float(np.percentile(v, 95)) if len(v) else None
+    return dict(method='loop centres (build loop identity)', largest=float(r.max()) if len(r) else 0.0, median=med(r), p95=p95(r), share_beyond_band=float((r > band).mean()) if len(r) else 0.0, band=float(band),
+                edge_pairs=int(edge.sum()), interior_pairs=int((~edge).sum()), edge_p95=p95(r[edge]), edge_median=med(r[edge]), interior_median=med(r[~edge]), interior_p95=p95(r[~edge]),
+                interior_wale_spacing_median=med(rw[kw & ~ew]), interior_course_spacing_median=med(rc[kc & ~ec]))

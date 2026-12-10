@@ -146,7 +146,9 @@ def cancel(folder, log=print):
 
 def fetch(folder, into=None, log=print, to=None):
     folder = os.path.abspath(folder); rec = _rj(os.path.join(folder, 'kaggle.json')); od = os.path.join(rec['workdir'], 'output'); os.makedirs(od, exist_ok=True)
-    rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od], timeout=3600); log('output:', rc, o.strip()[-200:])
+    # only the job archives and the manifest (2026-12-09): the kernel's output also holds the unpacked code/ tree (thousands of small files), which over a
+    # slow link took >10 min and broke off ('Connection broken') before out_<job>.tar arrived
+    rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od, '--file-pattern', r'(out_[^/]*\.tar|yarn_manifest\.json)$'], timeout=3600); log('output:', rc, o.strip()[-200:])
     man = _rj(os.path.join(od, 'yarn_manifest.json'), {}) or {}; name = into or rec['jobs'][0]['name']; tp = os.path.join(od, 'out_%s.tar' % name)
     if not os.path.isfile(tp): raise SystemExit('no output of job %s (manifest: %s)' % (name, json.dumps(man.get('jobs', {}))[:300]))
     ex = os.path.join(od, 'x_' + name); os.makedirs(ex, exist_ok=True)

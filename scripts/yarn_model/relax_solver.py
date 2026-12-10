@@ -82,7 +82,7 @@ BEND_MIN = None          # smallest bend radius of the yarn axis (model length u
                          # own radius R would put the fibres on the inside of the bend through each other (and the drawn tube folds over itself, K 2026-12-07: 'crimped fold')
 BEND_STIFF = 100.0       # extra bending stiffness beyond that curvature, x EI (numerical penalty like STRAIN_STIFF, UNSOURCED)
 SPACING = None           # loop-shape limit: (cell of every vertex, vertices per cell, neighbour pairs, built distance, tolerance, stiffness); set_spacing()
-def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None):
+def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None):
     X = x.reshape(-1, 3)
     e = X[seg[:, 1]] - X[seg[:, 0]]; l = jnp.sqrt(jnp.sum(e*e, 1) + 1e-30)
     if LAW is None: Es = 0.5*EA*jnp.sum((l - l0)**2/l0)
@@ -99,6 +99,8 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     n1 = jnp.sqrt(jnp.sum(e1*e1, 1) + 1e-30); n2 = jnp.sqrt(jnp.sum(e2*e2, 1) + 1e-30)
     kb = 2.0*jnp.cross(e1, e2)/(n1*n2 + jnp.sum(e1*e2, 1) + 1e-12)[:, None]
     kd = kb - kb0; Eb = 0.5*EI*jnp.sum(jnp.sum(kd*kd, 1)/lbar)
+    if bfr is not None:          # bending friction (set_bend_friction): work of the fibres' frictional couple M_c against a change of the turning vector from its stick anchor
+        KA, wM, beps = bfr; dk = kb - KA; Eb = Eb + jnp.sum(wM*(jnp.sqrt(jnp.sum(dk*dk, 1) + beps*beps) - beps))
     if BEND_MIN is not None: Eb = Eb + 0.5*EI*BEND_STIFF*jnp.sum(lbar*jnp.maximum(0.0, jnp.sqrt(jnp.sum(kb*kb, 1) + 1e-30)/lbar - 1.0/BEND_MIN)**2)          # curvature |kb|/lbar
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, CORE*R2 - d)**2)          # stiff core: axes 2 CORE R apart
@@ -252,11 +254,28 @@ def set_limit(lim):
 
 def loop_spacing(P, W, C):
     """(cell of every vertex, vertices per cell, neighbour pairs, built centre distance) of the stitch loops of the FLAT build P (n x 3): loop = stitch cell W x C, neighbours along x and y."""
+    return _spacing_layout(P, W, C)[:4]
+
+def spacing_pair_direction(P, W, C):
+    """Boolean per neighbour pair of loop_spacing (same order): True = neighbours along x (one course: wale spacing, Munden kw), False = along y (course spacing, kc)."""
+    return _spacing_layout(P, W, C)[5]
+
+def spacing_edge_pairs(P, W, C):
+    """Boolean per neighbour pair of loop_spacing (same order): True when either loop is in an edge row or column of the piece (2026-12-10, review: the
+    edge share of all pairs falls with the piece size, ~44 % of loops on 8 x 8, ~7 % on 60 x 48, so edges and interior are checked separately)."""
+    return _spacing_layout(P, W, C)[4]
+
+def _spacing_layout(P, W, C):
     ij = np.c_[np.floor(P[:, 0]/W), np.floor(P[:, 1]/C)].astype(int); uniq, cell = np.unique(ij, axis=0, return_inverse=True); cell = cell.ravel()
     cnt = np.bincount(cell).astype(float); m = np.c_[[np.bincount(cell, weights=P[:, k])/cnt for k in range(3)]].T; at = {tuple(c): n for n, c in enumerate(uniq)}
-    pr = np.array([(n, at[(i + a, j + b)]) for (i, j), n in at.items() for a, b in ((1, 0), (0, 1)) if (i + a, j + b) in at], int).reshape(-1, 2)
-    if len(pr): pr = pr[(cnt[pr] >= 0.25*np.median(cnt)).all(1)]          # slivers at the fabric edge are not loops
-    return cell, cnt, pr, np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1)
+    pr3 = np.array([(n, at[(i + a, j + b)], a) for (i, j), n in at.items() for a, b in ((1, 0), (0, 1)) if (i + a, j + b) in at], int).reshape(-1, 3)
+    if len(pr3): pr3 = pr3[(cnt[pr3[:, :2]] >= 0.25*np.median(cnt)).all(1)]          # slivers at the fabric edge are not loops
+    pr = pr3[:, :2]; along_x = pr3[:, 2] == 1          # along x = neighbouring loops of one course: their distance is the WALE spacing (Munden kw); along y = neighbouring courses: COURSE spacing (kc)
+    if len(pr):          # edge = the outermost row / column of the loops that take part in pairs
+        used = np.unique(pr.ravel()); ui = uniq[used]; lo, hi = ui.min(0), ui.max(0)
+        on_edge = np.zeros(len(uniq), bool); on_edge[used] = (ui[:, 0] == lo[0]) | (ui[:, 0] == hi[0]) | (ui[:, 1] == lo[1]) | (ui[:, 1] == hi[1]); edge = on_edge[pr].any(1)
+    else: edge = np.zeros(0, bool)
+    return cell, cnt, pr, np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1), edge, along_x
 
 def set_spacing(layout, tol=0.0, k=0.0):
     """Loop-shape limit on (loop_spacing result), or None = off. Rebuilds the compiled energy."""
@@ -269,6 +288,21 @@ def spacing_state(sim):
     sc, sn, pr, d0, tol, k = SPACING; X = np.vstack([y.X for y in sim.yarns]); m = np.c_[[np.bincount(sc, weights=X[:, a])/sn for a in range(3)]].T
     r = np.abs(np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1)/d0 - 1.0)
     return float(0.5*k*np.sum(d0*np.maximum(0.0, r - tol)**2)), float(r.max()), float((r > tol + 0.005).mean())
+
+def spacing_report(sim, layout, band, edge=None, along_x=None):
+    """Loop-spacing change measured with NO force attached (2026-12-10: the wall is off by default, and spacing_state then returns zeros). layout = loop_spacing of
+    the flat build. Returns dict(largest, median, share_beyond_band, band) of |distance / built - 1| over neighbouring loop centres; None when there is no layout."""
+    if layout is None or not len(layout[2]): return None
+    sc, sn, pr, d0 = layout; X = np.vstack([y.X for y in sim.yarns]); m = np.c_[[np.bincount(sc, weights=X[:, a])/sn for a in range(3)]].T
+    r = np.abs(np.linalg.norm(m[pr[:, 0]] - m[pr[:, 1]], axis=1)/d0 - 1.0)
+    out = dict(method='W x C cell grid of the flat build', largest=float(r.max()), median=float(np.median(r)), p95=float(np.percentile(r, 95)), share_beyond_band=float((r > band).mean()), band=float(band))
+    if edge is not None and len(edge) == len(r):          # edge rows / columns vs interior (spacing_edge_pairs)
+        out.update(edge_pairs=int(edge.sum()), interior_pairs=int((~edge).sum()), edge_p95=float(np.percentile(r[edge], 95)) if edge.any() else None, edge_median=float(np.median(r[edge])) if edge.any() else None,
+                   interior_median=float(np.median(r[~edge])) if (~edge).any() else None, interior_p95=float(np.percentile(r[~edge], 95)) if (~edge).any() else None)
+        if along_x is not None and len(along_x) == len(r):          # Munden's band holds for the two spacings separately (Spencer p. 281: kc 5.0 -> 5.5, kw 3.8 -> 4.2)
+            iw, ic = ~edge & along_x, ~edge & ~along_x
+            out.update(interior_wale_spacing_median=float(np.median(r[iw])) if iw.any() else None, interior_course_spacing_median=float(np.median(r[ic])) if ic.any() else None)
+    return out
 
 def _closest(p, u, q, v):
     """Closest points of the segments p + s u and q + t v (rows): (s, t, vector from the first to the second)."""
@@ -316,7 +350,7 @@ def watch(sim, X0, X1, seg, off):
     if hasattr(sim, 'crossings'): sim.crossings += crossings(X0, X1, seg, np.repeat(np.arange(len(sim.yarns)), np.diff(off)), sim.R)
 
 FRICTION = True          # tangential friction in the contact solve (coefficient: sim.params.mu)
-def friction_args(sim, x0, pairs, pmask, kc):
+def friction_args(sim, x0, pairs, pmask, kc, w=None):          # w: vertex weights for the soft layer (default vertex_weights(sim); tile_sim passes its own)
     """() -> the fr argument of _energy, from the state at the START of a solve: contact normal and normal force kc x overlap of every listed pair. A contact slides only when the pull along it
     beats mu x normal force (incremental lagged friction, as in Li et al. 2020, Incremental Potential Contact). The smoothing length 0.01 R is numerical (UNSOURCED).
     Stick anchors persist across solves (2026-12-08): each pair (i, j) keeps the relative position X_i - X_j where it stuck; a pair that slid more than the smoothing length since
@@ -325,18 +359,57 @@ def friction_args(sim, x0, pairs, pmask, kc):
     mu = float(getattr(sim.params, 'mu', 0.0) or 0.0)
     if not FRICTION or not mu: return None
     X = x0.reshape(-1, 3); v = X[pairs[:, 0]] - X[pairs[:, 1]]; d = np.linalg.norm(v, axis=1); eps = 0.01*sim.R; nrm = v/np.maximum(d, 1e-12)[:, None]
+    fr = getattr(sim, 'fric_frame', None)          # 2026-12-10: anchors in the FABRIC FRAME (flat baseline P0, neighbours of every vertex), so two touching yarns that turn
+    if fr is not None and len(fr[0]) != len(X): fr = None          # together rigidly do not "slide" (global anchors charged mu Fn |v| angle for a rigid turn); other vertex set: global
+    if fr is not None:
+        iu, inv = np.unique(pairs.ravel(), return_inverse=True); Qv = frame_rotations(X, fr[0], fr[1][iu]); inv = inv.reshape(pairs.shape)
+        M = Qv[inv[:, 0]] + Qv[inv[:, 1]]; U_, _, Vt_ = np.linalg.svd(M); dd = np.sign(np.linalg.det(U_ @ Vt_)); U_[:, :, 2] *= dd[:, None]; Q = U_ @ Vt_          # review 2026-12-10: mean rotation of BOTH vertices' frames (nearest rotation to their sum), so the result does not depend on the pair order (contacts between layers far apart in the build)
+        vf = np.einsum('nji,nj->ni', Q, v); nf = vf/np.maximum(np.linalg.norm(vf, axis=1), 1e-12)[:, None]          # Q^T v: the pair in the flat frame
+    else: vf, nf = v, nrm
     mem = getattr(sim, 'fric_anchor', None)
-    if mem is None or mem[0] != len(X): mem = (len(X), {}); sim.fric_anchor = mem
-    A = v.copy()
+    if mem is None or mem[0] != len(X) or mem[2] != (fr is not None): mem = (len(X), {}, fr is not None); sim.fric_anchor = mem
+    Af = vf.copy()
     for k, (i, j) in enumerate(pairs):
         a = mem[1].get((int(i), int(j)))
         if a is not None:
-            u = v[k] - a; ut = u - np.dot(u, nrm[k])*nrm[k]; m = np.linalg.norm(ut)
-            A[k] = v[k] - ut*min(1.0, eps/m) if m > 0 else v[k] - ut          # kept (stuck) or dragged to eps behind (sliding); the normal part follows v
-    mem[1].clear(); mem[1].update({(int(i), int(j)): A[k] for k, (i, j) in enumerate(pairs) if pmask[k]})
+            u = vf[k] - a; ut = u - np.dot(u, nf[k])*nf[k]; m = np.linalg.norm(ut)
+            Af[k] = vf[k] - ut*min(1.0, eps/m) if m > 0 else vf[k] - ut          # kept (stuck) or dragged to eps behind (sliding); the normal part follows v
+    mem[1].clear(); mem[1].update({(int(i), int(j)): Af[k] for k, (i, j) in enumerate(pairs) if pmask[k]})
+    A = np.einsum('nij,nj->ni', Q, Af) if fr is not None else Af          # back to the current frame for this solve (lagged)
     if OUTER is None: Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d)
-    else: w = vertex_weights(sim); Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*outer_law(d, np)[1]          # both contact phases press (Cirio et al.: friction limited by the normal compression)
+    else: w = vertex_weights(sim) if w is None else w; Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*outer_law(d, np)[1]          # both contact phases press (Cirio et al.: friction limited by the normal compression)
     return (A, nrm, mu*pmask*Fn, eps)
+
+BEND_FRICTION = None          # (M_c in energy units x radian, i.e. N mm in an mm build; smoothing in radians) or None = off; set_bend_friction
+def set_bend_friction(Mc, eps=1e-3):
+    """Frictional restraint couple of the yarn's own fibres (Grosberg's model of yarn and fabric bending: moment = M_c sign(change) + B kappa; KES-FB2 2HB
+    is its fabric-level trace). Off by default (None). M_c > 0: every interior vertex keeps its turning vector until the elastic moment imbalance beats M_c,
+    then slips (Coulomb, lagged like the contact friction). eps: smoothing of the |change| in radians (numerical, UNSOURCED). 2026-12-10, opt-in."""
+    global BEND_FRICTION
+    BEND_FRICTION = (float(Mc), float(eps)) if Mc and Mc > 0 else None
+
+def turning_vectors(X, tri):
+    """Discrete curvature binormal kb (turning vector) of every triangle (i-1, i, i+1) of positions X (numpy); same formula as in _energy."""
+    e1 = X[tri[:, 1]] - X[tri[:, 0]]; e2 = X[tri[:, 2]] - X[tri[:, 1]]; n1 = np.linalg.norm(e1, axis=1); n2 = np.linalg.norm(e2, axis=1)
+    return 2.0*np.cross(e1, e2)/(n1*n2 + np.sum(e1*e2, 1) + 1e-12)[:, None]
+
+def bend_friction_args(sim, x0, tri):
+    """() -> the bfr argument of _energy at the START of a solve (lagged, as friction_args). Anchors persist across solves: a vertex whose turning vector moved
+    less than eps since its anchor keeps it (stuck), one that moved more has its anchor dragged to eps behind (slipping). The anchors live in the FABRIC'S
+    OWN FRAME when sim.bf_frame = (P0 flat baseline, nb neighbours of the interior vertices) is set (the corotation of the drivers): a curved yarn that turns
+    rigidly with the fabric does no frictional work. Without a frame they are global vectors (then a rigid turn of curved yarn is resisted: use with corotation).
+    The memory resets when the vertex count changes (cuts)."""
+    if BEND_FRICTION is None: return None
+    Mc, eps = BEND_FRICTION; X = x0.reshape(-1, 3); kb = turning_vectors(X, tri); fr = getattr(sim, 'bf_frame', None)
+    if fr is not None and (len(fr[1]) != len(kb) or len(fr[0]) != len(X)): fr = None          # frame of another vertex set (a cut piece): global vectors
+    kf = corotate_chunked(fr[0], X, kb, fr[1]) if fr is not None else kb          # current -> flat frame (Kabsch with the position sets swapped = the inverse turn)
+    mem = getattr(sim, 'bf_anchor', None)
+    if mem is None or mem.shape != kf.shape: A = kf.copy()
+    else:
+        u = kf - mem; m = np.linalg.norm(u, axis=1); A = np.where((m > eps)[:, None], kf - u*(eps/np.maximum(m, 1e-300))[:, None], mem)
+    sim.bf_anchor = A
+    KA = corotate_chunked(X, fr[0], A, fr[1]) if fr is not None else A          # flat -> current frame for this solve
+    return (KA, np.full(len(kb), Mc), eps)
 
 def pack(sim):
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; seg, tri, l0, lbar = [], [], [], []
@@ -354,7 +427,12 @@ def baseline_curvature(sim, tri):
     """kb0 per interior vertex, computed once from the first positions seen and kept on the Sim: ref_scale * (baseline loop curvature) + curl bias.
     With ref_scale = 0 and curl = 0 this is exactly the all-zero (straight yarn) reference."""
     if not hasattr(sim, 'kb0'):
-        kb, t = _kb_np(sim, tri); kb = getattr(sim.params, 'ref_scale', 0.0)*kb
+        kb, t = _kb_np(sim, tri); ri = getattr(sim.params, 'ref_inplane', None)
+        if ri is None: kb = getattr(sim.params, 'ref_scale', 0.0)*kb
+        else:          # split set (2026-12-09, T1): the build is flat in x-y, so the in-plane loop curvature (outline seen from the face, formed round needle and sinker) is the z
+                       # component of the binormal and the out-of-plane part (yarn passing over / under the crossing yarn: the interlooping crimp) is its x-y part. Faulconnier et al. 2026
+                       # (arXiv 2604.20580, pp. 3, 5, App. D): a free loop is pinned by B kappa_bar^2 of its natural curvature; which part is set more is an INFERENCE (R1 note), tested on Kaggle
+            kz = np.zeros_like(kb); kz[:, 2] = kb[:, 2]; kb = float(ri)*kz + getattr(sim.params, 'ref_scale', 0.0)*(kb - kz)
         sm = getattr(sim.params, 'ref_smooth', 0.0)
         if sm:          # Gaussian along each yarn (sigma = sm x R in arc length), interior vertices only; the curvature VECTOR is averaged, so the loop arc stays and short dips cancel
             o = 0
@@ -383,11 +461,25 @@ def corotate_kb0(X, P0, kb0_flat, nb):
     energy ~ EI |kb0|^2 (1 - cos angle) (rotate_kb0: 'only valid for small tilts'), which stopped cut edges from rolling. A rod's rest curvature belongs to its
     material frame (Bergou et al. 2008, Discrete Elastic Rods); here the frame is the best rotation (Kabsch) of each vertex's baseline neighbourhood nb from the
     flat baseline P0 to the current positions X, so a local rigid turn costs nothing while bending and loop distortion still do. Returns the rotated kb0."""
+    return np.einsum('nij,nj->ni', frame_rotations(X, P0, nb), kb0_flat)
+
+def frame_rotations(X, P0, nb):
+    """Best rotation Q (Kabsch, reflection excluded) of each neighbourhood nb (rows of indices) from the flat baseline P0 to the current positions X: B ~ Q A."""
     A = P0[nb] - P0[nb].mean(1, keepdims=True); B = X[nb] - X[nb].mean(1, keepdims=True)
     U, _, Vt = np.linalg.svd(np.einsum('nki,nkj->nij', A, B)); V = np.swapaxes(Vt, 1, 2); Ut = np.swapaxes(U, 1, 2)
     d = np.sign(np.linalg.det(V @ Ut)); D = np.ones((len(d), 3)); D[:, 2] = d
-    Q = (V*D[:, None, :]) @ Ut          # maps baseline directions to current ones: B ~ Q A
-    return np.einsum('nij,nj->ni', Q, kb0_flat)
+    return (V*D[:, None, :]) @ Ut          # maps baseline directions to current ones
+
+
+def interior_index(sim):
+    """Indices (into the stacked vertex array, yarn by yarn) of the interior vertices: the row order of sim.kb0. Shared by relax_job and stretch_test (2026-12-10 review)."""
+    off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]
+    parts = [np.arange(o + 1, o + len(y.X) - 1) for y, o in zip(sim.yarns, off)]
+    return np.concatenate(parts).astype(int) if parts else np.zeros(0, int)
+
+def corotate_chunked(X, P0, kb, nb, chunk=40000):
+    """corotate_kb0 in blocks of `chunk` vertices (its neighbourhood arrays are n x 64 x 3 floats: about 1 GB at 660 000 vertices, so large builds go in pieces; same result)."""
+    return np.concatenate([corotate_kb0(X, P0, kb[i:i + chunk], nb[i:i + chunk]) for i in range(0, len(kb), chunk)]) if len(kb) else np.zeros((0, 3))
 
 def creep(sim, a):
     """One creep step, a = 1 - exp(-dt/tau): rest lengths and reference curvatures move a fraction a toward the current state."""
@@ -527,7 +619,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
-        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc))
+        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); bfr = bend_friction_args(sim, x0, tri); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr)
         if MACRO:       # variables: three scaled bending modes (unit = the edge of the sheet moves by about one yarn radius) + the positions, re-referenced to the current shape every round
             P = x0.reshape(-1, 3); c = 0.5*(P.max(0) + P.min(0)); L = np.maximum(P.max(0) - P.min(0), 10*sim.R); sc = np.array([8*sim.R/L[0]**2, 8*sim.R/L[1]**2, 4*sim.R/(L[0]*L[1])])
             f = lambda v: tuple(np.asarray(t, float) for t in _vgm(v, c, sc, *args)); res = minimize(f, np.r_[np.zeros(3), x0], jac=True, method='L-BFGS-B', options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9))
@@ -539,7 +631,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
                     xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R, fixed=fixed); done += steps          # always bounded: the list is only valid that far
                     watch(sim, np.vstack([y.X for y in sim.yarns]), xf.reshape(-1, 3), seg, off)
                     for y, o in zip(sim.yarns, off): y.X = xf.reshape(-1, 3)[o:o+len(y.X)].copy()
-                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc))          # friction anchored at the ROUND start, as in the L-BFGS branch (a re-anchor per rebuild let FIRE slide further)
+                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr)          # friction anchored at the ROUND start, as in the L-BFGS branch (a re-anchor per rebuild let FIRE slide further)
                     gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *jax.tree_util.tree_map(jnp.asarray, args))*(1.0 if fixed is None else ~np.asarray(fixed)))).max()); Ef = float(_vg(xf, *args)[0])
                     if gmax < gtol: conv = True; break          # converged WITH the rebuilt contact list
                     conv = False

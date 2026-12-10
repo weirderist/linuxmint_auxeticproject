@@ -30,3 +30,14 @@ Details marked "check" are from memory or a citing paper: verify the exact title
 | 15 | ASTM D2256 (yarn tensile test standard) | Paid standard; only the method behind Xiong 2026's data |
 | 16 | Nocedal & Wright (2006), *Numerical Optimization*, 2nd ed. | Book; standard numerical methods |
 | 17 | R. Rao, "Guidelines for selection of yarn, part 2" (slide deck) and a study of 16 tex carded ring cotton knitted at twist multipliers 3.2-4.4 (title not recorded) | Secondary; #2 above would replace them |
+
+## Added 2026-12-10 (temporary instance: the "could not get" lists of docs/research/R1-R5)
+
+| # | Paper | Why we need it | Caveat |
+|---|---|---|---|
+| 18 | Li, Ferguson, Schneider, Langlois, Zorin, Panozzo, Jiang, Kaufman (2020), "Incremental Potential Contact", *ACM TOG* 39(4) 49 (free author copy on the authors' pages; our automated download gave an invalid file) | Precedent for the smoothed static friction (our 0.01 R smoothing) | 14 |
+| 19 | Crassous (2023), "Discrete-element-method model for frictional fibers", *Phys. Rev. E* 107, 025003 (check) | The rod + frictional contact model behind Faulconnier 2026 and Crassous 2024, which we compare our edge-holding result with | 1, 3 |
+| 20 | Ajayi (1992), fabric friction measurement (Text. Res. J., check the title) | A measured fabric-on-surface friction, for the table under the piece (now frictionless, no source) | 7 |
+| 21 | Gupta, Park and Oh (2006), *Text. Res. J.* 76, 478 (check); Ghane et al. (2008/2009), *Fibres Text. East. Eur.* 16, 30 and 17, 51 (open access, check) | Measured bending rigidity of spun yarns: a second check of bend 0.11 | 9 |
+| 22 | Sitotaw and Subramanian (2016), loop length / twist (Hindawi; blocked to automated fetches, same journal as #2) | Twist multiplier effect on loop shape (twist multiplier placeholder) | 13 |
+| 23 | Shimamoto et al. (2025), "Topological defect propagation to classify knitted fabrics", arXiv:2506.22369 (free; not yet fetched) | Laddering topology, cited by Faulconnier; background for the cut-edge question | 1 |

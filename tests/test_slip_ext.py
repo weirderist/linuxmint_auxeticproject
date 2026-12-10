@@ -23,7 +23,7 @@ def scratch(name, src):
     for fn in ("fab_axis.csv", "meta.json"): shutil.copy(FID / src / fn, d / fn)
     return d, json.loads((d / "meta.json").read_text())
 def make_sim(name, src, outer=3, ratio=RATIO):
-    d, meta = scratch(name, src); p = rs.Params(mu=MU, EA=EA, EI=1.0, GJ=0.0, k_contact=18329.7, outer_max=outer, rest_length_ratio=ratio, slip_step_max=STEP)
+    d, meta = scratch(name, src); p = rs.Params(mu=MU, EA=EA, EI=1.0, GJ=0.0, k_contact=18329.7, outer_max=outer, rest_length_ratio=ratio, slip_step_max=STEP, capstan_slip=True)          # the slip extensions act through the capstan transfer (Params default off since 2026-12-10)
     sim = rs.load(str(d), p); return sim, d, meta
 def copy_sim(sim):
     import copy
@@ -131,7 +131,7 @@ neg = copy_sim(simJ); neg.slip_ext = se.SlipExt(drive=-0.01, Gseg=Gs, kc=18329.7
 check("a negative drive moves rest length the other way (G-weighted gain %.2e < 0)" % gain_of(neg, simJ, Gs), gain_of(neg, simJ, Gs) < 0)
 # whole outer loop with a no-op relaxation: run() sets sim.round_index, passes the statistics and applies the decaying drive
 def run_rounds(decay, rounds=4):
-    s = copy_sim(simJ); s.params = rs.Params(mu=MU, EA=EA, EI=1.0, GJ=0.0, k_contact=18329.7, outer_max=rounds, rest_length_ratio=1.0, slip_step_max=STEP, tol_len=0.0); s.folder = str(dJ)          # tol_len 0: no early settle in this test
+    s = copy_sim(simJ); s.params = rs.Params(mu=MU, EA=EA, EI=1.0, GJ=0.0, k_contact=18329.7, outer_max=rounds, rest_length_ratio=1.0, slip_step_max=STEP, tol_len=0.0, capstan_slip=True); s.folder = str(dJ)          # tol_len 0: no early settle in this test
     s.slip_ext = se.SlipExt(drive=0.02, decay_rounds=decay, Gseg=Gs, kc=18329.7, R=metaJ["R"]); s.slip_stats = None; out = []
     s.state = rs.S.RELEASED
     def relax_fn(sim): sim.slip_stats = dict(n=0, total=0.0, max=0.0)

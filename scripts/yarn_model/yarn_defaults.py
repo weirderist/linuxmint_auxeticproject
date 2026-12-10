@@ -23,7 +23,19 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=0.11,    # yarn bending stiffness EI as a share of the solid rod (2026-12-09 afternoon, K: switch to 0.11; was 0.006 that morning, 0.02 estimate, 1 = solid rod).
+    bend_scale=0.06,    # yarn bending stiffness EI as a share of the solid rod on Peirce's radius. 2026-12-10 07:40: 0.11 -> 0.06 (K 05:40: "research and find the best values").
+                        # FROZEN at 0.06 (review 2026-12-10): NOT to be changed on curl or edge results; any change needs K's sign-off. Comparison 0.02 / 0.06 / 0.12 run for K.
+                        # The share of the rod transfers between yarn counts only under an assumed scaling of yarn EI with tex (no measured exponent for cotton,
+                        # docs/research/R4a): EI ~ tex^2 keeps the share fixed; EI ~ tex (free fibres: the sum of fibre rigidities) divides it by the count ratio.
+                        # (1) Fabric level, Assefa & Govindan 2024 Sj1 (16 tex cotton jersey, alpha_e 3.2), virtual KES (tile_sim --do kes, mode x = curvature along
+                        #     the courses; the tile's mode y is not valid): B = 0.41 x share gf cm^2/cm (linear, 1 %); measured 0.02 / 0.03 (direction labels not stated
+                        #     in the paper; both converted with the mode-x factor; graph +-0.005) -> share 0.049-0.073 AT 16 TEX. To 49.2 tex: tex^2 -> 0.05-0.07
+                        #     (0.06 ASSUMES this); tex -> /3.08 -> ~0.016-0.024 (~0.02).
+                        # (2) Yarn level, Ucar 2000 (29.5 tex, two-support, total incl. friction) is an UPPER BOUND on the elastic value: Alshukur & Macintyre 2020
+                        #     (IJFTR 45, p. 45) two-support reads AT LEAST 1.6 x KES -> share <= 0.11 / 1.6 = 0.07 (tex scaling) or <= 0.19 / 1.6 = 0.12 (tex^2).
+                        # Both routes agree within each scaling (tex: 0.02 <= 0.07; tex^2: 0.06 <= 0.12). One fabric, an elastic frictionless tile, no prestress.
+                        # The frictional part of yarn bending is a separate mechanism (relax_solver bending friction, opt-in, 2026-12-10).
+                        # Earlier note on 0.11 (2026-12-09 afternoon, K: switch to 0.11; was 0.006 that morning, 0.02 estimate, 1 = solid rod):
                         # MEASURED for COTTON KNITTING YARN: Ucar 2000 (J. Text. Eng. 46: 109-117, p. 113) B = 0.8e-2 gf cm^2 = 7.8e-3 N mm^2 for 20 Ne (29.5 tex), mean of 10
                         # (two-support method; Postle & Munden 1.2e-2 gf cm^2 for 88.6 tex worsted). Scaled to our 49.2 tex in proportion to the count (fibre number):
                         # 1.31e-2 N mm^2 / 0.1153 (rod: E 500 MPa on Peirce's radius 0.1309 mm) = 0.113 -> 0.11 (tex^2 scaling would give 0.19). With the corotating rest
@@ -55,7 +67,13 @@ BREAK_STRAIN = 0.070
 # LOOP SHAPE limit: the distance between neighbouring loop centres (along a course and between courses) may differ from the built value by at most this share before a stiff penalty acts.
 # From Spencer, Knitting Technology, p. 281: Munden / Knapton constants kc 5.0 -> 5.5 and kw 3.8 -> 4.2 from dry to fully relaxed, i.e. about 10 % in either spacing, loop shape factor 1.3 unchanged.
 # Measured on PLAIN WOOL: using it for cotton knit/purl fabric is an assumption.
-LOOP_SPACING_TOL = 0.10
+# 2026-12-10 (K: "our simulation should mimic the real fabric, and shouldn't have characters which are not present in real fabric ... remove [the wall] if
+# possible"): DEFAULT OFF. Real yarn has no force that acts on the distance between loop centres; the wall was binding in the wall-on runs (k16 ended at
+# exactly 10.0 %), so it decided their loop shape. The Munden band is now a reported COMPARISON (spacing_report), not a force. --spacing-tol 0.10 restores it.
+# Resumed runs keep the value they were started with (shell_fold --resume takes omitted options from the run).
+LOOP_SPACING_TOL = 0.0
+EDGE_SPACING_LIMIT = 0.25    # UNSOURCED judgement (2026-12-10, review; K to set): limit on the 95th percentile of the spacing change over the EDGE-row/column loop pairs; no source measures how far the edge loops of a cut cotton jersey open. 25 % fails k19's edges (+55 % wale spacing, neighbours along a course) and passes the wall-on runs (<= +21 %)
+MUNDEN_SPACING_BAND = 0.10    # dry -> fully relaxed change of course and wale spacing on plain wool (Spencer p. 281, Munden / Knapton): a yardstick to report against
 SPACING_STIFF = 10.0          # penalty stiffness beyond the tolerance, x EA (numerical, UNSOURCED)
 # Cap on what plastic flow plus creep may ADD to the stress-free state, as axial or surface bending strain. The breaking strain is used: a yarn cannot be permanently set further than it
 # can be stretched. For bending this transfer is an assumption.
@@ -66,13 +84,20 @@ SET_CAP = BREAK_STRAIN
 YIELD_STRAIN = 0.01
 
 
-def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossings, converged):
+def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossings, converged, spacing_median=None, spacing_edge_p95=None, spacing_wale_median=None, spacing_course_median=None):
+    """spacing_wale_median / spacing_course_median: median change of the INTERIOR wale spacing (neighbours along a course) and course spacing (neighbouring
+    courses), each against the Munden band (Spencer p. 281 gives the two separately); spacing_median: the older pooled interior median (used only when the two
+    are not given); spacing_edge_p95: 95th percentile over the EDGE-row/column pairs (EDGE_SPACING_LIMIT)."""
     """What makes a run unacceptable, as plain sentences (empty list = passed). The 2 percentage points above the spacing tolerance allow for the soft penalty (UNSOURCED)."""
     out = []
     if crossings: out.append('INTERLOOPING CHANGED: yarn passed through yarn %d times' % crossings)
     if max_stretch > BREAK_STRAIN: out.append('stretch %.1f %% is above the breaking strain' % (100 * max_stretch))
     if -max_compression > BREAK_STRAIN: out.append('compression %.1f %% is beyond %.0f %%' % (-100 * max_compression, 100 * BREAK_STRAIN))
     if spacing_tol and spacing_change > spacing_tol + 0.02: out.append('loop spacing changed by %.1f %%, limit %.0f %%' % (100 * spacing_change, 100 * spacing_tol))
+    for name, v in (('wale spacing (loops along a course)', spacing_wale_median), ('course spacing (between courses)', spacing_course_median)):
+        if v is not None and v > MUNDEN_SPACING_BAND: out.append('median interior %s changed by %.1f %%, beyond the %.0f %% that relaxation changes a real knit (Munden band, Spencer p. 281): the loops are distorted' % (name, 100 * v, 100 * MUNDEN_SPACING_BAND))
+    if spacing_wale_median is None and spacing_course_median is None and spacing_median is not None and spacing_median > MUNDEN_SPACING_BAND: out.append('median interior loop spacing changed by %.1f %%, beyond the %.0f %% that relaxation changes a real knit (Munden band, Spencer p. 281): the loops are distorted' % (100 * spacing_median, 100 * MUNDEN_SPACING_BAND))          # review 2026-12-10: a check, not a force (the wall is off)
+    if spacing_edge_p95 is not None and spacing_edge_p95 > EDGE_SPACING_LIMIT: out.append('edge loops have opened: 95th percentile of the spacing change in the edge rows / columns %.1f %%, above %.0f %% (UNSOURCED limit)' % (100 * spacing_edge_p95, 100 * EDGE_SPACING_LIMIT))          # review 2026-12-10: edge pairs only, so the check means the same on small and large pieces
     if not converged: out.append('the last solve stopped at its step or iteration limit')
     return out
 

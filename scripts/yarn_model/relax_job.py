@@ -83,6 +83,64 @@ def rotate_kb0(sim, sh, P):
     k = sim.kb0; sim.kb0 = k[:, 0:1]*e1[ix] + k[:, 1:2]*e2[ix] + k[:, 2:3]*e3[ix]
     return float(np.degrees(np.arccos(np.clip(e3[:, 2], -1, 1))).max())
 
+def interior_index(sim): return sv.interior_index(sim)          # shared with stretch_test (relax_solver, 2026-12-10 review); a function, not an alias, so a stubbed relax_solver in tests still imports
+
+LEGACY_SPACING_TOL = 0.10          # the loop-spacing default until 2026-12-10: a checkpoint without the key 'spacing_tol' was made with it unless --spacing-tol was given (then the resume command gives it too)
+def resume_friction_frame(ck_file, given, current):
+    """Friction anchors of a resumed run are never switched mid-run (2026-12-10 09:00: fabric frame by default). Checkpoint key fric_frame; without it the run
+    was made with GLOBAL anchors -> kept (printed); an explicit --friction-frame / --no-friction-frame that differs refuses. Unreadable: unchanged."""
+    try: z = np.load(ck_file); old = bool(int(z['fric_frame'])) if 'fric_frame' in z.files else False
+    except Exception: return current
+    if old == current: return current
+    if given: sys.exit('--resume: the run was made with%s fabric-frame friction anchors; drop the option or start a new run' % ('' if old else 'out'))
+    print('resume: friction anchors %s, as the run was started' % ('in the fabric frame' if old else 'GLOBAL (checkpoint from before 2026-12-10 09:00)'), flush=True); return old
+
+def resume_bend_scale(ck_file, given, current):
+    """bend_scale for a resumed run (2026-12-10: default 0.11 -> 0.06). A checkpoint written since then stores it: an omitted --bend-scale takes it,
+    a different explicit value refuses. A checkpoint without the key: unknown (0.006 before 2026-12-09 14:10, 0.11 until 2026-12-10 07:40) -> a warning, unchanged."""
+    try: z = np.load(ck_file); keyed = 'bend_scale' in z.files; old = float(z['bend_scale']) if keyed else None
+    except Exception: return current
+    if old is None:
+        if not given: print('WARNING resume: the checkpoint does not record the bending scale; continuing with %g (the default was 0.006 before 2026-12-09 14:10 and 0.11 until 2026-12-10 07:40): give --bend-scale with the value of the run if it differs' % current, flush=True)
+        return current
+    if abs(old - current) <= 1e-12: return current
+    if given: sys.exit('--resume: the run was made with --bend-scale %g; give that value or start a new run' % old)
+    print('resume: bending scale taken from the run: %g' % old, flush=True); return old
+
+def resume_spacing_tol(ck_file, given, current):
+    """Loop-spacing tolerance for a resumed run. A checkpoint written since 2026-12-10 stores it: an omitted --spacing-tol takes it, a different explicit
+    value refuses (SystemExit). A checkpoint without the key was made with the then-default LEGACY_SPACING_TOL unless the run gave --spacing-tol, in which
+    case the resume command repeats it (the web page appends --resume to the original command), so an explicit value is trusted. Unreadable: unchanged."""
+    try: z = np.load(ck_file); keyed = 'spacing_tol' in z.files; old = float(z['spacing_tol']) if keyed else (None if given else LEGACY_SPACING_TOL)
+    except Exception: return current          # the checkpoint loader reports an unusable file
+    if old is None or abs(old - current) <= 1e-12: return current
+    if given: sys.exit('--resume: the run was made with --spacing-tol %g; give that value or start a new run' % old)
+    print('resume: loop-spacing tolerance taken from the run: %g (%s)' % (old, 'checkpoint' if keyed else 'checkpoint without the key: made before 2026-12-10, when the default was 0.10'), flush=True)
+    return old
+
+def corot_chunked(X, P0, kb, nb, chunk=40000): return sv.corotate_chunked(X, P0, kb, nb, chunk)          # shared with stretch_test (relax_solver, 2026-12-10 review)
+def corot_setup(sim, kb0_flat):
+    """Corotation (2026-12-09, as shell_fold's final relaxation; relax_solver.corotate_kb0, Bergou et al. 2008): the reference is the FLAT BUILD (positions P0 now, before any shell seed,
+    warp or perturbation) and kb0_flat = the stress-free curvature of that flat build. Every round the rest curvature is turned with the fabric: kb0 = Q(X) kb0_flat, Q the best
+    rotation of each vertex's 64 nearest build neighbours from P0 to the current positions. At the flat start Q = identity; with a shell seed Q is the local turn of the sheet, which is
+    what rotate_kb0 does once with the shell's own frame, so rotate_kb0 is SKIPPED when this is on (superseded, never applied on top)."""
+    P0 = np.vstack([y.X for y in sim.yarns]); ix = interior_index(sim)
+    return dict(P0=P0, kb_flat=np.array(kb0_flat, float), nb=sv.corotation_neighbours(P0, ix))
+
+def corot_resume(co, ck):
+    """Resume rule: only a checkpoint made WITH corotation (flag corotate = 1 and its kb0_flat of the right shape) continues with it, kb0_flat taken from it; an older checkpoint has no flag and
+    keeps the fixed-frame kb0 stored in it (old behaviour): returns None then."""
+    if 'kb0_flat' in ck and int(ck.get('corotate', 0)) == 1 and np.shape(ck['kb0_flat']) == co['kb_flat'].shape: co = dict(co, kb_flat=np.array(ck['kb0_flat'], float)); return co
+    return None
+
+def corot_apply(sim, co):
+    """sim.kb0 = the flat-build curvature turned to the current positions."""
+    sim.kb0 = corot_chunked(np.vstack([y.X for y in sim.yarns]), co['P0'], co['kb_flat'], co['nb'])
+
+def corot_back(sim, co, d):
+    """Inverse turn of per-vertex vectors d (current frame) into the flat-build frame: corotate_kb0 with the two position sets swapped (the Kabsch rotation of the transposed problem is the inverse rotation)."""
+    return corot_chunked(co['P0'], np.vstack([y.X for y in sim.yarns]), d, co['nb'])
+
 def shell_cells(P, sh):
     """Stitch-sized cell (W x C, from the baseline x, y) of every vertex: (cell index per vertex, number of cells)."""
     ci = np.clip((P[:, 0]//sh['W']).astype(int), 0, sh['nx'] - 1); cj = np.clip((P[:, 1]//sh['C']).astype(int), 0, sh['ny'] - 1)
@@ -216,6 +274,9 @@ def main():
     a.add_argument('--core', type=float, default=1.0, help='stiff contact core radius x R (yarn compression at crossings; yarn_defaults.CORE_R is the sourced value; 1 = incompressible tube)')
     a.add_argument('--strain-limit', type=float, default=YD.BREAK_STRAIN, help='stretch beyond which the yarn becomes much stiffer (default: the breaking strain, yarn_defaults.py; 0 = off)')
     a.add_argument('--set-cap', type=float, default=YD.SET_CAP, help='largest strain that plastic flow plus creep may add to the stress-free state (0 = no cap)')
+    a.add_argument('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10; with the corotation): a rigid turn of touching yarns is not sliding. A resumed older run keeps the global anchors it was made with')
+    a.add_argument('--bend-friction', type=float, default=0.0, help='frictional restraint couple of the yarn fibres, N mm per radian of bending change (Grosberg; KES 2HB is its fabric trace); 0 = off (default); needs corotation (anchors turn with the fabric)')
+    a.add_argument('--capstan-slip', action='store_true', help='capstan rest-length transfer between segments after every outer round (relax_state.migrate). OFF by default since 2026-12-10, as in shell_fold: the Coulomb friction of the solve already lets yarn slide through crossings, and both together count the slip twice. On automatically with --slip-friction-load / --slip-drive (they extend that rule); a resumed older run keeps it on')
     a.add_argument('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit: allowed change of the distance between neighbouring loop centres (0 = no limit)')
     a.add_argument('--shell', action='store_true', help='run the shell model first and relax the loops toward its folded shape')
     a.add_argument('--shell-w', type=float, default=1.0, help='hold strength on each stitch cell, x EA/R per vertex (0 = start from the fold only)')
@@ -249,6 +310,7 @@ def main():
     a.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='stop: relative energy change per outer round below this (with no rest-length change and little movement) for --stall-rounds rounds ends the run as settled (0 = off; on by default since 2026-11-28)')
     a.add_argument('--stall-rounds', type=int, default=YD.STANDARD['stall_rounds']); a.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per outer round allowed for the early stop, x R')
     a.add_argument('--shell-sub', type=int, default=2, help='shell mesh cells per stitch side'); a.add_argument('--shell-steps', type=int, default=15); a.add_argument('--shell-iter', type=int, default=400)
+    a.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated before every relax round, as in shell_fold. Default ON (2026-12-09): a pre-curved yarn that turns over as a rigid body (a rolling edge, a folded loop) otherwise pays bending energy ~ EI |kb0|^2 (1 - cos angle) in the fixed global frame. With --shell it supersedes the one-off rotate_kb0 (--no-shell-frame has no extra effect). Off automatically with --ramp / --fold-search (they set kb0 themselves) and on resuming a checkpoint made without it. --no-corotate = the fixed global kb0 used before")
     a.add_argument('--resume', action='store_true', help='continue from checkpoint.npz in the folder (written after every outer iteration; survives a power cut)')
     g = a.parse_args()
     sv.SOLVER = g.solver          # yarn minimiser (relax_solver.SOLVER)
@@ -262,6 +324,9 @@ def main():
     if (g.ea or g.ei or g.stretch_law) and meta.get('structure', {}).get('units') != 'mm': sys.exit('--ea, --ei and --stretch-law are in N and mm: they need a result built in mm (--ne --cpi --wpi)')
     if (g.macro or g.fold_search) and g.shell: sys.exit('--macro and --fold-search are for runs without the shell')
     sv.MACRO = bool(g.macro)
+    if g.resume:          # before EI is computed: a resumed run keeps its bending scale (resume_bend_scale)
+        for ck_ in (os.path.join(g.folder, 'checkpoint.npz'), os.path.join(g.folder, 'checkpoint.prev.npz')):
+            if os.path.exists(ck_): g.bend_scale = resume_bend_scale(ck_, any(x == '--bend-scale' or x.startswith('--bend-scale=') for x in sys.argv[1:]), g.bend_scale); break
     try: EA, EI = yarn_inputs(g, YD.section_radius(meta))          # Peirce's R on a Neckar build
     except ValueError as err: sys.exit(str(err))
     sv.set_limit(g.strain_limit)
@@ -284,6 +349,17 @@ def main():
     ck_path = os.path.join(g.folder, 'checkpoint.npz'); ck_prev = os.path.join(g.folder, 'checkpoint.prev.npz')
     resuming = bool(g.resume and (os.path.exists(ck_path) or os.path.exists(ck_prev)) and not g.seed_only)
     if g.resume and not resuming: sys.exit('--resume: no checkpoint.npz in %s' % g.folder)
+    if resuming:          # 2026-12-10: the wall default went 0.10 -> 0; a resumed run keeps the tolerance it was started with (resume_spacing_tol)
+        g.spacing_tol = resume_spacing_tol(ck_path if os.path.exists(ck_path) else ck_prev, any(x == '--spacing-tol' or x.startswith('--spacing-tol=') for x in sys.argv[1:]), g.spacing_tol)
+    capstan = bool(g.capstan_slip or g.slip_friction_load or g.slip_drive)          # the slip extensions act through the capstan transfer
+    if (g.slip_friction_load or g.slip_drive) and not g.capstan_slip: print('note: --slip-friction-load / --slip-drive extend the capstan transfer: it is ON for this run', flush=True)
+    if resuming:
+        try: z = np.load(ck_path if os.path.exists(ck_path) else ck_prev); old_cap = bool(int(z['capstan_slip'])) if 'capstan_slip' in z.files else True          # no key: made before 2026-12-10, capstan always on
+        except Exception: old_cap = capstan
+        if old_cap != capstan:
+            if g.capstan_slip: sys.exit('--resume: the run was made without the capstan transfer; drop --capstan-slip or start a new run')
+            print('resume: capstan transfer %s, as the run was started%s' % ('ON' if old_cap else 'OFF', '' if old_cap is False else ' (checkpoint from before 2026-12-10, when it was always on)'), flush=True); capstan = old_cap
+    if not capstan: print('capstan rest-length transfer OFF (default since 2026-12-10: the Coulomb friction of the solve already lets yarn slide; --capstan-slip turns it on)', flush=True)
     shp = os.path.join(g.folder, 'shell.npz'); reuse_shell = bool(g.shell and resuming and os.path.exists(shp))
     if g.shell and not reuse_shell:
         if g.shell_kappa == 'tile':
@@ -299,13 +375,23 @@ def main():
     ten_strain = rs.strain_at(0.01*g.tension/EA)                              # strain under the feeder tension: T/EA for Hooke, from the measured curve with --stretch-law
     ratio = g.length_ratio/(1.0 + ten_strain)                                 # rest length = baseline length / (1 + strain), T in N (cN x 0.01)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, curl_aniso=g.curl_aniso, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, creep_tau=g.creep_tau, hours=g.hours, stall_tol=g.stall_tol, stall_rounds=g.stall_rounds, stall_move=g.stall_move, tpi=g.tpi, twist_dir=g.twist_dir, twist_live=g.twist_live)       # GJ unused (twist is not a variable); the twist drive uses tpi / twist_live (relax_solver.twist_args)
+    p.capstan_slip = capstan
     # creep: each outer round moves every rest length (and reference curvature) a fraction a_creep toward the current state; the total rest length is NOT conserved, so a starting --loop-grade can be partly erased
     a_creep = 1.0 - math.exp(-(g.hours/g.outer)/g.creep_tau) if g.creep_tau else 0.0
     sim = rs.load(g.folder, p)
     sv.set_bend_min(g.bend_min*sim.R); sv.set_core(g.core)
     st_ = meta.get('structure', {})
     nt = sv.use_edges(sim, g.folder, st_.get('W') or meta['W'], g.edges); nt and print('edges: knitted sample, %d yarn ties (selvedge, cast-on, bind-off; edge_ties.csv)' % nt, flush=True)
-    sv.set_spacing(sv.loop_spacing(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if g.spacing_tol and 'W' in st_ and 'C' in st_ else None, g.spacing_tol, YD.SPACING_STIFF*EA)          # from the FLAT build
+    sp_dir = sv.spacing_pair_direction(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if 'W' in st_ and 'C' in st_ else None          # wale vs course spacing pairs (review 2026-12-10)
+    loop_id, ncol_, flat_ = None, None, [y.X.copy() for y in sim.yarns]          # review 2026-12-10: loop spacing between ACTUAL loop centres (build loop identity); the cell grid is the fallback
+    try:
+        import fabric_strain as fstr
+        A_ = np.loadtxt(os.path.join(g.folder, 'fab_axis.csv'), delimiter=',', skiprows=1); fine_ = {int(c): A_[A_[:, 0] == c, 1:4] for c in np.unique(A_[:, 0])}
+        ncol_ = int(meta.get('stitches_per_course') or len(meta['matrix'][0])*int(meta.get('tiles', 1))); loop_id = fstr.loop_ids([fine_[int(y.course)] for y in sim.yarns], flat_, float(st_.get('W', meta['W'])), ncol_)
+    except Exception as e_: loop_id = None; print('note: loop identity not available (%s): loop spacing measured on the W x C cell grid' % e_, flush=True)
+    sp_edge = sv.spacing_edge_pairs(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if 'W' in st_ and 'C' in st_ else None          # edge rows / columns (review 2026-12-10)
+    sp_layout = sv.loop_spacing(np.vstack([y.X for y in sim.yarns]), st_['W'], st_['C']) if 'W' in st_ and 'C' in st_ else None          # always measured (spacing_report); a force only with --spacing-tol > 0
+    sv.set_spacing(sp_layout if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)          # from the FLAT build
     sim.crossings = 0          # interlooping watch (relax_solver.crossings)
     if sv.SPACING is None: print('note: the loop-spacing limit is OFF (tolerance 0, or no stitch size in meta.json)', flush=True)
     grade_rec = None
@@ -340,12 +426,20 @@ def main():
     if g.straight > 0:      # EI/2 |k - k0|^2 + s EI/2 |k|^2 = (1+s) EI/2 |k - k0/(1+s)|^2 + const: the same minimiser as a yarn that is (1+s) times stiffer and has 1/(1+s) of the loop curvature
         sim.kb0 = sv.baseline_curvature(sim, sv.pack(sim)[2])/(1.0 + g.straight); sim.bend_scale = 1.0 + g.straight
         print('straightening factor %g: stress-free curvature x %.4g, bending stiffness x %.4g (energies below are not comparable with runs at 0)' % (g.straight, 1/(1+g.straight), 1+g.straight), flush=True)
+    co = None; co_note = None          # corotation state (see corot_setup); None = fixed global-frame kb0
+    if g.corotate and (g.ramp or g.fold_search): co_note = 'off: --ramp / --fold-search set the rest curvature themselves'
+    elif g.corotate and not g.seed_only: co = corot_setup(sim, sv.baseline_curvature(sim, sv.pack(sim)[2]))          # the flat build, before the shell seed, warp and perturbation
+    if resuming: g.friction_frame = resume_friction_frame(ck_path if os.path.exists(ck_path) else ck_prev, any(x in ('--friction-frame', '--no-friction-frame') for x in sys.argv[1:]), g.friction_frame)
+    if co is not None and g.friction_frame: sim.fric_frame = (co['P0'], sv.corotation_neighbours(co['P0'], np.arange(len(co['P0'])))); sim.fric_anchor = None          # 2026-12-10: contact friction anchors in the fabric frame
+    if g.bend_friction:          # 2026-12-10, opt-in (relax_solver.set_bend_friction): anchors in the fabric frame of the corotation
+        if co is None: sys.exit('--bend-friction needs the corotation (default on; not with --no-corotate, --ramp, --fold-search or --seed-only)')
+        sim.bf_frame = (co['P0'], co['nb']); sv.set_bend_friction(g.bend_friction); print('bending friction: couple %.3g per radian of bending change, anchors in the fabric frame' % g.bend_friction, flush=True)
     if shell:
         U, N = shell_field(shell); P0 = np.vstack([y.X for y in sim.yarns]); T = shell_targets(shell, U, N, P0)
         cell, nc = shell_cells(P0, shell); cnt = np.bincount(cell, minlength=nc).astype(float)
         tgt = np.c_[[np.bincount(cell, weights=T[:, k], minlength=nc) for k in range(3)]].T/cnt[:, None]
         sim.shell = dict(cell=cell, tgt=tgt, cnt=cnt, ks=g.shell_w*(EA/g.stretch_scale)/sim.R)
-        if not g.no_shell_frame:
+        if not g.no_shell_frame and co is None:          # with corotation the same turn is done by corot_apply (never both)
             kn0 = float(np.linalg.norm(sim.kb0)); ang = rotate_kb0(sim, shell, P0)
             print('shell frame: kb0 rotated into the local frame of the shell (largest surface tilt %.1f deg, |kb0| %.6g -> %.6g)' % (ang, kn0, float(np.linalg.norm(sim.kb0))), flush=True)
         o = 0
@@ -360,6 +454,8 @@ def main():
     rng = np.random.default_rng(g.seed)
     for y in sim.yarns: y.X[:, 2] += g.perturb*sim.R*rng.standard_normal(len(y.X))
     k0 = 0
+    if co is not None: corot_apply(sim, co); print('corotation: the rest curvature turns with the fabric (64 nearest build vertices per vertex, updated every round)' + ('; replaces the one-off shell-frame rotation' if shell and not g.no_shell_frame else ''), flush=True)
+    elif co_note: print('corotation ' + co_note, flush=True)
     if resuming:
         ck, used, why = None, None, []
         for path in (ck_path, ck_prev):          # task 12 (2026-11-26): a checkpoint cut short by a power cut is detected, and the previous one (one outer round older) is used instead
@@ -371,6 +467,10 @@ def main():
         if 'crossings' in ck: sim.crossings = int(ck['crossings'])
         if 'set_kb' in ck: sim.set_kb, sim.set_l = ck['set_kb'].copy(), ck['set_l'].copy()
         sim.kb0 = ck['kb0'].copy(); sim.energy_log = json.loads(str(ck['elog']))
+        if co is not None:
+            co = corot_resume(co, ck)
+            if co is None: print('resume: checkpoint made without corotation: kept on the fixed global frame', flush=True)
+            else: corot_apply(sim, co)
         print('resume: %s loaded%s, continuing at outer iteration %d of %d' % (os.path.basename(used), (' (newer one unusable: %s)' % why[0]) if why else '', k0 + 1, g.outer), flush=True)
     print('curl %g, feeder tension %g cN (strain %.3g), creep tau %g h over %g h' % (g.curl, g.tension, ten_strain, g.creep_tau, g.hours), flush=True)
     print('start: E %.6g (stretch %.4g bend %.4g contact %.4g), min axis distance %.4f = %.1f%% of 2R' % (e0['total'], e0['stretch'], e0['bend'], e0['contact'], d0, 100*d0/(2*sim.R)), flush=True)
@@ -380,7 +480,7 @@ def main():
     def meta_update(fn):
         m = json.load(open(mp)); fn(m); json.dump(m, open(mp + '.tmp', 'w'), indent=1); os.replace(mp + '.tmp', mp)
     run_entry = dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), status='running', finished=None, seconds=None,
-                     params=dict(E=g.E, mu=g.mu, k_contact=g.k_contact, solver=g.solver, tpi=g.tpi, twist_dir=g.twist_dir, twist_live=g.twist_live, curl=g.curl, curl_aniso=bool(g.curl_aniso), ref_scale=g.ref_scale, shell=bool(g.shell), shell_w=g.shell_w, shell_frame=bool(g.shell and not g.no_shell_frame), shell_kappa=g.shell_kappa, kappa_scale=g.kappa_scale, kappa_xy=kxy, stretch_scale=g.stretch_scale, bend_scale=g.bend_scale, straight=g.straight, length_ratio=g.length_ratio, seed_only=bool(g.seed_only), ramp=g.ramp, ramp_iter=g.ramp_iter, seed_stitch=g.seed_stitch, ea=g.ea, ei=g.ei, stretch_law=g.stretch_law, macro=bool(g.macro), fold_search=g.fold_search, fold_iter=g.fold_iter, fold_delta=g.fold_delta, stall_tol=g.stall_tol, stall_rounds=g.stall_rounds, stall_move=g.stall_move, tension_cN=g.tension, creep_tau_h=g.creep_tau, hours=g.hours, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, seed=g.seed),
+                     params=dict(friction_frame=bool(co is not None and g.friction_frame), bend_friction=g.bend_friction, capstan_slip=capstan, spacing_tol=g.spacing_tol, E=g.E, mu=g.mu, k_contact=g.k_contact, solver=g.solver, tpi=g.tpi, twist_dir=g.twist_dir, twist_live=g.twist_live, curl=g.curl, curl_aniso=bool(g.curl_aniso), ref_scale=g.ref_scale, shell=bool(g.shell), shell_w=g.shell_w, shell_frame=bool(g.shell and not g.no_shell_frame and co is None), corotate=co is not None, shell_kappa=g.shell_kappa, kappa_scale=g.kappa_scale, kappa_xy=kxy, stretch_scale=g.stretch_scale, bend_scale=g.bend_scale, straight=g.straight, length_ratio=g.length_ratio, seed_only=bool(g.seed_only), ramp=g.ramp, ramp_iter=g.ramp_iter, seed_stitch=g.seed_stitch, ea=g.ea, ei=g.ei, stretch_law=g.stretch_law, macro=bool(g.macro), fold_search=g.fold_search, fold_iter=g.fold_iter, fold_delta=g.fold_delta, stall_tol=g.stall_tol, stall_rounds=g.stall_rounds, stall_move=g.stall_move, tension_cN=g.tension, creep_tau_h=g.creep_tau, hours=g.hours, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, seed=g.seed),
                      start=dict(e0, min_dist_over_2R=d0/(2*sim.R)), rounds=[], resumed_at_outer=(k0 if resuming else None))
     try:
         import loop_grade as _lg; run_entry['tightness'] = _lg.tightness_record(meta, g.folder)          # TF = sqrt(tex) / loop length, recorded only, used nowhere
@@ -395,7 +495,8 @@ def main():
         d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
         tmp = os.path.join(g.folder, 'checkpoint.tmp.npz')
         if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
-        d.update(crossings=sim.crossings)
+        d.update(crossings=sim.crossings, spacing_tol=g.spacing_tol, capstan_slip=int(capstan), bend_scale=g.bend_scale, bend_friction=g.bend_friction, fric_frame=int(co is not None and g.friction_frame))          # resume keeps the run's own tolerance (default changed 2026-12-10)
+        if co is not None: d.update(corotate=1, kb0_flat=co['kb_flat'])          # without the flag a resume keeps the fixed frame
         with open(tmp, 'wb') as fh: np.savez(fh, k=knext, kb0=sim.kb0, elog=json.dumps(sim.energy_log), **d); fh.flush(); os.fsync(fh.fileno())          # durable before the rename (task 12)
         if os.path.exists(ck_path):          # keep the previous checkpoint as the fallback; a hard link keeps checkpoint.npz present all the time (campaign.py and the web UI look for that name)
             try:
@@ -421,8 +522,13 @@ def main():
     t0 = time.time()
     def relax(s):
         if diag: s.slip_stats = dict(n=0, total=0.0, max=0.0)          # filled by relax_state.migrate this round
+        if co is not None: corot_apply(s, co)          # rest curvature at the positions the round starts from
         sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, verbose=True, step=sv.CONTACT_STEP)          # bounded: yarns must not jump through each other
-        if g.yield_strain or a_creep: sv.permanent(s, g.yield_strain, a_creep, g.set_cap)
+        if g.yield_strain or a_creep:
+            if co is None: sv.permanent(s, g.yield_strain, a_creep, g.set_cap)
+            else:          # the set / creep change of kb0 is made in the current frame; carried back into the flat-build reference so the next corot_apply keeps it
+                corot_apply(s, co); k_rot = s.kb0.copy(); sv.permanent(s, g.yield_strain, a_creep, g.set_cap); co['kb_flat'] = co['kb_flat'] + corot_back(s, co, s.kb0 - k_rot)
+        elif co is not None: corot_apply(s, co)          # review 2026-12-10: also at the END of the round, so the logged energy and the checkpoint have kb0 in the frame of the end positions (the next round recomputes the same)
     energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
     if g.seed_only:
         if not g.shell: sys.exit('--seed-only needs --shell')
@@ -454,10 +560,12 @@ def main():
     if dv: d['summary']['shell'] = dict(w=g.shell_w, rms_dev_over_R=dv['rms']/sim.R, max_dev_over_R=dv['max']/sim.R)
     d['summary']['dims'] = dims; d['summary']['settled_by'] = (sim.history[-1].get('note', '') if sim.state == rs.S.SETTLED else '')
     d['summary']['yarn_strain'] = strain
-    _, sp_max, sp_over = sv.spacing_state(sim); d['summary']['loop_shape'] = dict(tol=g.spacing_tol, largest_change=sp_max, share_beyond=sp_over); d['summary']['interlooping'] = dict(crossings=sim.crossings, ok=sim.crossings == 0)
+    _, sp_max, sp_over = sv.spacing_state(sim); sp_rep = sv.spacing_report(sim, sp_layout, YD.MUNDEN_SPACING_BAND, sp_edge, sp_dir); sp_cells = sp_rep; sp_rep = (fstr.loop_spacing_report(flat_, [y.X for y in sim.yarns], loop_id, ncol_, YD.MUNDEN_SPACING_BAND) if loop_id is not None else None) or sp_cells; d['summary']['loop_shape'] = dict(tol=g.spacing_tol, largest_change=sp_max, share_beyond=sp_over, measured=sp_rep, measured_cells=sp_cells)
+    if sp_rep: print('loop spacing (no force): largest change %.1f %%, median %.1f %%, %.1f %% of pairs beyond the Munden band %.0f %% (a yardstick)' % (100*sp_rep['largest'], 100*sp_rep['median'], 100*sp_rep['share_beyond_band'], 100*sp_rep['band']), flush=True)
+    d['summary']['interlooping'] = dict(crossings=sim.crossings, ok=sim.crossings == 0)          # always (the 2026-12-10 05:55 edit had put it inside the if above)
     print('loop spacing: largest change %.1f %%, %.2f %% of neighbour pairs beyond %.0f %%; yarns through each other: %d' % (100*sp_max, 100*sp_over, 100*g.spacing_tol, sim.crossings), flush=True)
-    if sv.SPACING is None: d['summary']['loop_shape'] = dict(off=True)
-    failures = [] if g.seed_only else YD.run_checks(strain['max_stretch'], strain['max_compression'], sp_max, g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, getattr(sim, 'last_converged', True))
+    if sv.SPACING is None: d['summary']['loop_shape'] = dict(off=True, measured=sp_rep, measured_cells=sp_cells)          # the wall is off: keep the force-free measurement
+    failures = [] if g.seed_only else YD.run_checks(strain['max_stretch'], strain['max_compression'], sp_max, g.spacing_tol if sv.SPACING is not None else 0, sim.crossings, getattr(sim, 'last_converged', True), spacing_edge_p95=(sp_rep or {}).get('edge_p95'), spacing_wale_median=(sp_rep or {}).get('interior_wale_spacing_median'), spacing_course_median=(sp_rep or {}).get('interior_course_spacing_median'))
     d['summary']['checks'] = dict(ok=not failures, failures=failures)
     if failures: d['state'] = 'failed'; print('FAILED CHECKS: ' + '; '.join(failures), flush=True)
     if ramp_rec: d['summary']['ramp'] = ramp_rec

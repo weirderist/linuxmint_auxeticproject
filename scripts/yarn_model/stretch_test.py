@@ -12,7 +12,8 @@ ends are not pushed apart as two different yarns. The test stops when the fabric
 Grip force: the reaction of the moving grip along the pull, dE/du by central difference of the total energy for a rigid shift u of the far grip (N, with lengths in mm and E in MPa).
 Strains: eps_long from the distance between two marker bands (1/4 and 3/4 of the gauge), so grip end effects are left out, as tracked tape marks; eps_trans from the transverse
 extent (2nd to 98th percentile) of the axis points between the markers. Engineering strains against step 0. Rest lengths are fixed: no slip, plastic set or creep during the test
-(a quasi-static elastic test; UNSOURCED as a protocol). Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
+(a quasi-static elastic test; UNSOURCED as a protocol).
+Corotation (--corotate, default on): the rest curvature kb0 turns with the fabric (relax_solver.corotate_kb0) from the loaded relaxed frame; see corot_reference / corot_apply. Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
 Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--direction wale|course] [--solver lbfgs|fire]; then stretch_report.py <folder> for the graphs.
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
 import argparse, csv, json, os, sys, time
@@ -60,6 +61,23 @@ def cut_over(sim, limit):
     if n: sim.yarns = ys; sim.kb0 = np.concatenate(kb).reshape(-1, 3)
     return n
 
+def interior_index(sim): return sv.interior_index(sim)          # shared with relax_job (relax_solver, 2026-12-10 review); a function, not an alias, so a stubbed relax_solver in tests still imports
+def corot_reference(sim, kb0=None):
+    """Reference for corotation (relax_solver.corotate_kb0), taken from the loaded relaxed piece BEFORE any cut: P0 = its positions, kb_full = its rest curvature (already in that
+    frame) per vertex of the ORIGINAL vertex set (zero rows at yarn ends), nb = the 64 nearest reference vertices of each interior vertex. A cut keeps all vertices and their
+    order and only turns interior vertices into ends, so these arrays stay valid; corot_apply picks the rows of the vertices that are interior NOW."""
+    P0 = np.vstack([y.X for y in sim.yarns]); ix = interior_index(sim); kb = sim.kb0 if kb0 is None else kb0
+    kb_full = np.zeros((len(P0), 3)); kb_full[ix] = kb
+    nb = np.zeros((len(P0), min(64, len(P0))), int); nb[ix] = sv.corotation_neighbours(P0, ix)
+    return dict(P0=P0, kb_full=kb_full, nb=nb)
+
+def corot_apply(sim, ref):
+    """sim.kb0 = the reference curvature turned with the fabric (Kabsch rotation of each vertex's reference neighbourhood), for the interior vertices of the CURRENT (possibly cut) yarns.
+    Only kb0 changes: positions, and so the grips, are untouched."""
+    ix = interior_index(sim); X = np.vstack([y.X for y in sim.yarns])
+    sim.kb0 = sv.corotate_chunked(          # blocks of 40 000 vertices: same result, bounded memory
+        X, ref['P0'], ref['kb_full'][ix], ref['nb'][ix])
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
@@ -81,6 +99,7 @@ def main():
     A.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch: free yarn radius from Neckar packing (0 = OUTER_MAX_R)')
     A.add_argument('--outer-pct', type=float, default=90.0);A.add_argument('--core', type=float, default=0.0, help='stiff core x R; 0 = auto as shell_fold --core'); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
+    A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
     g = A.parse_args()
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')): sys.exit('%s already holds a stretch test; never overwritten' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver
@@ -94,6 +113,7 @@ def main():
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale
     sv.baseline_curvature(sim, sv.pack(sim)[2])          # kb0 fixed now, before any cut
+    cref = corot_reference(sim) if g.corotate else None          # reference = the loaded relaxed frame (P0 = loaded positions)
     r_out = None
     if g.contact_outer != 'off':
         if g.contact_outer == 'auto':
@@ -116,13 +136,21 @@ def main():
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
-               pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
+               pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
         for y in sim.yarns: y.X = Q[o:o + len(y.X)].copy(); o += len(y.X)
     def solve(rounds=None):
-        sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=rounds or g.rounds, step=sv.CONTACT_STEP, fixed=fixed); return sv.energy_parts(sim, kc, g.E)['total'], bool(sim.last_converged)
+        total = rounds or g.rounds
+        if cref is None: sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=total, step=sv.CONTACT_STEP, fixed=fixed)
+        else:          # as shell_fold: kb0 re-turned before every relax() call of up to 4 rounds, once more at the end so the energies match the final positions
+            done = 0
+            while done < total:
+                n = min(4, total - done); corot_apply(sim, cref); sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=n, step=sv.CONTACT_STEP, fixed=fixed); done += n
+                if sim.last_converged: break
+            conv = bool(sim.last_converged); corot_apply(sim, cref); sim.last_converged = conv
+        return sv.energy_parts(sim, kc, g.E)['total'], bool(sim.last_converged)
     def force():
         h = 1e-3*R; Q = getP(); E = []
         for sgn in (1.0, -1.0): Q2 = Q.copy(); Q2[farv, ax] += sgn*h; setP(Q2); E.append(sv.energy_parts(sim, kc, g.E)['total'])

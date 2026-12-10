@@ -5,6 +5,24 @@ For: the reviewing instance. Written by the instance that did the work, so check
 **UPDATE 2026-12-09 17:00:** the next work is done by a temporary instance: its instructions are `docs/NEXT_INSTANCE_BRIEF.md`
 (the 27 caveats, K's decisions, the Kaggle runs to fetch), its log `docs/WORKLOG_TEMP_INSTANCE.md`. Papers not read: `docs/PAPERS_TO_SOURCE.md`.
 
+**UPDATE 2026-12-10 (temporary instance; details and the audit list in `docs/WORKLOG_TEMP_INSTANCE.md`, section "For the audit"):**
+- NOTHING COMMITTED (K: no commit, push or pull). All changes are in the working tree; full suite 57 of 57 ALL OK at 01:50 on 2026-12-10.
+- Default changes in the working tree: `shell_fold` capstan rest-length transfer OFF (`--capstan-slip` restores it; the solver's Coulomb friction
+  already lets yarn slide, both together counted the slip twice); `relax_job` / `stretch_test` corotating rest curvature ON (`--no-corotate`).
+- New opt-in options: `shell_fold --ref-inplane` (split yarn set: in-plane loop shape vs out-of-plane crossing bends), `--lock-wale-cN` /
+  `--lock-course-cN` (Mahadevan's locked-in knitting tension per segment class). Measure tools: Taubin circle fit, rigid turn removed.
+- Findings (all runs unconverged at the iteration limit, 0 crossings): friction does not hold a cut edge; the elastic OUT-OF-PLANE loop curvature
+  drives the curl; a high in-plane set holds the edge loops without the +-10 % wall; the split set gives two stable one-axis rolls depending on
+  the start (Guo 2013 bistability), so the four-edge saddle was likely a symptom of opening loops. The locked-in tension is released by
+  loop-shape change (negligible effect at cotton's knitting tensions). K decides: wall off / ref_inplane default.
+- 2026-12-10 05:40, K (live): the model must not carry features real fabric lacks; keep the yarn softness; remove the wall if possible; research the
+  best value of each constant. DONE: loop-spacing wall OFF by default (`yarn_defaults.LOOP_SPACING_TOL` 0; it was binding, so it had set the loop
+  shape); spacing reported against Munden's 10 % band without a force (`summary loop_shape.measured`). Split set stays opt-in; set 0.4 uniform.
+- CORRECTION (k30, 06:20): without friction a cut 8 x 8 (split set) takes the four-edge saddle from both starts; the two one-axis rolls are
+  friction-held states. The sentence above about the saddle being a symptom of opening loops is NOT supported.
+- Fabric-level bending check started: Assefa & Govindan 2024 KES data for a 16 tex cotton jersey; `tile_sim --do kes` (mode x only: mode y of the
+  tile is not valid, see the worklog); Kaggle CPU run scratch/assefa_sj1 (auxetic-yarn-1210063114-k) to see which bend_scale matches.
+
 ## Read first
 1. `docs/REPORT_NOTES.md` - findings and changes since studyv2, newest in section 6.
 2. `SOURCES.md` - what each value rests on, and the list of values with no source.
@@ -96,6 +114,10 @@ For: the reviewing instance. Written by the instance that did the work, so check
 - `yarn_kaggle.py`: same-second pushes collided (fixed, 68b873d); new `--tile` job type runs `tile_sim.py --folder <job>` on Kaggle (not covered by a test).
 
 ## Runs still going (Kaggle)
+- 2026-12-10 04:47: `scratch/k30_trap` (auxetic-yarn-1210044637-k, Kaggle CPU; jobs m0, m0w, l400: friction-trap test of the split set) running. Before it: Last kernel `scratch/k28_tall` (tsp0, ts95, ts70: tall 8 x 16, wall off, split set) fetched to `scratch/k_<job>_run`.
+  Fetch: `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch scratch/k28_tall --into <job> --to scratch/k_<job>_run`.
+  All other kernels of 2026-12-09/10 are fetched (folders `scratch/k_<job>_run`, incl. k18 as `scratch/k_c32b011_run` and the k27 lock jobs as `scratch/k_ctl_run` etc.; `scratch/k14_c32lb_run`).
+- Entries below are from 2026-12-09 morning: k8 and j32_B have relaxed files here (fetched).
 - `webui/results/fold-S000001-k8` (Pattern 1, half fold, FIRE GPU). A local `yarn_kaggle.py run` process downloads it when done; if the laptop restarted:
   `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py fetch webui/results/fold-S000001-k8`
 - `scratch/j32_B` (32 x 32, straight yarn + stiff contact, comparison): `... yarn_kaggle.py fetch scratch/j32_B --into stiff0`
