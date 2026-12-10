@@ -1,11 +1,11 @@
 ## OVERNIGHT QUEUE 2026-12-10/11 (K away; resume from here, never start over)
-- 1. Ne 10 rebuild (strip + full P1 folder), Z/S recorded, docs, fresh suite, commit + push ......... running (2026-12-10 19:56)
-- 2. Strip session 1 push (Kaggle CPU, L-BFGS, --shellfold, cut edges, uniform set) .................. todo
+- 1. Ne 10 rebuild (strip + full P1 folder), Z/S recorded, docs, fresh suite, commit + push ......... done (2026-12-10 20:47): e6a912e, suite_k 64/64
+- 2. Strip session 1 push ........................................................................ FAILED 20:53 (kernel input bug, fixed 21:00); re-push after suite_m + commit
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
-- 4. Stretch-to-break push prepared for the strip (wale, L-BFGS, CPU, resume-safe; 3 graphs + 2 maps) .. todo
+- 4. Stretch-to-break prepared ........................................................................ done in code (2026-12-10 20:50): --resume + save points; suite_l running for the commit
 - 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... todo
 - 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
-- 7. Research constants, weakest-sourced first (set 0.4, mu 0.5, yield 1 %, break strain, bend 0.06, tension, UNSOURCED); change only per K's 8 rules . todo
+- 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
 
 ## QUESTIONS FOR K
@@ -40,6 +40,39 @@
   settled or the comparison is made at the lagged fixed point (many rounds, small moves).
 - 20:26 suite_i (old code, 19:29) ended 62/64: test_solver_parity_corot timeout (expected), test_kaggle_controller rc 127 cut off mid-run with no
   traceback while 3 suites ran at once; it passes in suite_j and suite_k (ALL OK). Recorded as transient.
+- 21:00 Step 7, local sources, round 2 (all PDFs in Auxetic Work + claude, Spencer excluded; text search): (a) mu: no numeric cotton yarn-on-yarn
+  friction value in any local PDF -> mu 0.5 unchanged; (b) yarn set / yield: 'stress relaxation / permanent set / elastic recovery' + cotton + a
+  number: only Haile (elastomeric-polyester staple yarns; no 100 % cotton yarn) -> set 0.4 and yield 1 % unchanged. Web search allowed next only
+  for these (local sources do not answer).
+- 21:05 Step 7, web (local sources did not answer): (a) mu: Roy et al. 2022 J. Nat. Fibers (doi 10.1080/15440478.2021.1875349) reports yarn-on-yarn
+  mu of RING yarns 0.36 (finished) / 0.40 (dyed) (search snippet only); Unpaywall: is_oa false, no repository copy (the journal is in DOAJ, the
+  article is not free) -> no legal free copy, mu 0.5 NOT changed; already item 1 in docs/PAPERS_TO_SOURCE.md. (b) bend: the Ghane et al. FTEE
+  paper of PAPERS_TO_SOURCE item 21 was not found by search; no change. Research paused (low yield); bend 0.06, mu 0.5, set 0.4, yield 1 %,
+  breaking strain 7 %, tension 10 cN all unchanged.
+- 20:53 STRIP SESSION 1 FAILED after 5 min (kernel auxetic-yarn-1210204655-k): 'no input.tar and no fab_axis.csv under /kaggle/input'. Kaggle unpacks
+  input.tar, and the kernel's fallback looked only for fab_axis.csv; a shellfold input holds only shell_settings.json. My bug (the tests did not run
+  the unpacked path). No result lost (nothing ran). The code_sha256.txt line for that kernel belongs to a run that never started.
+- 21:00 FIXES (yarn_kaggle kernel + shell_fold), found by building tests/test_shellfold_chain.py (the kernel's three commands, run locally on a 2 x 2
+  piece): (1) the kernel finds an unpacked shellfold input (shell_settings.json); (2) shell_run writes no settings.json, shell_fold reads
+  <run>/settings.json: the kernel copies it into shellrun/ first; (3) shell_fold refused the build folder holding shell_settings.json, shellrun/ and
+  the kernel's relax.log ('not empty'): those three are now allowed (inputs and log, never results). test_yarn_kaggle_tile runs the kernel's input
+  lines against an unpacked layout (Linux-style paths). Chain test ALL OK (shell -> build at Ne 10 -> fold, twist S recorded).
+- 20:47 COMMIT e6a912e pushed (c2c6934..e6a912e). Full suite 64/64 (suite_k, final code; parity test left out). suite_j 63/64 (test_shell_campaign
+  timing check 8.3 s under 3 parallel suites; passes in suite_k).
+- 20:48 PUSH strip session 1: webui/results/fold-P1strip-48x20-c1, kernel auxetic-yarn-1210204655-k, Kaggle CPU, code.tar sha256
+  73350760ed2b137a3bfc234537185f4672e4b0058144687e87f4ee83712f5e51 (= scripts/ of e6a912e). Job s1 (--shellfold): shell_run on shell_settings.json
+  (S000001 repeat x 3 along the wales = 48 courses x 20 wales, tiles 1, Ne 10, CPI 22 / WPI 16 from shell2 S000001, shell2 settings) -> build
+  -> fold: --solver lbfgs --ne 10.0 --outer 150 --settle-rounds 150 --macro --maxiter 300 --sides 16 --contact-outer auto --corotate --twist-dir Z
+  (as k36's cut 8 x 8 for comparability; cut edges, uniform set 0.4, bend 0.06, mu 0.5, all other defaults). Estimate ~13 h: the kernel stops
+  the job at 11.5 h and packs it; session 2 = --fold ... --resume.
+- 20:50 Step 4 BUILT: stretch_test --resume. stretch_state.pkl (pickled sim incl. cut yarn pieces, kb0, friction memory, corotation reference + loop
+  variables) written atomically after every settle try and every strain step; --resume continues from it (settle tries counted; steps continue at
+  the saved grip strain); without --resume a folder with a curve is refused. yarn_kaggle uploads stretch_state.pkl (fetched by the 'stretch_'
+  prefix). tests/test_stretch_resume.py: straight 0 -> 0.10 vs 0 -> 0.05 + resume -> 0.10 on a tiny fold: identical rows (energies and widths to
+  1e-9), RESUMED printed, refusal works. Push plan for the strip: --stretch --cpu --job w1 "--direction wale --solver lbfgs --settle 40
+  --settle-tries 25 --contact-law neckar" (settle in 40-round chunks = save points); next sessions add --resume. Graphs: stretch_report writes
+  graphs_vs_force.png (K's three) + nu_curve.png + map_grip*.png (strain maps); migration map: K's Loop-length button on the page (sliding field
+  off the page; PNG made offline if needed).
 - 20:10 Step 4 PLANNING: stretch_test has NO resume. CPU estimate from the fold rate (~0.33 s per stitch per L-BFGS round of 300 its, k39): 960
   stitches ~5 min per round; step-0 settle up to 200 rounds (~17 h) and up to 20 rounds per strain step (~1.7 h; to break at ~1.2 strain with
   0.05 steps: ~24 steps, ~40 h): days of CPU unless rounds end early by convergence. Needs a resume (save positions + grip strain per step; before

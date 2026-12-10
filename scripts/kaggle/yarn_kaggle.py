@@ -23,12 +23,13 @@ if os.name == 'nt': os.environ.setdefault('AUXETIC_ENV', os.path.join(os.path.ex
 import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
-INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json')
+INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json', 'stretch_state.pkl')
 FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'edge_ties.csv')
 # edge_ties.csv (2026-12-10): the knitted-sample ties (shell_fold --edges knitted) travel with a fold's fetch and a stretch / resume push; without them a stretch
 # test of a knitted fold ran with free cut edges
 # fold_summary.json (2026-12-10): stretch_test --contact-law source reads the fold's contact law and stiffness rule from it; without it the kernel fell back to
 # Neckar + the modulus rule (the same as current folds record, by luck, not by design). No driver reads it before writing its own.
+# stretch_state.pkl (2026-12-10): stretch_test --resume continues from it in the next session (fetched by the 'stretch_' prefix).
 ACCELERATOR = 'NvidiaTeslaT4'          # 2026-11-28: a GPU kernel pushed WITHOUT --accelerator stayed QUEUED for hours (it waited for a retired default type) and blocked one of the 2 GPU session slots
 BUDGET_S = 8 * 3600          # stop starting jobs after this (Kaggle GPU sessions end at 12 h; UNSOURCED margin)
 HARD_S = 11.5 * 3600         # a running job is stopped here so its folder is still packed before the 12 h end (stretch_test saves every strain point as it goes)
@@ -44,11 +45,13 @@ if tars:
 elif rj: shutil.copytree(os.path.dirname(os.path.dirname(os.path.dirname(rj[0]))), os.path.join(W, 'code'))
 else: raise SystemExit('no code.tar and no scripts/yarn_model/relax_job.py under /kaggle/input')
 itar = sorted(glob.glob('/kaggle/input/**/input.tar', recursive=True)); iax = [f for f in (sorted(glob.glob('/kaggle/input/*/fab_axis.csv')) or sorted(glob.glob('/kaggle/input/**/fab_axis.csv', recursive=True))) if '/scripts/' not in f]          # 2026-12-07: the unpacked code.tar holds scripts/run_knit/fab_axis.csv, which sorts first and was taken as the fabric          # the dataset's top folder first (not a copy inside the code tree)
+iss = [f for f in sorted(glob.glob('/kaggle/input/**/shell_settings.json', recursive=True)) if '/scripts/' not in f]          # shellfold input (2026-12-10: the first strip push failed: Kaggle unpacked input.tar and only fab_axis.csv was looked for)
 def put_input(d):
     if itar:
         with tarfile.open(itar[0]) as tf: tf.extractall(d)
     elif iax: shutil.copytree(os.path.dirname(iax[0]), d, dirs_exist_ok=True)          # with sub-folders (shellrun/)
-    else: raise SystemExit('no input.tar and no fab_axis.csv under /kaggle/input')
+    elif iss: shutil.copytree(os.path.dirname(iss[0]), d, dirs_exist_ok=True)          # 2026-12-10: a shellfold input (only shell_settings.json) unpacked by Kaggle: no fab_axis.csv yet
+    else: raise SystemExit('no input.tar, no fab_axis.csv and no shell_settings.json under /kaggle/input')
 try:
     import jax; man['jax'] = jax.__version__; man['devices'] = [str(d) for d in jax.devices()]
 except Exception as e: man['jax_error'] = repr(e)
@@ -68,6 +71,7 @@ for j in JOBS:
     if j.get('script') == 'shellfold':          # 2026-12-10 (K: build the shell on Kaggle CPU): shell run -> yarn mesh build (shell_fold --build-only) -> the fold, one job
         if os.path.exists(os.path.join(d, 'fold_checkpoint.npz')) or '--resume' in j['args']: raise SystemExit('shellfold job %s: the input holds a fold checkpoint (or --resume was given): a shell run + rebuild would overwrite it; push the next session as --fold ... --resume' % j['name'])
         sr = os.path.join(d, 'shellrun'); os.makedirs(sr, exist_ok=True); fsd = os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py')
+        shutil.copy(os.path.join(d, 'shell_settings.json'), os.path.join(sr, 'settings.json'))          # shell_run writes shell.npz + metrics.json only; shell_fold reads <run>/settings.json
         pre = [([sys.executable, os.path.join(W, 'code', 'scripts', 'campaigns', 'shell_run.py'), '--settings', os.path.join(d, 'shell_settings.json'), '--out', sr], os.path.join(W, 'code', 'scripts', 'campaigns')),
                ([sys.executable, fsd, '--run', sr, '--out', d, '--build-only'] + j['args'], d)]
         cmd = [sys.executable, fsd, '--run', sr, '--out', d] + j['args']

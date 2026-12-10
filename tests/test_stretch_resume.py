@@ -1,0 +1,45 @@
+"""stretch_test --resume (2026-12-10, K: the strip's stretch test runs over several Kaggle CPU sessions). A tiny synthetic piece (as test_shell_fold_e2e)
+is folded quickly, then stretched: (A) straight to grip strain 0.10; (B) to 0.05, stopped, then --resume to 0.10. B must give the same rows as A
+(same grip strains, energies and widths to 1e-9 relative: L-BFGS is deterministic and the pickled state carries the friction memory and the
+corotation reference) and say RESUMED. Also: without --resume a finished folder is refused. Real solver (JAX), ~1-2 min.
+Run from the repository root: python tests/test_stretch_resume.py"""
+import json, os, shutil, subprocess, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'scripts')); import scriptdirs
+import numpy as np
+import shell_fold as sf
+try:
+    import campaign as cm, shell_campaign as sc
+    why = cm.busy_reason() or sc.busy_message()
+except Exception: why = ''
+if why: print('SKIP: another solver job is running (%s); one job at a time. ALL OK (skipped)' % why); sys.exit(0)
+ok = True
+def check(name, cond, info=''):
+    global ok; ok &= bool(cond); print(('PASS ' if cond else 'FAIL ') + name, info)
+NX = NY = 4; SUB = 2; CPI, WPI = 22.0, 16.0; W, C = 25.4/WPI, 25.4/CPI
+gx, gy = NX*SUB + 1, NY*SUB + 1; ii, jj = np.meshgrid(np.arange(gx), np.arange(gy)); x = ii*W/SUB; y = jj*C/SUB
+X = np.stack([x, y, 0*x], -1)          # flat sheet: a quick fold, the stretch test is what is tested
+ST = os.path.join(ROOT, 'scripts', 'yarn_model', 'stretch_test.py')
+def stretch(src, out, maxs, resume=False):
+    a = [sys.executable, ST, '--src', src, '--out', out, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', str(maxs)] + (['--resume'] if resume else [])
+    return subprocess.run(a, capture_output=True, text=True)
+with tempfile.TemporaryDirectory() as base:
+    sr = os.path.join(base, 'shellrun'); os.makedirs(sr)
+    json.dump(dict(kappa_scale=1.0, h_scale=1.0, nu=0.4, sub=SUB, steps=15, iter=10, seed=0, bending='plate', solver='lbfgs', ne=12.0, matrix=[[1, 1], [1, 1]], cpi=CPI, wpi=WPI, tiles=2), open(os.path.join(sr, 'settings.json'), 'w'))
+    json.dump(dict(synthetic=True), open(os.path.join(sr, 'metrics.json'), 'w')); np.savez(os.path.join(sr, 'shell.npz'), X=X, W=W, C=C, sub=SUB, nx=NX, ny=NY)
+    src = os.path.join(base, 'fold'); sv_ = sys.argv
+    sys.argv = ['shell_fold.py', '--run', sr, '--out', src, '--linear-path', '--ignore-busy', '--stages', '1', '--stage-iter', '3', '--stage-rounds', '1', '--outer', '2', '--settle-rounds', '0', '--maxiter', '10', '--fold-to', '0.1', '--sides', '4']
+    try: sf.main()
+    except SystemExit as e: assert e.code in (None, 0, 2), e.code
+    finally: sys.argv = sv_
+    A, B = os.path.join(base, 'A'), os.path.join(base, 'B')
+    ra = stretch(src, A, 0.10); check('A: straight run to 0.10 finishes', ra.returncode == 0, ra.stderr[-400:])
+    rb1 = stretch(src, B, 0.05); check('B: first session to 0.05 finishes and leaves stretch_state.pkl', rb1.returncode == 0 and os.path.exists(os.path.join(B, 'stretch_state.pkl')), rb1.stderr[-400:])
+    rr = stretch(src, B, 0.10); check('B: a finished folder is refused without --resume', rr.returncode != 0 and 'never overwritten' in (rr.stdout + rr.stderr))
+    rb2 = stretch(src, B, 0.10, resume=True); check('B: --resume continues and says RESUMED', rb2.returncode == 0 and 'RESUMED' in rb2.stdout, rb2.stderr[-400:])
+    ja, jb = (json.load(open(os.path.join(d, 'stretch_summary.json'))) for d in (A, B))
+    ga, gb = [r['eps_grip'] for r in ja['rows']], [r['eps_grip'] for r in jb['rows']]
+    check('same grip strains', ga == gb, (ga, gb))
+    ea, eb = (np.array([[r['energy'], r['eps_trans']] for r in j['rows']], float) for j in (ja, jb))
+    check('same energies and widths (1e-9 relative)', ea.shape == eb.shape and np.allclose(ea, eb, rtol=1e-9, atol=1e-12), (ea.tolist(), eb.tolist()))
+    check('the resume is recorded', bool(jb.get('resumed')), jb.get('resumed'))
+print('ALL OK' if ok else 'FAILURES')

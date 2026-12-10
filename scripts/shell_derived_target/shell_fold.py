@@ -631,7 +631,8 @@ def main():
             if not all(os.path.exists(os.path.join(g.out, f)) for f in ('meta.json', 'fab_axis.csv')): sys.exit('--in-model: %s holds no built model' % g.out)
             if any(os.path.exists(os.path.join(g.out, f)) for f in ('relaxed_axis.csv', 'fold_checkpoint.npz')): sys.exit('--in-model: %s already holds a relaxed fabric; never overwritten' % g.out)
         else:
-            if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json'}: sys.exit('%s exists and is not empty; never overwritten' % g.out)          # job.log / job.json: written by the web page before the job starts (this exit was a bare name before 2026-12-08, so it never ran)
+            if os.path.exists(g.out) and set(os.listdir(g.out)) - {'job.log', 'job.json', 'relax.log', 'shell_settings.json', 'shellrun'}: sys.exit(          # 2026-12-10: + the Kaggle shellfold job's inputs (shell_settings.json, shellrun/) and its relax.log; never results
+                '%s exists and is not empty; never overwritten' % g.out)          # job.log / job.json: written by the web page before the job starts (this exit was a bare name before 2026-12-08, so it never ran)
             st.build(g.run, g.out, s, g.ne, g.tpi)          # build_knit: Neckar free diameter at this twist (0 = placeholder TWIST_MULT)
     sh = st.load_shell(shp); meta = json.load(open(os.path.join(g.out, 'meta.json'))); st.check_match(meta, sh)
     if not g.build_only and not g.linear_path:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)

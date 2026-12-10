@@ -16,7 +16,7 @@ extent (2nd to 98th percentile) of the axis points between the markers. Engineer
 Corotation (--corotate, default on): the rest curvature kb0 turns with the fabric (relax_solver.corotate_kb0) from the loaded relaxed frame; see corot_reference / corot_apply. Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
 Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--direction wale|course] [--solver lbfgs|fire]; then stretch_report.py <folder> for the graphs.
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
-import argparse, csv, json, os, sys, time
+import argparse, csv, json, os, pickle, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
@@ -101,8 +101,10 @@ def main():
     A.add_argument('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10, needs --corotate); after the first yarn cut the anchors are global again')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
+    A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
     g = A.parse_args()
-    if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')): sys.exit('%s already holds a stretch test; never overwritten' % g.out)
+    CK = os.path.join(g.out, 'stretch_state.pkl')
+    if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     sv.BEND_SCALE = g.bend_scale; EA, EI = sv.section(g.E, YD.section_radius(meta)); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
@@ -165,14 +167,30 @@ def main():
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
         rec['rows'] = rows; json.dump(rec, open(os.path.join(g.out, 'stretch_summary.json'), 'w'), indent=1)
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
-    E0, c0 = solve(g.settle); tries = 1
-    while not c0 and tries < g.settle_tries: E0, c0 = solve(g.settle); tries += 1
-    if not c0: print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
-    rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0)
-    P = getP(); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of stretch_report's strain maps
-    rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, force_N=force(), max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, crossings=sim.crossings)]
-    print('step 0 (grips on, no pull, %d settle tries): E %.6g, converged %s, force %.4g N, marker gauge %.4f, mid width %.4f (model units)' % (tries, E0, c0, rows[0]['force_N'], b0 - a0, w0), flush=True)
-    save(); eg, nb, Fmax = 0.0, 0, 0.0
+    def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
+        tmp = CK + '.tmp'
+        with open(tmp, 'wb') as fh: pickle.dump(dict(phase=phase, sim=sim, cref=cref, **kv), fh)
+        os.replace(tmp, CK)
+    S = None
+    if g.resume and os.path.exists(CK):
+        with open(CK, 'rb') as fh: S = pickle.load(fh)
+        sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
+    elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
+    if S is None or S['phase'] == 'settle':
+        tries, c0, E0 = (S['tries'] if S else 0), False, None
+        while tries < g.settle_tries:
+            E0, c0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries)
+            if c0: break
+        if not c0: print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
+        rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0)
+        P = getP(); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of stretch_report's strain maps
+        rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, force_N=force(), max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, crossings=sim.crossings)]
+        print('step 0 (grips on, no pull, %d settle tries): E %.6g, converged %s, force %.4g N, marker gauge %.4f, mid width %.4f (model units)' % (tries, E0, c0, rows[0]['force_N'], b0 - a0, w0), flush=True)
+        save(); eg, nb, Fmax = 0.0, 0, 0.0
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
+    else:
+        rows, lo0, Lg, a0, b0, w0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'a0', 'b0', 'w0', 'hi', 'eg', 'nb', 'Fmax'))
+        rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
         P[:, ax] += np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0)*d*Lg; setP(P)          # affine start guess: the far grip moves d x gauge, the near grip stays
@@ -189,6 +207,7 @@ def main():
         print('grip %.3f: eps_long %.4f eps_trans %+.4f nu %s, force %.4g N, largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, pass-throughs %d' % (
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', F, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, sim.crossings), flush=True)
         save_axis(eg); save()
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
