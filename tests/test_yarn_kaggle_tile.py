@@ -55,7 +55,19 @@ with tempfile.TemporaryDirectory() as ws:
 
 # 3. kernel template: the tile / fold branches build the right command (exec of those lines with fake paths)
 lines = {l.strip().split("'")[3]: l.strip() for l in yk.KERNEL.splitlines() if l.strip().startswith("if j.get('script') ==")}
-assert set(lines) == {'fold', 'stretch', 'tile'}, lines.keys()
+assert set(lines) == {'fold', 'stretch', 'tile', 'shellfold'}, lines.keys()
+# shellfold (2026-12-10): the shell run, then the mesh build, then the fold, in that order, from the uploaded shell_settings.json
+K = yk.KERNEL; i1, i2, i3 = K.index("'shell_run.py'), '--settings', os.path.join(d, 'shell_settings.json')"), K.index("'--build-only'] + j['args']"), K.index("cmd = [sys.executable, fsd, '--run', sr, '--out', d] + j['args']")
+assert i1 < i2 < i3 and 'if rc != 0: break' in K, 'shellfold chain order'
+# resume safety (K 2026-12-10): a shellfold job refuses a folder with a fold checkpoint (or --resume): push and kernel both
+import tempfile
+with tempfile.TemporaryDirectory() as td:
+    open(os.path.join(td, 'shell_settings.json'), 'w').write('{}'); open(os.path.join(td, 'fold_checkpoint.npz'), 'wb').write(b'x')
+    try: yk.push(td, [dict(name='s2', args=['--solver', 'lbfgs'], script='shellfold')]); refused = False
+    except SystemExit as e: refused = 'fold checkpoint' in str(e)
+    assert refused, 'push of a shellfold job onto a fold checkpoint must be refused'
+assert "os.path.exists(os.path.join(d, 'fold_checkpoint.npz')) or '--resume' in j['args']: raise SystemExit" in K, 'kernel guard'
+import ast; ast.parse(K.replace('__JOBS__', repr('[]')).replace('__BUDGET__', '1.0').replace('__HARD__', '2.0'))          # the kernel template parses
 def build(script):
     env = dict(sys=type('S', (), dict(executable='PY')), os=os, W='/w', d='/w/run_t', j=dict(name='t', args=['--a', 'b'], script=script), cmd=['dflt'])
     stmt = lines[script].split(':', 1)[1].strip(); exec(stmt, env); return env['cmd']

@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""measure_unravel.py - unravelled yarn at the cut SIDES of a piece (K 2026-12-10 evening: the cut Pattern 1 sample's sides unravel by about one loop
+length; K's visual estimate). Read-only (never calls relax_state.load).
+Definition: at each course END (the left and right sides), the free tail = arc length along the yarn axis from the yarn end to the outermost vertex
+that still touches another course (axis distance <= TOUCH x 2R, R = meta R). Unravelled = free tail (relaxed) - free tail (built), in LOOP LENGTHS
+(loop length = that course's built yarn length / number of wales). TOUCH = 1.1 (a numerical choice: contact plus a margin).
+Two definitions are printed: held = touches any other course (loose), and held = a contact at material points that touched in the built fabric (strict; a neighbour's free tail does not hold).
+Usage: python scripts/tools/measure_unravel.py <run folder> [...]   (needs fab_axis.csv, relaxed_axis.csv, meta.json)"""
+import json, os, sys
+import numpy as np
+from scipy.spatial import cKDTree
+TOUCH = 1.1
+MATCH = 1.0          # strict rule: a relaxed contact matches a built one when both arc positions agree within MATCH x 2R (numerical choice)
+
+def courses(f):
+    A = np.loadtxt(f, delimiter=',', skiprows=1); return [A[A[:, 0] == c, 1:] for c in np.unique(A[:, 0])]
+
+def contacts(cs, R):
+    """touching vertex pairs between different courses: (k, s_k, k2, s_k2) with s = arc position along the course (mm), and the per-vertex touch flag."""
+    pts = np.vstack(cs); own = np.concatenate([np.full(len(c), k) for k, c in enumerate(cs)]); tree = cKDTree(pts)
+    S = np.concatenate([np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))] for c in cs]); P = []
+    for a, b in tree.query_pairs(TOUCH*2*R):
+        if own[a] != own[b]: P.append((own[a], S[a], own[b], S[b], a, b))
+    return P, own, S
+
+def tails(cs, R, built=None):
+    """free tail length at the start and at the end of each course (mm).
+    built=None: a vertex is held where it touches ANY vertex of another course (loose).
+    built=<built courses> (strict, K 2026-12-10): held only at a PERSISTENT interlooping: it touches another course at a pair of material points that
+    already touched in the built fabric (arc positions within MATCH x 2R; the yarn strain is ~0.05 %, so arc length = material coordinate). A course end
+    lying against a neighbour's free tail is a new contact and does not count."""
+    P, own, S = contacts(cs, R); held = np.zeros(len(own), bool)
+    if built is None:
+        for k, sa, k2, sb, a, b in P: held[a] = held[b] = True
+    else:
+        Pb, _, _ = contacts(built, R); tol = MATCH*2*R; ref = {}
+        for k, sa, k2, sb, a, b in Pb: ref.setdefault((k, k2), []).append((sa, sb)); ref.setdefault((k2, k), []).append((sb, sa))
+        for k, sa, k2, sb, a, b in P:
+            if any(abs(sa - u) < tol and abs(sb - v) < tol for u, v in ref.get((k, k2), ())): held[a] = held[b] = True
+    off = np.r_[0, np.cumsum([len(c) for c in cs])]; out = []
+    for k, c in enumerate(cs):
+        idx = np.flatnonzero(held[off[k]:off[k + 1]]); s_ = S[off[k]:off[k + 1]]
+        out.append((s_[idx[0]], s_[-1] - s_[idx[-1]]) if len(idx) else (s_[-1], s_[-1]))
+    return np.array(out), [float(S[off[k + 1] - 1]) for k in range(len(cs))]
+
+def report(d):
+    m = json.load(open(os.path.join(d, 'meta.json'))); R = m['R']; st = m.get('structure') or {}; ncol = st.get('ncol') or m.get('ncol')
+    b = courses(os.path.join(d, 'fab_axis.csv')); r = courses(os.path.join(d, 'relaxed_axis.csv'))
+    if not ncol: ncol = int(round((b[0][:, 0].max() - b[0][:, 0].min())/(st.get('W') or m['W'])))
+    res = {}
+    for strict in (False, True):
+        tb, Lb = tails(b, R); tr, _ = tails(r, R, b if strict else None); loop = np.array(Lb)/ncol          # built tail: loose rule (every built contact is an interlooping)
+        u = (tr - tb)/loop[:, None]          # per course: [start end, finish end], in loop lengths
+        print('%s [%s]: %d courses x %d wales, loop length median %.3f mm; unravelled at the sides (loop lengths): median %.2f, mean %.2f, 90th %.2f, max %.2f; built tail median %.2f loops'
+              % (os.path.basename(os.path.normpath(d)), 'held = persistent built interlooping' if strict else 'held = touches any other course', len(b), ncol, np.median(loop), np.median(u), u.mean(), np.percentile(u, 90), u.max(), np.median(tb/loop[:, None])))
+        res['strict' if strict else 'loose'] = u
+    return res
+
+if __name__ == '__main__':
+    for d in sys.argv[1:]: report(d)

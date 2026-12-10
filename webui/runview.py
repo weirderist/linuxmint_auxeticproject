@@ -22,6 +22,8 @@ SCRIPTS = Path(os.environ.get("CAMPAIGN_SCRIPTS") or ROOT / "scripts")
 if str(SCRIPTS / "yarn_model") not in sys.path: sys.path.append(str(SCRIPTS / "yarn_model"))
 import fabric_strain as fstr     # per-stitch fabric strain from loop centres (field 'fabric', K 2026-12-08)
 import loop_grade as lg          # shared with relax_job.py --loop-grade: resample, loop boundaries, loop sums (one loop identity for the viewer and the field)
+if str(SCRIPTS / "tools") not in sys.path: sys.path.append(str(SCRIPTS / "tools"))
+import measure_migration as mmig  # yarn material per loop: loop boundaries carried by the crossings (field 'migration', 2026-12-10)
 RESULTS = HERE / "results"
 ID_RE = re.compile(r"^[0-9A-Za-z_-]{1,64}$")
 RUN_ID_RE = re.compile(r"^run~([0-9A-Za-z_-]{1,64})~([0-9]{1,6})$")
@@ -230,9 +232,26 @@ def fields(d):
         f.rest_rel = np.where(f.arc_asb > 0, f.rest_sum / (f.ratio * np.where(f.arc_asb > 0, f.arc_asb, 1.0)), 1.0)          # each loop against its OWN as-built rest length (ratio x its as-built chord sum); 1 where the loop has no length
         f.strain = [lr / l0 - 1.0 for lr, l0 in zip(f.l_rel, f.l0)]
         f.strain_grid = np.array([_loop_sum(f.strain[i], f.beta[i]) / np.maximum(f.span[i], 1e-12) for i in range(nc)])
+    f.mig = None          # filled on first use by migration_grid()
     if len(_FCACHE) >= 3: _FCACHE.pop(next(iter(_FCACHE)))
     _FCACHE[key] = f
     return f
+
+def migration_grid(f):
+    """(courses x loops array of the relative change of the yarn MATERIAL in each loop, NaN where unknown; number of courses with no matched crossings).
+    Same computation as scripts/tools/measure_migration.py: crossings = runs of axis points closer than 2.3 R to a neighbouring course, matched in order where the count
+    is unchanged (a pair that lost crossings at the yarn ends keeps its interior matches; loops beyond the outermost matched crossing at such an end are NaN); each built loop boundary is carried to the relaxed yarn by those crossings, and the loop's yarn = the relaxed arc between its carried boundaries."""
+    if f.mig is not None: return f.mig
+    if f.Xr is None: raise HTTPException(404, "no relaxed axis for this folder")
+    Cb = {c: X for c, X in zip(f.courses, f.X0)}; Ca = {c: X for c, X in zip(f.courses, f.Xr)}
+    bounds = {c: lg.cum_at(np.r_[0.0, np.cumsum(l)], beta) for c, l, beta in zip(f.courses, f.l_asb, f.beta)}
+    ch = mmig.loop_material(Cb, Ca, f.R, bounds)
+    g = np.full((len(f.courses), f.ncol), np.nan); miss = 0
+    for i, c in enumerate(f.courses):
+        if ch[c] is None: miss += 1
+        else: g[i] = np.where(f.arc_asb[i] > 0, ch[c], np.nan)
+    f.mig = (g, miss)
+    return f.mig
 
 def _vertex_values(f, field, variant):
     """(values per source vertex in the file order of the variant's axis csv, the field actually used).
@@ -265,7 +284,12 @@ def _vertex_values(f, field, variant):
             area = fstr.grid_strain(fstr.loop_centres(f.X0, f.vid0, f.ncol), fstr.loop_centres(f.Xr, f.vid0, f.ncol))[2]
             return fstr.per_vertex(area, f.vid0), "fabric"
         return fstr.per_vertex(np.zeros((len(f.courses), f.ncol)), f.vidF), "fabric"
-    raise HTTPException(422, "field must be loop, looplen, restlen, strain or fabric")
+    if field == "migration":          # yarn material per loop against the build (sliding through crossings); the baseline is the build itself, so 0
+        if variant == "relaxed":
+            grid = migration_grid(f)[0]
+            return np.concatenate([grid[i][f.vid0[i]] for i in range(len(f.courses))]), "migration"
+        return np.concatenate([np.zeros(len(v)) for v in f.vidF]), "migration"
+    raise HTTPException(422, "field must be loop, looplen, restlen, strain, fabric or migration")
 
 
 # ------------------------------------------------------------------ colour maps
@@ -290,6 +314,15 @@ def colour_values(field, vals, flip, clip):
         lab = "loop yarn length (relaxed geometry)" if field == "looplen" else "loop rest length l0"
         return ramp(LOOP_STOPS, t).round().astype(np.uint8), dict(vmin=lo, vmax=hi, centre=1.0, half_width=h, min_half_width=LOOP_HALF_MIN, data_min=float(fv.min()), data_max=float(fv.max()), clip_percentile=clip, non_finite=int((~fin).sum()),
                                                                   stops=LOOP_STOPS.astype(int).tolist(), label=lab + (" / as-built mean" if field == "looplen" else " / its own as-built rest length"), centre_label=("as-built mean" if field == "looplen" else "own as-built"), note=LOOP_NOTES[field], field=field, ticks=[lo, 1.0, hi], end_labels=["shorter", "longer"])
+    if field == "migration":          # diverging: blue = less yarn in the loop than built, grey = as built, orange = more; loops with no matched crossings dark grey
+        c = max(float(np.percentile(np.abs(fv), clip)), LOOP_HALF_MIN)
+        t = np.clip(np.where(fin, vals, 0.0) / c, -1, 1)[:, None]
+        rgb = np.where(t >= 0, STRAIN_NEUTRAL + (MIG_MORE - STRAIN_NEUTRAL) * t, STRAIN_NEUTRAL + (MIG_LESS - STRAIN_NEUTRAL) * (-t))
+        rgb[~fin] = MIG_UNKNOWN
+        return rgb.round().astype(np.uint8), dict(vmin=-c, vmax=c, centre=0.0, centre_label="as built", half_width=c, min_half_width=LOOP_HALF_MIN, data_min=float(fv.min()), data_max=float(fv.max()),
+                                                  clip_percentile=clip, non_finite=int((~fin).sum()), unknown_colour=MIG_UNKNOWN.astype(int).tolist(), field=field,
+                                                  stops=[MIG_LESS.astype(int).tolist(), STRAIN_NEUTRAL.astype(int).tolist(), MIG_MORE.astype(int).tolist()], end_labels=["less yarn", "more yarn"],
+                                                  label=MIGRATION_LABEL, ticks=[-c, 0.0, c], note=MIGRATION_NOTE + ("; %d vertices in loops with no matched crossings are dark grey" % int((~fin).sum()) if (~fin).any() else ""))
     c = float(np.percentile(np.abs(fv), clip)) or 1e-12
     t = np.clip(np.where(fin, vals, 0.0) / c, -1, 1)[:, None]
     pos, neg = (STRAIN_GREEN, STRAIN_RED) if flip else (STRAIN_RED, STRAIN_GREEN)       # default: tension red, compression green
@@ -299,6 +332,9 @@ def colour_values(field, vals, flip, clip):
                                               label=FABRIC_LABEL if field == "fabric" else "axial strain of the relaxed fabric", ticks=[-c, 0.0, c], clip_percentile=clip)
 
 FABRIC_LABEL = "fabric strain (area, per stitch, against the build)"
+MIGRATION_LABEL = "yarn material per loop vs built (sliding through crossings)"
+MIGRATION_NOTE = "relative change of the yarn in each loop, loop boundaries carried by the crossings (scripts/tools/measure_migration.py); 0 = as built"
+MIG_LESS, MIG_MORE, MIG_UNKNOWN = np.array((40, 90, 200), float), np.array((225, 120, 20), float), np.array((70, 70, 70), float)          # display colours (no physical meaning)
 
 def infinite_colour_bytes(d, field, clip):
     """Colours of the infinite (periodic tile) view: per-vertex values written by sim_suite.py into infinite/colour_values.npz, in the order of infinite/relaxed_axis.csv."""
@@ -435,6 +471,11 @@ def field_info(rid: str, field: str = "loop", variant: str = "baseline", flip: i
             if f.rest_src != "saved": notes.append("This run has no relaxed_l0.csv (runs made before commit c325e07 did not save it). Its colouring cannot be used as evidence for or against loop-length migration.")
     elif fu == "fabric":
         notes += [fstr.__doc__.splitlines()[1].strip(), "UNSOURCED display choice: colour range = +-%g-th percentile of |strain|." % clip]
+    elif fu == "migration":
+        notes.append("Yarn material in each loop against the build: the yarn is nearly inextensible, so its arc length is a material coordinate; the crossings with the neighbouring courses fix the loop in the structure, and yarn that slides through a crossing moves from one loop into the next (Poincloux et al. 2018). Each built loop boundary is carried to the relaxed yarn by the crossings around it; the value is the relaxed arc between the carried boundaries / the built arc - 1.")
+        notes.append("Crossings are matched in order for each course-neighbour pair (as measure_migration.py); where a pair lost crossings at the yarn ends (cut edges) only those end crossings are trimmed and the interior is still matched. Loops reaching beyond the outermost matched crossing at such an end, and courses with no matched pair, have no value (dark grey)." + (" Here %d of %d courses have no matched crossings and %d of %d loops have no value." % (migration_grid(f)[1], len(f.courses), int(np.isnan(migration_grid(f)[0]).sum()), migration_grid(f)[0].size) if variant == "relaxed" else ""))
+        notes.append("Unlike 'restlen', this does not depend on the solver's rest lengths: with the capstan transfer off the rest lengths barely change while the yarn still slides through the crossings.")
+        notes.append("UNSOURCED display choice: colour range = +-h, h = max(%g-th percentile of |change|, %g)." % (clip, LOOP_HALF_MIN))
     else:
         notes += ["Axial strain of the relaxed fabric = segment length / rest length - 1. It is not stretch-test strain.", f.rest_note,
                   "Rest-length migration during the relaxation is %s." % ("included (saved rest lengths)" if f.rest_src == "saved" else "NOT included: after relaxation the rest lengths are not saved"),

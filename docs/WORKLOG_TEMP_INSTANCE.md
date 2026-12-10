@@ -1,3 +1,52 @@
+## OVERNIGHT QUEUE 2026-12-10/11 (K away; resume from here, never start over)
+- 1. Ne 10 rebuild (strip + full P1 folder), Z/S recorded, docs, fresh suite, commit + push ......... running (2026-12-10 19:56)
+- 2. Strip session 1 push (Kaggle CPU, L-BFGS, --shellfold, cut edges, uniform set) .................. todo
+- 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
+- 4. Stretch-to-break push prepared for the strip (wale, L-BFGS, CPU, resume-safe; 3 graphs + 2 maps) .. todo
+- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... todo
+- 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
+- 7. Research constants, weakest-sourced first (set 0.4, mu 0.5, yield 1 %, break strain, bend 0.06, tension, UNSOURCED); change only per K's 8 rules . todo
+- 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
+
+## QUESTIONS FOR K
+- FIRE parity (before the GPU runs): cause = lagged corotation (kb0 frozen during a solve, re-turned after); FIRE converges inside a solve, moves further, and the re-turn raises its energy ~+0.02 per round (L-BFGS ~0). Options: (a) rotate kb0 with the frame inside the energy (consistent for both solvers; changes every run's physics path -> your sign-off), (b) bound FIRE's travel per solve so the lag stays small (FIRE-only, slower), (c) keep the scheme and compare solvers only at the lagged fixed point. No-change option taken; parity test left uncommitted.
+- Z/S: Hasani et al. 2014 (local folder; pp. 1, 4, Table 5; 27 Ne cotton/polyester ring yarn) measured MORE curl for Z-twist than S-twist single jersey (twist torque adds to the curling moment). The model records Z/S with no effect (your decision: no twist drive). Want a twist drive later, or keep 'recorded, no effect' and state the gap in the report? (No-change option taken.)
+
+## OVERNIGHT LOG (newest last)
+- 20:00 Step 7 research, round 1 (BEFORE K's rule "local sources first", 20:02): web searches for cotton ring-yarn elastic recovery at 1-2 % and
+  Ne 10 elongation at break gave no usable value. Downloaded Uster SE 586 (free): qualitative curves only (pp. 21-23), no constant changed; saved to
+  the claude folder, row in SOURCES.md. A 2024 Serbian cotton-yarn relaxation paper (scindeks 2406-2979/2024) failed to download (empty): not read.
+  From 20:02 on: local sources (SOURCES.md, Auxetic Work + claude folder) first, web only if they do not answer; each check logged here.
+- 20:05 Step 7, local sources checked (text search for tension / friction / bending / recovery / cotton): Sperl 'Estimation of yarn-level models'
+  (fitted bending range, no cotton value), Hasani 2014 (Z curls more than S -> QUESTIONS FOR K; no constant), Ravandi 'Uncertainty ... natural'
+  (no hit), Liu NPR weft-knitted (no hit), Mohmmed NPR (no hit). No constant changed.
+- 20:10 Step 7: Spencer 'Knitting Technology' (413 pp., text search for tension values in cN / g): no feeder-tension value; 10 cN source note unchanged.
+- 20:10 Step 3: first parity run (tests/test_solver_parity_corot.py, tiny 4 x 4, 30 outer rounds) FINISHED: L-BFGS E 0.1777 (319 s), FIRE E 0.1578
+  (3407 s): FIRE 11 % LOWER; crossings 0 / 0; interior wale 13.3 / 14.5 %, course 0.7 / 4.6 %. Both fail the run checks on this tiny piece (edge
+  p95 433 %). Reading: FIRE went further down; L-BFGS hit its cap in every inner round (diag: every inner round CAP), so the two end states are
+  two different unconverged points, not a FIRE defect shown yet. The per-round FIRE diagnosis (elastic energy, conv / steps) is still running.
+- 20:15 Step 3, per-call diagnosis (scratchpad fire_diag.py; elastic energy = energy_parts, friction excluded): INSIDE every relax call the energy
+  falls for both solvers. BETWEEN calls (end of one -> start of the next) L-BFGS changes by -0.0006 / -0.0001 / +0.0003, FIRE jumps UP by +0.0216 /
+  +0.0206 / +0.0187 / +0.0177. FIRE converges inside the calls (calls 2-4 end 'conv'; call 1 at the 20000-step cap per inner round); L-BFGS never
+  converges (every inner round at its cap). Between calls shell_fold applies the plastic set (sv.permanent, yield 0.01; active from round 1 here,
+  settle 0) and the kb0 re-turn (corotation). Separating the two (fire_diag2.py, plastic-set energy logged) is running.
+- 20:30 Step 3 CAUSE FOUND (fire_diag2.py): the plastic set changes the elastic energy by 0 (no segment beyond yield 1 % on this piece); the whole
+  between-call jump (FIRE 0.17999 -> 0.20155) is the kb0 RE-TURN (corotation, shell_fold relax_final: sv.corotate_kb0 after each solve). During a solve
+  kb0 is frozen in the frame of the solve's START (lagged corotation); FIRE converges inside the solve and moves the yarn further, so the local frames
+  turn more and the re-turn raises the energy; L-BFGS stops at its cap each solve, moves less, and its re-turn jump is ~0. So the per-round energies
+  of the two solvers are not comparable mid-run, and the parity test compared two different unconverged points of a lagged fixed-point iteration.
+  NOT a FIRE defect; the fix (kb0 rotated with the frame INSIDE the energy, or smaller moves per solve) is not local to FIRE -> code left alone (K's
+  rule). Question for K added. The parity test (tests/test_solver_parity_corot.py) stays uncommitted: as written it cannot pass until the scheme is
+  settled or the comparison is made at the lagged fixed point (many rounds, small moves).
+- 20:26 suite_i (old code, 19:29) ended 62/64: test_solver_parity_corot timeout (expected), test_kaggle_controller rc 127 cut off mid-run with no
+  traceback while 3 suites ran at once; it passes in suite_j and suite_k (ALL OK). Recorded as transient.
+- 20:10 Step 4 PLANNING: stretch_test has NO resume. CPU estimate from the fold rate (~0.33 s per stitch per L-BFGS round of 300 its, k39): 960
+  stitches ~5 min per round; step-0 settle up to 200 rounds (~17 h) and up to 20 rounds per strain step (~1.7 h; to break at ~1.2 strain with
+  0.05 steps: ~24 steps, ~40 h): days of CPU unless rounds end early by convergence. Needs a resume (save positions + grip strain per step; before
+  the first yarn cut the state is positions only). To build tonight after the strip push; the stretch cannot start before the fold ends (~24 h).
+- 20:00 Step 3 FIRE diagnosis, L-BFGS half (tiny 4 x 4 piece, 5 final rounds, elastic energy = energy_parts, no friction): falls in every inner round
+  0.2402 -> 0.2176; every inner round stops at its cap (maxiter 300 / step bound). FIRE half running.
+
 # Worklog of the temporary instance (started 2026-12-09 20:45 IST)
 
 Written for an auditor with no context. Instructions followed: `docs/NEXT_INSTANCE_BRIEF.md` (tasks T0-T5, 27 caveats) plus K's message of
@@ -761,6 +810,55 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
 - K asked to see the new models on the simulator page: the 12 new-code 8 x 8 runs were COPIED (not moved) from scratch/k_new_* into
   webui/results/20261210-new-8x8-* with labels in their meta.json (knitted mu 0.5 / 0; cut mu 0.5 / 0; split set mu 0.5 / 0; bend trio curl and
   fold). /api/results lists them, both meshes are served (checked on :8080). They show "failed" = the iteration limit (honest; not converged).
+
+### 2026-12-10 19:00-19:40 - K's TARGET PIPELINE (CLAUDE.md top, task 77): steps 0-4
+- K's backtrack: split set not for production; knitted edges an option only (K's Pattern 1 sample is CUT); pass criterion = unravelled side length vs
+  ONE loop length (K's visual estimate), replacing edge p95 <= 25 %. Kaggle CPU only (GPU quota), --solver lbfgs.
+- Step 0 (parity): tests/test_solver_parity_corot.py (tiny synthetic piece, corotation on, mu 0.5 fabric-frame friction, FIRE vs L-BFGS; compares end
+  energy within 5 %, crossings, interior spacing medians within 1 point). L-BFGS: E 0.1777, 0 crossings, wale 13.3 % / course 0.7 %, 316 s; FIRE running.
+- Step 1: docs/PARAMETER_TABLE.md (25 inputs: value, source, page field, cotton ring-spun yes/no; UNSOURCED list).
+- Step 2: scripts/tools/measure_unravel.py (free tail from the yarn end to the last vertex touching another course, relaxed minus built, in loop
+  lengths). k36 cut 8 x 8 default model: mu 0.5 median 0.45 loops (max 0.68), mu 0 0.31 (0.60); knitted k41 ~0. Insensitive to the touch threshold
+  (1.02-1.4). So the default model unravels about HALF of K's ~1 loop (same order); unconverged 8 x 8. No default changed.
+- Step 3 (helper agent): runview colour field `migration` = material loop-length change per loop (measure_migration.py functions matched / landmarks /
+  loop_material, CLI output unchanged); page button "Migration"; tests/test_migration_map.py. cut-mu05: 16 of 64 loops matched (strict crossing
+  matching: 6 of 8 courses lost crossings at the cut sides -> "unknown"), median 3.0 %, max 6.1 %; knitted-mu05 64 of 64, median 2.6 %, max 6.1 %.
+  Live service needs a web restart for the new field (K). The helper left a copy of a run in smoke_test/results_mig/ (not committed).
+- Step 4: Pattern 1 repeat (S000001) is 16 courses x 20 wales; K chose 3 repeats along the wales = 48 x 20 = 960 stitches (L/W ~1.75).
+  Rate from Kaggle CPU L-BFGS: k39 full 8 x 8 shell folds (outer 150, macro) 3126 s = 49 s/stitch; k14 32 x 32 flat 34 s/stitch (linear) ->
+  ~13 h: two chained sessions (checkpoint + --resume). yarn_kaggle --shellfold (new): shell_run.py on <folder>/shell_settings.json -> shell_fold
+  --build-only -> the fold, one job; fold_inputs falls back to the fetched shellrun/ for a Kaggle-built fold (resume). tests/test_yarn_kaggle_tile.py
+  extended (chain order, kernel template parses). Folder webui/results/fold-P1strip-48x20-c1 (shell_settings.json: S000001 x 3, tiles 1).
+
+### 2026-12-10 19:40-19:50 - K's review of steps 0-4 (items 1-6); strip push WAITS for K's answer on the yarn identity
+- Item 6: webui/presets.json (gitignored) was rewritten at 19:31:22 by MY full suite (suite_i): tests/test_runview.py:59 PUT /api/presets/x with {}
+  wrote K's REAL presets file (it redirected RESULTS but not PRESET_FILE), so preset "x" was overwritten with the page defaults (now E 500, bend 0.06,
+  mu 0.5, tension 10, set 0.4, fold 0.5, thinkpad). The same happened on every earlier full suite run (also the 2026-12-10 suites a-h). No copy of
+  K's earlier "x" exists (scratch/uitest and _from_server_conflicts copies have only _last); the only record: it said bend 0.006. FIX: test_runview
+  sets main.PRESET_FILE to its smoke folder. Parity test now requires material.friction_frame is True and settings.mu == 0.5 in both runs.
+- Item 5: shellfold refuses (push and kernel) a folder with fold_checkpoint.npz or --resume; session 2 = --fold ... --resume. Test in test_yarn_kaggle_tile.
+- Item 4: measure_unravel strict rule = held only at a PERSISTENT built interlooping (touching material points that touched in the built fabric; arc
+  positions within MATCH 1.0 x 2R). A first try (iterate down from the full span; then grow from the middle) was wrong: free tails held each other /
+  the growth stalled. Synthetic test tests/test_measure_unravel.py. k36 cut 8 x 8: mu 0.5 loose 0.45 / strict 0.52 loops (max 0.68 / 1.04); mu 0
+  0.31 / 0.54 (0.60 / 1.70); knitted ~0. MATCH 0.5-4.0: mu 0.5 median 0.50-0.52, mu 0 0.39-0.61. Not tuned toward K's ~1 loop.
+- Item 3: PARAMETER_TABLE: yield 0.01 is ON in the fold default (secondary cotton-FIBRE source); twist direction (no effect); stretch-test settings.
+- Item 1 (yarn identity; K decides): 3/30s = three Ne 30 ends = Ne 10 resultant (59 tex). Ne 30 end: Peirce 0.0828, Neckar free 0.0978 mm (TPI 17.5,
+  packing 0.431). Equal-area circle of 3 ends 0.169 mm (Ne 12 model 0.164; one Ne 10 yarn 0.182); side by side 0.59 x 0.20 mm. Tension EA = one Ne 10.
+  Bending of 3 free ends = 3 x (1/3)^2 = 1/3 of one Ne 10 under EI ~ tex^2 (the assumption behind bend 0.06), = 1 under EI ~ tex. Proposal with the
+  existing code: one equivalent yarn --ne 10 with --tpi 13.3 (gives the ends' packing -> R 0.169 mm) and bend_scale 0.02 (= 0.06 / 3), which needs
+  K's sign-off (bend is frozen). Not representable: ends separating / flattening into a ribbon, friction between ends. data/pattern1_npr/meta.json
+  says "2/20s or 3/30s ... not recorded"; 2/20s would give R 0.174 mm and bending 1/2.
+
+### 2026-12-10 19:50-20:00 - K's answers; item 2 back; parity open
+- K (item 1): no ply modelling; the sample yarn = one single yarn, Z or S (as the user states on the form), Ne 10, simulated as usual (default twist
+  alpha 3.2 -> TPI 10.1, Neckar free R 0.182 mm, bend 0.06 unchanged). Strip shell_settings.json ne 10.0; fold args --ne 10.0.
+- Item 2 (helper): measure_migration align(): when a pair's crossing count changed, only END crossings are trimmed (split chosen by the smallest mean
+  |slid|; accepted only if mean |slid| < END_TRIM_SLIP 0.25 x the pair's median built crossing spacing, UNSOURCED). cut-mu05: 48 of 64 loops have
+  values (was 16); knitted 64/64 unchanged. Median |change| 4.2 %, max 9.1 % (edge wales +, centre -). Picture docs/img/cutmu05_loop_vs_sliding.png
+  (left: K's Loop-length button = restlen, 0.994-1.000; right: sliding field). No page button (K chooses).
+- Parity (step 0) NOT established: L-BFGS E 0.178 (316 s); FIRE at round 12 of 30 (~3.5 min/round) with E NOT monotone (0.195, 0.164, 0.169, 0.254,
+  0.224, 0.252). Reported to K. The strip runs L-BFGS. tests/test_solver_parity_corot.py stays uncommitted and is left out of suite_j until it reports.
+- suite_i (started 19:29 on code before these fixes) left running (rule: no stopping processes); suite_j on the final code without the parity test.
 
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 

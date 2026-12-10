@@ -111,6 +111,13 @@ main.subprocess.Popen = lambda cmd, **kw: (seen.append(cmd), type('P', (), {'pid
 main._launch('x', rd, c1, resume=True); main._launch('x', rd, c0, resume=True); main.subprocess.Popen = real_popen; main.JOBS.pop('x', None)
 check('resume: --resume appended (short_fold passes it to the fold, on Kaggle inside the job)', seen[0][-1] == '--resume' and seen[1][-1] == '--resume')
 check('the page has the Kaggle notice', 'id="kagState"' in open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read())
+# Z / S (K 2026-12-10): the page sends the twist direction, the fold command carries it, shell_fold records it (no effect: twist drive off, task 65)
+fa = main.SimBody(twist_dir='S').fold_args(); check('twist direction: SimBody passes --twist-dir to the fold (default Z)', fa[fa.index('--twist-dir') + 1] == 'S' and main.SimBody().fold_args()[main.SimBody().fold_args().index('--twist-dir') + 1] == 'Z')
+try: main.SimBody(twist_dir='X'); bad = True
+except Exception: bad = False
+check('twist direction: only Z or S accepted', not bad)
+ih = open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(); sfp = open(os.path.join(ROOT, 'scripts', 'shell_derived_target', 'shell_fold.py'), encoding='utf8').read()
+check('twist direction: on the Simulate form, sent as text, recorded by shell_fold', 'id="fTwist"' in ih and "twist_dir: '#fTwist'" in ih and "k === 'twist_dir'" in ih and 'twist_dir=g.twist_dir' in sfp)
 kg = open(os.path.join(ROOT, 'scripts', 'kaggle', 'yarn_kaggle.py'), encoding='utf8').read()
 fl = kg.split('FETCH_PREFIX = ')[1].splitlines()[0]; il = kg.split('INPUT_FILES = ')[1].splitlines()[0]
 check('yarn_kaggle: kernel name differs from its dataset (409 otherwise), fetch never overwrites the built fab_* files, no .env uploaded', "ks = slug + '-k'" in kg and 'fab_' not in fl and '.env' not in il)

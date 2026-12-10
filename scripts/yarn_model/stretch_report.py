@@ -4,7 +4,7 @@ Local strain: the gauge (between the grips) is cut into cells of --cell stitches
 pulled state is fitted to the yarn axis points (least squares); the stretch of the material lines along the wales and the courses gives eps_long and eps_trans. In-plane = the fabric seen from
 above, as the phone video + Tracker measurement of data/pattern1_npr saw it. Local nu = -eps_trans / eps_long. The whole-fabric nu is stretch_test's (marker bands, as tape marks).
 Usage: python stretch_report.py <stretch folder> [--measured data/pattern1_npr/data.csv] [--cell 2]
-Writes into the folder: stretch_cells.csv, nu_curve.png (nu, transverse strain, grip force to rupture with the yarn breaks), map_grip<strain>.png (eps_long | eps_trans | local nu, on the pulled shape)."""
+Writes into the folder: stretch_cells.csv, graphs_vs_force.png (K's three graphs: nu, longitudinal and transverse strain against the grip force, 0 to the first break), nu_curve.png (nu, transverse strain, grip force to rupture with the yarn breaks), map_grip<strain>.png (eps_long | eps_trans | local nu, on the pulled shape)."""
 import argparse, csv, glob, json, os, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -97,6 +97,19 @@ def main():
     if np.isfinite(F).any(): chart(d, (90, 950, 960, 1280), fs, 'grip strain', 'force (N)', 'grip force (N) to rupture%s' % (('; torn at grip strain %.2f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else ('; not torn (stopped at %.2f)' % eg_all.max())))
     chart(d, (90, 70, 960, 400), series_nu, 'longitudinal strain (wale)' if ax == 1 else 'longitudinal strain (course)', 'Poisson\'s ratio', 'Poisson\'s ratio  nu = -eps_trans / eps_long')
     chart(d, (90, 520, 960, 850), series_et, 'longitudinal strain', 'transverse strain', 'transverse strain (positive = widens: auxetic)')
+    # K 2026-12-10 (task 77, point 6): THREE graphs from zero external force up to the force at break: nu, longitudinal strain, transverse strain against the
+    # grip force, in step order up to the first step with a yarn break (after it the force falls and the curve would fold back)
+    ok = np.array([r.get('eps_long') is not None and r['eps_long'] == r['eps_long'] for r in allr])          # step 0 (zero force, zero strain) included
+    b1 = int(np.argmax(brk > 0)) if (brk > 0).any() else len(allr) - 1
+    sel = np.flatnonzero(ok[:b1 + 1] & np.isfinite(F[:b1 + 1]))
+    if len(sel) >= 2:
+        Fs = F[sel]; L = np.array([allr[i]['eps_long'] for i in sel], float); T = np.array([allr[i]['eps_trans'] for i in sel], float); brk_note = ('; first yarn break at %.3g N' % F[b1]) if (brk > 0).any() else '; no yarn break reached'
+        im2 = Image.new('RGB', (1000, 1330), 'white'); d2 = ImageDraw.Draw(im2); red = (178, 24, 43)
+        nz = L != 0          # nu is undefined at zero strain (step 0)
+        chart(d2, (90, 70, 960, 400), [(Fs[nz], -T[nz]/L[nz], red, 'line', 'model (marker bands)')], 'grip force (N)', "Poisson's ratio", "Poisson's ratio nu = -eps_trans / eps_long, 0 to break%s" % brk_note)
+        chart(d2, (90, 510, 960, 840), [(Fs, L, red, 'line', 'model')], 'grip force (N)', 'longitudinal strain', 'longitudinal strain (%s, marker bands), 0 to break' % ('wale' if ax == 1 else 'course'))
+        chart(d2, (90, 950, 960, 1280), [(Fs, T, red, 'line', 'model')], 'grip force (N)', 'transverse strain', 'transverse strain (positive = widens: auxetic), 0 to break')
+        im2.save(os.path.join(f, 'graphs_vs_force.png')); print('wrote graphs_vs_force.png (%d steps up to %s)' % (len(sel), 'the first break' if (brk > 0).any() else 'the last step'))
     img.save(os.path.join(f, 'nu_curve.png')); print('wrote nu_curve.png, %d strain maps, stretch_cells.csv in %s' % (len(set(r['eps_grip'] for r in rows_out)), f))
 
 if __name__ == '__main__':

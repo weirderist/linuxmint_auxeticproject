@@ -8,6 +8,7 @@
                                                                       DIR: copy that job's whole folder into a new folder DIR instead, for several jobs)
     python yarn_kaggle.py run    <result folder> --job ...            (push, wait, fetch: what the Simulate page starts in the background)
     --fold: the job arguments are shell_fold.py's; --stretch: stretch_test.py's (the folder holds a relaxed fabric)
+    --shellfold: shell_run.py on <folder>/shell_settings.json, then shell_fold --build-only and the fold (arguments shell_fold's), one job (2026-12-10)
 
 What it sends: ONE private dataset per push, auxetic-yarn-<stamp>, with code.tar (the whole scripts/ folder, so relax_job finds its modules the same way as here) and input.tar (the built
 fabric of the result folder: fab_axis.csv, fab_nodes.csv, meta.json, and shell.npz / relaxed files when present). The kernel runs every job one after the other, each on a fresh copy of the
@@ -63,9 +64,22 @@ for j in JOBS:
     if j.get('script') == 'fold': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py'), '--run', os.path.join(d, 'shellrun'), '--out', d] + j['args']
     if j.get('script') == 'stretch': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + j['args']
     if j.get('script') == 'tile': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'tile_sim.py'), '--folder', d] + j['args']
-    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w')
-    try: rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d, timeout=max(60.0, HARD_S - (time.time() - t0))).returncode
-    except subprocess.TimeoutExpired: rc = 'timeout'
+    pre = []
+    if j.get('script') == 'shellfold':          # 2026-12-10 (K: build the shell on Kaggle CPU): shell run -> yarn mesh build (shell_fold --build-only) -> the fold, one job
+        if os.path.exists(os.path.join(d, 'fold_checkpoint.npz')) or '--resume' in j['args']: raise SystemExit('shellfold job %s: the input holds a fold checkpoint (or --resume was given): a shell run + rebuild would overwrite it; push the next session as --fold ... --resume' % j['name'])
+        sr = os.path.join(d, 'shellrun'); os.makedirs(sr, exist_ok=True); fsd = os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py')
+        pre = [([sys.executable, os.path.join(W, 'code', 'scripts', 'campaigns', 'shell_run.py'), '--settings', os.path.join(d, 'shell_settings.json'), '--out', sr], os.path.join(W, 'code', 'scripts', 'campaigns')),
+               ([sys.executable, fsd, '--run', sr, '--out', d, '--build-only'] + j['args'], d)]
+        cmd = [sys.executable, fsd, '--run', sr, '--out', d] + j['args']
+    t1 = time.time(); log = open(os.path.join(d, 'relax.log'), 'w'); rc = 0
+    for pc_, cwd_ in pre:
+        log.write('PRE: ' + ' '.join(pc_) + chr(10)); log.flush()
+        try: rc = subprocess.run(pc_, stdout=log, stderr=subprocess.STDOUT, cwd=cwd_, timeout=max(60.0, HARD_S - (time.time() - t0))).returncode
+        except subprocess.TimeoutExpired: rc = 'timeout'
+        if rc != 0: break
+    if rc == 0:
+        try: rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=d, timeout=max(60.0, HARD_S - (time.time() - t0))).returncode
+        except subprocess.TimeoutExpired: rc = 'timeout'
     log.close()
     man['jobs'][j['name']] = dict(status='done' if rc == 0 else 'timeout' if rc == 'timeout' else 'failed', exit=rc, seconds=round(time.time() - t1, 1), args=j['args']); save()
     with tarfile.open(os.path.join(W, 'out_%s.tar' % j['name']), 'w') as tf: tf.add(d, arcname='run')
@@ -94,7 +108,8 @@ def fold_inputs(folder):
     """Extra files of a shell-guided fold built here with shell_fold --build-only: the shell run it came from (as shellrun/), the fold marker and, if present, rules_model.json and the cached path."""
     src = _rj(os.path.join(folder, 'fold_source.json'))
     if not src: raise SystemExit('not a fold folder: build it first with shell_fold.py --run ... --out ... --build-only')
-    items = [('shellrun/' + f, os.path.join(src['source_run'], f)) for f in ('settings.json', 'metrics.json', 'shell.npz')]
+    run = src['source_run'] if os.path.isdir(src['source_run']) else os.path.join(folder, 'shellrun')          # a fold built on Kaggle (shellfold job) records a Kaggle path: its fetched shellrun/ is used
+    items = [('shellrun/' + f, os.path.join(run, f)) for f in ('settings.json', 'metrics.json', 'shell.npz')]
     items += [(f, os.path.join(folder, f)) for f in ('fold_source.json', 'shell_path.npz', 'rules_model.json') if os.path.isfile(os.path.join(folder, f))]
     return items
 
@@ -112,6 +127,10 @@ def push(folder, jobs, gpu=True, log=print):
     with tarfile.open(os.path.join(dsd, 'code.tar'), 'w') as tf: tf.add(SCRIPTS, arcname='scripts', filter=skip)
     items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
     if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
+    if any(j.get('script') == 'shellfold' for j in jobs):
+        if os.path.isfile(os.path.join(folder, 'fold_checkpoint.npz')) or any('--resume' in j['args'] for j in jobs if j.get('script') == 'shellfold'): raise SystemExit('this folder holds a fold checkpoint (or --resume was given): push the next session with --fold ... --resume, not --shellfold (it would rebuild and overwrite the fold)')
+        if not os.path.isfile(os.path.join(folder, 'shell_settings.json')): raise SystemExit('a shellfold push needs <folder>/shell_settings.json (shell_run.py settings: matrix, tiles, cpi, wpi, ne, ...)')
+        items.append(('shell_settings.json', os.path.join(folder, 'shell_settings.json')))
     _tar(os.path.join(dsd, 'input.tar'), items)
     json.dump(dict(title=slug, id='%s/%s' % (user, slug), licenses=[dict(name='CC0-1.0')]), open(os.path.join(dsd, 'dataset-metadata.json'), 'w'))
     rc, o = kc.run(['datasets', 'create', '-p', dsd, '-q'], timeout=1800); log('dataset:', rc, o.strip()[-200:])
@@ -199,6 +218,8 @@ def main():
             for j in jobs: j['script'] = 'fold'
         if '--stretch' in a:          # stretch_test.py on a relaxed folder (relaxed_*, meta.json, fab_axis.csv, fold_checkpoint.npz); the arguments are stretch_test's (without --src / --out)
             for j in jobs: j['script'] = 'stretch'
+        if '--shellfold' in a:          # shell run + mesh build + fold in one job (2026-12-10): <folder>/shell_settings.json; the arguments are shell_fold.py's
+            for j in jobs: j['script'] = 'shellfold'
         if '--tile' in a:          # tile_sim.py on the folder's meta.json (endless tile: natural curvature kx, ky into tile_result.json); the arguments are tile_sim's (without --folder)
             for j in jobs: j['script'] = 'tile'
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))

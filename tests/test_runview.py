@@ -9,6 +9,7 @@ import numpy as np
 import main, runview as rv, campaign_api as ca
 from fastapi.testclient import TestClient
 main.RESULTS = SM / "results_rv"; main.RESULTS.mkdir(exist_ok=True); rv.RESULTS = main.RESULTS
+main.PRESET_FILE = SM / "presets_rv.json"          # 2026-12-10: the PUT /api/presets/x below wrote K's real webui/presets.json (preset "x" overwritten with the defaults on every suite run)
 c = TestClient(main.app); ok = True
 def check(label, cond, extra=""):
     global ok; ok &= bool(cond); print(("PASS " if cond else "FAIL ") + label, "" if cond else extra)

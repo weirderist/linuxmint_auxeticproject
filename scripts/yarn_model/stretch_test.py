@@ -140,6 +140,7 @@ def main():
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
+    _fs = os.path.join(g.src, 'fold_summary.json'); rec['twist_dir'] = ((json.load(open(_fs)).get('material') or {}).get('twist_dir') if os.path.exists(_fs) else None); rec['twist_dir_note'] = 'from the source fold; recorded only: no effect (twist drive off, task 65)'
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0

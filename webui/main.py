@@ -257,6 +257,7 @@ class SimBody(BaseModel):
     tension_cN: float = Field(YD.STANDARD['tension_cN'], ge=0, le=200, description="feeder tension during knitting, cN")
     ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="yarn set: share of the knitted loop shape the yarn keeps as its stress-free shape (0 = straight yarn)")
     fold_to: float = Field(0.5, gt=0, le=1, description="how far along the shell's fold path the yarn is taken (UNSOURCED; r3, K 2026-12-05)")
+    twist_dir: str = Field("Z", pattern="^(Z|S)$", description="yarn twist direction (K 2026-12-10): recorded with the run; NO effect on the result today (twist drive off, task 65)")
     where: str = Field("thinkpad", pattern="^(thinkpad|kaggle)$", description="where the yarn fold runs: thinkpad (this PC, L-BFGS) or kaggle (GPU, FIRE)")
 
     @field_validator("where", mode="before")
@@ -266,7 +267,7 @@ class SimBody(BaseModel):
 
     def fold_args(self):
         """shell_fold arguments for these values (short_fold puts them after its fixed settings, so they win)."""
-        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)]
+        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to), "--twist-dir", self.twist_dir]
 
 class TileBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
