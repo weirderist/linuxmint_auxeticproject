@@ -610,6 +610,34 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
   amend of pushed commits, pull); every hash and push logged here.
 - Goal today: a Pattern 1 run at the new defaults that passes the checks (plan: k36 first; then commit (b) and Pattern 1).
 
+### 2026-12-10 ~09:35 - COMMIT (a) f0dcdee pushed (4a64fd6..f0dcdee, origin main)
+- Checkpoint of all work since 4a64fd6: 39 files staged by name (scripts, tests, docs, docs/research, SOURCES.md); NOT committed: CLAUDE.md.bak-20261205,
+  HANDOVER_yarn.md, campaigns/fidelity/*, scratch/ (ignored), result folders. Full suite on this code: 62 of 62 ALL OK (full_suite_1210e).
+- The Kaggle reruns k36, k37, k38, k39, k40 (code.tar sha256 5a8286d6..., built from scripts/ at 09:18-09:24) map to f0dcdee: no script changed after
+  08:44 and scripts/ has no untracked files.
+- This worklog entry itself goes into the next commit.
+
+### 2026-12-10 ~09:40 - K's answers for Pattern 1; folder prepared
+- K: Pattern 1 on a Kaggle GPU with FIRE (CPU cannot fit: ~2880 stitches x ~0.012 CPU h ~ 34 h > 12 h); fold to the PHYSICAL LIMIT (--fold-to 1.0,
+  stage guard at the breaking strain 7 %); PASS = physical checks (0 crossings, strain within limits, interior wale / course spacing <= 10 %, edge
+  p95 <= 25 %), the last-solve iteration limit is reported honestly as "not converged" (nearly every run so far ends at that limit).
+- webui/results/fold-S000001-k10 created with BUILD FILES ONLY copied from fold-S000001-k9 (fab_axis.csv, fab_nodes.csv, meta.json, fold_source.json,
+  fab_tube.bin, fab_axis.view.csv; no relaxed_*, checkpoint or state.json, so nothing resumes). Shell source campaigns/shell_runs/shell2/runs/S000001.
+- Waiting for k36 (the default model's own check) before commit (b) and the Pattern 1 push, as K's plan says.
+
+### 2026-12-10 11:10-11:20 - k36 fetched (NEW code f0dcdee, fabric-frame anchors): the default model FAILS the edge check; Pattern 1 gets the split set
+- scratch/k_new_std (mu 0.5) and k_new_stdmu0 (mu 0); 8 x 8 from scratch/s4, new defaults, flat start, 150 rounds; both "failed" also for the iteration limit.
+     job      kx / ky (/mm)       interior wale / course   edge p95   crossings   max strain   checks
+     std      +0.220 / -0.036      6.6 / 0.3 %             67.3 %     0           0.04 %       FAILS edge
+     stdmu0   +0.239 / -0.073     13.2 / 5.3 %             68.1 %     0           0.07 %       FAILS interior wale and edge
+  (old-anchor k_old_std: +0.204 / -0.115, 8.0 / 1.8 %, edge 89.6 %; k_old_stdmu0 is identical to k_new_stdmu0, as it must be with mu 0.)
+  Pair P1 read: with real (fabric-frame) friction the INTERIOR loop shape stays within Munden's band (6.6 % vs 13.2 % without friction), the side curl
+  is about the same (kx +0.22 vs +0.24), the top/bottom curl is weaker than with the old anchors (ky -0.036 vs -0.115), and friction does NOT hold the
+  cut edges (67 % vs 68 %): "friction does not hold a cut edge" STANDS with the corrected friction.
+- K's rule (plan point 3): mu 0.5 fails (edge p95 67 % > 25 %) -> Pattern 1 is pushed WITH --ref-inplane 0.95 (the split set that held edges), and K
+  decides the default afterwards. Prediction from the earlier split-set runs (old code, bend 0.11, scored with the new checks): s95 flat edge p95 14.0 %,
+  s85 18.5 %, s70 24.4 %, tall ts95 10.7 %: all pass; only the warped-start s95w (26.7 %) fails.
+
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 
 ### ONE LIST FOR K: every DEFAULT change since 4a64fd6 (all uncommitted), evidence, status
@@ -628,7 +656,7 @@ not calibrated), tile_sim --do kes / kescycle. Fixes without a default change: y
 NOT DECIDED / OPEN: M_c calibration (k40) and controlled friction pairs (k36 P1, k37 P2) queued; bend trio rerun (k38/k39) queued; old kernels k33/k34/k35 =
 GLOBAL anchors, not for decisions; tile wale mode invalid; split set not a default.
 
-COMMITS: NONE. K forbade commit, push and pull for this instance; every change below is UNCOMMITTED in the working tree of main (HEAD 4a64fd6).
+COMMITS: K allowed commits at vital points on 2026-12-10 ~09:30. (a) f0dcdee = all work since 4a64fd6 (pushed). Before that nothing was committed (K's earlier rule).
 Diff base for the audit: `git diff 4a64fd6` plus the untracked files listed. Nothing was deleted (Li 2020 IPC invalid download left in place).
 
 Changed files (tracked):
