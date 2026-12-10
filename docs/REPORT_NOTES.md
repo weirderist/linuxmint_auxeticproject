@@ -382,6 +382,26 @@ Every number below was measured in this project unless a source is named. UNSOUR
   mu 0.5: kx +0.220 / ky -0.036 /mm, interior wale / course spacing 6.6 / 0.3 %, edge p95 67.3 %; mu 0: +0.239 / -0.073, 13.2 / 5.3 %, edge 68.1 %;
   0 crossings. Friction keeps the INTERIOR loop shape within Munden's band (13.2 % without it); it does not hold the cut edges (67 vs 68 %); the side
   curl is about the same with and without friction. The default model therefore fails the edge check on a small cut piece.
+- BEND TRIO WITH THE CORRECTED FRICTION (2026-12-10, k38/k39, 8 x 8, new defaults, mu 0.5, unconverged, 0 crossings): free curl kx +0.09 / +0.22 / +0.26
+  /mm at bend 0.02 / 0.06 / 0.12, edge p95 40 / 67 / 75 %; full shell folds: 0.02 stopped at 0.70 of the path by the stage guard (yarn strain would pass
+  7 %), 0.06 and 0.12 reached 1.00; edge p95 40 / 43 / 84 %. No bend value in the range passes the edge check at the uniform set; the bend value rests on
+  the measured bending, not on edges or curl (frozen at 0.06 by K pending review).
+- KNITTED EDGES HOLD THE PIECE (2026-12-10, k41, code of 1875521; 8 x 8 at the new defaults = k36's settings with shell_fold --edges knitted,
+  flat start, 150 rounds, unconverged: energy -0.2 % over the last 50 rounds, 0 crossings, largest yarn strain 0.04 %). Reason for the test: K's
+  Batch A samples were knitted on a flat machine (Longxing LXU, 14 gauge), so their edges are a selvedge at the sides and cast-on / bind-off rows,
+  not cut yarn ends (Spencer pp. 61-62; Cirio et al. 2015 and Tajiri et al. 2024 model the same boundary). The ties are tension-only yarn links
+  (relax_solver.knit_edges; selvedge length pi/2 x the course-end distance is a geometric assumption).
+     edges     mu    interior wale / course   edge p95   curl kx / ky (/mm)   checks
+     cut       0.5   6.6 / 0.3 %              67.3 %     +0.220 / -0.036      FAIL edge                    (k36)
+     cut       0     13.2 / 5.3 %             68.1 %     +0.239 / -0.073      FAIL interior wale, edge     (k36)
+     knitted   0.5   5.5 / 1.2 %              8.5 %      -0.032 / -0.267      PASS (all physical checks)   (k41)
+     knitted   0     9.4 / 7.6 %              37.8 %     -0.026 / -0.450      FAIL edge                    (k41)
+  READING: the edge loops open on a CUT piece because the yarn ends are free (they unrove, as Spencer says a cut plain edge does unless secured);
+  with the sample's real boundary AND yarn friction the default model (uniform set 0.4, bend 0.06, no wall, no split set) keeps every loop within
+  the checks. Friction is needed as well: without it the knitted piece still opens at the edges (37.8 %). With knitted edges the piece rolls about
+  one axis, the top and bottom edges toward the face (ky -0.267 /mm, the direction real jersey rolls them); the side curl toward the back that a
+  cut jersey piece shows (Ucar 2000: sides 93-193 wales on a table) nearly vanishes here (kx -0.03). Whether a selvedge suppresses side curl is
+  NOT sourced: an open point, not a validation. One small piece, unconverged; the split set is not needed to hold it.
 - BENDING FRICTION CALIBRATION (2026-12-10, k40): on a model of Assefa's 16-tex jersey with crossing friction mu 0.5 the crossing friction alone gives
   2HB 0.0001 gf cm/cm against the measured course 0.022; the fibres' couple would have to be M_c ~ 8e-4 N mm (extrapolated; eps sensitivity 20 %),
   ~11 x the yarn's elastic moment at 0.1 /mm. Because the model's crossings are barely pressed (soft contact at the free radius), that value would carry

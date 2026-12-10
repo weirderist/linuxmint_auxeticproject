@@ -687,6 +687,56 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
   tighter than in the relaxed fabric (needle / sinker geometry not sourced). CONCLUSION: the split set has NO physical basis found so far; it is used
   for Pattern 1 because K's plan says so (it held the edges), and must be presented as such.
 
+### 2026-12-10 11:50 - COMMIT 1875521 pushed (066d1d8..1875521): stretch_test fabric-frame friction, TWIST_MULT sourced, k36/k37/k40 notes
+- Full suite on this code: 62 of 62 ALL OK (full_suite_1210f; last code edit 11:21, before the run). No default value moved.
+- Code map for runs: k36-k40 and the Pattern 1 fold (5a8286d6) = scripts of f0dcdee (stretch_test.py differs in 1875521 only; the fold does not use it).
+  The coming Pattern 1 stretch push will use the scripts of 1875521.
+
+### 2026-12-10 11:55-12:05 - k38 / k39 (bend trio, NEW code f0dcdee, fabric-frame anchors) fetched: for K's bend-freeze review
+- scratch/k_new_c002/c006/c012 (free curl, --fold-to 0.02) and k_new_f002/f006/f012 (full shell fold to the physical limit); 8 x 8, new defaults except
+  bend, mu 0.5, 150 rounds; all unconverged (iteration limit), 0 crossings:
+     run    bend   fold reached       kx / ky (/mm)               interior wale / course   edge p95   end max strain
+     c002   0.02   0.02 (curl)        +0.091 / -0.104              3.2 / 0.8 %             39.9 %     0.01 %
+     c006   0.06   0.02 (curl)        +0.220 / -0.036              6.6 / 0.3 %             67.3 %     0.04 %   (= k36 std, same settings)
+     c012   0.12   0.02 (curl)        +0.262 / -0.046              9.2 / 0.3 %             74.9 %     0.07 %
+     f002   0.02   0.70 (STAGE GUARD) 0.440 / 0.016 (sign unreliable) 2.8 / 1.6 %          39.7 %     0.01 %
+     f006   0.06   1.00               0.646 / 0.124                8.1 / 6.4 %             43.0 %     0.21 %
+     f012   0.12   1.00               0.365 / 0.034                8.5 / 3.4 %             83.8 %     0.07 %
+  f002: stage 8 would have stretched yarn to 7.02 % > 7 %: undone, the fold stops at 0.70 (K's "stop where physics forbids"; the old-anchor f002 went to
+  1.00 at exactly 7.00 %). The full folds roll the 8 x 8 into tubes of radius ~1.2-1.6 mm: the 12.7 mm piece wraps more than once, so the circle fit's
+  SIGN is not reliable for the folds (old-anchor folds read -0.65..-0.84); magnitudes only. Shell rms at stage 7 of f002: 4.4 R (the yarn lags the shell).
+- FOR THE FREEZE REVIEW: no bend value in 0.02-0.12 passes the edge check at the uniform set; a softer yarn opens the edges less (40 % at 0.02) but still
+  fails and curls less. The bend value cannot be chosen to fix the edges; it should rest on the measured bending (0.06 with EI ~ tex^2, ~0.02 with EI ~
+  tex; yarn_defaults comment). K decides.
+
+### 2026-12-10 11:59 - k41_knit pushed: the default model with KNITTED edges (the real samples are flat-knitted)
+- Reason: K's Batch A samples were knitted on a 14-gauge Longxing LXU FLAT machine (CLAUDE.md task 8), so the real pieces have selvedges at the sides and
+  cast-on / bind-off rows, not cut edges (Spencer pp. 61-62: cut plain edges unrove and fray unless secured). The failing edge check is on CUT edges,
+  which may be the wrong boundary for comparing with the samples. shell_fold --edges knitted (relax_solver.knit_edges: tension-only yarn links for
+  selvedges, cast-on and bind-off) exists since 12-08.
+- PUSHED scratch/k41_knit auxetic-yarn-1210115759-k (Kaggle CPU, code.tar sha256 ba20ebad... = scripts of 1875521), 8 x 8 from scratch/s4, new defaults:
+  B = --fold-to 0.02 --outer 150 --settle-rounds 150 --macro --contact-outer auto --ne 12.0 --corotate --edges knitted; jobs knit05 (mu 0.5), knit0 (mu 0).
+  Compare with k36 (same, cut edges): edge p95 67 % / 68 %.
+
+### 2026-12-10 13:20-13:40 - k41 fetched: with KNITTED edges the default model PASSES every physical check (mu 0.5); yarn_kaggle carries edge_ties.csv
+- Fetched with --to into scratch/k_new_knit05 (mu 0.5) and scratch/k_new_knit0 (mu 0); code ba20ebad = scripts of 1875521. Both "failed" only for the
+  iteration limit (knit05: energy 0.9715 -> 0.9693 over rounds 100-150, -0.2 %); 0 crossings; largest yarn strain 0.04 % / 0.05 %.
+     job      edges    kx / ky (/mm)      interior wale / course   edge p95   checks
+     knit05   knitted  -0.032 / -0.267    5.5 / 1.2 %              8.5 %      PASS (only the iteration limit)
+     knit0    knitted  -0.026 / -0.450    9.4 / 7.6 %              37.8 %     FAIL edge
+     (k36 std   cut    +0.220 / -0.036    6.6 / 0.3 %              67.3 %     FAIL edge;  stdmu0 cut  13.2 / 5.3 %, 68.1 %)
+  Loop-centre scoring (scratchpad old_checks2.py) agrees with relax.log; cell-grid fallback knit05 5.3 / 2.2 / 10.0 %.
+  READING: the failing edge check of k36 was the CUT boundary: free yarn ends unrove. With the real (flat-knitted) boundary and friction, the default
+  model holds without the split set. Friction is needed as well (knit0 37.8 %). The knitted piece rolls top/bottom toward the face (ky -0.267 /mm).
+- FIX (found while preparing the Pattern 1 rerun): scripts/kaggle/yarn_kaggle.py did not upload edge_ties.csv (INPUT_FILES) nor fetch it (FETCH_PREFIX),
+  so a stretch test (or a resume) pushed from a knitted fold would have run with free cut edges (stretch_test reads <src>/edge_ties.csv). Both lists
+  now carry it; tests/test_shellsim.py checks it (ALL OK). No default moved.
+- Pattern 1 build check (no solve): knit_edges on fold-S000001-k11's build gives 166 ties (47 selvedge, median 1.814 mm; 119 cast-on / bind-off,
+  median 1.587 mm = one wale spacing W).
+- NEXT (recommended in the session reply 13:0x): Pattern 1 rerun with --edges knitted and the UNIFORM set (no --ref-inplane), otherwise k10's
+  arguments: webui/results/fold-S000001-k11 (build files copied from k10, sha256 equal). Pushed only after k10 has finished (one GPU session at a time,
+  so a quota stop cannot take k10 with it) and after commit (b).
+
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 
 ### ONE LIST FOR K: every DEFAULT change since 4a64fd6 (all uncommitted), evidence, status
@@ -704,8 +754,10 @@ OPT-IN only (default off, no behaviour change): --ref-inplane (split set), --loc
 not calibrated), tile_sim --do kes / kescycle. Fixes without a default change: yarn_kaggle fetch --file-pattern; tile_sim stress()['m'] units; measure tools.
 NOT DECIDED / OPEN: M_c calibration (k40) and controlled friction pairs (k36 P1, k37 P2) queued; bend trio rerun (k38/k39) queued; old kernels k33/k34/k35 =
 GLOBAL anchors, not for decisions; tile wale mode invalid; split set not a default.
+EDGE TREATMENT (13:40, k41): the default model PASSES all physical checks on an 8 x 8 with KNITTED edges (selvedge, cast-on, bind-off; mu 0.5),
+FAILS with cut edges (k36). The default stays --edges cut until K decides; recommended: knitted for runs compared with K's flat-knitted samples.
 
-COMMITS: K allowed commits at vital points on 2026-12-10 ~09:30. (a) f0dcdee = all work since 4a64fd6 (pushed). Before that nothing was committed (K's earlier rule).
+COMMITS: K allowed commits at vital points on 2026-12-10 ~09:30. (a) f0dcdee = all work since 4a64fd6; 066d1d8 (worklog, before the Pattern 1 fold); 1875521 (stretch_test friction frame, docs). All pushed. Before that nothing was committed (K's earlier rule).
 Diff base for the audit: `git diff 4a64fd6` plus the untracked files listed. Nothing was deleted (Li 2020 IPC invalid download left in place).
 
 Changed files (tracked):
@@ -751,4 +803,4 @@ NOT DONE / OPEN: T2 (gravity on a long strip: needs a built piece of ~75-135 cou
   (defaults for K), 17, 18, 21 (GPU: K) (22 fixed 04:45); preset "x" in webui/presets.json still says bend 0.006 (K's file, not edited: caveat 23).
 K DECIDED 2026-12-10: wall off (done), keep the yarn softness (set 0.4 uniform; ref_inplane stays opt-in); constants by research; bend 0.06 FROZEN (any change needs K's sign-off; comparison 0.02 / 0.06 / 0.12 = k34 / k35); bending friction BUILT (opt-in, default off; M_c to be calibrated). K DECIDES: the 95th-percentile spacing limit (0.25, UNSOURCED); the controlled friction pairs P1 / P2 (REPORT_NOTES 6.8); the M_c calibration push; whether bending friction becomes a default; yield 1 % vs 1.5 %;
   mu range 0.2-0.5 (Ute 2016 dynamic 0.18); whether to commit all of this.
-RUNS ON KAGGLE: k37_pair, k38_bend, k39_folds (pushed 09:18-09:21); Pattern 1 GPU webui/results/fold-S000001-k10 (11:11). k36 and k40 fetched (scratch/k_new_*, k_mc_*). k33 fetched into scratch/k_old_std/stdw/stdmu0 (labelled). k34/k35 fetched into scratch/k_old_* (OLD global anchors, labelled). Code hashes: code_sha256.txt in each folder (worklog 09:40). Both assefa_sj1 kernels fetched. k30_trap fetched 06:20 (scratch/k_m0_run, k_m0w_run, k_l400_run). All earlier kernels are fetched (scratch/k_<job>_run).
+RUNS ON KAGGLE: Pattern 1 GPU webui/results/fold-S000001-k10 (pushed 11:11). k36-k40 fetched (scratch/k_new_*, k_mc_*). k33 fetched into scratch/k_old_std/stdw/stdmu0 (labelled). k34/k35 fetched into scratch/k_old_* (OLD global anchors, labelled). Code hashes: code_sha256.txt in each folder (worklog 09:40). Both assefa_sj1 kernels fetched. k30_trap fetched 06:20 (scratch/k_m0_run, k_m0w_run, k_l400_run). All earlier kernels are fetched (scratch/k_<job>_run).
