@@ -736,6 +736,17 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
 - NEXT (recommended in the session reply 13:0x): Pattern 1 rerun with --edges knitted and the UNIFORM set (no --ref-inplane), otherwise k10's
   arguments: webui/results/fold-S000001-k11 (build files copied from k10, sha256 equal). Pushed only after k10 has finished (one GPU session at a time,
   so a quota stop cannot take k10 with it) and after commit (b).
+- 13:50 full suite 62 of 62 ALL OK (scratch/full_suite_1210g.log; the runner first flagged test_shell_fold_e2e because the solver's own log line
+  "FAILED CHECKS:" matched its pattern ^FAIL; that test exited 0 with ALL OK; the pattern is now ^FAIL( |$) and all logs were re-scored).
+- 13:55 COMMIT 871b731 pushed (1875521..871b731): yarn_kaggle.py, tests/test_shellsim.py, REPORT_NOTES, this worklog. No default moved.
+- 14:00 FIX 2 (found preparing the stretch push): yarn_kaggle INPUT_FILES lacked fold_summary.json, which stretch_test --contact-law source reads for the
+  fold's contact law and stiffness rule; without it the kernel fell back to Neckar + modulus rule, which is what current folds record (k_new_knit05:
+  law neckar, stiffness_rule modulus), so no earlier result is affected, but by luck. Now uploaded; test line in tests/test_shellsim.py. Committed
+  before the k11 push so the run maps to a commit; the stretch push also passes --contact-law neckar explicitly.
+- CAVEAT FOR THE nu COMPARISON (data/pattern1_npr/meta.json): the measured marker region was 3.625 x 2.207 (length x width, unit not stated) = aspect
+  1.64; the model's Pattern 1 piece is 48 courses (~55 mm along the wales) x 60 wales (~95 mm before the fold's shrink), and stretch_test measures between
+  markers at 1/4 and 3/4 of the gauge: aspect ~0.5. Grips restrain the transverse strain over a short gauge, so the model's |nu| is expected to be
+  biased LOW against the measurement (the size of the bias is not known). The real sample was Ne 10 (simulation Ne 12), CPI / WPI unknown.
 
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 
@@ -757,7 +768,7 @@ GLOBAL anchors, not for decisions; tile wale mode invalid; split set not a defau
 EDGE TREATMENT (13:40, k41): the default model PASSES all physical checks on an 8 x 8 with KNITTED edges (selvedge, cast-on, bind-off; mu 0.5),
 FAILS with cut edges (k36). The default stays --edges cut until K decides; recommended: knitted for runs compared with K's flat-knitted samples.
 
-COMMITS: K allowed commits at vital points on 2026-12-10 ~09:30. (a) f0dcdee = all work since 4a64fd6; 066d1d8 (worklog, before the Pattern 1 fold); 1875521 (stretch_test friction frame, docs). All pushed. Before that nothing was committed (K's earlier rule).
+COMMITS: K allowed commits at vital points on 2026-12-10 ~09:30. (a) f0dcdee = all work since 4a64fd6; 066d1d8 (worklog, before the Pattern 1 fold); 1875521 (stretch_test friction frame, docs). 871b731 (13:55, yarn_kaggle edge_ties.csv + k41 docs; suite 62/62 full_suite_1210g; before the knitted Pattern 1 push). All pushed. Before that nothing was committed (K's earlier rule).
 Diff base for the audit: `git diff 4a64fd6` plus the untracked files listed. Nothing was deleted (Li 2020 IPC invalid download left in place).
 
 Changed files (tracked):

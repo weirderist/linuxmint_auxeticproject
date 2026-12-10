@@ -22,10 +22,12 @@ if os.name == 'nt': os.environ.setdefault('AUXETIC_ENV', os.path.join(os.path.ex
 import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
-INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv')
+INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json')
 FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'edge_ties.csv')
 # edge_ties.csv (2026-12-10): the knitted-sample ties (shell_fold --edges knitted) travel with a fold's fetch and a stretch / resume push; without them a stretch
 # test of a knitted fold ran with free cut edges
+# fold_summary.json (2026-12-10): stretch_test --contact-law source reads the fold's contact law and stiffness rule from it; without it the kernel fell back to
+# Neckar + the modulus rule (the same as current folds record, by luck, not by design). No driver reads it before writing its own.
 ACCELERATOR = 'NvidiaTeslaT4'          # 2026-11-28: a GPU kernel pushed WITHOUT --accelerator stayed QUEUED for hours (it waited for a retired default type) and blocked one of the 2 GPU session slots
 BUDGET_S = 8 * 3600          # stop starting jobs after this (Kaggle GPU sessions end at 12 h; UNSOURCED margin)
 HARD_S = 11.5 * 3600         # a running job is stopped here so its folder is still packed before the 12 h end (stretch_test saves every strain point as it goes)

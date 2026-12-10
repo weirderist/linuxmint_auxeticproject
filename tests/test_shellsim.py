@@ -115,6 +115,7 @@ kg = open(os.path.join(ROOT, 'scripts', 'kaggle', 'yarn_kaggle.py'), encoding='u
 fl = kg.split('FETCH_PREFIX = ')[1].splitlines()[0]; il = kg.split('INPUT_FILES = ')[1].splitlines()[0]
 check('yarn_kaggle: kernel name differs from its dataset (409 otherwise), fetch never overwrites the built fab_* files, no .env uploaded', "ks = slug + '-k'" in kg and 'fab_' not in fl and '.env' not in il)
 check('yarn_kaggle: the knitted-edge ties go up with a push and come back with a fetch (a stretch test of a knitted fold keeps its edges)', "'edge_ties.csv'" in il and "'edge_ties.csv'" in fl)
+check('yarn_kaggle: a stretch push uploads the fold summary (stretch_test --contact-law source reads the contact law from it)', "'fold_summary.json'" in il)
 # ---- every page script parses (2026-11-28: a misplaced comment twice commented out code: "out is not defined" in the viewer, and the home page boxes never loaded)
 import esprima, re as _re
 for fn in ('home.html', 'index.html', 'shell.html', 'shellview.html', 'strain.html', 'run.html', 'legacy/campaigns.html'):
