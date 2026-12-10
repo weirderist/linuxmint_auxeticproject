@@ -748,6 +748,20 @@ All end "failed" ONLY for the iteration limit; 0 crossings.
   markers at 1/4 and 3/4 of the gauge: aspect ~0.5. Grips restrain the transverse strain over a short gauge, so the model's |nu| is expected to be
   biased LOW against the measurement (the size of the bias is not known). The real sample was Ne 10 (simulation Ne 12), CPI / WPI unknown.
 
+### 2026-12-10 14:00-18:45 - network outage (~14:05-18:35); fix 2 committed; GPU quota reached; new runs on the simulator page
+- 18:38 COMMIT c2c6934 pushed (871b731..c2c6934): yarn_kaggle uploads fold_summary.json (fix 2); suite 62 of 62 ALL OK (scratch/full_suite_1210h.log).
+- k10 (Pattern 1, split set, GPU) still RUNNING at 18:38 (pushed 11:11; the 13:xx poll ended on a network error, not on the kernel). The kernel stops
+  the job at 11.5 h (~22:45) and packs it, so its result is safe; fetch with yarn_kaggle.py fetch webui/results/fold-S000001-k10.
+- 18:38 k11 PUSH FAILED: "Maximum weekly GPU quota of 30.00 hours reached". webui/results/fold-S000001-k11 is ready (build = k10's, sha256 equal);
+  its kaggle.json records the failed push (kernel auxetic-yarn-1210183813-k never ran; push_logged.sh appended a code hash line for it anyway: that
+  line belongs to no run). Re-push after the weekly reset (Saturday) with the same command:
+    push_logged.sh webui/results/fold-S000001-k11 --fold --job p1knit "--solver fire --ne 12.0 --outer 40 --settle-rounds 20 --maxiter 300 --sides 16
+    --contact-outer auto --corotate --edges knitted"
+  The Pattern 1 stretch test (nu) also needs the GPU: not run today.
+- K asked to see the new models on the simulator page: the 12 new-code 8 x 8 runs were COPIED (not moved) from scratch/k_new_* into
+  webui/results/20261210-new-8x8-* with labels in their meta.json (knitted mu 0.5 / 0; cut mu 0.5 / 0; split set mu 0.5 / 0; bend trio curl and
+  fold). /api/results lists them, both meshes are served (checked on :8080). They show "failed" = the iteration limit (honest; not converged).
+
 ## For the audit (temporary instance, 2026-12-09 evening - 2026-12-10)
 
 ### ONE LIST FOR K: every DEFAULT change since 4a64fd6 (all uncommitted), evidence, status
