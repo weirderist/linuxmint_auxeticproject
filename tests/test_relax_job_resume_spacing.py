@@ -42,4 +42,15 @@ with tempfile.TemporaryDirectory() as d:
     r, _ = callf(old, True, True); assert str(r).startswith('exit'), r                         # legacy + explicit --friction-frame: refused
     nf = os.path.join(d, 'nf.npz'); np.savez(nf, k=3, fric_frame=1); r, _ = callf(nf, False, True); assert r is True, r
     r, _ = callf(nf, False, False); assert r is True, r                                        # new checkpoint, option omitted with another default: the run's value
+    # yarn modulus (2026-12-11: standard E 500 -> 1122.5 MPa, same EI): stored since then; an omitted --E takes the run's value, another explicit value refuses
+    def calle(f, given, cur):
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out): return rj.resume_E(f, given, cur), out.getvalue()
+        except SystemExit as e: return 'exit: %s' % e, out.getvalue()
+    ne_ = os.path.join(d, 'ne.npz'); np.savez(ne_, k=3, E=500.0)
+    r, txt = calle(ne_, False, 1122.48); assert r == 500.0 and 'taken from the run' in txt, (r, txt)
+    r, _ = calle(ne_, True, 1122.48); assert str(r).startswith('exit'), r
+    r, _ = calle(ne_, True, 500.0); assert r == 500.0, r
+    r, _ = calle(old, False, 1122.48); assert r == 1122.48, r          # no key: --E is required, the given value is used
 print('ALL OK')

@@ -52,5 +52,10 @@ check('strain_report: expected = T/EA (10 cN, 26.9 N: 0.37 %), ratio max/expecte
 r0 = YD.strain_report([y], 0.0, 26.9); r2 = YD.strain_report([y], 100.0, 5.0)
 check('strain_report: tension 0 uses the STANDARD tension and says so; a run below its expected strain is ok', r0['tension_assumed'] and r0['expected'] == r['expected'] and r2['ok'], (r0, r2))
 src_rj = open(rj.__file__, encoding='utf8').read()
+# 2026-12-11 (K: the fold and the stretch test use the same stiffness, 1122 MPa): E from the measured breaking load, count-independent, EI unchanged
+Fb10 = YD.YARN_TENACITY*YD.tex_of(10)/100; A10 = np.pi*YD.peirce_radius(10)**2
+check('standard E = 1122.5 MPa, the same for every count; the linear yarn breaks at its measured load (Ne 10: 5.08 N at 7 %)', abs(S['E'] - 1122.48) < 0.01 and abs(YD.axial_modulus(ne=12) - S['E']) < 1e-9 and abs(S['E']*A10*YD.BREAK_STRAIN - Fb10) < 1e-9 and abs(Fb10 - 5.078) < 0.01, (S['E'], Fb10))
+check('bending stiffness EI unchanged: E x bend share = 500 x 0.06', abs(S['E']*S['bend_scale'] - 30.0) < 1e-9, S['bend_scale'])
+check('stretch test and fold use the same E (stretch_test --E default = STANDARD E)', "default=YD.STANDARD['E']" in open(os.path.join(ROOT, 'scripts', 'yarn_model', 'stretch_test.py'), encoding='utf8').read())
 check('relax_job reports the largest strain every round and at the end, with the flag', 'max_strain=YD.max_strain(sim.yarns)[0]' in src_rj and "d['summary']['yarn_strain'] = strain" in src_rj and 'YD.strain_report(' in src_rj)
 print('\n' + ('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad))); sys.exit(1 if bad else 0)

@@ -107,6 +107,18 @@ def resume_bend_scale(ck_file, given, current):
     if given: sys.exit('--resume: the run was made with --bend-scale %g; give that value or start a new run' % old)
     print('resume: bending scale taken from the run: %g' % old, flush=True); return old
 
+LEGACY_E = 500.0          # the standard yarn modulus from 2026-11-26 until 2026-12-11 (then yarn_defaults.axial_modulus(), 1122.5 MPa)
+
+def resume_E(ck_file, given, current):
+    """Yarn modulus for a resumed run (2026-12-11: standard E 500 -> 1122.5 MPa, bend share 0.06 -> 0.0267, same EI). A checkpoint written since then stores E: an
+    omitted --E takes it, a different explicit value refuses. --E is required on the command line, so a checkpoint without the key is resumed with the value given
+    (the web page appends --resume to the original command, which carries the run's own E). Unreadable: unchanged."""
+    try: z = np.load(ck_file); old = float(z['E']) if 'E' in z.files else None
+    except Exception: return current
+    if old is None or abs(old - current) <= 1e-9*max(1.0, abs(old)): return current
+    if given: sys.exit('--resume: the run was made with --E %g; give that value or start a new run' % old)
+    print('resume: yarn modulus taken from the run: %g MPa' % old, flush=True); return old
+
 def resume_spacing_tol(ck_file, given, current):
     """Loop-spacing tolerance for a resumed run. A checkpoint written since 2026-12-10 stores it: an omitted --spacing-tol takes it, a different explicit
     value refuses (SystemExit). A checkpoint without the key was made with the then-default LEGACY_SPACING_TOL unless the run gave --spacing-tol, in which
@@ -326,7 +338,7 @@ def main():
     sv.MACRO = bool(g.macro)
     if g.resume:          # before EI is computed: a resumed run keeps its bending scale (resume_bend_scale)
         for ck_ in (os.path.join(g.folder, 'checkpoint.npz'), os.path.join(g.folder, 'checkpoint.prev.npz')):
-            if os.path.exists(ck_): g.bend_scale = resume_bend_scale(ck_, any(x == '--bend-scale' or x.startswith('--bend-scale=') for x in sys.argv[1:]), g.bend_scale); break
+            if os.path.exists(ck_): g.E = resume_E(ck_, any(x == '--E' or x.startswith('--E=') for x in sys.argv[1:]), g.E); g.bend_scale = resume_bend_scale(ck_, any(x == '--bend-scale' or x.startswith('--bend-scale=') for x in sys.argv[1:]), g.bend_scale); break
     try: EA, EI = yarn_inputs(g, YD.section_radius(meta))          # Peirce's R on a Neckar build
     except ValueError as err: sys.exit(str(err))
     sv.set_limit(g.strain_limit)
@@ -495,7 +507,7 @@ def main():
         d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
         tmp = os.path.join(g.folder, 'checkpoint.tmp.npz')
         if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
-        d.update(crossings=sim.crossings, spacing_tol=g.spacing_tol, capstan_slip=int(capstan), bend_scale=g.bend_scale, bend_friction=g.bend_friction, fric_frame=int(co is not None and g.friction_frame))          # resume keeps the run's own tolerance (default changed 2026-12-10)
+        d.update(crossings=sim.crossings, spacing_tol=g.spacing_tol, capstan_slip=int(capstan), bend_scale=g.bend_scale, E=g.E, bend_friction=g.bend_friction, fric_frame=int(co is not None and g.friction_frame))          # resume keeps the run's own tolerance (default changed 2026-12-10)
         if co is not None: d.update(corotate=1, kb0_flat=co['kb_flat'])          # without the flag a resume keeps the fixed frame
         with open(tmp, 'wb') as fh: np.savez(fh, k=knext, kb0=sim.kb0, elog=json.dumps(sim.energy_log), **d); fh.flush(); os.fsync(fh.fileno())          # durable before the rename (task 12)
         if os.path.exists(ck_path):          # keep the previous checkpoint as the fallback; a hard link keeps checkpoint.npz present all the time (campaign.py and the web UI look for that name)

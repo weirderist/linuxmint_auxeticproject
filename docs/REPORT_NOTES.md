@@ -476,3 +476,11 @@ Every number below was measured in this project unless a source is named. UNSOUR
   break (interpolated to the breaking strain); where that break happens is recorded.
 - LIMITS: one strip, unconverged runs (snapshots), CPI/WPI of the real sample unknown, breaking strain extrapolated from 36.9 tex to 59 tex,
   stage 9 of the fold not reached, tubes drawn at constant radius.
+- ONE YARN STIFFNESS (2026-12-11 evening, K: "both should have the same stiffness because both are technically the same thing, match it to 1122 MPa"): the
+  standard yarn modulus of every run (fold, Simulate page, tile, stretch test) is now E = 1122.5 MPa on the Peirce section (yarn_defaults.axial_modulus():
+  breaking load 8.60 cN/tex / (section x 7 %); the same for every count because the Peirce section is proportional to tex). The bending share follows
+  (0.06 -> 0.0267) so the bending stiffness EI is unchanged; the contact stiffness (30 x EA/R) rises with EA. CHECK made first: the folded strip and an 8 x 8
+  jersey re-settled 20 rounds at 1122 MPa (the stretch tests' step 0) against their folds at 500 MPa: 0 of 3718 / 234 yarn crossings lost, yarn points moved
+  median 0.08 / 0.03 R (max 0.57 / 0.52 R), piece size unchanged to 0.03 mm, yarn per course unchanged to 0.008 %: the stiffness does not change the
+  looping (the loop shape is set by bending and contact; the yarn in the fold stretches only 0.05 %). Runs made before keep their own E on resume.
+  ASSUMPTION: a straight load-elongation line to the break (the modulus is a secant value; real cotton yarn curves are not straight).

@@ -22,8 +22,8 @@ JOBS = {}                                    # result id -> subprocess.Popen (on
 # Sourced inputs offered to the form. Everything else the solver needs (mu) is entered by the user.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts' / 'yarn_model')); import yarn_defaults as YD          # the one set of standard settings (2026-11-28)
 CONFIG = {
-    "yarn_E_MPa": 500.0,          # 2026-11-26 (K approved): was 3700 (Kharkova 2011, below); see yarn_E_source
-    "yarn_E_source": "500 MPa = EA 26.9 N on the Peirce area of Ne 12 (R 0.1309 mm). Derived, not measured: Xiong et al. 2026, Materials 19, 560, cotton ring-spun yarns ASTM D2256, Fig. 8b p. 9 and Table 1 p. 4: 36.9 tex (the count nearest to Ne 12 = 49.2 tex) has E 594 MPa on its SEM diameter 0.208 mm, i.e. EA 20.2 N = 0.547 N/tex, scaled to 49.2 tex. Xiong range for 14.8-36.9 tex: 0.55-0.96 N/tex, i.e. 500-880 MPa here. Replace by a measured EA (--ea) from K's tensile test (task 17). Previous default: Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), 'Elastic properties of cotton fabric based "
+    "yarn_E_MPa": 500.0,          # overridden below by yarn_defaults.STANDARD["E"] (1122.5 MPa since 2026-12-11, K); see yarn_E_source
+    "yarn_E_source": "2026-12-11 (K: the fold and the stretch test use the same stiffness): E = yarn_defaults.axial_modulus() = 1122.5 MPa on Peirce's section, so that the yarn breaks at its measured load: 8.60 cN/tex (Nagarajan & Ramachandran 2018, Ne 10 carded cotton ring yarn, 10.69 cN/tex, x Assefa & Govindan 2024 twist-factor ratio 3.2/4.4 = 0.804) at the breaking strain 7 % (Xiong et al. 2026 Fig. 7a); a secant modulus (straight line to the break assumed). Bending share rescaled so EI is unchanged (0.06 at 500 MPa -> 0.0267). EARLIER: 500 MPa = EA 26.9 N on the Peirce area of Ne 12 (R 0.1309 mm). Derived, not measured: Xiong et al. 2026, Materials 19, 560, cotton ring-spun yarns ASTM D2256, Fig. 8b p. 9 and Table 1 p. 4: 36.9 tex (the count nearest to Ne 12 = 49.2 tex) has E 594 MPa on its SEM diameter 0.208 mm, i.e. EA 20.2 N = 0.547 N/tex, scaled to 49.2 tex. Xiong range for 14.8-36.9 tex: 0.55-0.96 N/tex, i.e. 500-880 MPa here. Replace by a measured EA (--ea) from K's tensile test (task 17). Previous default: Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), 'Elastic properties of cotton fabric based "
                      "polymer composites', Engineering for Rural Development, Jelgava, 26-27 May 2011: experimentally obtained cotton yarn "
                      "elastic modulus 3.7 GPa (yarn tension tests; yarn modelled as a homogeneous elastic rod).",
     "tension_cN": 10.0,
@@ -251,7 +251,7 @@ class SimBody(BaseModel):
     """Simulate (K 2026-12-09: only the values the fold uses). Each is a yarn property or a run choice; the source of every default is in yarn_defaults.py / SOURCES.md.
     Old presets and job_request.json files carry many more keys (the relax_job form before 2026-12-09): they are ignored."""
     model_config = ConfigDict(allow_inf_nan=False, extra="ignore")          # pydantic v2 accepts inf/nan by default; an Infinity in job_request.json once broke every resume (2026-11-26)
-    E: float = Field(YD.STANDARD['E'], gt=0, le=20000, description="yarn tensile modulus, MPa (Xiong et al. 2026: 480-880 MPa for cotton ring yarns)")
+    E: float = Field(YD.STANDARD['E'], gt=0, le=20000, description="yarn axial modulus on Peirce's section, MPa (default 1122.5 = yarn_defaults.axial_modulus(): measured breaking load of Ne 10 cotton ring yarn at 7 %)")
     bend_scale: float = Field(YD.STANDARD['bend_scale'], gt=0, le=1, description="yarn bending stiffness as a share of a solid rod of modulus E (spun yarn: fibres slide)")
     mu: float = Field(YD.STANDARD['mu'], ge=0, le=2, description="yarn-yarn friction coefficient")
     tension_cN: float = Field(YD.STANDARD['tension_cN'], ge=0, le=200, description="feeder tension during knitting, cN")

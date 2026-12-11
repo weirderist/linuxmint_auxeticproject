@@ -6,11 +6,12 @@
   3. strain    stretch_test.py on the finite result, wale then course, 2, 4, 6 % grip strain, 3 rounds x 300 iterations per step (a QUICK estimate: steps need not converge;
                the full test to rupture is stretch_test.py with its defaults), then stretch_report.py (maps, curve) into <folder>/strain/<direction>/.
 A part that fails is recorded and the next one still runs. Progress: <folder>/suite.json.  Resume: --resume skips the parts already done and resumes the finite command.
-Usage: python sim_suite.py --folder <result> --finite '<json list: the finite command>' [--ref-scale 0] [--E 500] [--resume]"""
+Usage: python sim_suite.py --folder <result> --finite '<json list: the finite command>' [--ref-scale 0] [--E 1122.5] [--resume]"""
 import argparse, json, os, subprocess, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import fabric_strain as fs
+import yarn_defaults as YD
 
 PARTS = ('infinite', 'finite', 'strain')
 QUICK = ['--step', '0.02', '--fine-step', '0.02', '--max-strain', '0.06', '--settle', '3', '--settle-tries', '1', '--rounds', '3', '--maxiter', '300']          # numerical choices for a short run
@@ -59,7 +60,7 @@ def infinite_view(folder, out):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', required=True, help='JSON list: the finite command')
-    a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=500.0); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
+    a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=YD.STANDARD['E']); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite); py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
     rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, quick_stretch=QUICK, tile_strains=TILE_STRAINS)

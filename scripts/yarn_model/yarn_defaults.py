@@ -10,7 +10,8 @@ Every number is a numerical / modelling choice, not a measured property, unless 
 import math
 
 STANDARD = dict(
-    E=500.0,            # yarn modulus, MPa (K's choice 2026-11-26; Xiong et al. 2026 give 480-880 MPa for cotton yarns; source note in webui/main.py CONFIG)
+    E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1122.5 MPa; K 2026-12-11: fold and stretch test use
+                        # the same stiffness, 1122 MPa). Was 500 MPa (K's choice 2026-11-26, Xiong et al. 2026 yarns, which break at 3-4 cN/tex: too weak for an Ne 10 knitting yarn)
     mu=0.5,             # yarn-yarn friction (2026-12-09; was 0.49, no source): Xiong et al. 2026 (Materials 19, 560) fit cotton fibre-fibre friction 0.5 to tensile tests of
                         # cotton ring yarns (FE fit error < 2 %, p. 9-10); yarn-on-yarn contact is fibre surface on fibre surface. Cotton yarns from fabrics: 0.36-0.52 (J. Nat. Fibers 2022, abstract only)
     kc_ratio=30.0,      # contact stiffness as a multiple of EA/R (numerical choice, the Simulate page since 13 Nov 2026). NEVER pass an absolute number: it does not scale with the yarn
@@ -23,7 +24,8 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=0.06,    # yarn bending stiffness EI as a share of the solid rod on Peirce's radius. 2026-12-10 07:40: 0.11 -> 0.06 (K 05:40: "research and find the best values").
+    bend_scale=None,    # SET BELOW = BEND_E_MPA / E (0.0267 at E 1122.5): the bending stiffness EI is UNCHANGED by the 2026-12-11 change of E; the notes below are for the
+                        # share at E 500 MPa (0.06 = EI calibrated on fabric bending). Original note: yarn bending stiffness EI as a share of the solid rod on Peirce's radius. 2026-12-10 07:40: 0.11 -> 0.06 (K 05:40: "research and find the best values").
                         # FROZEN at 0.06 (review 2026-12-10): NOT to be changed on curl or edge results; any change needs K's sign-off. Comparison 0.02 / 0.06 / 0.12 run for K.
                         # The share of the rod transfers between yarn counts only under an assumed scaling of yarn EI with tex (no measured exponent for cotton,
                         # docs/research/R4a): EI ~ tex^2 keeps the share fixed; EI ~ tex (free fibres: the sum of fibre rigidities) divides it by the count ratio.
@@ -76,9 +78,19 @@ BREAK_STRAIN = 0.070
 #      brackets BREAK_STRAIN 7 % with Nagarajan's 6.25 %). Xiong et al.'s yarns (the source of E 500 MPa) break at ~50 MPa on their SEM section = 3-4 cN/tex:
 #      unusually weak (Y4 is over-twisted, 42.7 deg), so E 500 MPa is right for THEIR yarns, not for an Ne 10 knitting yarn.
 # Used by stretch_test (--yarn-tenacity): the axial modulus becomes YARN_TENACITY x tex / (Peirce section x BREAK_STRAIN) (Ne 10: 1123 MPa) and the bending share is
-# rescaled so EI is unchanged (EI was calibrated on fabric bending, Assefa 2024 KES). The fold path keeps E 500 MPa: there the yarn hardly stretches (0.05 %).
+# rescaled so EI is unchanged (EI was calibrated on fabric bending, Assefa 2024 KES). Since 2026-12-11 evening (K: "both should have the same stiffness because both
+# are technically the same thing, match it to 1122 MPa") this is also the STANDARD E of every run (fold, page, tile): STANDARD['E'] = axial_modulus(). Checked before the
+# change: re-settling the folded strip and an 8 x 8 with E 1122 (same EI) kept 0 of 3718 / 234 crossings lost, points moved median 0.08 / 0.03 R (worklog 20:40).
 # ASSUMPTION: the twist-factor ratio of Assefa's 16 tex yarn is carried over to Ne 10. Without it: 10.69 cN/tex -> 6.31 N (E 1396 MPa).
 YARN_TENACITY = 8.60          # cN/tex
+
+def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
+    """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).
+    Independent of the count (Peirce's section is proportional to tex): 1122.5 MPa for every Ne. ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""
+    tex = tex_of(ne); r = peirce_radius(ne); return tenacity * tex / 100.0 / (math.pi * r * r * break_strain)
+
+# Yarn bending stiffness EI = BEND_E_MPA x pi r_P^4 / 4: the calibrated product E x bend share (500 MPa x 0.06, Assefa 2024 KES; see bend_scale above). Kept when E changed.
+BEND_E_MPA = 30.0          # STANDARD['E'] and ['bend_scale'] are set after peirce_radius (below)
 
 # LOOP SHAPE limit: the distance between neighbouring loop centres (along a course and between courses) may differ from the built value by at most this share before a stiff penalty acts.
 # From Spencer, Knitting Technology, p. 281: Munden / Knapton constants kc 5.0 -> 5.5 and kw 3.8 -> 4.2 from dry to fully relaxed, i.e. about 10 % in either spacing, loop shape factor 1.3 unchanged.
@@ -214,6 +226,9 @@ TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & G
 
 def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
 
+STANDARD['E'] = axial_modulus()          # 1122.5 MPa (K 2026-12-11: the same stiffness for the fold and the stretch test)
+STANDARD['bend_scale'] = BEND_E_MPA / STANDARD['E']          # EI unchanged
+
 def default_tpi(ne): return TWIST_MULT * math.sqrt(ne)
 
 def neckar_radius(ne, tpi):
@@ -223,7 +238,7 @@ def neckar_radius(ne, tpi):
 def is_neckar(meta): return (meta.get('structure') or {}).get('diameter_model') == 'neckar'
 
 def section_radius(meta):
-    """Radius for EA and EI. Neckar builds keep Peirce's radius here: E (500 MPa) and bend_scale were chosen on it, so the diameter model changes the yarn's size and
+    """Radius for EA and EI. Neckar builds keep Peirce's radius here: E (axial_modulus) and bend_scale were chosen on it, so the diameter model changes the yarn's size and
     contact only, not its stiffness (assumption, K 2026-12-08)."""
     return (meta.get('structure') or {}).get('R_section') or meta['R']
 

@@ -34,4 +34,13 @@ with tempfile.TemporaryDirectory() as d:
     assert abs(fl(b, 'force_tared_N') - 2.5) < 1e-9 and abs(fl(b, 'eps_long') - 0.13) < 1e-9 and abs(fl(b, 'eps_trans') - 0.03) < 1e-9 and abs(fl(b, 'nu') + 0.03/0.13) < 1e-9, b
     assert abs(fl(G[1], 'eps_long') - 0.05) < 1e-9 and abs(fl(G[1], 'nu') + 0.2) < 1e-9, G[1]          # recomputed from positions: nu = -0.01 / 0.05
     S = json.load(open(os.path.join(d, 'report_summary.json'))); assert abs(S['unfold']['tape_width_change_plan'] - 0.03) < 1e-9, S
+    assert 'WARNING' not in r.stdout, r.stdout[-800:]          # smooth rise to the breaking strain, no snag
+    # snag check: pressed onto the core = note only; a jump of the largest yarn strain far past the breaking strain (w3: 0.02 % -> 128 %) = WARNING
+    J = json.load(open(os.path.join(d, 'stretch_summary.json'))); J['core_over_R'] = 0.6917; J['rows'][-1]['closest_over_2R_precut'] = 0.691
+    json.dump(J, open(os.path.join(d, 'stretch_summary.json'), 'w'))
+    r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d], capture_output=True, text=True)
+    assert r.returncode == 0 and 'WARNING' not in r.stdout and 'pressed onto the stiff core' in r.stdout, r.stdout[-800:]
+    J['rows'][-1]['max_yarn_strain_precut'] = 1.28; json.dump(J, open(os.path.join(d, 'stretch_summary.json'), 'w'))
+    r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d], capture_output=True, text=True)
+    assert r.returncode == 0 and 'WARNING: the largest yarn strain jumped' in r.stdout, r.stdout[-800:]
 print('ALL OK')

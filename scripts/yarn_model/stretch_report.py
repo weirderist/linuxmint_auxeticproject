@@ -212,9 +212,14 @@ def main():
     how = None
     if has_b and b1 >= 1:
         bp, how = break_point(rows, b1, float(rec.get('break_strain', 0.07))); pts.append(dict(kind='first yarn break', **bp)); notes.append('break point: ' + how)
-        pc = rows[b1].get('closest_over_2R_precut')
-        core = rec.get('core_over_R') or 0.69
-        if pc is not None and pc < core: notes.append('WARNING: at the break two yarns were closer than the stiff core (closest axes %.3f x 2R < %.2f): the "break" may be a contact snag, not the yarn reaching its strength' % (pc, core))
+        # Snag check (2026-12-11, v2): yarns pressed ONTO the stiff core is normal under load (v2: closest = core from 40 % grip on, yarn strain rising smoothly to
+        # 7 %), so it is reported, not warned. A snag shows as the largest yarn strain JUMPING far past the breaking strain in one step (w3: 0.02 % -> 128 %) or
+        # yarns pushed THROUGH the core. Thresholds 1.5 x break strain and 0.97 x core: UNSOURCED screening values (they separate w3 from v1 / v2 by a wide margin).
+        pc = rows[b1].get('closest_over_2R_precut'); ep = rows[b1].get('max_yarn_strain_precut')
+        core = rec.get('core_over_R') or 0.69; eb_ = float(rec.get('break_strain', 0.07))
+        if ep is not None and ep > 1.5*eb_: notes.append('WARNING: the largest yarn strain jumped to %.3f in the breaking step (%.1f x the breaking strain): a contact snag or start-guess jump, not the yarn reaching its strength' % (ep, ep/eb_))
+        if pc is not None and pc < 0.97*core: notes.append('WARNING: at the break two yarns were pushed through the stiff core (closest axes %.4f x 2R < 0.97 x core %.4f): possible snag' % (pc, core))
+        elif pc is not None and pc < core: notes.append('note: at the break the yarns were pressed onto the stiff core (closest axes %.4f x 2R, core %.4f): normal under load' % (pc, core))
         fb = rec.get('first_break')
         if fb: notes.append('first break: %d segment(s), at %s of the gauge (0 = near clamp, 1 = far clamp; outside 0..1 = at a clamp), course(s) %s' % (fb.get('segments', 0), fb.get('gauge_frac'), fb.get('course')))
     for q in pts:

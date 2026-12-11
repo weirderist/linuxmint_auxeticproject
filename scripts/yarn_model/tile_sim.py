@@ -18,7 +18,7 @@ Sign: kappa > 0 bends toward +z (digit 1 = front loops are at +z). All unsourced
 Corotation of the rest curvature (relax_solver.corotate_kb0, used by shell_fold / relax_job / stretch_test since 2026-12-09) is NOT needed here: the home block of the tile never turns
 as a rigid body (the periodic frame is fixed; only the neighbouring IMAGES are rotated by the macro angle q[2] = kappa L, a variable of the solve), so the fixed kb0 of the home vertices is
 always in the frame it was made in, and the whole point of the search is the stress-free kappa* under that fixed frame. Revisit only if a tile is ever used with a large rigid turn of the loops.
-Usage: python3 tile_sim.py --matrix "1 1/1 1" --ne 10 --cpi 14 --wpi 18 --out tile_out [--E 500] [--kc-ratio 30] [--ref-scale 1] [--rounds 6] [--strain 0.05,0.1,0.2]
+Usage: python3 tile_sim.py --matrix "1 1/1 1" --ne 10 --cpi 14 --wpi 18 --out tile_out [--E 1122.5] [--kc-ratio 30] [--ref-scale 1] [--rounds 6] [--strain 0.05,0.1,0.2]
 """
 import argparse, json, math, os, sys, time
 import numpy as np
@@ -276,7 +276,7 @@ def main():
     a.add_argument('--matrix', help='rows separated by /, digits 1 and 2, first row = bottom course (one repeat = one tile)')
     a.add_argument('--ne', type=float); a.add_argument('--cpi', type=float); a.add_argument('--wpi', type=float)
     a.add_argument('--W', type=float, default=16.0); a.add_argument('--C', type=float, default=9.0); a.add_argument('--R', type=float, default=1.0)
-    a.add_argument('--E', type=float, default=500.0, help='yarn modulus, MPa for mm results (default 500 MPa, derived from Xiong et al. 2026, see webui/main.py CONFIG; was 3700)'); a.add_argument('--kc-ratio', type=float, default=30.0)
+    a.add_argument('--E', type=float, default=YD.STANDARD['E'], help='yarn modulus, MPa for mm results (default yarn_defaults.STANDARD E = 1122.5 MPa since 2026-12-11; was 500, then 3700 before 2026-11-26)'); a.add_argument('--kc-ratio', type=float, default=30.0)
     a.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='EI share of the solid rod (yarn_defaults; the finite run uses the same)')
     a.add_argument('--ref-scale', type=float, default=1.0, help='initial rest curvature = ref_scale x baseline curvature (paper: rest = registered geometry, so 1)')
     a.add_argument('--ds', type=float, default=1.0, help='vertex spacing in yarn radii'); a.add_argument('--rounds', type=int, default=6, help='rest-shape reset rounds (Sperl 7.2)')

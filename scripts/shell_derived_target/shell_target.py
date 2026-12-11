@@ -24,7 +24,7 @@ Definitions (step 3)
   sign = +1       the opposite: rest length follows the shell metric, so the yarn is closer to stress-free on the folded sheet.
 UNSOURCED: gain (default 1), the sign choice, F taken constant per shell triangle at the segment midpoint, the per-course weighted mean, FACTOR_FLOOR (numerical guard, as loop_grade.py).
 
-Relaxation defaults (overridable after --): the 13 Nov 2026 success settings recorded in CLAUDE.md (E 3700 then; the default is now E 500 MPa, derived from Xiong et al. 2026 (webui/main.py CONFIG, 2026-11-26): give -- --E 3700 to reproduce 13 Nov exactly; mu 0.49, k-contact 40, perturb 0.20, curl 0.5, tension 17 cN, shell hold 0.05 x EA/R)
+Relaxation defaults (overridable after --): the 13 Nov 2026 success settings recorded in CLAUDE.md (E 3700 then; the default is now yarn_defaults.STANDARD E = 1122.5 MPa (2026-12-11; 500 MPa from 2026-11-26): give -- --E 3700 to reproduce 13 Nov exactly; mu 0.49, k-contact 40, perturb 0.20, curl 0.5, tension 17 cN, shell hold 0.05 x EA/R)
 WITHOUT creep (creep does not conserve rest length and would erase step 3), with outer 40 and maxiter 200 (K, 24 Nov 2026). ref-scale is left at relax_job's default, as in the 13 Nov run.
 
 Usage:

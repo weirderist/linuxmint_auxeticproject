@@ -18,8 +18,9 @@ NUMBERS (so far)
 - STRETCH TO BREAK: the first two runs (w1 12:23, w2 15:40) are NOT valid: on the folded strip their clamps held two end TIPS (39 points each).
   Reworked and committed (1c89c68): material clamps (the end rows), tape rectangle of stitches, the yarn breaks at its measured load (5.08 N at
   7 %, Nagarajan 2018 x Assefa 2024; E 500 MPa broke it at 2.3 N), tared force, break point interpolated to the breaking strain, stall rule.
-  Running: w3 (strip, auxetic-yarn-1211170217-k) and v1 (8 x 8 check, auxetic-yarn-1211170319-k). nu curve: when w3 reaches the break
-  (several sessions).
+  w3 / v1 INVALID (start guess by current position made a false break, fixed in ebd82b3). v1 still showed the method end to end: the 8 x 8
+  unfolds (tape +102 %), stretches, first yarn break at 21.2 N, nu -0.07 -> +0.385 (a jaw break at the far clamp). Running: w4 (strip,
+  auxetic-yarn-1211182208-k) and v2 (8 x 8 check, auxetic-yarn-1211182344-k), code ebd82b3. nu curve of the strip: when w4 reaches the break (several sessions).
 FIRE CAUSE (parity)
 - Not a FIRE defect: the lagged corotation. kb0 is frozen during a solve and re-turned after it; FIRE converges inside a solve, moves further,
   and the re-turn raises its elastic energy ~+0.02 per round (L-BFGS, which stops at its cap, ~0). Plastic set: 0 effect. Options are in
@@ -30,7 +31,7 @@ CONSTANTS CHANGED: one ADDED, none changed: yarn_defaults.YARN_TENACITY 8.60 cN/
   from 36.9 tex to 59 tex (noted).
 COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66), 70f0f0e (strip session 1
   results, fold_inputs fallback test, suite 66/66), 09f747e (unravel criterion in every fold, migration map on folded fabric, suite 66/66),
-  25d4944 (Z/S removed, review fixes), 4d5d0da (stretch markers / friction in the force), 1c89c68 (stretch test rework; suite 67/67).
+  25d4944 (Z/S removed, review fixes), 4d5d0da (stretch markers / friction in the force), 1c89c68 (stretch test rework; suite 67/67), ebd82b3 (start guess from the material position; snag warning; suite 67/67).
 OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); sliding field: shown as a picture; web restart for the twist
   field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
 
@@ -286,6 +287,48 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
   gauge = AT THE FAR CLAMP (a jaw break; standards discard those: noted for the strip). Recomputed tape strains = the run's own (3.8e-8). Steps not
   strictly converged: clamp imbalance up to ~2 N near the break (~10 %); the force curve folds back once (14.3 -> 13.8 N at the coarse -> fine step switch).
   Pictures: webui/results/stretch-8x8-v1-out/graphs_vs_force.png, nu_curve.png, map_grip*.png.
+- 19:05 COMMIT ebd82b3 pushed (1c89c68..ebd82b3): step start guess from the material position (pull_fraction; the false break of w3), closest yarn
+  distance per step and snag warning in stretch_report; suite_u 67/67 ALL OK. Its scripts = code.tar 2ad8fd57 of w4 / v2.
+- 19:55 poll: w4, v2 (and invalid w1, w2) still running; poll restarted (retries network errors). w4 hits 11.5 h at ~05:50.
+- 20:11 v2 COMPLETE (8 x 8 check, code ebd82b3 = material start guess), fetched --to webui/results/stretch-8x8-v2-out, report run. REPEATS v1:
+  unfolds and stretches before the break (tape length +98.9 %, plan width -36.0 %, height range 2.92 -> 2.44 mm); force rises MONOTONICALLY from 0 to the
+  first yarn break at 21.30 N tared (v1 21.16 N; v1's fold-back is gone); nu -0.105 at 5 % grip, crosses 0 near 20 % grip, +0.364 at the break (v1 +0.385).
+  Largest yarn strain rises smoothly 6.48 % -> 7.01 % (no jump): a real tensile break. Again a JAW BREAK: 5 segments of course 7 at 0.93-1.00 of the gauge
+  (far clamp). Clamp imbalance up to ~2 N (~10 %) near the break; steps not strictly converged (iteration cap), as before.
+  Snag warning was TOO BROAD: from 40 % grip on the closest yarn axes sit AT the stiff core (0.6913 vs 0.6917 x 2R) at every step = yarns pressed onto the
+  core under load, normal. Rule changed in stretch_report (uncommitted until suite_v): WARNING only if the largest yarn strain jumps past 1.5 x the breaking
+  strain in the breaking step (w3: 128 %) or yarns are pushed through the core (< 0.97 x core); pressed onto the core = a note. Thresholds UNSOURCED
+  screening values. test_stretch_report extended (no warning on a smooth break; note at the core; warning on a w3-like jump). Graphs:
+  webui/results/stretch-8x8-v2-out/graphs_vs_force.png.
+- 20:40 K (remote): "where did you get 1122 MPa, and check if change in stiffness causes change in looping". 1122 MPa is DERIVED, not read from a paper:
+  E = F_break / (Peirce section x breaking strain) = (8.60 cN/tex x tex) / (pi Rs^2 x 0.07); Ne 10: 5.08 N / (0.0646 mm^2 x 0.07) = 1123 MPa (Ne 12: 4.23 N /
+  (0.0539 x 0.07), same E). Tenacity 10.69 cN/tex Nagarajan 2018 (Ne 10 carded ring) x twist ratio 0.804 (Assefa 2024 TF 3.2/4.4); breaking strain 7 % (Xiong
+  2026 Fig. 7a, checked against Nagarajan 6.25 %). ASSUMES a straight-line load-elongation curve to break (real cotton yarn curves are not straight: Uster SE 586,
+  qualitative). Bending share rescaled 0.06 -> 0.0267 so EI is unchanged; contact stiffness (30 x EA/R) rises with EA.
+  LOOPING CHECK (no new simulation: the stretch test's step 0 IS the fold re-settled 20 rounds with E 1122, clamps on, no pull; scratchpad stiff_cmp.py):
+  strip (w3-s1 step 0 vs fold s2): points moved median 0.08 R (0.014 mm), 95th 0.19 R, max 0.57 R; 0 of 3718 crossings lost; course length max 0.005 %;
+  size 20.06 x 38.41 x 23.21 -> 20.09 x 38.41 x 23.21 mm; 2 of 138 touching course pairs dropped out of the 2.3 R contact band (non-neighbour courses across the
+  fold at 2.175 -> 2.355 R and 2.300 -> 2.301 R: threshold effects, not interlooping). 8 x 8 (v2): median 0.03 R, max 0.52 R, 0 of 234 crossings lost, size
+  unchanged. Yarn between crossings changed median 0.5-0.7 % (94 % of stretches within 10 %; the largest at the clamped last course); the crossing-slide figure
+  (median 0.22 mm on the strip) is larger than the point movement, so it is measurement noise of the crossing locator on a dense 3-D fold, not sliding.
+  Not separated: stiffness effect vs 20 more settle rounds (no E 500 control); both are small. Pictures sent to K.
+- 21:00 K: "sure ... both should have the same stiffness because both are technically the same thing, match it to 1122 MPa". DONE in the working tree:
+  yarn_defaults STANDARD E = axial_modulus() = 1122.48 MPa (count-independent), bend_scale = BEND_E_MPA 30 / E = 0.02673 (EI unchanged); webui CONFIG source
+  text + page tooltips (E, bending); tile_sim and sim_suite --E default = STANDARD (was a hard 500; sim_suite with the new bend share would have doubled EI);
+  RESUME SAFETY: shell_fold --resume takes / checks E from the run (was not in its key list), relax_job stores E in the checkpoint and resume_E takes / refuses
+  (old checkpoints: --E is required, the page repeats the run's own command). Stretch w4 resume: E_eff and bend identical to 1e-12 (cfg check passes).
+  Contact stiffness 30 x EA/R rises 2.2 x with EA in new runs (as in the stretch tests already). Tests added (test_yarn_defaults: E 1122.5, same for every
+  count, breaks at 5.08 N, E x share = 30; test_relax_job_resume_spacing: resume_E). PARAMETER_TABLE, SOURCES, REPORT_NOTES 6.9 updated. Commit after suite_w.
+  Web restart needed for the page default (main.py changed). K's saved presets keep their own E / bend (500 / 0.06: same EI, lower EA).
+- 21:10 K: "quick review of the code ... change the presets to the new values". PRESETS (webui/presets.json, untracked; K asked, so the no-edit rule is lifted
+  for this change; copy kept as webui/presets.json.bak-20261211): every preset E -> 1122.48 MPa with its OWN EI kept: x 500 / 0.06 -> 1122.48 / 0.026727 (the
+  standard); _last (an old form, rod bending 1.0) 500 / 1.0 -> 1122.48 / 0.4454. Both load in SimBody. Tests use temporary preset files (not K's file).
+  REVIEW of the uncommitted diff (stiffness + snag check): no defect found in the code paths; checked: stretch w4 resume cfg identical to 1e-12; shell_fold resume takes
+  E with bend_scale from the run (consistent EI); relax_job old checkpoints: --E required, page repeats the run's command; the soft contact layer uses the measured
+  compression modulus (El Messiry), not EA: unchanged; friction normal force = kc x overlap: kc 2.2 x, overlap ~1/2.2, force about the same. FOUND (reported, not
+  changed): terms defined as multiples of EA rise 2.2 x against the bending: the fold's shell hold during the stages (0.005 x EA/R, UNSOURCED guide) now pulls the
+  yarn 2.2 x harder relative to bending, and the spacing wall (off by default). A new fold may therefore track the shell more closely than the strip did: K to
+  decide (keep, or hold expressed at the old absolute strength). Fixed: SimBody E description (still quoted Xiong 480-880 MPa).
 - 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
 - 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
