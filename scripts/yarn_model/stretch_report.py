@@ -17,26 +17,68 @@ def font(n):
 
 def axis(path): return np.loadtxt(path, delimiter=',', skiprows=1)[:, 1:4]
 
-def marker_sets(P0, ax, lo, hi):
-    """MATERIAL marker sets chosen ONCE at step 0 (review 2026-12-11): (points within +-5 % of the gauge of 1/4 of it, the same at 3/4, all points between).
-    Before, the bands were fixed in SPACE in the current stretched span, so their mean moved with the grip and eps_long equalled the grip strain; now the
-    same yarn points are followed, like tape marks on the fabric. Cuts keep every vertex and its order, so the indices stay valid."""
-    g = hi - lo; s = P0[:, ax]
-    return (np.flatnonzero(np.abs(s - (lo + 0.25*g)) < 0.05*g), np.flatnonzero(np.abs(s - (lo + 0.75*g)) < 0.05*g),
-            np.flatnonzero((s > lo + 0.25*g) & (s < lo + 0.75*g)))
+def material_coords(A_now, A_built):
+    """MATERIAL coordinates (2026-12-11): for every row of A_now (course, x, y, z) its BUILT (flat) position at the same arc fraction of its course in A_built
+    (fab_axis.csv). The yarn barely stretches (~0.05 %) and slides through crossings by ~1 R, so the arc fraction is a material coordinate at the scale of a stitch.
+    Returns an (N, 3) array in the row order of A_now."""
+    cn = A_now[:, 0].astype(int); cb = A_built[:, 0].astype(int); out = np.full((len(A_now), 3), np.nan)
+    for k in np.unique(cn):
+        Pn = A_now[cn == k, 1:4]; Pk = A_built[cb == k, 1:4]
+        if not len(Pk): continue
+        sn = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Pn, axis=0), axis=1))]; sk = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Pk, axis=0), axis=1))]
+        f = sn/max(sn[-1], 1e-12)*sk[-1]; out[cn == k] = np.c_[[np.interp(f, sk, Pk[:, j]) for j in range(3)]].T
+    return out
 
-def marks_at(P, ax, tr, M):
-    """(marker a, marker b, transverse extent 2nd-98th percentile of the middle set) of positions P for the marker sets M."""
-    mid = P[M[2], tr]; return float(P[M[0], ax].mean()), float(P[M[1], ax].mean()), float(np.percentile(mid, 98) - np.percentile(mid, 2))
+def grip_sets(Pb, ax, grip, pitch):
+    """(near, far) clamp masks: the points whose BUILT position along the pull lies within grip x pitch of the built ends, i.e. the first / last stitch row(s) of
+    the FABRIC wherever the fold carried them. Before 2026-12-11 the same rule was applied to the current (folded) positions: on the folded Pattern 1 strip that
+    held only 39 points at each end tip (each end course spans 13 mm along the pull there)."""
+    s = Pb[:, ax]; return s <= np.nanmin(s) + grip*pitch, s >= np.nanmax(s) - grip*pitch
 
-def material_strains(f, rec, files=None):
-    """{grip strain: (eps_long, eps_trans)} recomputed from the saved axis_grip*.csv with the material markers of step 0 (works for runs made before the fix)."""
-    ax = rec['axis']; tr = 1 - ax; P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); M = marker_sets(P0, ax, rec['grip_lo'], rec['grip_hi'])
-    a0, b0, w0 = marks_at(P0, ax, tr, M); out = {}
-    for p in files or glob.glob(os.path.join(f, 'axis_grip*.csv')):
-        P = axis(p)
-        if len(P) != len(P0): continue
-        a, b, w = marks_at(P, ax, tr, M); out[round(float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1)), 6)] = ((b - a)/(b0 - a0) - 1.0, w/w0 - 1.0)
+def tape_sets(Pb, ax, near, far):
+    """The TAPE RECTANGLE, a fixed set of stitches chosen in material (built) coordinates, as tape marks stuck on the fabric (data/pattern1_npr: Tracker followed
+    tape marks; the measured tape rectangle is about 1.64 x longer than wide, the middle half of the model strip ~1.7). Gauge = the material length between the
+    clamps; width = the material width (2nd-98th percentile). A / B: points within +-5 % of the gauge around 1/4 and 3/4 of it, inside the middle half of the width;
+    C / D: points within +-5 % of the width around 1/4 and 3/4 of it, inside the middle half of the gauge. Both pairs stay clear of the clamps AND of the cut
+    sides (unravelled ends, edge curl), as tape marks inside the sample do. MID: the middle half of the gauge, full width (the older extent width, kept as a check).
+    Index arrays (cuts keep every vertex and its order, so they stay valid)."""
+    tr = 1 - ax; free = ~(near | far) & np.isfinite(Pb).all(1); s, t = Pb[:, ax], Pb[:, tr]
+    slo, shi = float(s[near].max()), float(s[far].min()); g = shi - slo
+    tlo, thi = np.percentile(t[free], [2, 98]); w = thi - tlo
+    in_t = (t > tlo + 0.25*w) & (t < tlo + 0.75*w); in_s = (s > slo + 0.25*g) & (s < slo + 0.75*g)
+    f = lambda m: np.flatnonzero(free & m)
+    return dict(A=f((np.abs(s - (slo + 0.25*g)) < 0.05*g) & in_t), B=f((np.abs(s - (slo + 0.75*g)) < 0.05*g) & in_t),
+                C=f((np.abs(t - (tlo + 0.25*w)) < 0.05*w) & in_s), D=f((np.abs(t - (tlo + 0.75*w)) < 0.05*w) & in_s), MID=f(in_s), gauge=(slo, shi))
+
+def tape_measure(P, ax, M):
+    """Plan-view (camera from above, as the measurement) tape length L (centroid B - centroid A along the pull) and width W (centroid D - centroid C across),
+    the 3-D width W3 (|centroid D - centroid C|), the extent of MID across (2nd-98th percentile, the older width) and the height range z of MID (folded vs flat)."""
+    tr = 1 - ax; nan = float('nan')
+    c = lambda k: P[M[k]].mean(0) if len(M[k]) else np.full(3, np.nan)
+    A, B, C, D = c('A'), c('B'), c('C'), c('D'); mid = P[M['MID']]
+    pct = lambda v: float(np.percentile(v, 98) - np.percentile(v, 2)) if len(v) else nan
+    return dict(L=float(B[ax] - A[ax]), W=float(D[tr] - C[tr]), W3=float(np.linalg.norm(D - C)), ext=pct(mid[:, tr]), z=pct(mid[:, 2]))
+
+def tape_strains(m, m0):
+    """Engineering strains of the tape rectangle against step 0 (the Tracker data are engineering strains against t = 0)."""
+    r = lambda a, b: (a/b - 1.0) if (np.isfinite(a) and np.isfinite(b) and b != 0) else float('nan')
+    return dict(eps_long=r(m['L'], m0['L']), eps_trans=r(m['W'], m0['W']), eps_trans_3d=r(m['W3'], m0['W3']), eps_trans_extent=r(m['ext'], m0['ext']), z_range=m['z'])
+
+STEP_RE = re.compile(r'axis_grip([0-9.]+)\.csv$'); PRE_RE = re.compile(r'precut_grip([0-9.]+)\.csv$')
+
+def recompute(f, rec):
+    """ONE definition for every run (also runs made before 2026-12-11): the tape-rectangle strains of every saved step (axis_grip*.csv) and every saved
+    pre-cut state (precut_grip*.csv), from the saved positions. Material coordinates from material_coords.csv, else from the folder's fab_axis.csv."""
+    A0 = np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1); mc = os.path.join(f, 'material_coords.csv')
+    Pb = np.loadtxt(mc, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mc) else material_coords(A0, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1))
+    ax = rec['axis']; near, far = grip_sets(Pb, ax, rec.get('grip_rows', 1.0), rec['pitch_long']); M = tape_sets(Pb, ax, near, far); m0 = tape_measure(A0[:, 1:4], ax, M)
+    out = dict(steps={}, precut={}, m0=m0, counts={k: int(len(v)) for k, v in M.items() if k != 'gauge'})
+    for key, rx, pat in (('steps', STEP_RE, 'axis_grip*.csv'), ('precut', PRE_RE, 'precut_grip*.csv')):
+        for p in glob.glob(os.path.join(f, pat)):
+            mm_ = rx.search(p)
+            if not mm_: continue
+            P = np.loadtxt(p, delimiter=',', skiprows=1)[:, 1:4]
+            if len(P) == len(A0): out[key][round(float(mm_.group(1)), 3)] = tape_strains(tape_measure(P, ax, M), m0)
     return out
 
 def cells(P0, P, ax, tr, lo, hi, pl, pt, min_pts=6):
@@ -83,8 +125,10 @@ def chart(d, box, series, xl, yl, title):
     ya, yb = min(float(ys[ok].min()), 0.0), max(float(ys[ok].max()), 0.0); m = 0.08*(yb - ya or 1); ya, yb = ya - m, yb + m
     X = lambda v: x0 + (v - xa)/(xb - xa)*(x1 - x0); Y = lambda v: y1 - (v - ya)/(yb - ya)*(y1 - y0)
     d.rectangle(box, outline='black'); d.text((x0, y0 - 24), title, fill='black', font=font(16))
-    for v in np.linspace(xa, xb, 6): d.line([(X(v), y1), (X(v), y1 + 5)], fill='black'); d.text((X(v) - 12, y1 + 8), '%.2f' % v, fill='black', font=font(12))
-    for v in np.linspace(ya, yb, 6): d.line([(x0 - 5, Y(v)), (x0, Y(v))], fill='black'); d.text((x0 - 48, Y(v) - 7), '%+.2f' % v, fill='black', font=font(12))
+    dig = lambda span: int(min(6, max(2, np.ceil(-np.log10(max(span, 1e-12))) + 2)))          # enough decimals for small strains / forces (0.001 was printed +0.00)
+    fx, fy = '%%.%df' % dig(xb - xa), '%%+.%df' % dig(yb - ya)
+    for v in np.linspace(xa, xb, 6): d.line([(X(v), y1), (X(v), y1 + 5)], fill='black'); d.text((X(v) - 14, y1 + 8), fx % v, fill='black', font=font(12))
+    for v in np.linspace(ya, yb, 6): d.line([(x0 - 5, Y(v)), (x0, Y(v))], fill='black'); d.text((x0 - 58, Y(v) - 7), fy % v, fill='black', font=font(12))
     if ya < 0 < yb: d.line([(x0, Y(0)), (x1, Y(0))], fill=(200, 200, 200))
     d.text(((x0 + x1)/2 - 60, y1 + 26), xl, fill='black', font=font(14))          # the y quantity is in the title (yl kept for the call sites)
     for n, (sx, sy, rgb, kind, label) in enumerate(series):
@@ -93,55 +137,99 @@ def chart(d, box, series, xl, yl, title):
         for q in P: r = 4 if kind == 'line' else 2; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=rgb)
         d.text((x1 - 230, y0 + 10 + 20*n), label, fill=rgb, font=font(13))
 
+def break_point(rows, b1, eb):
+    """The state AT the first yarn break: linear interpolation in the largest yarn strain between the last step before the break (largest strain < eb) and the
+    pre-cut state of the break step (largest strain > eb), to the breaking strain eb; quantities force_N, eps_long, eps_trans (and the other tape strains).
+    Returns (dict, how). Older runs: the pre-cut values as recorded (no interpolation), or the post-cut break row."""
+    prev, r = rows[b1 - 1], rows[b1]; keys = ('force_N', 'eps_long', 'eps_trans', 'eps_trans_3d', 'eps_trans_extent', 'z_range')
+    if r.get('force_N_precut') is not None and r.get('max_yarn_strain_precut') is not None and prev.get('max_yarn_strain') is not None:
+        e0, e1 = float(prev['max_yarn_strain']), float(r['max_yarn_strain_precut']); phi = float(np.clip((eb - e0)/(e1 - e0), 0.0, 1.0)) if e1 > e0 else 1.0
+        out = {k: (prev[k] + phi*(r[k + '_precut'] - prev[k])) if (prev.get(k) is not None and r.get(k + '_precut') is not None) else float('nan') for k in keys}
+        out.update(eps_grip=prev['eps_grip'] + phi*(r['eps_grip'] - prev['eps_grip']), max_yarn_strain=eb, phi=phi)
+        return out, 'interpolated to the breaking strain %.3f between grip %.3f (largest yarn strain %.4f) and the pre-cut state of grip %.3f (%.4f)' % (eb, prev['eps_grip'], e0, r['eps_grip'], e1)
+    if r.get('force_N_precut') is not None:
+        out = {k: r.get(k + '_precut', float('nan')) for k in keys}; out.update(eps_grip=r['eps_grip'], max_yarn_strain=r.get('max_yarn_strain'))
+        return out, 'pre-cut state of the break step (older run: not interpolated)'
+    out = {k: r.get(k, float('nan')) for k in keys}; out.update(eps_grip=r['eps_grip'], max_yarn_strain=r.get('max_yarn_strain'))
+    return out, 'post-cut break step (older run: the force is after the cut)'
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
     A.add_argument('--measured', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'pattern1_npr', 'data.csv')); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
     g = A.parse_args(); f = g.folder; rec = json.load(open(os.path.join(f, 'stretch_summary.json')))
     ax = rec['axis']; tr = 1 - ax; lo, hi = rec['grip_lo'], rec['grip_hi']; pl, pt = g.cell*rec['pitch_long'], g.cell*rec['pitch_trans']
-    P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); rows_out = []; files = sorted(glob.glob(os.path.join(f, 'axis_grip*.csv')), key=lambda p: float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1)))
+    P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); rows_out = []
+    files = sorted((p for p in glob.glob(os.path.join(f, 'axis_grip*.csv')) if STEP_RE.search(p)), key=lambda p: float(STEP_RE.search(p).group(1)))
     for p in files:
-        eg = float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1))
+        eg = float(STEP_RE.search(p).group(1))
         if eg == 0 or (abs(eg/g.map_every - round(eg/g.map_every)) > 1e-6 and p != files[-1]): continue          # maps every --map-every of grip strain, and the last step
         cs = cells(P0, axis(p), ax, tr, lo, hi, pl, pt)
         draw_map(cs, eg, os.path.join(f, 'map_grip%.3f.png' % eg), '(%s, cells %g x %g stitches, strains against step 0)' % (rec['direction'], g.cell, g.cell))
         rows_out += [dict(eps_grip=eg, i=c['i'], j=c['j'], eps_long=c['el'], eps_trans=c['et']) for c in cs]
     if rows_out:
         with open(os.path.join(f, 'stretch_cells.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(rows_out[0])); w.writeheader(); w.writerows(rows_out)
-    if not rec.get('material_markers'):          # runs made before 2026-12-11: eps_long / eps_trans recomputed with material markers from the saved positions
-        ms = material_strains(f, rec, files)
-        for r in rec['rows']:
-            k = round(float(r['eps_grip']), 6)
-            if k in ms: r['eps_long'], r['eps_trans'] = ms[k]
-        print('strains recomputed with MATERIAL markers from %d saved steps (the run predates the fix)' % len(ms))
-    R = [r for r in rec['rows'] if r['eps_long'] and r['eps_long'] == r['eps_long']]; el = np.array([r['eps_long'] for r in R]); et = np.array([r['eps_trans'] for r in R])
-    allr = rec['rows']; eg_all = np.array([r['eps_grip'] for r in allr]); F = np.array([r.get('force_N', np.nan) for r in allr], float); brk = np.array([r.get('breaks', 0) for r in allr])
-    series_nu = [(el, -et/el, (178, 24, 43), 'line', 'model (marker bands)')]; series_et = [(el, et, (178, 24, 43), 'line', 'model')]
+    # strains: ONE definition for every run, the material tape rectangle, recomputed from the saved positions (stretch_test writes the same values online)
+    notes = []
+    if rec.get('grips') != 'material': notes.append('WARNING: this run held the piece by its extreme coordinates (before 2026-12-11), not by its end rows: on a folded piece that is not a clamp; strains recomputed, the test itself is not valid')
+    tp = recompute(f, rec); rows = [dict(r) for r in rec['rows']]; dev = []
+    for r in rows:
+        k = round(float(r['eps_grip']), 3); s = tp['steps'].get(k)
+        if s is None: r.update(eps_long=float('nan'), eps_trans=float('nan')); continue
+        if rec.get('grips') == 'material' and r.get('eps_long') is not None and np.isfinite(r['eps_long']): dev.append(abs(float(r['eps_long']) - s['eps_long']))
+        r.update(s); sp = tp['precut'].get(k)
+        if sp is not None: r.update({q + '_precut': v for q, v in sp.items()})
+    if dev: print('check: tape strains recomputed from the saved positions = the run\'s own values (largest difference %.2g)' % max(dev))
+    el_all = np.array([r['eps_long'] for r in rows], float); et_all = np.array([r['eps_trans'] for r in rows], float)
+    eg_all = np.array([r['eps_grip'] for r in rows]); F = np.array([r.get('force_N', np.nan) for r in rows], float); brk = np.array([r.get('breaks', 0) for r in rows])
+    ok = np.isfinite(el_all) & (np.abs(el_all) > 1e-9)
+    series_nu = [(el_all[ok], -et_all[ok]/el_all[ok], (178, 24, 43), 'line', 'model (tape rectangle)')]; series_et = [(el_all[ok], et_all[ok], (178, 24, 43), 'line', 'model')]
     if g.measured and os.path.exists(g.measured):
-        M = [r for r in csv.DictReader(open(g.measured)) if r.get('usable') == '1']
-        ml = np.array([float(r['eps_long']) for r in M]); mt = np.array([float(r['eps_trans']) for r in M])
+        Mm = [r for r in csv.DictReader(open(g.measured)) if r.get('usable') == '1']
+        ml = np.array([float(r['eps_long']) for r in Mm]); mt = np.array([float(r['eps_trans']) for r in Mm])
         series_nu.append((ml, -mt/ml, (90, 90, 90), 'dot', 'measured (usable rows)')); series_et.append((ml, mt, (90, 90, 90), 'dot', 'measured (usable rows)'))
     img = Image.new('RGB', (1000, 1330), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))
     if np.isfinite(F).any(): chart(d, (90, 950, 960, 1280), fs, 'grip strain', 'force (N)', 'grip force (N) to rupture%s' % (('; torn at grip strain %.2f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else ('; not torn (stopped at %.2f)' % eg_all.max())))
-    chart(d, (90, 70, 960, 400), series_nu, 'longitudinal strain (wale)' if ax == 1 else 'longitudinal strain (course)', 'Poisson\'s ratio', 'Poisson\'s ratio  nu = -eps_trans / eps_long')
-    chart(d, (90, 520, 960, 850), series_et, 'longitudinal strain', 'transverse strain', 'transverse strain (positive = widens: auxetic)')
-    # K 2026-12-10 (task 77, point 6): THREE graphs from zero external force up to the force at break: nu, longitudinal strain, transverse strain against the
-    # grip force, in step order up to the first step with a yarn break (after it the force falls and the curve would fold back)
-    ok = np.array([r.get('eps_long') is not None and r['eps_long'] == r['eps_long'] for r in allr])          # step 0 (zero force, zero strain) included
-    b1 = int(np.argmax(brk > 0)) if (brk > 0).any() else len(allr) - 1
-    if (brk > 0).any() and allr[b1].get('force_N_precut') is not None:          # the break step at the moment of break (before the cut and re-relax), review 2026-12-11
-        F = F.copy(); F[b1] = allr[b1]['force_N_precut']; allr = [dict(r) for r in allr]; allr[b1].update(eps_long=allr[b1]['eps_long_precut'], eps_trans=allr[b1]['eps_trans_precut'])
-    sel = np.flatnonzero(ok[:b1 + 1] & np.isfinite(F[:b1 + 1]))
+    if ok.sum() >= 1:
+        chart(d, (90, 70, 960, 400), series_nu, 'longitudinal strain (wale)' if ax == 1 else 'longitudinal strain (course)', 'Poisson\'s ratio', 'Poisson\'s ratio  nu = -eps_trans / eps_long (tape rectangle)')
+        chart(d, (90, 520, 960, 850), series_et, 'longitudinal strain', 'transverse strain', 'transverse strain (positive = widens: auxetic)')
+    img.save(os.path.join(f, 'nu_curve.png'))
+    # K 2026-12-10 (task 77, point 6) and 2026-12-11: THREE graphs from zero external force to the force AT the first yarn break: nu, longitudinal and transverse
+    # strain against the grip force. Force tared at step 0 (grips on, no pull: a tensile tester zeroes its load cell with the specimen mounted); the last point is
+    # the state at the break (break_point); before it, every step with no yarn broken.
+    F0 = F[0] if np.isfinite(F[0]) else 0.0; has_b = bool((brk > 0).any()); b1 = int(np.argmax(brk > 0)) if has_b else len(rows)
+    pts = [dict(kind='step', **{q: r.get(q) for q in ('eps_grip', 'force_N', 'force_imbalance_N', 'eps_long', 'eps_trans', 'eps_trans_3d', 'eps_trans_extent', 'z_range', 'max_yarn_strain', 'converged', 'stalled')}) for r in rows[:b1]]
+    how = None
+    if has_b and b1 >= 1:
+        bp, how = break_point(rows, b1, float(rec.get('break_strain', 0.07))); pts.append(dict(kind='first yarn break', **bp)); notes.append('break point: ' + how)
+        fb = rec.get('first_break')
+        if fb: notes.append('first break: %d segment(s), at %s of the gauge (0 = near clamp, 1 = far clamp; outside 0..1 = at a clamp), course(s) %s' % (fb.get('segments', 0), fb.get('gauge_frac'), fb.get('course')))
+    for q in pts:
+        q['force_tared_N'] = (q['force_N'] - F0) if q.get('force_N') is not None else None
+        q['nu'] = (-q['eps_trans']/q['eps_long']) if (q.get('eps_long') is not None and q.get('eps_trans') is not None and np.isfinite(q['eps_long']) and abs(q['eps_long']) > 1e-9) else None
+    keys = list(dict.fromkeys(k for q in pts for k in q))
+    with open(os.path.join(f, 'graphs_vs_force.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=keys, restval=''); w.writeheader(); w.writerows(pts)
+    # does the fabric UNFOLD and stretch before it breaks (K 2026-12-11)? Tape rectangle at step 0 against the last state before / at the first break
+    last = pts[-1] if pts else None; summ = dict(notes=notes, tape_step0=tp['m0'], tape_points=tp['counts'], force_tare_N=F0, first_break=(last if has_b else None))
+    if last is not None and len(pts) >= 2:
+        z0 = tp['m0']['z']; zl = last.get('z_range')
+        summ['unfold'] = dict(tape_length_change=last.get('eps_long'), tape_width_change_plan=last.get('eps_trans'), tape_width_change_3d=last.get('eps_trans_3d'), height_range_step0_mm=z0, height_range_last_mm=zl)
+        notes.append('before the %s: tape rectangle length %+.1f %%, plan width %+.1f %% (3-D width %+.1f %%), height range of the tape region %.2f -> %.2f mm' % (
+            'first yarn break' if has_b else 'last step', 100*(last.get('eps_long') or float('nan')), 100*(last.get('eps_trans') or float('nan')), 100*(last.get('eps_trans_3d') or float('nan')), z0, zl if zl is not None else float('nan')))
+    json.dump(summ, open(os.path.join(f, 'report_summary.json'), 'w'), indent=1, default=float)
+    sel = [q for q in pts if q.get('force_tared_N') is not None and q.get('eps_long') is not None and np.isfinite(q['eps_long'])]
     if len(sel) >= 2:
-        Fs = F[sel]; L = np.array([allr[i]['eps_long'] for i in sel], float); T = np.array([allr[i]['eps_trans'] for i in sel], float); brk_note = ('; first yarn break at %.3g N' % F[b1]) if (brk > 0).any() else '; no yarn break reached'
-        im2 = Image.new('RGB', (1000, 1330), 'white'); d2 = ImageDraw.Draw(im2); red = (178, 24, 43)
-        nz = L != 0          # nu is undefined at zero strain (step 0)
-        chart(d2, (90, 70, 960, 400), [(Fs[nz], -T[nz]/L[nz], red, 'line', 'model (marker bands)')], 'grip force (N)', "Poisson's ratio", "Poisson's ratio nu = -eps_trans / eps_long, 0 to break%s" % brk_note)
-        chart(d2, (90, 510, 960, 840), [(Fs, L, red, 'line', 'model')], 'grip force (N)', 'longitudinal strain', 'longitudinal strain (%s, marker bands), 0 to break' % ('wale' if ax == 1 else 'course'))
-        chart(d2, (90, 950, 960, 1280), [(Fs, T, red, 'line', 'model')], 'grip force (N)', 'transverse strain', 'transverse strain (positive = widens: auxetic), 0 to break')
-        im2.save(os.path.join(f, 'graphs_vs_force.png')); print('wrote graphs_vs_force.png (%d steps up to %s)' % (len(sel), 'the first break' if (brk > 0).any() else 'the last step'))
-    img.save(os.path.join(f, 'nu_curve.png')); print('wrote nu_curve.png, %d strain maps, stretch_cells.csv in %s' % (len(set(r['eps_grip'] for r in rows_out)), f))
+        Fs = np.array([q['force_tared_N'] for q in sel], float); L = np.array([q['eps_long'] for q in sel], float); T = np.array([q['eps_trans'] for q in sel], float)
+        nz = np.abs(L) > 1e-9; red = (178, 24, 43); tail = ('; first yarn break at %.4g N' % Fs[-1]) if has_b else '; no yarn break reached'
+        im2 = Image.new('RGB', (1000, 1330), 'white'); d2 = ImageDraw.Draw(im2)
+        brk_pt = lambda ys: [(Fs[-1:], ys[-1:], (0, 0, 0), 'dot', 'first yarn break')] if has_b else []
+        chart(d2, (90, 70, 960, 400), [(Fs[nz], -T[nz]/L[nz], red, 'line', 'model (tape rectangle)')] + (brk_pt(-T/np.where(nz, L, np.nan)) if has_b else []), 'grip force above step 0 (N)', "Poisson's ratio", "Poisson's ratio nu = -eps_trans / eps_long, 0 to break%s" % tail)
+        chart(d2, (90, 510, 960, 840), [(Fs, L, red, 'line', 'model')] + brk_pt(L), 'grip force above step 0 (N)', 'longitudinal strain', 'longitudinal strain (%s, tape rectangle), 0 to break' % ('wale' if ax == 1 else 'course'))
+        chart(d2, (90, 950, 960, 1280), [(Fs, T, red, 'line', 'model')] + brk_pt(T), 'grip force above step 0 (N)', 'transverse strain', 'transverse strain (plan, positive = widens: auxetic), 0 to break')
+        im2.save(os.path.join(f, 'graphs_vs_force.png')); print('wrote graphs_vs_force.png / .csv (%d points up to %s)' % (len(sel), 'the first yarn break' if has_b else 'the last step'))
+    for n_ in notes: print(n_)
+    print('wrote nu_curve.png, report_summary.json, %d strain maps, stretch_cells.csv in %s' % (len(set(r['eps_grip'] for r in rows_out)), f))
 
 if __name__ == '__main__':
     main()

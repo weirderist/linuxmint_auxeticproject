@@ -39,6 +39,8 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
 
 ## QUESTIONS FOR K
+- (12-11) The stretch test's yarn now breaks at its measured load (axial modulus 1122 MPa, EI unchanged). The fold still uses E 500 MPa (its yarn barely
+  stretches, so EA hardly matters there). Carry the same axial modulus into the fold and the page (bend share 0.06 -> 0.0267, same EI), or keep the fold as is?
 - (12-11, ANSWERED: done 12:45) migration on folded fabric: tracked crossing match; strip map docs/img/P1strip_maps.png.
 - (12-11, ANSWERED by K "do whatever is best": done 12:45) edge p95 no longer fails a run; unravel recorded in fold_summary.
 - FIRE parity (before the GPU runs): cause = lagged corotation (kb0 frozen during a solve, re-turned after); FIRE converges inside a solve, moves further, and the re-turn raises its energy ~+0.02 per round (L-BFGS ~0). Options: (a) rotate kb0 with the frame inside the energy (consistent for both solvers; changes every run's physics path -> your sign-off), (b) bound FIRE's travel per solve so the lag stays small (FIRE-only, slower), (c) keep the scheme and compare solvers only at the lagged fixed point. No-change option taken; parity test left uncommitted.
@@ -225,6 +227,34 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
   Definition gaps vs the tape-mark data (not code errors), to state with the result: the tape rectangle sat inside the edges, the model width spans
   the whole strip incl. cut sides; plan-view width can read uncurling of a rolled strip as widening (report the z extent too); the measured strain
   range (0.2-1.37) may extend past the model's first yarn break; hand clamps vs one-row grips; sample CPI/WPI unknown.
+- 16:12 COMMIT 4d5d0da pushed (25d4944..4d5d0da): stretch measurement fixes; suite_s 67/67 ALL OK.
+- 16:15-17:00 K: "go over the code again, make sure the poissons ratio calculation is perfect, values from 0 to force at break, enough literature to
+  calculate force at break" and (mid-turn) "make sure the fabric unfolds, stretches before break; if the yarn is at fault fix it, fabric, yarn and loop".
+  FOUND, on the real folded strip (webui/results/fold-P1strip-48x20-s2: plan 20 x 38 mm, height range 23 mm; each END course curls over 13 mm along the pull):
+  (A) SEVERE: the clamps were the points within one row of the piece's EXTREME CURRENT coordinates = 39 points at each end TIP. w1 and w2 therefore pull the
+      strip by two corner tips: NOT a valid test (they keep running; their checkpoints are now refused on resume). FIX: MATERIAL clamps = the points whose
+      BUILT position lies within one row of the built ends (the end rows wherever the fold carried them): 389 + 408 points on the strip.
+  (B) The step-0 settle ended only on strict convergence (25 tries x 40 rounds, ~4 min per round on the strip = up to ~60 h before the first pull): w1/w2
+      would likely never pull in a session. FIX: the project stall rule (yarn_defaults stall_tol / stall_move) per 4-round chunk, at step 0 and every step.
+  (C) YARN AT FAULT for the force at break: E 500 MPa (Xiong, whose yarns break at ~50 MPa = 3-4 cN/tex; Y4 over-twisted) broke an Ne 10 yarn at 2.26 N.
+      Measured: Nagarajan 2018 Table 6 p. 400 carded ring Ne 10 10.69 cN/tex (TM 4.4); Assefa 2024 Table 1 p. 65 strength ratio TF 3.2 / 4.4 = 0.804 ->
+      8.60 cN/tex = 5.08 N (elongation 6.25 x 1.21 = 7.6 %, bracketing BREAK_STRAIN 7 %). FIX (yarn_defaults.YARN_TENACITY, stretch_test --yarn-tenacity,
+      default on): the axial modulus is set so the yarn breaks at 5.08 N at 7 % (E 1122 MPa on the Peirce section), the bending share rescaled 0.06 -> 0.0267
+      so EI is unchanged (EI is calibrated on fabric bending). The fold keeps E 500 MPa (yarn strain there 0.05 %; EA hardly matters). Defaults of the fold
+      and the page NOT changed (bend 0.06 frozen by K): QUESTION FOR K whether to carry the axial modulus to the fold too.
+  (D) Strains: a TAPE RECTANGLE of stitches (material coordinates): bands at 1/4 and 3/4 of the material gauge inside the middle half of the width, and at
+      1/4 and 3/4 of the width inside the middle half of the gauge; plan-view centroid distances (the camera view of the Tracker data); clear of clamps
+      and cut sides (the full-width extent includes unravelled ends and edge curl). 3-D width, extent and the height range of the tape region recorded
+      (folded -> flat = the fabric unfolding). On the strip at rest: tape 15.0 x 6.5 mm (built 26.1 x 15.5), height range 15.5 mm.
+  (E) Force: TARED at step 0 (dry run on the strip: 0.009 N, imbalance -0.05 N); the last point of the graphs = the state AT the first break, interpolated
+      in the largest yarn strain to 7 % between the last unbroken step and the pre-cut state (saved as precut_grip*.csv); where the first yarn breaks is
+      recorded (material position along the gauge; outside 0..1 = at a clamp). graphs_vs_force.csv holds the plotted values; report_summary.json the
+      unfold check (tape length / width / height range before the break).
+  (F) Grip-strain gauge = distance between the clamp centroids (26.2 mm on the strip; the curled clamped rows span 13 mm, their inner edges are 10.7 mm
+      apart): bookkeeping of the step size only. Resume refuses a checkpoint made with other settings (cfg). Tests rewritten / extended:
+      test_stretch_markers (rolled specimen, clamps, non-uniform stretch with cut-side curl, course direction), test_stretch_test (affine incl. auxetic),
+      test_stretch_report (tare, interpolated break, recompute), test_stretch_rupture (Hooke over the free length, break located), test_stretch_resume
+      (cfg refusal, yarn record). Dry run on the strip (no relaxation): clamps, tape, yarn E, step-0 force, report: OK.
 - 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
 - 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder

@@ -9,10 +9,17 @@ After each step every segment stretched beyond the breaking strain is cut (the y
 relaxed again, so the load moves to the neighbours; repeated until no segment is over (at most --cut-rounds). The pieces of a cut yarn keep its id (Yarn.origin), so the broken
 ends are not pushed apart as two different yarns. The test stops when the fabric has torn: after the first break the grip force has fallen below --tear-frac of its peak
 (UNSOURCED threshold), or at --max-strain.
-Grip force: the reaction of the moving grip along the pull, dE/du by central difference of the total energy for a rigid shift u of the far grip (N, with lengths in mm and E in MPa).
-Strains: eps_long from the distance between two marker bands (1/4 and 3/4 of the gauge), so grip end effects are left out, as tracked tape marks; eps_trans from the transverse
-extent (2nd to 98th percentile) of the axis points between the markers. Engineering strains against step 0. Rest lengths are fixed: no slip, plastic set or creep during the test
-(a quasi-static elastic test; UNSOURCED as a protocol).
+CLAMPS (2026-12-11): the points whose BUILT (flat) position lies within --grip rows of the built ends (stretch_report.grip_sets), i.e. the end rows of the fabric wherever
+the fold carried them, held rigidly; the far clamp is translated along the pull. (Before: the points near the folded piece's extreme coordinates, a tip, not a row.)
+Grip force: the reaction along the pull, dE/du by central difference of the total energy INCLUDING contact friction for a rigid shift of a clamp (N, lengths in mm, E in
+MPa); force = mean of the two clamps' reactions, their sum (0 at equilibrium) recorded as force_imbalance_N. stretch_report tares it at step 0 (load cell zeroed).
+STRAINS (tape marks): a fixed set of stitches, the TAPE RECTANGLE (stretch_report.tape_sets): bands at 1/4 and 3/4 of the material gauge (inside the middle half of the
+width) and at 1/4 and 3/4 of the material width (inside the middle half of the gauge), clear of the clamps and the cut sides. eps_long / eps_trans = change of the plan-
+view (camera from above, as the Tracker measurement) distances between the band centroids against step 0; nu = -eps_trans / eps_long (secant, as the measured data).
+Also recorded: the 3-D width, the older full-width extent and the height range of the tape region (folded -> flat shows the fabric unfolding).
+YARN: linear to its break; --yarn-tenacity (yarn_defaults.YARN_TENACITY, sourced there) sets the axial modulus so the yarn breaks at its measured LOAD at the breaking
+strain, with the bending share rescaled so EI is unchanged. The first break is located (material position along the gauge, rec first_break) and the state just before
+the cut is saved (precut_grip*.csv). Solves stop at strict convergence, by the project's stall rule, or at --rounds. Rest lengths fixed (no slip / plastic set / creep).
 Corotation (--corotate, default on): the rest curvature kb0 turns with the fabric (relax_solver.corotate_kb0) from the loaded relaxed frame; see corot_reference / corot_apply. Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
 Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--direction wale|course] [--solver lbfgs|fire]; then stretch_report.py <folder> for the graphs.
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
@@ -20,7 +27,7 @@ import argparse, csv, json, os, pickle, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
-from stretch_report import marker_sets, marks_at          # MATERIAL marker sets (review 2026-12-11)
+from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains          # MATERIAL clamps and the tape rectangle (2026-12-11)
 
 def load_relaxed(src, p):
     """Sim from relaxed_axis.csv + relaxed_l0.csv (same vertices per course); kb0 from the fold / relax checkpoint when its size matches, else None."""
@@ -102,12 +109,23 @@ def main():
     A.add_argument('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10, needs --corotate); after the first yarn cut the anchors are global again')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
+    A.add_argument('--yarn-tenacity', type=float, default=YD.YARN_TENACITY, help='yarn breaking tenacity, cN/tex (yarn_defaults.YARN_TENACITY, sourced there; 0 = off): the axial modulus is set so the yarn breaks at this LOAD at --break-strain, and the bending share is rescaled so EI is unchanged')
+    A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
+    A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
     g = A.parse_args()
     CK = os.path.join(g.out, 'stretch_state.pkl')
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
+    E_given, bend_given, yarn = g.E, g.bend_scale, None
+    if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
+        Rs = YD.section_radius(meta); tex = YD.tex_of(float(meta['ne'])); Fb = g.yarn_tenacity*tex/100.0; E_eff = Fb/(np.pi*Rs**2*g.break_strain)
+        g.bend_scale = bend_given*E_given/E_eff; g.E = E_eff
+        yarn = dict(tenacity_cN_tex=g.yarn_tenacity, tex=tex, break_load_N=Fb, break_strain=g.break_strain, section_mm2=np.pi*Rs**2, E_axial_MPa=E_eff, bend_scale=g.bend_scale, E_given_MPa=E_given, bend_scale_given=bend_given)
+        print('yarn: breaking load %.2f N (%.2f cN/tex x %.1f tex) at %.1f %% -> axial modulus %.0f MPa on the Peirce section %.4f mm^2 (given %.0f); bending share %.4f keeps EI (%.4f x %.0f MPa as given)' % (
+            Fb, g.yarn_tenacity, tex, 100*g.break_strain, E_eff, np.pi*Rs**2, E_given, g.bend_scale, bend_given, E_given), flush=True)
+    elif g.yarn_tenacity: print('yarn: no count (ne) in meta.json: axial modulus as given (%.0f MPa)' % g.E, flush=True)
     sv.BEND_SCALE = g.bend_scale; EA, EI = sv.section(g.E, YD.section_radius(meta)); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
@@ -136,27 +154,45 @@ def main():
     sim.crossings = 0
     st = meta.get('structure', {}); ax, tr = (1, 0) if g.direction == 'wale' else (0, 1)
     pitch = st.get('C' if ax == 1 else 'W') or meta.get('C' if ax == 1 else 'W')
-    P = np.vstack([y.X for y in sim.yarns]); s0 = P[:, ax]; lo, hi = s0.min() + g.grip*pitch, s0.max() - g.grip*pitch
-    near, far = s0 <= lo, s0 >= hi; fixed = np.repeat(near | far, 3); farv = np.where(far)[0]; nearv = np.where(near)[0]
-    print('tensile test of %s to rupture, %s direction, %d axis points, grips %d + %d points (%.3g rows/columns), solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
-        g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
+    # MATERIAL clamps and tape rectangle (2026-12-11, K: "make sure the poisson's ratio calculation is perfect"): every vertex gets its BUILT (flat) position at the same
+    # arc fraction of its course (the yarn barely stretches, so that is a material coordinate). The clamps hold the end ROWS of the fabric wherever the fold carried them
+    # (before: the points within one row of the folded piece's extreme coordinates = 39 points at each end TIP of the folded Pattern 1 strip), and the tape rectangle is a
+    # fixed set of stitches clear of clamps and cut sides (stretch_report.tape_sets).
+    P = np.vstack([y.X for y in sim.yarns]); cid = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns])
+    Pb = material_coords(np.c_[cid, P], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1))
+    near, far = grip_sets(Pb, ax, g.grip, pitch); fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
+    M = tape_sets(Pb, ax, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
+                                                                                                            # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
+                                                                                                            # of the step size only: the strains are the tape rectangle's
+    if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction)          # a resume must match (checkpoints)
+    print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
+        g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
-               pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
+               pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
+               grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
+               stall_tol=g.stall_tol, stall_move=g.stall_move, material_markers=True, gauge_mm=hi - lo)
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
         for y in sim.yarns: y.X = Q[o:o + len(y.X)].copy(); o += len(y.X)
     def solve(rounds=None):
-        total = rounds or g.rounds
-        if cref is None: sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=total, step=sv.CONTACT_STEP, fixed=fixed)
-        else:          # as shell_fold: kb0 re-turned before every relax() call of up to 4 rounds, once more at the end so the energies match the final positions
-            done = 0
-            while done < total:
-                n = min(4, total - done); corot_apply(sim, cref); sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=n, step=sv.CONTACT_STEP, fixed=fixed); done += n
-                if sim.last_converged: break
-            conv = bool(sim.last_converged); corot_apply(sim, cref); sim.last_converged = conv
-        return sv.energy_parts(sim, kc, g.E)['total'], bool(sim.last_converged)
+        """Relax at the current clamp positions: chunks of up to 4 rounds (kb0 re-turned before each when corotating, once more at the end), until strict convergence,
+        the project's stall rule (relative energy change < stall_tol per round AND largest vertex move < stall_move x R per round, over a chunk; yarn_defaults), or the
+        round cap. Returns (energy, converged, stalled)."""
+        total = rounds or g.rounds; done = 0; stalled = False
+        while done < total:
+            n = min(4, total - done); Xb = getP()
+            if cref is not None: corot_apply(sim, cref)
+            Eb = sv.energy_parts(sim, kc, g.E)['total']          # after the re-turn: the chunk's change is relaxation at a fixed kb0 (the lagged re-turn's own jump is not counted)
+            sv.relax(sim, g.E, kc, maxiter=g.maxiter, rounds=n, step=sv.CONTACT_STEP, fixed=fixed); done += n
+            if sim.last_converged: break
+            Ea = sv.energy_parts(sim, kc, g.E)['total']; mv = float(np.abs(getP() - Xb).max()) if len(Xb) else 0.0
+            if g.stall_tol > 0 and abs(Ea - Eb) < g.stall_tol*n*max(abs(Ea), 1e-30) and mv < g.stall_move*n*R: stalled = True; break
+        conv = bool(sim.last_converged)
+        if cref is not None: corot_apply(sim, cref); sim.last_converged = conv
+        return sv.energy_parts(sim, kc, g.E)['total'], conv, stalled
     def force():
         """(grip force N, imbalance N): reaction along the pull at each grip by central difference of the total energy INCLUDING contact friction (review 2026-12-11:
         friction was left out) for a rigid shift of that grip; force = mean of the far grip's pull and the near grip's (sign-flipped) pull, imbalance = their sum
@@ -176,53 +212,57 @@ def main():
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
     def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
         tmp = CK + '.tmp'
-        with open(tmp, 'wb') as fh: pickle.dump(dict(phase=phase, sim=sim, cref=cref, **kv), fh)
+        with open(tmp, 'wb') as fh: pickle.dump(dict(phase=phase, sim=sim, cref=cref, cfg=cfg, **kv), fh)
         os.replace(tmp, CK)
     S = None
     if g.resume and os.path.exists(CK):
         with open(CK, 'rb') as fh: S = pickle.load(fh)
+        sc = S.get('cfg') or {}; bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
+        if bad: sys.exit('--resume: the checkpoint was made with other settings (%s: %s vs now %s); start a new test in a new folder' % (', '.join(bad), [sc.get(k) for k in bad], [cfg[k] for k in bad]))          # incl. checkpoints from before the material clamps (2026-12-11)
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
     if S is None or S['phase'] == 'settle':
-        tries, c0, E0 = (S['tries'], S.get('c0', False), S.get('E0')) if S else (0, False, None)          # c0 / E0 kept (review 2026-12-11: a resume after a converged or the last
-        while tries < g.settle_tries and not c0:                                                            # settle try re-settled, or crashed on E0 = None)
-            E0, c0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, E0=E0)
+        tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
+        while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
+            E0, c0, s0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, s0=s0, E0=E0)
         if E0 is None: E0 = sv.energy_parts(sim, kc, g.E)['total']          # old checkpoints (no E0 stored): the energy of the restored state
-        if not c0: print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
-        rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0)
-        P = getP(); M = marker_sets(P, ax, lo, hi); a0, b0, w0 = marks_at(P, ax, tr, M); lo0, Lg = lo, hi - lo; save_axis(0.0); rec['material_markers'] = True          # step 0 = the reference of stretch_report's strain maps
-        F0, I0 = force(); rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, crossings=sim.crossings)]
-        print('step 0 (grips on, no pull, %d settle tries): E %.6g, converged %s, force %.4g N, marker gauge %.4f, mid width %.4f (model units)' % (tries, E0, c0, rows[0]['force_N'], b0 - a0, w0), flush=True)
+        if not (c0 or s0): print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
+        rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0, stalled=s0)
+        P = getP(); m0 = tape_measure(P, ax, M); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of the tape strains and of stretch_report's maps
+        F0, I0 = force(); rows = [dict(eps_grip=0.0, **tape_strains(m0, m0), nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, stalled=s0, crossings=sim.crossings)]
+        rec['tape_step0'] = m0
+        print('step 0 (clamps on, no pull, %d settle tries): E %.6g, converged %s, stalled %s, force %.4g N (imbalance %.3g), tape rectangle %.3f x %.3f mm (plan), height range %.3f mm' % (tries, E0, c0, s0, F0, I0, m0['L'], m0['W'], m0['z']), flush=True)
         save(); eg, nb, Fmax = 0.0, 0, 0.0
-        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M)
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
     else:
-        rows, lo0, Lg, a0, b0, w0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'a0', 'b0', 'w0', 'hi', 'eg', 'nb', 'Fmax'))
+        rows, lo0, Lg, m0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'm0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
-        M = S.get('M')
-        if M is None:          # a checkpoint from before the material markers: rebuild them from the saved step-0 positions; old rows keep their spatial-band strains
-            P0_ = np.loadtxt(os.path.join(g.out, 'axis_grip0.000.csv'), delimiter=',', skiprows=1)[:, 1:4]; M = marker_sets(P0_, ax, lo0, lo0 + Lg); a0, b0, w0 = marks_at(P0_, ax, tr, M)
-            rec['material_markers'] = False; rec['material_markers_from_step'] = float(eg)          # stretch_report recomputes all rows from the saved positions
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
-        P[:, ax] += np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0)*d*Lg; setP(P)          # affine start guess: the far grip moves d x gauge, the near grip stays
-        hi += d*Lg; eg = round(eg + d, 6); E, conv = solve(); nstep = 0; pre = None
-        if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11: the break row was recorded after cut + re-relax)
-            Fp, _ = force(); ap, bp, wp = marks_at(getP(), ax, tr, M); pre = dict(force_N_precut=Fp, eps_long_precut=(bp - ap)/(b0 - a0) - 1.0, eps_trans_precut=wp/w0 - 1.0)
+        fr = np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0); fr[nearv] = 0.0; fr[farv] = 1.0          # affine start guess; the far clamp moves RIGIDLY by d x gauge, the near clamp stays
+        P[:, ax] += fr*d*Lg; setP(P); hi += d*Lg; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
+        if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11), saved as positions too (precut_grip*.csv) so stretch_report can recompute it
+            Pp = getP(); np.savetxt(os.path.join(g.out, 'precut_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+            Fp, Ip = force(); pre = dict(force_N_precut=Fp, force_imbalance_N_precut=Ip, max_yarn_strain_precut=emax(), **{k + '_precut': v for k, v in tape_strains(tape_measure(Pp, ax, M), m0).items()})
+            if not nb and 'first_break' not in rec:          # WHERE the first yarn breaks: material position along the gauge (0 = near clamp, 1 = far clamp; outside = at a clamp)
+                locs, o = [], 0
+                for y, e in zip(sim.yarns, seg_strains(sim)): locs += [o + int(i) for i in np.where(e > g.break_strain)[0]]; o += len(y.X)
+                gl, gh = M['gauge']; frs = [round(float((0.5*(Pb[i, ax] + Pb[i + 1, ax]) - gl)/(gh - gl)), 3) for i in locs]
+                rec['first_break'] = dict(grip_strain=eg, segments=len(locs), gauge_frac=frs[:20], course=[int(cid[i]) for i in locs[:20]])
         for _ in range(g.cut_rounds):
             c = cut_over(sim, g.break_strain)
             if not c: break
             if getattr(sim, 'fric_frame', None) is not None and not getattr(sim, '_ff_note', False): print('note: a yarn was cut: the vertex set changed, so the friction anchors are GLOBAL from here on', flush=True); sim._ff_note = True
-            nstep += c; E, conv = solve()
+            nstep += c; E, conv, stl = solve()
         nb += nstep; F, Fimb = force(); Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
-        try: a, b, w = marks_at(P, ax, tr, M); el = (b - a)/(b0 - a0) - 1.0; et = w/w0 - 1.0
-        except (ValueError, IndexError): el = et = float('nan')          # an empty marker band after a tear
-        rows.append(dict(eps_grip=eg, eps_long=el, eps_trans=et, nu=(-et/el if np.isfinite(el) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, crossings=sim.crossings, **(pre or {})))
-        print('grip %.3f: eps_long %.4f eps_trans %+.4f nu %s, force %.4g N, largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, pass-throughs %d' % (
-            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', F, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, sim.crossings), flush=True)
+        ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
+        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, crossings=sim.crossings, **(pre or {})))
+        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, pass-throughs %d' % (
+            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, sim.crossings), flush=True)
         save_axis(eg); save()
-        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M)
-        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
+        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
 if __name__ == '__main__':

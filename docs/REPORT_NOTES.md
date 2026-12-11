@@ -467,5 +467,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
   marker and width points are chosen once at step 0 and followed, as tape marks are. On an earlier 8 x 8 wale run the true marker strain was
   ~0.65 x the grip strain, so earlier model Poisson's ratios were too small in magnitude by ~1.5 x. The grip force now includes contact friction
   and is the mean of both grips (their difference recorded as a check of equilibrium).
+- STRETCH TEST SET-UP CORRECTED (2026-12-11): (1) clamps are the fabric's END ROWS in material (built) coordinates; before, on the folded strip they held
+  two end tips (39 points each), so the first stretch runs (w1, w2) are not valid; (2) the tape-mark strains come from a tape rectangle of stitches clear of
+  clamps and cut sides, seen from above as the camera; (3) the yarn breaks at its measured LOAD: Ne 10 carded cotton ring yarn 10.69 cN/tex (Nagarajan &
+  Ramachandran 2018, Table 6) x 0.804 for the knitting twist factor 3.2 (Assefa & Govindan 2024, Table 1) = 8.60 cN/tex = 5.08 N at 7 %, i.e. an axial
+  modulus of 1122 MPa on the Peirce section with the bending stiffness unchanged; the earlier E 500 MPa (from Xiong's 3-4 cN/tex yarns) broke it at 2.3 N,
+  which would have put the fabric force at break ~2.2 x too low; (4) the force is tared at step 0 and the last graph point is the state at the first yarn
+  break (interpolated to the breaking strain); where that break happens is recorded.
 - LIMITS: one strip, unconverged runs (snapshots), CPI/WPI of the real sample unknown, breaking strain extrapolated from 36.9 tex to 59 tex,
   stage 9 of the fold not reached, tubes drawn at constant radius.

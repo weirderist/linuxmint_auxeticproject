@@ -66,6 +66,20 @@ STANDARD = dict(
 # Uster Tensorapid 4, ASTM D2256, 500 mm gauge: elongation 6.25 %. Kept 0.070: the 50 mm gauge is nearer the mm-long yarn pieces in a fabric (longer gauges break earlier).
 BREAK_STRAIN = 0.070
 
+# Yarn BREAKING LOAD (2026-12-11; K: "make sure you have enough literature to calculate force at break", "if the yarn is at fault fix it"). The model yarn is linear to
+# its break, so its tension at break is E x A x BREAK_STRAIN: with E 500 MPa on Peirce's section an Ne 10 yarn broke at 2.3 N (3.8 cN/tex). Measured cotton ring yarn:
+#   Nagarajan & Ramachandran 2018, IJCRT IJPUB1802070, Table 6 p. 400: 100 % cotton CARDED RING Ne 10 (twist multiplier 4.4, Uster Tensorapid 4, ASTM D2256, 500 mm):
+#     10.90 Rkm (= gf/tex) = 10.69 cN/tex, elongation 6.25 % (Ne 16: 11.42 Rkm, 5.99 %);
+#   Assefa & Govindan 2024, IJFTR 49, Table 1 p. 65 (16 tex cotton ring yarn, twist factor 3.2 / 3.6 / 4.0 / 4.4, 50 cm gauge): strength 1.52 / 1.72 / 1.95 / 1.89,
+#     elongation 4.82 / 4.56 / 4.27 / 3.99 % -> at the KNITTING twist factor 3.2 the strength is 1.52 / 1.89 = 0.804 of that at 4.4 (elongation x 1.21).
+#   -> Ne 10 at twist factor 3.2 (the project's yarn, TWIST_MULT): 10.69 x 0.804 = 8.60 cN/tex = 5.08 N at 59.05 tex (elongation 6.25 x 1.21 = 7.6 %, which
+#      brackets BREAK_STRAIN 7 % with Nagarajan's 6.25 %). Xiong et al.'s yarns (the source of E 500 MPa) break at ~50 MPa on their SEM section = 3-4 cN/tex:
+#      unusually weak (Y4 is over-twisted, 42.7 deg), so E 500 MPa is right for THEIR yarns, not for an Ne 10 knitting yarn.
+# Used by stretch_test (--yarn-tenacity): the axial modulus becomes YARN_TENACITY x tex / (Peirce section x BREAK_STRAIN) (Ne 10: 1123 MPa) and the bending share is
+# rescaled so EI is unchanged (EI was calibrated on fabric bending, Assefa 2024 KES). The fold path keeps E 500 MPa: there the yarn hardly stretches (0.05 %).
+# ASSUMPTION: the twist-factor ratio of Assefa's 16 tex yarn is carried over to Ne 10. Without it: 10.69 cN/tex -> 6.31 N (E 1396 MPa).
+YARN_TENACITY = 8.60          # cN/tex
+
 # LOOP SHAPE limit: the distance between neighbouring loop centres (along a course and between courses) may differ from the built value by at most this share before a stiff penalty acts.
 # From Spencer, Knitting Technology, p. 281: Munden / Knapton constants kc 5.0 -> 5.5 and kw 3.8 -> 4.2 from dry to fully relaxed, i.e. about 10 % in either spacing, loop shape factor 1.3 unchanged.
 # Measured on PLAIN WOOL: using it for cotton knit/purl fabric is an assumption.

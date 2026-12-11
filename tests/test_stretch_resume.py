@@ -3,7 +3,7 @@ is folded quickly, then stretched: (A) straight to grip strain 0.10; (B) to 0.05
 (same grip strains, energies and widths to 1e-9 relative: L-BFGS is deterministic and the pickled state carries the friction memory and the
 corotation reference) and say RESUMED. Also: without --resume a finished folder is refused. Real solver (JAX), ~1-2 min.
 Run from the repository root: python tests/test_stretch_resume.py"""
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, pickle, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'scripts')); import scriptdirs
 import numpy as np
 import shell_fold as sf
@@ -43,10 +43,14 @@ with tempfile.TemporaryDirectory() as base:
     check('same energies and widths (1e-9 relative)', ea.shape == eb.shape and np.allclose(ea, eb, rtol=1e-9, atol=1e-12), (ea.tolist(), eb.tolist()))
     check('the resume is recorded', bool(jb.get('resumed')), jb.get('resumed'))
     # session ended right after the LAST settle try (review 2026-12-11): a 'settle' checkpoint with tries == settle_tries and no E0 (as written before the fix)
-    import pickle
     S = pickle.load(open(os.path.join(A, 'stretch_state.pkl'), 'rb')); Cd = os.path.join(base, 'C'); os.makedirs(Cd)
-    pickle.dump(dict(phase='settle', sim=S['sim'], cref=S['cref'], tries=1), open(os.path.join(Cd, 'stretch_state.pkl'), 'wb'))
+    pickle.dump(dict(phase='settle', sim=S['sim'], cref=S['cref'], cfg=S['cfg'], tries=1), open(os.path.join(Cd, 'stretch_state.pkl'), 'wb'))
     rc_ = stretch(src, Cd, 0.05, resume=True)
+    check('material clamps, yarn from its breaking load (EI kept), tape rectangle recorded', ja.get('grips') == 'material' and (ja.get('yarn') or {}).get('E_axial_MPa', 0) > 0
+          and abs(ja['yarn']['E_axial_MPa']*ja['yarn']['bend_scale'] - ja['yarn']['E_given_MPa']*ja['yarn']['bend_scale_given']) < 1e-9*ja['yarn']['E_given_MPa'] and all(v > 0 for v in ja['tape_points'].values()), (ja.get('grips'), ja.get('yarn'), ja.get('tape_points')))
+    # a checkpoint made with other settings (or before the material clamps) is refused
+    Dd = os.path.join(base, 'D'); os.makedirs(Dd); S2 = dict(S); S2['cfg'] = dict(S['cfg'], grips='spatial'); pickle.dump(S2, open(os.path.join(Dd, 'stretch_state.pkl'), 'wb'))
+    rd = stretch(src, Dd, 0.10, resume=True); check('resume refuses a checkpoint made with other settings', rd.returncode != 0 and 'other settings' in (rd.stdout + rd.stderr), (rd.stdout[-200:], rd.stderr[-300:]))
     check('material markers and the two-grip force are recorded (review 2026-12-11)', ja.get('material_markers') is True and all('force_imbalance_N' in r for r in ja['rows']), (ja.get('material_markers'), list(ja['rows'][0])))
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'yarn_model')); import relax_solver as rsv, copy as _cp
     sm = S['sim']; before = _cp.deepcopy(getattr(sm, 'fric_anchor', None)); kc_ = 1.0
