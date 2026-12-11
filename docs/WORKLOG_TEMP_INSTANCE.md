@@ -33,7 +33,7 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
 - 2. Strip session 1 push ........................................................................ done (ended 2026-12-11 ~09:00 at 11.5 h, fetched 09:02 -> webui/results/fold-P1strip-48x20-s1)
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
 - 4. Stretch-to-break prepared ........................................................................ done (2026-12-10 21:30): --resume committed in fc08c7a
-- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); stretch w1 RUNNING (pushed 12:23, auxetic-yarn-1211122306-k)
+- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); stretch w1 RUNNING (pushed 12:23, auxetic-yarn-1211122306-k, old code) + w2 RUNNING (pushed 15:40, auxetic-yarn-1211154035-k, corrected code)
 - 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
 - 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
@@ -207,6 +207,30 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
   Lesser: stretch_report graphs vs force now start below 0 when step 0's force is slightly negative; a resume after a tear stops at once
   (tear saved in the checkpoint). Noted, not changed: the grip force can be non-monotonic between steps (data, not a plotting bug).
   Checked correct by the reviewer: Z/S removal, fold_inputs fallback, kernel sequencing, tracked migration match, runview grid, run_checks.
+- 15:00 COMMIT 25d4944 pushed (09f747e..25d4944): Z/S removed, review fixes 1-4, Nagarajan check. Suite 66/66 (suite_q).
+- 15:00-15:15 SECOND REVIEW (K: "run more reviews with a parallel agent"; one read-only opus agent) of the stretch PHYSICS and MEASUREMENT:
+  (1) SEVERE: eps_long WAS the grip strain. stretch_test.marks put the marker bands at fixed SPATIAL positions (1/4, 3/4 of the current span) and
+      averaged whatever points lay there, so b - a followed the grip; the width band was a spatial slab too. Every nu so far used the nominal grip
+      strain, not tape marks. FIX: stretch_report.marker_sets picks the marker and width points ONCE at step 0 and follows those same points
+      (cuts keep vertex order); stretch_test uses it and records rec['material_markers']; stretch_report RECOMPUTES the strains of older runs from
+      their saved axis_grip*.csv, so the running w1 (old code) is corrected at report time. On scratch/jq_wale (old 8 x 8 wale run): grip 0.06 ->
+      old eps_long 0.0555, material 0.0387 (~0.65 x): earlier nu values were too small in magnitude by ~1.5 x. Test test_stretch_markers.py
+      (non-uniform stretch: material markers give the middle strain, the old bands the grip strain).
+  (2) The grip force left out contact FRICTION (energy_parts has no friction term). FIX: relax_solver.energy_function (energy incl. lagged friction;
+      the friction memory is snapshotted and restored); tested (= energy_parts without friction, memory unchanged).
+  (3) The force is a true reaction only at equilibrium (step 0 read -0.08 N with no pull). FIX: force at BOTH grips; force_N = their mean,
+      force_imbalance_N = their sum (0 at equilibrium) recorded per step as the honesty measure. Not a cure: unconverged steps stay approximate.
+  (4) The break row was recorded after cut + re-relax. FIX: force / strains just before the cut recorded (force_N_precut, ...); the graphs use them
+      for the first-break point. For w1 (old code) the break point stays post-cut (noted when reported).
+  Definition gaps vs the tape-mark data (not code errors), to state with the result: the tape rectangle sat inside the edges, the model width spans
+  the whole strip incl. cut sides; plan-view width can read uncurling of a rolled strip as widening (report the z extent too); the measured strain
+  range (0.2-1.37) may extend past the model's first yarn break; hand clamps vs one-row grips; sample CPI/WPI unknown.
+- 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
+  (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
+- 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
+  webui/results/stretch-P1strip-w2 = COPY of fold-P1strip-48x20-s2, same args as w1 -> kernel auxetic-yarn-1211154035-k, code.tar sha256
+  00dcf8793c6f110eaf9550d645b0034842a6c65d4993ea2b3fd0fcd8521510d6 (working tree = the commit that follows suite_s; logged here). w1 keeps
+  running (old code; its strains are recomputed by stretch_report, its force has no friction): the two are compared.
 
 # Worklog of the temporary instance (started 2026-12-09 20:45 IST)
 

@@ -463,5 +463,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - STRETCH TO BREAK (wale, the measured direction): running on Kaggle CPU from 2026-12-11 12:23 (webui/results/stretch-P1strip-w1); grips one
   stitch row at each end, markers at 1/4 and 3/4 of the gauge, width between them (as the tape marks of data/pattern1_npr); a segment breaks at
   7 %. Measured Pattern 1 (one hand stretch, wale): nu -0.69 at 0.21 strain, about -0.4 to -0.6 over 0.3-1.4.
+- STRETCH MEASUREMENT FIX (2026-12-11, review): the longitudinal strain between the "markers" was the grip strain (bands fixed in space); now the
+  marker and width points are chosen once at step 0 and followed, as tape marks are. On an earlier 8 x 8 wale run the true marker strain was
+  ~0.65 x the grip strain, so earlier model Poisson's ratios were too small in magnitude by ~1.5 x. The grip force now includes contact friction
+  and is the mean of both grips (their difference recorded as a check of equilibrium).
 - LIMITS: one strip, unconverged runs (snapshots), CPI/WPI of the real sample unknown, breaking strain extrapolated from 36.9 tex to 59 tex,
   stage 9 of the fold not reached, tubes drawn at constant radius.

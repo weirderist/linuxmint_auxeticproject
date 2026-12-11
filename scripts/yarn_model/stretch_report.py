@@ -17,6 +17,28 @@ def font(n):
 
 def axis(path): return np.loadtxt(path, delimiter=',', skiprows=1)[:, 1:4]
 
+def marker_sets(P0, ax, lo, hi):
+    """MATERIAL marker sets chosen ONCE at step 0 (review 2026-12-11): (points within +-5 % of the gauge of 1/4 of it, the same at 3/4, all points between).
+    Before, the bands were fixed in SPACE in the current stretched span, so their mean moved with the grip and eps_long equalled the grip strain; now the
+    same yarn points are followed, like tape marks on the fabric. Cuts keep every vertex and its order, so the indices stay valid."""
+    g = hi - lo; s = P0[:, ax]
+    return (np.flatnonzero(np.abs(s - (lo + 0.25*g)) < 0.05*g), np.flatnonzero(np.abs(s - (lo + 0.75*g)) < 0.05*g),
+            np.flatnonzero((s > lo + 0.25*g) & (s < lo + 0.75*g)))
+
+def marks_at(P, ax, tr, M):
+    """(marker a, marker b, transverse extent 2nd-98th percentile of the middle set) of positions P for the marker sets M."""
+    mid = P[M[2], tr]; return float(P[M[0], ax].mean()), float(P[M[1], ax].mean()), float(np.percentile(mid, 98) - np.percentile(mid, 2))
+
+def material_strains(f, rec, files=None):
+    """{grip strain: (eps_long, eps_trans)} recomputed from the saved axis_grip*.csv with the material markers of step 0 (works for runs made before the fix)."""
+    ax = rec['axis']; tr = 1 - ax; P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); M = marker_sets(P0, ax, rec['grip_lo'], rec['grip_hi'])
+    a0, b0, w0 = marks_at(P0, ax, tr, M); out = {}
+    for p in files or glob.glob(os.path.join(f, 'axis_grip*.csv')):
+        P = axis(p)
+        if len(P) != len(P0): continue
+        a, b, w = marks_at(P, ax, tr, M); out[round(float(re.search(r'axis_grip([0-9.]+)\.csv$', p).group(1)), 6)] = ((b - a)/(b0 - a0) - 1.0, w/w0 - 1.0)
+    return out
+
 def cells(P0, P, ax, tr, lo, hi, pl, pt, min_pts=6):
     """Cells of pl x pt (step-0 units) between lo and hi along the stretch axis: dicts with i, j, corners (4 x 2, pulled, (long, trans)), el, et."""
     a0, a = P0[:, [ax, tr]], P[:, [ax, tr]]; m = (a0[:, 0] > lo) & (a0[:, 0] < hi); t0 = a0[m, 1].min()
@@ -85,6 +107,12 @@ def main():
         rows_out += [dict(eps_grip=eg, i=c['i'], j=c['j'], eps_long=c['el'], eps_trans=c['et']) for c in cs]
     if rows_out:
         with open(os.path.join(f, 'stretch_cells.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(rows_out[0])); w.writeheader(); w.writerows(rows_out)
+    if not rec.get('material_markers'):          # runs made before 2026-12-11: eps_long / eps_trans recomputed with material markers from the saved positions
+        ms = material_strains(f, rec, files)
+        for r in rec['rows']:
+            k = round(float(r['eps_grip']), 6)
+            if k in ms: r['eps_long'], r['eps_trans'] = ms[k]
+        print('strains recomputed with MATERIAL markers from %d saved steps (the run predates the fix)' % len(ms))
     R = [r for r in rec['rows'] if r['eps_long'] and r['eps_long'] == r['eps_long']]; el = np.array([r['eps_long'] for r in R]); et = np.array([r['eps_trans'] for r in R])
     allr = rec['rows']; eg_all = np.array([r['eps_grip'] for r in allr]); F = np.array([r.get('force_N', np.nan) for r in allr], float); brk = np.array([r.get('breaks', 0) for r in allr])
     series_nu = [(el, -et/el, (178, 24, 43), 'line', 'model (marker bands)')]; series_et = [(el, et, (178, 24, 43), 'line', 'model')]
@@ -102,6 +130,8 @@ def main():
     # grip force, in step order up to the first step with a yarn break (after it the force falls and the curve would fold back)
     ok = np.array([r.get('eps_long') is not None and r['eps_long'] == r['eps_long'] for r in allr])          # step 0 (zero force, zero strain) included
     b1 = int(np.argmax(brk > 0)) if (brk > 0).any() else len(allr) - 1
+    if (brk > 0).any() and allr[b1].get('force_N_precut') is not None:          # the break step at the moment of break (before the cut and re-relax), review 2026-12-11
+        F = F.copy(); F[b1] = allr[b1]['force_N_precut']; allr = [dict(r) for r in allr]; allr[b1].update(eps_long=allr[b1]['eps_long_precut'], eps_trans=allr[b1]['eps_trans_precut'])
     sel = np.flatnonzero(ok[:b1 + 1] & np.isfinite(F[:b1 + 1]))
     if len(sel) >= 2:
         Fs = F[sel]; L = np.array([allr[i]['eps_long'] for i in sel], float); T = np.array([allr[i]['eps_trans'] for i in sel], float); brk_note = ('; first yarn break at %.3g N' % F[b1]) if (brk > 0).any() else '; no yarn break reached'

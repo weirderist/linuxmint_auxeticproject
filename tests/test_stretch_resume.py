@@ -47,5 +47,11 @@ with tempfile.TemporaryDirectory() as base:
     S = pickle.load(open(os.path.join(A, 'stretch_state.pkl'), 'rb')); Cd = os.path.join(base, 'C'); os.makedirs(Cd)
     pickle.dump(dict(phase='settle', sim=S['sim'], cref=S['cref'], tries=1), open(os.path.join(Cd, 'stretch_state.pkl'), 'wb'))
     rc_ = stretch(src, Cd, 0.05, resume=True)
+    check('material markers and the two-grip force are recorded (review 2026-12-11)', ja.get('material_markers') is True and all('force_imbalance_N' in r for r in ja['rows']), (ja.get('material_markers'), list(ja['rows'][0])))
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'yarn_model')); import relax_solver as rsv, copy as _cp
+    sm = S['sim']; before = _cp.deepcopy(getattr(sm, 'fric_anchor', None)); kc_ = 1.0
+    f0, x_ = rsv.energy_function(sm, kc_, 500.0, friction=False); f1, _ = rsv.energy_function(sm, kc_, 500.0, friction=True)
+    same = (before is None and getattr(sm, 'fric_anchor', None) is None) or (before is not None and before[0] == sm.fric_anchor[0] and before[1].keys() == sm.fric_anchor[1].keys() and all(np.allclose(before[1][k], sm.fric_anchor[1][k]) for k in before[1]))
+    check('energy_function: without friction = energy_parts total; the friction memory is not changed by the call', abs(f0(x_) - rsv.energy_parts(sm, kc_, 500.0)['total']) < 1e-9*max(1.0, abs(f0(x_))) and same and np.isfinite(f1(x_)))
     check('resume from a settle checkpoint after the last try: no crash, no extra settle try, a curve is written', rc_.returncode == 0 and '1 settle tries' in rc_.stdout and os.path.exists(os.path.join(Cd, 'stretch_curve.csv')), (rc_.stdout[-300:], rc_.stderr[-400:]))
 print('ALL OK' if ok else 'FAILURES')

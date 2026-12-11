@@ -550,6 +550,21 @@ def energy_parts(sim, kc, E):
     lim = spacing_state(sim)[0] if kc else 0.0
     return dict(total=tot, stretch=st, bend=bd, shell=sh, torsion=tw, limits=lim, contact=tot - st - bd - sh - tw - lim)
 
+def energy_function(sim, kc, E, friction=True):
+    """(f, x): f(x) = total energy of sim at flat positions x INCLUDING the lagged contact friction (anchors as the next solve would see them), and the current x.
+    For reaction forces by finite differences (stretch_test grip force, review 2026-12-11: energy_parts leaves friction out, so the load carried by stuck
+    crossings at the grips was missing). The friction memory sim.fric_anchor is snapshotted and restored: calling this does not change the simulation."""
+    import copy
+    EA, EI = bend_stiffness(sim, E); off, seg, tri, l0, lbar = pack(sim); pairs, pm, _ = near_pairs(sim, off)
+    x = np.vstack([y.X for y in sim.yarns]).ravel(); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim); ta = twist_args(sim, tri, E)
+    fr = None
+    if friction:
+        keep = copy.deepcopy(getattr(sim, 'fric_anchor', None))
+        try: fr = friction_args(sim, x, pairs, pm, kc)
+        finally: sim.fric_anchor = keep
+    def f(xx): return float(_energy(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr))
+    return f, x
+
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
 # The same minimiser as shell_sim.make_fire, applied to the yarn energy _energy. The whole loop runs inside JAX (lax.scan, jitted once per array shape), so it runs on a GPU without a host
 # round trip per iteration; SciPy L-BFGS-B runs on the CPU and needs one host call per iteration. Used when SOLVER == 'fire' (relax_job --solver fire); L-BFGS stays the default and is unchanged.

@@ -31,7 +31,8 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Stretch test: --tear-frac | 0.05 (torn when the grip force falls below 5 % of its peak after the first break) | none | no | UNSOURCED |
 | Stretch test: grip band | 1 stitch row (course spacing C) at each end | none (protocol choice) | no | UNSOURCED |
 | Stretch test: steps | 0.05 grip strain per solve, 0.01 once a yarn passes half its breaking strain or has broken | numerical | no | UNSOURCED (numerical) |
-| Stretch test: markers | 1/4 and 3/4 of the gauge; width = 2nd-98th percentile between them | mirrors K's tape-mark measurement (data/pattern1_npr) | no | n/a (protocol) |
+| Stretch test: markers | MATERIAL marker sets fixed at step 0: points within +-5 % of the gauge around 1/4 and 3/4 of it, width = 2nd-98th percentile of the points between them (followed as the fabric stretches; fixed 2026-12-11, before: spatial bands = grip strain) | mirrors K's tape-mark measurement (data/pattern1_npr) | no | n/a (protocol) |
+| Stretch test: grip force | mean of the two grips' reactions, contact friction included; imbalance (sum) recorded per step (2026-12-11) | dE/du by central difference | no | n/a (method) |
 | Corotating rest curvature | on (64 neighbours) | principle: Bergou et al. 2008; neighbour count numerical | no | n/a (method) |
 | Friction smoothing eps | 0.01 R | numerical | no | UNSOURCED (numerical) |
 | Perturbation | 0.02 R | numerical symmetry breaking | no | UNSOURCED (numerical) |

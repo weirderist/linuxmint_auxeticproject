@@ -20,6 +20,7 @@ import argparse, csv, json, os, pickle, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
+from stretch_report import marker_sets, marks_at          # MATERIAL marker sets (review 2026-12-11)
 
 def load_relaxed(src, p):
     """Sim from relaxed_axis.csv + relaxed_l0.csv (same vertices per course); kb0 from the fold / relax checkpoint when its size matches, else None."""
@@ -39,7 +40,7 @@ def load_relaxed(src, p):
     return sim, meta, kb0
 
 def marks(P, ax, tr, lo, hi):
-    """(marker a, marker b, transverse extent) of the axis points P between the grips lo..hi along axis ax."""
+    """OLD spatial bands (kept for reference only; NOT used since 2026-12-11: fixed in space, so eps_long followed the grip). See stretch_report.marker_sets."""
     g = hi - lo; s = P[:, ax]
     a = s[np.abs(s - (lo + 0.25*g)) < 0.05*g].mean(); b = s[np.abs(s - (lo + 0.75*g)) < 0.05*g].mean()
     mid = P[(s > lo + 0.25*g) & (s < lo + 0.75*g), tr]
@@ -136,7 +137,7 @@ def main():
     st = meta.get('structure', {}); ax, tr = (1, 0) if g.direction == 'wale' else (0, 1)
     pitch = st.get('C' if ax == 1 else 'W') or meta.get('C' if ax == 1 else 'W')
     P = np.vstack([y.X for y in sim.yarns]); s0 = P[:, ax]; lo, hi = s0.min() + g.grip*pitch, s0.max() - g.grip*pitch
-    near, far = s0 <= lo, s0 >= hi; fixed = np.repeat(near | far, 3); farv = np.where(far)[0]
+    near, far = s0 <= lo, s0 >= hi; fixed = np.repeat(near | far, 3); farv = np.where(far)[0]; nearv = np.where(near)[0]
     print('tensile test of %s to rupture, %s direction, %d axis points, grips %d + %d points (%.3g rows/columns), solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -157,13 +158,20 @@ def main():
             conv = bool(sim.last_converged); corot_apply(sim, cref); sim.last_converged = conv
         return sv.energy_parts(sim, kc, g.E)['total'], bool(sim.last_converged)
     def force():
-        h = 1e-3*R; Q = getP(); E = []
-        for sgn in (1.0, -1.0): Q2 = Q.copy(); Q2[farv, ax] += sgn*h; setP(Q2); E.append(sv.energy_parts(sim, kc, g.E)['total'])
-        setP(Q); return (E[0] - E[1])/(2*h)
+        """(grip force N, imbalance N): reaction along the pull at each grip by central difference of the total energy INCLUDING contact friction (review 2026-12-11:
+        friction was left out) for a rigid shift of that grip; force = mean of the far grip's pull and the near grip's (sign-flipped) pull, imbalance = their sum
+        (0 at equilibrium: a measure of how unsettled the step is). Positions and the friction memory are left unchanged."""
+        h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+        def pull(idx):
+            Ep = []
+            for sgn in (1.0, -1.0): Q2 = X.copy(); Q2[idx, ax] += sgn*h; Ep.append(fE(Q2.ravel()))
+            return (Ep[0] - Ep[1])/(2*h)
+        Ff, Fn = pull(farv), pull(nearv); return 0.5*(Ff - Fn), Ff + Fn
     def save_axis(eg): np.savetxt(os.path.join(g.out, 'axis_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     def save():
         with open(os.path.join(g.out, 'stretch_curve.csv'), 'w', newline='') as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+            keys = list(dict.fromkeys(k for r in rows for k in r))          # every column of any row (the break row adds the *_precut ones)
+            w = csv.DictWriter(f, fieldnames=keys, restval=''); w.writeheader(); w.writerows(rows)
         rec['rows'] = rows; json.dump(rec, open(os.path.join(g.out, 'stretch_summary.json'), 'w'), indent=1)
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
     def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
@@ -182,33 +190,39 @@ def main():
         if E0 is None: E0 = sv.energy_parts(sim, kc, g.E)['total']          # old checkpoints (no E0 stored): the energy of the restored state
         if not c0: print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
         rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0)
-        P = getP(); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of stretch_report's strain maps
-        rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, force_N=force(), max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, crossings=sim.crossings)]
+        P = getP(); M = marker_sets(P, ax, lo, hi); a0, b0, w0 = marks_at(P, ax, tr, M); lo0, Lg = lo, hi - lo; save_axis(0.0); rec['material_markers'] = True          # step 0 = the reference of stretch_report's strain maps
+        F0, I0 = force(); rows = [dict(eps_grip=0.0, eps_long=0.0, eps_trans=0.0, nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, crossings=sim.crossings)]
         print('step 0 (grips on, no pull, %d settle tries): E %.6g, converged %s, force %.4g N, marker gauge %.4f, mid width %.4f (model units)' % (tries, E0, c0, rows[0]['force_N'], b0 - a0, w0), flush=True)
         save(); eg, nb, Fmax = 0.0, 0, 0.0
-        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M)
     else:
         rows, lo0, Lg, a0, b0, w0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'a0', 'b0', 'w0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
+        M = S.get('M')
+        if M is None:          # a checkpoint from before the material markers: rebuild them from the saved step-0 positions; old rows keep their spatial-band strains
+            P0_ = np.loadtxt(os.path.join(g.out, 'axis_grip0.000.csv'), delimiter=',', skiprows=1)[:, 1:4]; M = marker_sets(P0_, ax, lo0, lo0 + Lg); a0, b0, w0 = marks_at(P0_, ax, tr, M)
+            rec['material_markers'] = False; rec['material_markers_from_step'] = float(eg)          # stretch_report recomputes all rows from the saved positions
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
         P[:, ax] += np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0)*d*Lg; setP(P)          # affine start guess: the far grip moves d x gauge, the near grip stays
-        hi += d*Lg; eg = round(eg + d, 6); E, conv = solve(); nstep = 0
+        hi += d*Lg; eg = round(eg + d, 6); E, conv = solve(); nstep = 0; pre = None
+        if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11: the break row was recorded after cut + re-relax)
+            Fp, _ = force(); ap, bp, wp = marks_at(getP(), ax, tr, M); pre = dict(force_N_precut=Fp, eps_long_precut=(bp - ap)/(b0 - a0) - 1.0, eps_trans_precut=wp/w0 - 1.0)
         for _ in range(g.cut_rounds):
             c = cut_over(sim, g.break_strain)
             if not c: break
             if getattr(sim, 'fric_frame', None) is not None and not getattr(sim, '_ff_note', False): print('note: a yarn was cut: the vertex set changed, so the friction anchors are GLOBAL from here on', flush=True); sim._ff_note = True
             nstep += c; E, conv = solve()
-        nb += nstep; F = force(); Fmax = max(Fmax, F); P = getP()
-        try: a, b, w = marks(P, ax, tr, lo0, hi); el = (b - a)/(b0 - a0) - 1.0; et = w/w0 - 1.0
+        nb += nstep; F, Fimb = force(); Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
+        try: a, b, w = marks_at(P, ax, tr, M); el = (b - a)/(b0 - a0) - 1.0; et = w/w0 - 1.0
         except (ValueError, IndexError): el = et = float('nan')          # an empty marker band after a tear
-        rows.append(dict(eps_grip=eg, eps_long=el, eps_trans=et, nu=(-et/el if np.isfinite(el) and abs(el) > 1e-9 else None), force_N=F, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, crossings=sim.crossings))
+        rows.append(dict(eps_grip=eg, eps_long=el, eps_trans=et, nu=(-et/el if np.isfinite(el) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, crossings=sim.crossings, **(pre or {})))
         print('grip %.3f: eps_long %.4f eps_trans %+.4f nu %s, force %.4g N, largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, pass-throughs %d' % (
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', F, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, sim.crossings), flush=True)
         save_axis(eg); save()
-        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
-        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
+        checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M)
+        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax, M=M); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
 if __name__ == '__main__':
