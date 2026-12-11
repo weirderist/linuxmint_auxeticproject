@@ -68,6 +68,12 @@ with tempfile.TemporaryDirectory() as td:
     except SystemExit as e: refused = 'fold checkpoint' in str(e)
     assert refused, 'push of a shellfold job onto a fold checkpoint must be refused'
 assert "os.path.exists(os.path.join(d, 'fold_checkpoint.npz')) or '--resume' in j['args']: raise SystemExit" in K, 'kernel guard'
+# session 2 of a fold BUILT ON KAGGLE (shellfold): fold_source.json records a Kaggle path; fold_inputs must take the fetched shellrun/ instead
+with tempfile.TemporaryDirectory() as td:
+    os.makedirs(os.path.join(td, 'shellrun'))
+    for f in ('settings.json', 'metrics.json', 'shell.npz'): open(os.path.join(td, 'shellrun', f), 'w').write('x')
+    json.dump(dict(source_run='/kaggle/working/run_s1/shellrun'), open(os.path.join(td, 'fold_source.json'), 'w'))
+    it = dict(yk.fold_inputs(td)); assert all(it['shellrun/' + f] == os.path.join(td, 'shellrun', f) for f in ('settings.json', 'metrics.json', 'shell.npz')) and 'fold_source.json' in it, it
 # the kernel finds a shellfold input that Kaggle UNPACKED (2026-12-10: the first strip push failed: only fab_axis.csv was looked for). The kernel's own
 # input lines are run against a temporary /kaggle/input laid out as Kaggle does (code tree + an unpacked input folder holding only shell_settings.json)
 import shutil as _sh, glob as _gl, tarfile as _tf

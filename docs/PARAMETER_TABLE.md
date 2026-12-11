@@ -15,7 +15,7 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Section radius (EA, EI) | Peirce d = 1/(28 sqrt Ne) inch (0.131 mm) | Peirce 1937 (cotton yarn geometry) | no | cotton, spinning not stated |
 | Fibre density | 1520 kg/m^3 | cotton fibre (standard; Xiong 2026) | no | YES (fibre) |
 | Yarn modulus E | 500 MPa | Xiong et al. 2026, Materials 19, 560: 480-880 MPa for cotton ring yarns; 500 = K's choice in that range | fE | YES |
-| Breaking strain | 0.070 | Xiong 2026 Fig. 7a, yarn Y4 36.9 tex (read off the graph, +-0.002); used for 49.2 tex = extrapolation | no | YES |
+| Breaking strain | 0.070 | Xiong 2026 Fig. 7a, yarn Y4 36.9 tex (read off the graph, +-0.002); Xiong's yarns stop at 36.9 tex, so 49.2 tex (Ne 12) and 59.0 tex (Ne 10, Pattern 1 from 2026-12-10) are EXTRAPOLATIONS (re-checked 2026-12-10 night: no table of breaking strain in the paper) | no | YES (extrapolated in count) |
 | Bending share bend_scale | 0.06 (FROZEN) | Assefa 2024 KES B of 16 tex jersey via virtual KES; ASSUMES EI ~ tex^2 (EI ~ tex gives ~0.02); Ucar 2000 / Alshukur & Macintyre 2020 upper bound | fBend | YES (16 tex); count scaling ASSUMED |
 | Yarn-yarn friction mu | 0.5 | Xiong 2026 fibre-fibre fit to ring-yarn tensile tests; used for yarn on yarn (assumption); J. Nat. Fibers 2022 cotton yarns 0.36-0.52 (abstract only) | fMu | YES (fibre-fibre) |
 | Yarn set ref_scale | 0.4 | J. Text. Inst. 45(6) 1954 paper 27 (cotton stress relaxation 30-50 %/day); Nasir et al. 2013 (unravelled yarn crimp) | fRef | cotton, ring-spun NOT stated |

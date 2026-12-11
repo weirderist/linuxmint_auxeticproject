@@ -1,9 +1,36 @@
+## MORNING REPORT FOR K (2026-12-11 06:40, updated 09:10: strip session 1 done, session 2 running)
+WHAT RAN
+- Pattern 1 strip (48 courses x 20 wales, single Ne 10, Z recorded, CPI/WPI 22/16 from shell2 S000001, cut edges, uniform set 0.4, bend 0.06,
+  mu 0.5, L-BFGS, Kaggle CPU): first push 20:48 FAILED at start (kernel input bug: Kaggle unpacked input.tar). Fixed with two more chain faults
+  found by a new local chain test; re-pushed 21:31 (kernel auxetic-yarn-1210213042-k, code fc08c7a), running 9 h at 06:40, stops at 11.5 h
+  (~09:00) and is packed; session 2 = --fold ... --resume (procedure in the OVERNIGHT LOG, 21:55).
+- k10 (Pattern 1, split set, Ne 12, GPU): timed out at 11.5 h after all 10 stages to fold 1.0 + 8 of 40 settle rounds (not settled; no
+  relaxed fabric). Labelled 'split set, not production'.
+NUMBERS (so far)
+- Unravel at the cut sides, k36 cut 8 x 8 (default model, mu 0.5): 0.45 loop lengths (loose) / 0.52 (strict = persistent built interlooping),
+  max 0.68 / 1.04; mu 0: 0.31 / 0.54. Your estimate ~1 loop (not tuned toward it).
+- STRIP session 1 (ended 09:00, fetched): fold reached 0.80 of the shell path (stage 9 undone by the 7 % yarn-break guard), then 97/150 settle
+  rounds; 0 pass-throughs, yarn strain 0.05 %. Unravel at the cut sides (round-97 snapshot): loose median -0.03 / max 0.55 loops; strict median
+  0.49, mean 0.69, 90th 1.62, max 3.49 loops. Yarn lags the shell at stages 7-8 (shell rms 0.9-1.4 R). Session 2 (--resume) running since 09:03.
+- nu curve: not yet (needs the fold first; the stretch test now resumes across sessions).
+FIRE CAUSE (parity)
+- Not a FIRE defect: the lagged corotation. kb0 is frozen during a solve and re-turned after it; FIRE converges inside a solve, moves further,
+  and the re-turn raises its elastic energy ~+0.02 per round (L-BFGS, which stops at its cap, ~0). Plastic set: 0 effect. Options are in
+  QUESTIONS FOR K; code left alone; the parity test stays uncommitted.
+CONSTANTS CHANGED: none. Checked: local sources (Sperl, Hasani, Ravandi, Liu, Mohmmed, Spencer, Xiong, all PDFs for friction / set / recovery)
+  and the web (Uster SE 586: qualitative only; Roy 2022 ring-yarn mu 0.36-0.40: no legal free copy). Breaking strain 7 % is now extrapolated
+  from 36.9 tex to 59 tex (noted).
+COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66). Uncommitted: one extra test line
+  (fold_inputs fallback), docs.
+OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S); sliding field on the page or not; web restart for the twist
+  field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
+
 ## OVERNIGHT QUEUE 2026-12-10/11 (K away; resume from here, never start over)
 - 1. Ne 10 rebuild (strip + full P1 folder), Z/S recorded, docs, fresh suite, commit + push ......... done (2026-12-10 20:47): e6a912e, suite_k 64/64
-- 2. Strip session 1 push ........................................................................ FAILED 20:53 (kernel input bug, fixed 21:00); re-push after suite_m + commit
+- 2. Strip session 1 push ........................................................................ done (ended 2026-12-11 ~09:00 at 11.5 h, fetched 09:02 -> webui/results/fold-P1strip-48x20-s1)
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
-- 4. Stretch-to-break prepared ........................................................................ done in code (2026-12-10 20:50): --resume + save points; suite_l running for the commit
-- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... todo
+- 4. Stretch-to-break prepared ........................................................................ done (2026-12-10 21:30): --resume committed in fc08c7a
+- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... session 1 checked; session 2 RUNNING (pushed 2026-12-11 09:03, auxetic-yarn-1211090323-k, same code a6f62765...); stretch after it
 - 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
 - 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
@@ -57,6 +84,23 @@
   <run>/settings.json: the kernel copies it into shellrun/ first; (3) shell_fold refused the build folder holding shell_settings.json, shellrun/ and
   the kernel's relax.log ('not empty'): those three are now allowed (inputs and log, never results). test_yarn_kaggle_tile runs the kernel's input
   lines against an unpacked layout (Linux-style paths). Chain test ALL OK (shell -> build at Ne 10 -> fold, twist S recorded).
+- 21:30 COMMIT fc08c7a pushed (e6a912e..fc08c7a): shellfold kernel fixes + stretch_test --resume. Suite: suite_l 65/65 (before the fixes), suite_m
+  66 on the final code: 65 + test_boot (failed in the suite only by the busy guard while suite_l ran a shell solve; ALL OK alone).
+- 21:31 RE-PUSH strip session 1: kernel auxetic-yarn-1210213042-k, Kaggle CPU, code.tar sha256 a6f627658b4553ce975a3844bd7af8be4efa5c15f0ae3a63ccf5889e1b5a1e5e
+  (= scripts of fc08c7a), same job s1 and arguments as 20:48. Polled every 2 min for the first 10 min to catch an early failure.
+- 21:55 SESSION 2 PROCEDURE (step 5): a normal fetch copies only result files (no fab_*, no fold_source.json, no shellrun/), so session 1 is fetched
+  WHOLE with --to into a NEW folder: yarn_kaggle.py fetch webui/results/fold-P1strip-48x20-c1 --into s1 --to webui/results/fold-P1strip-48x20-s1;
+  then checks there (measure_unravel loose + strict, crossings, strain, interior spacing from relax.log / fold_summary.json); if the fold is not
+  finished (killed at 11.5 h, fold_checkpoint.npz present): push_logged.sh webui/results/fold-P1strip-48x20-s1 --fold --cpu --job s2 "<same args>
+  --resume" (fold_inputs takes the fetched shellrun/ because fold_source.json holds a Kaggle path: tested in test_yarn_kaggle_tile, 21:55).
+  Session 2 fetched --to webui/results/fold-P1strip-48x20-s2. Stretch: push_logged.sh <finished fold folder copy> --stretch --cpu --job w1
+  "--direction wale --solver lbfgs --settle 40 --settle-tries 25 --contact-law neckar" from a COPY folder (stretch writes into its input folder).
+- 22:47 k10 (Pattern 1, SPLIT SET, Ne 12, FIRE GPU) ended: TIMEOUT at 11.5 h (41375 s), fetched into webui/results/fold-S000001-k10. All 10
+  stages to fold 1.0 (no frozen cells; stage 10: largest yarn strain 4.98 %, closest axes 0.691 x 2R, E 88.7; stages 1-9 strain <= 0.43 %), then
+  8 of 40 settle rounds (E 18.54 -> 15.04, still falling; strain 0.33 %). No relaxed_axis.csv (killed mid-settle); fold_checkpoint.npz holds the
+  positions. LABELLED 'split set, not production' (meta.json name/info + NOTE file). Not resumed (GPU quota out; not production).
+- 22:55 Step 7, local: Xiong 2026 (folder) re-read for breaking strain by count: values only in Fig. 7a (already used), yarns up to 36.9 tex;
+  Ne 10 = 59 tex is a further extrapolation. 7 % unchanged; PARAMETER_TABLE row updated.
 - 20:47 COMMIT e6a912e pushed (c2c6934..e6a912e). Full suite 64/64 (suite_k, final code; parity test left out). suite_j 63/64 (test_shell_campaign
   timing check 8.3 s under 3 parallel suites; passes in suite_k).
 - 20:48 PUSH strip session 1: webui/results/fold-P1strip-48x20-c1, kernel auxetic-yarn-1210204655-k, Kaggle CPU, code.tar sha256
@@ -79,6 +123,20 @@
   the first yarn cut the state is positions only). To build tonight after the strip push; the stretch cannot start before the fold ends (~24 h).
 - 20:00 Step 3 FIRE diagnosis, L-BFGS half (tiny 4 x 4 piece, 5 final rounds, elastic energy = energy_parts, no friction): falls in every inner round
   0.2402 -> 0.2176; every inner round stops at its cap (maxiter 300 / step bound). FIRE half running.
+- 09:02 STRIP SESSION 1 ENDED (11.5 h stop, packed; "complete"), fetched whole --to webui/results/fold-P1strip-48x20-s1. Stages 1-8 done
+  (fold 0.10-0.80; 0 cells frozen; stage strain <= 3.2 %, closest axes 0.68-0.73 x 2R; 0 pass-throughs). Stage 9 UNDONE by the 7 % guard
+  (largest yarn strain 7.31 %): the fold stops at 0.80 of the shell path. NOTE: at stages 7-8 the yarn LAGS the shell (shell rms 0.93 R / 1.36 R,
+  E 433 / 882 against ~25 at stages 1-6; stages took 4182 s / 5046 s against ~640 s): the shell's own path there (z-range peaks 23.3 mm at growth
+  0.73, then falls to 16.2 mm) is not followed closely by the yarn. Then 97 of 150 settle rounds (all elastic: --settle-rounds 150 = --outer 150):
+  E 21.85 -> 20.627, still falling ~3e-4 per round; largest yarn strain 0.05 %; 0 pass-throughs (checkpoint crossings 0).
+  UNRAVEL at the cut sides (scripts/tools/measure_unravel.py on the round-97 checkpoint positions, written to a scratch copy; the run folder was
+  only read): loop length median 6.21 mm; LOOSE (touches any course): median -0.03, mean 0.07, 90th 0.39, max 0.55 loop lengths; STRICT
+  (persistent built interlooping): median 0.49, mean 0.69, 90th 1.62, max 3.49. K's estimate ~1 loop: the strict mean (0.69) is the same order;
+  the loose rule says the side yarns stay in contact (so they lie against other courses but not at their built interlooping points). Snapshot
+  (not settled). Interior spacing: not computed on the checkpoint (needs the solver object; it comes with fold_summary at the end of session 2).
+- 09:03 PUSH strip session 2: push_logged.sh webui/results/fold-P1strip-48x20-s1 --fold --cpu --job s2 "--solver lbfgs --ne 10.0 --outer 150
+  --settle-rounds 150 --macro --maxiter 300 --sides 16 --contact-outer auto --corotate --twist-dir Z --resume" -> kernel auxetic-yarn-1211090323-k,
+  code.tar sha256 a6f627658b4553ce975a3844bd7af8be4efa5c15f0ae3a63ccf5889e1b5a1e5e (= session 1). 53 settle rounds left (~4-5 h at session 1's rate).
 
 # Worklog of the temporary instance (started 2026-12-09 20:45 IST)
 
