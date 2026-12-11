@@ -57,7 +57,8 @@ def draw_map(cs, eg, path, note):
 def chart(d, box, series, xl, yl, title):
     """Line / dot chart in box (x0, y0, x1, y1); series = [(xs, ys, rgb, 'line'|'dot', label)]."""
     x0, y0, x1, y1 = box; xs = np.concatenate([s[0] for s in series]); ys = np.concatenate([s[1] for s in series]); ok = np.isfinite(xs) & np.isfinite(ys)
-    xa, xb = 0.0, max(float(xs[ok].max()), 0.1)*1.05; ya, yb = min(float(ys[ok].min()), 0.0), max(float(ys[ok].max()), 0.0); m = 0.08*(yb - ya or 1); ya, yb = ya - m, yb + m
+    xa, xb = min(0.0, float(xs[ok].min())*1.05), max(float(xs[ok].max()), 0.1)*1.05;          # x may start below 0 (review 2026-12-11: step 0's grip force is slightly negative)
+    ya, yb = min(float(ys[ok].min()), 0.0), max(float(ys[ok].max()), 0.0); m = 0.08*(yb - ya or 1); ya, yb = ya - m, yb + m
     X = lambda v: x0 + (v - xa)/(xb - xa)*(x1 - x0); Y = lambda v: y1 - (v - ya)/(yb - ya)*(y1 - y0)
     d.rectangle(box, outline='black'); d.text((x0, y0 - 24), title, fill='black', font=font(16))
     for v in np.linspace(xa, xb, 6): d.line([(X(v), y1), (X(v), y1 + 5)], fill='black'); d.text((X(v) - 12, y1 + 8), '%.2f' % v, fill='black', font=font(12))

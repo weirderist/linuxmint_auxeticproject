@@ -142,7 +142,6 @@ def main():
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[])
-    _fs = os.path.join(g.src, 'fold_summary.json'); rec['twist_dir'] = ((json.load(open(_fs)).get('material') or {}).get('twist_dir') if os.path.exists(_fs) else None); rec['twist_dir_note'] = 'from the source fold; recorded only: no effect (twist drive off, task 65)'
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -177,10 +176,10 @@ def main():
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
     if S is None or S['phase'] == 'settle':
-        tries, c0, E0 = (S['tries'] if S else 0), False, None
-        while tries < g.settle_tries:
-            E0, c0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries)
-            if c0: break
+        tries, c0, E0 = (S['tries'], S.get('c0', False), S.get('E0')) if S else (0, False, None)          # c0 / E0 kept (review 2026-12-11: a resume after a converged or the last
+        while tries < g.settle_tries and not c0:                                                            # settle try re-settled, or crashed on E0 = None)
+            E0, c0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, E0=E0)
+        if E0 is None: E0 = sv.energy_parts(sim, kc, g.E)['total']          # old checkpoints (no E0 stored): the energy of the restored state
         if not c0: print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
         rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0)
         P = getP(); a0, b0, w0 = marks(P, ax, tr, lo, hi); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of stretch_report's strain maps
@@ -191,6 +190,7 @@ def main():
     else:
         rows, lo0, Lg, a0, b0, w0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'a0', 'b0', 'w0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
+        if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
         P[:, ax] += np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0)*d*Lg; setP(P)          # affine start guess: the far grip moves d x gauge, the near grip stays
@@ -208,7 +208,7 @@ def main():
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', F, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, sim.crossings), flush=True)
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
-        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
+        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, a0=a0, b0=b0, w0=w0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
 if __name__ == '__main__':

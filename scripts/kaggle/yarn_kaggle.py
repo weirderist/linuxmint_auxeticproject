@@ -130,6 +130,9 @@ def push(folder, jobs, gpu=True, log=print):
     skip = lambda tarinfo: None if ('__pycache__' in tarinfo.name or tarinfo.name.endswith('.pyc') or '/legacy' in tarinfo.name) else tarinfo
     with tarfile.open(os.path.join(dsd, 'code.tar'), 'w') as tf: tf.add(SCRIPTS, arcname='scripts', filter=skip)
     items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
+    if os.path.isfile(os.path.join(folder, 'stretch_state.pkl')):          # a stretch RESUME also carries the earlier steps' files (review 2026-12-11: else a --to fetch of the next
+        items += [(f, os.path.join(folder, f)) for f in sorted(os.listdir(folder))          # session has no axis_grip0.000.csv / earlier curve and stretch_report fails)
+                  if (f.startswith('axis_grip') and f.endswith('.csv')) or f in ('stretch_curve.csv', 'stretch_summary.json')]
     if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
     if any(j.get('script') == 'shellfold' for j in jobs):
         if os.path.isfile(os.path.join(folder, 'fold_checkpoint.npz')) or any('--resume' in j['args'] for j in jobs if j.get('script') == 'shellfold'): raise SystemExit('this folder holds a fold checkpoint (or --resume was given): push the next session with --fold ... --resume, not --shellfold (it would rebuild and overwrite the fold)')
@@ -189,6 +192,11 @@ def fetch(folder, into=None, log=print, to=None):
         shutil.copytree(run, to); copied = [to]
     for f in ([] if to else sorted(os.listdir(run))):
         if f.startswith(FETCH_PREFIX) and f != 'fold_source.json' and os.path.isfile(os.path.join(run, f)): shutil.copy2(os.path.join(run, f), os.path.join(folder, f)); copied.append(f)
+    if not to:          # inputs the KERNEL built (a shellfold job builds the fabric on Kaggle): copied when the local folder lacks them, never overwritten (review 2026-12-11:
+        for f in ('fab_axis.csv', 'fab_nodes.csv', 'fold_source.json', 'shell_path.npz', 'shell.npz', 'meta.json', 'shellrun'):          # else no built fabric here)
+            src, dst = os.path.join(run, f), os.path.join(folder, f)
+            if os.path.exists(dst) or not os.path.exists(src): continue
+            (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst); copied.append(f)
     job = man.get('jobs', {}).get(name, {})
     rec.update(state='fetched' if job.get('status') == 'done' else 'job %s (exit %s)' % (job.get('status', 'unknown'), job.get('exit')), fetched=time.strftime('%Y-%m-%dT%H:%M:%S'), fetched_job=name, manifest=man, copied=copied); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return rec

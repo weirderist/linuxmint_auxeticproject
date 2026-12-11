@@ -1,6 +1,6 @@
 # Parameter table (K 2026-12-10 evening, task 77 step 1)
 
-YARN (K 2026-12-10, final): the sample yarn is ONE ring-spun single yarn, Ne 10, Z or S twist chosen on the Simulate page (no ply model). Default twist alpha_e 3.2 -> TPI 10.1, Neckar free radius 0.182 mm, bend 0.06 (frozen; single yarn, no /3).
+YARN (K 2026-12-10, final): the sample yarn is ONE ring-spun single yarn, Ne 10 (no ply model; the Z/S choice was removed 2026-12-11: no effect). Default twist alpha_e 3.2 -> TPI 10.1, Neckar free radius 0.182 mm, bend 0.06 (frozen; single yarn, no /3).
 
 Every model input, its default, its source, where it appears on the Simulate page, and whether the source is on COTTON RING-SPUN yarn.
 "Page" = the Simulate form field id in webui/index.html (fE, fMu, fBend, fRef, fTen, fFoldTo, fWhere), or "no" (code default only).
@@ -15,7 +15,7 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Section radius (EA, EI) | Peirce d = 1/(28 sqrt Ne) inch (0.131 mm) | Peirce 1937 (cotton yarn geometry) | no | cotton, spinning not stated |
 | Fibre density | 1520 kg/m^3 | cotton fibre (standard; Xiong 2026) | no | YES (fibre) |
 | Yarn modulus E | 500 MPa | Xiong et al. 2026, Materials 19, 560: 480-880 MPa for cotton ring yarns; 500 = K's choice in that range | fE | YES |
-| Breaking strain | 0.070 | Xiong 2026 Fig. 7a, yarn Y4 36.9 tex (read off the graph, +-0.002); Xiong's yarns stop at 36.9 tex, so 49.2 tex (Ne 12) and 59.0 tex (Ne 10, Pattern 1 from 2026-12-10) are EXTRAPOLATIONS (re-checked 2026-12-10 night: no table of breaking strain in the paper) | no | YES (extrapolated in count) |
+| Breaking strain | 0.070 | Xiong 2026 Fig. 7a, yarn Y4 36.9 tex (read off the graph, +-0.002); Xiong's yarns stop at 36.9 tex, so 49.2 tex (Ne 12) and 59.0 tex (Ne 10, Pattern 1 from 2026-12-10) are EXTRAPOLATIONS (re-checked 2026-12-10 night: no table of breaking strain in the paper) CHECKED 2026-12-11 at the project's count: Nagarajan & Ramachandran 2018 (IJCRT, Table 6 p. 400), 100 % cotton carded ring Ne 10: 6.25 % at a 500 mm gauge (Uster Tensorapid, ASTM D2256); kept 7 % (50 mm gauge is nearer the mm-long yarn pieces of a fabric; a longer gauge breaks earlier) | no | YES (count now checked: 6.25-7.0 % for gauge 500-50 mm) |
 | Bending share bend_scale | 0.06 (FROZEN) | Assefa 2024 KES B of 16 tex jersey via virtual KES; ASSUMES EI ~ tex^2 (EI ~ tex gives ~0.02); Ucar 2000 / Alshukur & Macintyre 2020 upper bound | fBend | YES (16 tex); count scaling ASSUMED |
 | Yarn-yarn friction mu | 0.5 | Xiong 2026 fibre-fibre fit to ring-yarn tensile tests; used for yarn on yarn (assumption); J. Nat. Fibers 2022 cotton yarns 0.36-0.52 (abstract only) | fMu | YES (fibre-fibre) |
 | Yarn set ref_scale | 0.4 | J. Text. Inst. 45(6) 1954 paper 27 (cotton stress relaxation 30-50 %/day); Nasir et al. 2013 (unravelled yarn crimp) | fRef | cotton, ring-spun NOT stated |
@@ -26,7 +26,7 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Stage strain guard | 7 % (= breaking strain) | Xiong 2026 | no | YES |
 | Yield strain (axial plastic set) | 0.01, ON in the fold default (shell_fold --yield-strain, default YD.YIELD_STRAIN; axial only, --no-yield-bending) | cotton FIBRE recovers 91 % of a 1 % and 74 % of a 2 % extension: SECONDARY table (slideshare deck citing Meredith; original not read) | no | cotton FIBRE, not yarn; secondary source |
 | Creep time | off / 1 h if used | none | no | UNSOURCED |
-| Twist direction Z / S | Z (Simulate form field fTwist, K 2026-12-10) | RECORDED with every run (shell_fold summary material.twist_dir; stretch_test record) but it has NO EFFECT on the result today: the twist drive is off (task 65); no twist drive is built. GAP: Hasani et al. 2014 (pp. 1, 4, Table 5; 27 Ne cotton/polyester ring yarn) measured MORE curl with Z than with S twist | fTwist | n/a (inactive); real effect documented |
+| Twist direction Z / S | REMOVED 2026-12-11 (K: it has no effect, remove the option). Not on the page, not recorded; shell_fold still accepts --twist-dir and ignores it (commands of the 12-10/11 runs). Real effect documented: Hasani et al. 2014 (pp. 1, 4, Table 5; 27 Ne cotton/polyester ring yarn) measured MORE curl with Z than with S twist; the model has no twist drive (task 65) | none | n/a | gap |
 | Stretch test: segment break | 7 % (= breaking strain) | Xiong 2026 (above) | no | YES |
 | Stretch test: --tear-frac | 0.05 (torn when the grip force falls below 5 % of its peak after the first break) | none | no | UNSOURCED |
 | Stretch test: grip band | 1 stitch row (course spacing C) at each end | none (protocol choice) | no | UNSOURCED |

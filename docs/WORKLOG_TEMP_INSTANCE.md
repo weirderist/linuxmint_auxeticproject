@@ -7,13 +7,13 @@ WHAT RAN
 - k10 (Pattern 1, split set, Ne 12, GPU): timed out at 11.5 h after all 10 stages to fold 1.0 + 8 of 40 settle rounds (not settled; no
   relaxed fabric). Labelled 'split set, not production'.
 NUMBERS (so far)
-- Unravel at the cut sides, k36 cut 8 x 8 (default model, mu 0.5): 0.45 loop lengths (loose) / 0.52 (strict = persistent built interlooping),
-  max 0.68 / 1.04; mu 0: 0.31 / 0.54. Your estimate ~1 loop (not tuned toward it).
+- Unravel at the cut sides, k36 cut 8 x 8 (default model, mu 0.5; corrected 14:30): 0.43 loop lengths (loose) / 0.50 (strict = persistent
+  built interlooping), max 0.66 / 1.02; mu 0: 0.30 / 0.62. Your estimate ~1 loop (not tuned toward it).
 - STRIP session 1 (ended 09:00, fetched): fold reached 0.80 of the shell path (stage 9 undone by the 7 % yarn-break guard), then 97/150 settle
   rounds; 0 pass-throughs, yarn strain 0.05 %. Yarn lags the shell at stages 7-8 (shell rms 0.9-1.4 R).
 - STRIP FINISHED (session 2, 12:19; webui/results/fold-P1strip-48x20-s2, on the page): 150/150 settle rounds, 0 pass-throughs, strain 0.05 %,
-  interior spacing wale 9.7 % / course 3.3 % (inside Munden 10 %). UNRAVEL at the cut sides: strict (persistent interlooping) median 0.49, mean
-  0.62, 90th 1.50, max 2.70 loop lengths; loose max 0.55. Your estimate ~1 loop. Marked "failed" only by the old edge p95 check (47.9 % > 25 %)
+  interior spacing wale 9.7 % / course 3.3 % (inside Munden 10 %). UNRAVEL at the cut sides (CORRECTED 14:30, sampling bias found by review):
+  strict median 0.03, mean 0.16, 90th 0.52, max 0.90 loop lengths; loose max 0.53: LESS than your ~1 loop. Marked "failed" only by the old edge p95 check (47.9 % > 25 %)
   and the iteration limit. Stretch to break (wale) running on Kaggle CPU since 12:23.
 - nu curve: not yet (needs the fold first; the stretch test now resumes across sessions).
 FIRE CAUSE (parity)
@@ -24,8 +24,8 @@ CONSTANTS CHANGED: none. Checked: local sources (Sperl, Hasani, Ravandi, Liu, Mo
   and the web (Uster SE 586: qualitative only; Roy 2022 ring-yarn mu 0.36-0.40: no legal free copy). Breaking strain 7 % is now extrapolated
   from 36.9 tex to 59 tex (noted).
 COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66), 70f0f0e (strip session 1
-  results, fold_inputs fallback test, suite 66/66).
-OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S); sliding field on the page or not; web restart for the twist
+  results, fold_inputs fallback test, suite 66/66), 09f747e (unravel criterion in every fold, migration map on folded fabric, suite 66/66).
+OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); sliding field: shown as a picture; web restart for the twist
   field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
 
 ## OVERNIGHT QUEUE 2026-12-10/11 (K away; resume from here, never start over)
@@ -175,6 +175,38 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S
       knit/purl block borders (wales 8-10) and the cut sides. NOTE: on the flat 8 x 8 the same tool gave |change| median 4.2 %: the size is similar.
       Picture: docs/img/P1strip_maps.png (pattern | material per loop | axial strain per loop; axial strain is tiny, max ~0.01 %).
       The field stays OFF the page (K 12-10); the picture is how it is shown.
+- 13:08 COMMIT 09f747e pushed (70f0f0e..09f747e): edge p95 reported only, unravel in fold_summary, tracked migration. Suite 66/66 (suite_o).
+  The running stretch kernel uses the earlier code (a6f62765...): these changes do not touch the stretch test.
+- 14:00 K: "if z and s twist dont matter, then remove that option". REMOVED: Simulate form field fTwist, SimBody.twist_dir and --twist-dir in the
+  fold command, shell_fold's material.twist_dir record, stretch_test's twist record. shell_fold still ACCEPTS --twist-dir (hidden, ignored) so the
+  stored commands of the 12-10/11 runs (strip c1/s1, k12) resume. relax_job's older twist drive (task 58/65, off unless TPI and liveliness > 0) is
+  untouched. Tests updated (test_shellsim, test_shellfold_chain): ALL OK. Needs a web restart to vanish from the open page.
+- 14:05 REPORT_NOTES 6.9 written (target pipeline, measures, FIRE cause, strip results, limits).
+- 14:10 RESEARCH (queue 7), breaking strain at Ne 10 (weakest: extrapolated from Xiong's 36.9 tex). Local sources: none with a Ne 10 cotton value
+  (earlier rounds, 12-10). Web: Nagarajan & Ramachandran 2018, IJCRT IJPUB1802070 (open access), Table 6 p. 400: 100 % cotton CARDED RING Ne 10,
+  TM 4.4, Uster Tensorapid 4, ASTM D2256, 500 mm gauge: elongation 6.25 % (Ne 16 5.99 %). PDF saved: Auxetic Work\claude\"Nagarajan's Influence
+  of Yarn quality of Ring and Rotor spinning systems for bamboo and bamboo-cotton denim fabrics.pdf" (text read from the PDF's own text layer).
+  DEFAULT NOT CHANGED: Xiong's 7 % is at a 50 mm gauge, this at 500 mm (weakest-link: longer gauge, lower elongation) and the yarn pieces in a
+  fabric are mm long; so the paper CONFIRMS the order at our count (6.25-7.0 % for 500-50 mm) rather than replacing it. Also: changing it now would
+  change the running stretch test between sessions. SOURCES.md row, PARAMETER_TABLE row, yarn_defaults comment added.
+- 14:20 RESEARCH, yield strain 0.01 (secondary cotton-FIBRE source): web search for plain cotton ring yarn permanent set at 1-2 % found only
+  elastane / core-spun studies; the nearest, Haile et al. 2024 (IJFTR 49, 426-433; already in the claude folder), tests PEE/cotton blends
+  (YG065C, 250 mm, fixed extensions) and its cotton row is tensile only, taken from another paper: no cotton recovery value. Not changed.
+- 14:15-14:45 REVIEW (one read-only opus agent, K allowed one) of every change since 12-10 evening: 4 real bugs + 3 lesser, all fixed:
+  (1) measure_unravel strict rule BIASED at the finish end: built file ~7 x finer than relaxed, arc drift ~1 % along the course. Fix: built courses
+      resampled to the relaxed resolution (as measure_migration). STRIP CORRECTED: strict median 0.49 -> 0.03, mean 0.62 -> 0.16, max 2.70 -> 0.90
+      (loose max 0.53). The strip unravels LESS than K's ~1 loop. 8 x 8 cut mu 0.5: 0.52 -> 0.50 median (small pieces barely affected). The 09:00
+      and 12:19 numbers above were wrong; the morning report is corrected. Test added (same yarn fine vs coarse: 0; old code: 40-63 mm false tails).
+      Also 44 x faster (4 s on the strip; it runs at the end of every fold).
+  (2) yarn_kaggle fetch without --to of a shellfold job left no built fabric: now copies fab_axis/fab_nodes/fold_source/shell_path/shellrun when
+      missing locally (never overwrites). Test added.
+  (3) a stretch RESUME push did not upload the earlier axis_grip*.csv / stretch_curve.csv: a --to fetch of session 2 had no step-0 file. Now
+      uploaded. Test added.
+  (4) stretch_test --resume after the last (or a converged) settle try: crash on E0 = None or one extra settle. c0 / E0 now in the checkpoint; old
+      checkpoints fall back to the restored state's energy. Test added (resume from a settle checkpoint without E0).
+  Lesser: stretch_report graphs vs force now start below 0 when step 0's force is slightly negative; a resume after a tear stops at once
+  (tear saved in the checkpoint). Noted, not changed: the grip force can be non-monotonic between steps (data, not a plotting bug).
+  Checked correct by the reviewer: Z/S removal, fold_inputs fallback, kernel sequencing, tracked migration match, runview grid, run_checks.
 
 # Worklog of the temporary instance (started 2026-12-09 20:45 IST)
 

@@ -16,4 +16,17 @@ check('built: no free tails', np.abs(tb).max() < 1e-9, tb)
 check('loose: C held at its end by B\'s lifted tail (what the strict rule must exclude)', tl[2, 1] < 1e-9, tl[2])
 check('strict: B\'s lifted end is free (2 mm along x + the 0.81 mm lift = 2.72 mm)', abs(ts[1, 1] - 2.716) < 0.05, ts[1])
 check('strict: all of C is free', ts[2, 0] >= L[2] - 1e-9 and ts[2, 1] >= L[2] - 1e-9, ts[2])
+# sampling (review 2026-12-11): the built file is ~7 x finer than the relaxed one; a wavy course sampled coarsely is shorter, and without resampling the
+# strict rule lost the built contacts near the FINISH end. Same geometry, built fine / relaxed coarse, written as run folders: nothing may come out unravelled.
+import json, tempfile
+xs = np.linspace(0, 40, 4001); wav = lambda x, y0: np.c_[x, y0 + 0.6*np.sin(2*np.pi*x/2.0), 0*x]          # coarse sampling loses ~1 % of arc, as on the strip
+with tempfile.TemporaryDirectory() as d:
+    def wr(name, step):
+        A = wav(xs, 0.0); B = np.c_[xs, np.full_like(xs, 0.79), 0*xs]
+        if step > 1: A, B = mu.resample([A, B], [len(xs[::step])]*2)          # the solver's relaxed polyline: coarse, even in arc (as relaxed_axis.csv)
+        rows = [np.c_[np.full(len(A), 0), A], np.c_[np.full(len(B), 1), B]]          # wavy course touches a straight one at its crests only (sparse, like crossings)
+        np.savetxt(os.path.join(d, name), np.vstack(rows), delimiter=',', header='course,x,y,z', comments='')
+    wr('fab_axis.csv', 1); wr('relaxed_axis.csv', 20); json.dump(dict(R=0.1, W=2.0, structure=dict(ncol=20)), open(os.path.join(d, 'meta.json'), 'w'))
+    s = mu.stats(d)          # without resampling: 22 mm false free tail at the finish end (checked 2026-12-11)
+    check('fine built vs coarse relaxed of the SAME yarn: no unravelling at either end (strict and loose)', max(abs(s['strict']['max']), abs(s['loose']['max'])) < 0.05 and abs(s['strict']['finish_median']) < 0.05, (s['strict'], s['loose']))
 print('ALL OK' if ok else 'FAILURES')

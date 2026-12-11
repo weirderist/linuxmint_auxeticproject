@@ -42,4 +42,10 @@ with tempfile.TemporaryDirectory() as base:
     ea, eb = (np.array([[r['energy'], r['eps_trans']] for r in j['rows']], float) for j in (ja, jb))
     check('same energies and widths (1e-9 relative)', ea.shape == eb.shape and np.allclose(ea, eb, rtol=1e-9, atol=1e-12), (ea.tolist(), eb.tolist()))
     check('the resume is recorded', bool(jb.get('resumed')), jb.get('resumed'))
+    # session ended right after the LAST settle try (review 2026-12-11): a 'settle' checkpoint with tries == settle_tries and no E0 (as written before the fix)
+    import pickle
+    S = pickle.load(open(os.path.join(A, 'stretch_state.pkl'), 'rb')); Cd = os.path.join(base, 'C'); os.makedirs(Cd)
+    pickle.dump(dict(phase='settle', sim=S['sim'], cref=S['cref'], tries=1), open(os.path.join(Cd, 'stretch_state.pkl'), 'wb'))
+    rc_ = stretch(src, Cd, 0.05, resume=True)
+    check('resume from a settle checkpoint after the last try: no crash, no extra settle try, a curve is written', rc_.returncode == 0 and '1 settle tries' in rc_.stdout and os.path.exists(os.path.join(Cd, 'stretch_curve.csv')), (rc_.stdout[-300:], rc_.stderr[-400:]))
 print('ALL OK' if ok else 'FAILURES')

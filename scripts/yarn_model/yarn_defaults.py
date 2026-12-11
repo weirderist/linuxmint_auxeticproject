@@ -62,6 +62,8 @@ STANDARD = dict(
 
 # Breaking strain, the physical ceiling. Read by Claude from the graph (2026-12-05, about +-0.002): Xiong et al. 2026, Materials 19, 560, Figure 7a, yarn Y4 (cotton ring-spun, 36.9 tex,
 # 50 mm gauge, 1 mm/s): peak about 44.5 MPa at strain 0.070, linear up to the peak. Used for Ne 12 (49.2 tex), the nearest tested count: an extrapolation.
+# CHECKED 2026-12-11 (value unchanged): Nagarajan & Ramachandran 2018, IJCRT IJPUB1802070, Table 6 p. 400: 100 % cotton carded RING Ne 10 (the Pattern 1 count),
+# Uster Tensorapid 4, ASTM D2256, 500 mm gauge: elongation 6.25 %. Kept 0.070: the 50 mm gauge is nearer the mm-long yarn pieces in a fabric (longer gauges break earlier).
 BREAK_STRAIN = 0.070
 
 # LOOP SHAPE limit: the distance between neighbouring loop centres (along a course and between courses) may differ from the built value by at most this share before a stiff penalty acts.

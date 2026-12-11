@@ -417,3 +417,51 @@ Every number below was measured in this project unless a source is named. UNSOUR
   friction between the fibres of the yarn is a plausible real mechanism that keeps a real jersey's bulk flat (inference; not built).
   Limits: one fabric, KES direction labels not stated in the paper, only the course-bending mode of the tile is valid (the wale mode has no yarn
   across its boundary), frictionless tile.
+
+### 6.9 K's target pipeline and the Pattern 1 strip (2026-12-10 evening - 2026-12-11; details in docs/WORKLOG_TEMP_INSTANCE.md)
+- TARGET (K 2026-12-10, task 77): from matrix + yarn count + CPI + WPI, ONE finite CUT fabric (no endless repeat), behaving like the real fabric
+  with the shell as a guide; the cut sides unravel about ONE loop length (K's visual estimate on the real cut Pattern 1 sample); strain map and
+  yarn-migration map; Poisson's ratio, longitudinal and transverse strain from zero force to the first yarn break (three graphs); every input from
+  cotton ring-spun yarn papers or marked UNSOURCED (docs/PARAMETER_TABLE.md).
+- YARN (K, final): one ring-spun single yarn, Ne 10 (59.0 tex), twist multiplier 3.2 (Assefa & Govindan 2024) -> 10.1 TPI, Neckar free radius
+  0.182 mm (packing 0.373), bend share 0.06. The Z/S choice was added, then REMOVED (2026-12-11, K) because the model has no twist drive
+  (Hasani et al. 2014 measured more curl with Z than S: a documented gap, task 65).
+- UNRAVEL MEASURE (scripts/tools/measure_unravel.py): at each course end, the free tail = arc length from the yarn end to the last point still
+  held by another course, minus the built tail, in loop lengths (course yarn length / wales). Two rules: LOOSE (held = touches any course within
+  1.1 x 2R) and STRICT (held only at a contact between material points that already touched in the built fabric, i.e. a persistent
+  interlooping). Since 2026-12-11 every fold records both in fold_summary.json; the older edge-spacing check (p95 <= 25 %, UNSOURCED) is reported
+  but no longer fails a run.
+  Cut 8 x 8 jersey (k36, mu 0.5), medians after the 2026-12-11 sampling fix: loose 0.43 / strict 0.50 loop lengths, max 0.66 / 1.02 (mu 0: 0.30 /
+  0.62, max 0.58 / 1.69); before the fix 0.45 / 0.52.
+- YARN MIGRATION MEASURE (scripts/tools/measure_migration.py): the yarn is nearly inextensible (strain ~0.05 %), so arc length is a material
+  coordinate. Each crossing of the BUILT fabric is followed to the relaxed fabric (still a contact within half a crossing spacing on both courses);
+  the shift of its arc position is yarn that slid through it (Poincloux et al. 2018), and the yarn in a loop = the relaxed arc between its two
+  carried boundaries. Folding makes and breaks contacts, so crossings are followed one by one, not matched in order (in order, only 2 of 95
+  course pairs of the strip could be matched; tracked: 94 of 94).
+- FIRE vs L-BFGS (parity test): not a FIRE defect. The rest curvature turns with the fabric only BETWEEN solves (lagged corotation); FIRE
+  converges inside a solve and moves further, so the re-turn raises its elastic energy (~+0.02 per round on a 4 x 4 piece), while L-BFGS, capped
+  each round, moves less. K to choose the remedy before GPU runs.
+- PATTERN 1 STRIP (finished 2026-12-11; webui/results/fold-P1strip-48x20-s2): 48 courses x 20 wales (three repeats of the 16 x 20 S000001 matrix
+  along the wales; length / width ~1.75, close to the measured marker region ~1.6), Ne 10, CPI / WPI 22 / 16 (shell2 S000001 values; the real
+  sample's are not recorded), cut edges, set 0.4, bend 0.06, mu 0.5, L-BFGS on Kaggle CPU in two sessions (~15 h).
+  Fold: reached 0.80 of the shell path (stage 9 would have strained a yarn to 7.31 % > the 7 % breaking strain, so it was undone); at stages
+  7-8 the yarn lagged the shell (rms 0.9-1.4 R). Settle 150 rounds: energy 21.85 -> 20.62 (stopped falling; not a strict minimum).
+  Checks: 0 yarn pass-throughs; largest yarn strain 0.052 % (knitting tension strain 0.31 %); interior spacing change wale 9.7 %, course 3.3 %
+  (inside Munden's 10 % band, Spencer p. 281, plain wool: a yardstick).
+  Unravel at the cut sides (loop length 6.21 mm; CORRECTED 2026-12-11 after a review found a sampling bias at the finish end, see below): STRICT
+  median 0.03, mean 0.16, 90th percentile 0.52, max 0.90 loop lengths; LOOSE median -0.03, max 0.53. So the strip's sides unravel LESS than K's
+  ~1 loop (most courses hardly at all, the worst about 0.9). The 8 x 8 cut pieces are barely affected by the fix (mu 0.5: strict median 0.50, max 1.02;
+  mu 0: 0.62, 1.69). Not tuned toward K's value.
+  MEASUREMENT FIX: the built axis file is sampled ~7 x finer than the relaxed one and a coarse polyline is ~1 % shorter on the loops, so arc positions
+  drifted apart along a 124 mm course and the strict rule lost the built contacts near the finish end (finish-end median 0.72 vs start 0.03). The
+  built courses are now resampled to the relaxed resolution (as the migration tool already did); a test with the same yarn sampled fine and coarse
+  now gives zero (the old code gave 40-63 mm false tails).
+  Migration: 909 of 960 loops valued; yarn per loop vs built |change| median 4.6 %, 5th / 95th percentile -12.1 / +10.8 %, range -24..+20 %;
+  slide through a crossing median 0.26 mm (1.4 R), max 1.55 mm; course length -0.30 %. Neighbouring wales alternately gain and lose yarn,
+  strongest at the knit / purl block borders and the cut sides (picture docs/img/P1strip_maps.png). The flat 8 x 8 cut piece gives a similar
+  size (|change| median 4.2 %).
+- STRETCH TO BREAK (wale, the measured direction): running on Kaggle CPU from 2026-12-11 12:23 (webui/results/stretch-P1strip-w1); grips one
+  stitch row at each end, markers at 1/4 and 3/4 of the gauge, width between them (as the tape marks of data/pattern1_npr); a segment breaks at
+  7 %. Measured Pattern 1 (one hand stretch, wale): nu -0.69 at 0.21 strain, about -0.4 to -0.6 over 0.3-1.4.
+- LIMITS: one strip, unconverged runs (snapshots), CPI/WPI of the real sample unknown, breaking strain extrapolated from 36.9 tex to 59 tex,
+  stage 9 of the fold not reached, tubes drawn at constant radius.

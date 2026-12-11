@@ -52,6 +52,25 @@ with tempfile.TemporaryDirectory() as ws:
         last = sorted(os.listdir(os.path.join(ws, 'kaggle_yarn')))[-1]
         with tarfile.open(os.path.join(ws, 'kaggle_yarn', last, 'dataset', 'input.tar')) as tf: names = tf.getnames()
         assert 'shellrun/shell.npz' in names and 'fold_source.json' in names, names
+        # a stretch RESUME push carries the earlier steps' files (review 2026-12-11)
+        sd = os.path.join(fd, 'st'); os.makedirs(sd)
+        for f in ('meta.json', 'stretch_state.pkl', 'stretch_curve.csv', 'axis_grip0.000.csv', 'axis_grip0.050.csv', 'fab_axis.csv'): open(os.path.join(sd, f), 'w').write('x')
+        pushed([dict(name='w2', args=['--resume'], script='stretch')], sd)
+        last = sorted(os.listdir(os.path.join(ws, 'kaggle_yarn')))[-1]
+        with tarfile.open(os.path.join(ws, 'kaggle_yarn', last, 'dataset', 'input.tar')) as tf: names = tf.getnames()
+        assert {'axis_grip0.000.csv', 'axis_grip0.050.csv', 'stretch_curve.csv', 'stretch_state.pkl'} <= set(names), names
+        # a plain fetch (no --to) of a job that built its fabric on Kaggle copies the built inputs the local folder lacks, and never overwrites (review 2026-12-11)
+        lf = os.path.join(fd, 'local'); os.makedirs(lf); open(os.path.join(lf, 'meta.json'), 'w').write('LOCAL')
+        wdir = os.path.join(fd, 'wd'); od = os.path.join(wdir, 'output'); os.makedirs(od)
+        json.dump(dict(user='tester', slug='s', workdir=wdir, jobs=[dict(name='s1', args=[])]), open(os.path.join(lf, 'kaggle.json'), 'w'))
+        src_run = os.path.join(fd, 'kr', 'run'); os.makedirs(os.path.join(src_run, 'shellrun'))
+        for f in ('fab_axis.csv', 'fab_nodes.csv', 'fold_source.json', 'relaxed_axis.csv', 'meta.json', 'shellrun/settings.json'): open(os.path.join(src_run, f), 'w').write('KAGGLE')
+        with tarfile.open(os.path.join(od, 'out_s1.tar'), 'w') as tf: tf.add(src_run, arcname='run')
+        json.dump(dict(jobs=dict(s1=dict(status='done'))), open(os.path.join(od, 'yarn_manifest.json'), 'w'))
+        yk.fetch(lf, log=lambda *a: None)
+        got = {f: open(os.path.join(lf, f)).read() for f in ('fab_axis.csv', 'fab_nodes.csv', 'fold_source.json', 'relaxed_axis.csv', 'shellrun/settings.json')}
+        assert all(v == 'KAGGLE' for v in got.values()), got
+        assert open(os.path.join(lf, 'meta.json')).read() in ('LOCAL', 'KAGGLE')          # meta.json follows the old prefix rule (result meta); built files are never overwritten
 
 # 3. kernel template: the tile / fold branches build the right command (exec of those lines with fake paths)
 lines = {l.strip().split("'")[3]: l.strip() for l in yk.KERNEL.splitlines() if l.strip().startswith("if j.get('script') ==")}

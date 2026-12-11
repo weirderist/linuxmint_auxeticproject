@@ -15,6 +15,16 @@ MATCH = 1.0          # strict rule: a relaxed contact matches a built one when b
 def courses(f):
     A = np.loadtxt(f, delimiter=',', skiprows=1); return [A[A[:, 0] == c, 1:] for c in np.unique(A[:, 0])]
 
+def resample(cs, counts):
+    """each course resampled to the given number of points, evenly along its arc. The built file is sampled ~7 x finer than the relaxed one and a coarse
+    polyline is ~1 % shorter on the loops; without this the arc positions of the two states drift apart along the course and the strict rule stops matching
+    built contacts near the FINISH end (review 2026-12-11: strip finish end median 0.72 -> 0.12 loops). Same rule as measure_migration.courses()."""
+    out = []
+    for P, n in zip(cs, counts):
+        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.linspace(0, s[-1], n)
+        out.append(np.c_[[np.interp(t, s, P[:, c]) for c in range(3)]].T)
+    return out
+
 def contacts(cs, R):
     """touching vertex pairs between different courses: (k, s_k, k2, s_k2) with s = arc position along the course (mm), and the per-vertex touch flag."""
     pts = np.vstack(cs); own = np.concatenate([np.full(len(c), k) for k, c in enumerate(cs)]); tree = cKDTree(pts)
@@ -47,13 +57,16 @@ def stats(d):
     """{'loose': {...}, 'strict': {...}, 'loop_mm': median loop length, 'courses', 'wales'}: unravelled length at the cut sides in LOOP LENGTHS (median, mean,
     p90, max, built_tail_median) for both rules, plus the per-course array 'u' (courses x [start end, finish end]). Read-only."""
     m = json.load(open(os.path.join(d, 'meta.json'))); R = m['R']; st = m.get('structure') or {}; ncol = st.get('ncol') or m.get('ncol')
-    b = courses(os.path.join(d, 'fab_axis.csv')); r = courses(os.path.join(d, 'relaxed_axis.csv'))
-    if not ncol: ncol = int(round((b[0][:, 0].max() - b[0][:, 0].min())/(st.get('W') or m['W'])))
-    tb, Lb = tails(b, R); loop = np.array(Lb)/ncol          # built tail: loose rule (every built contact is an interlooping)
+    bf = courses(os.path.join(d, 'fab_axis.csv')); r = courses(os.path.join(d, 'relaxed_axis.csv'))
+    if not ncol: ncol = int(round((bf[0][:, 0].max() - bf[0][:, 0].min())/(st.get('W') or m['W'])))
+    b = resample(bf, [len(c) for c in r])          # both states at the relaxed resolution (see resample)
+    loop = np.array([np.linalg.norm(np.diff(c, axis=0), axis=1).sum() for c in bf])/ncol          # loop length from the fine built yarn (material length)
+    tb, _ = tails(b, R)          # built tail: loose rule (every built contact is an interlooping)
     res = dict(loop_mm=float(np.median(loop)), courses=len(b), wales=int(ncol))
     for strict in (False, True):
         tr, _ = tails(r, R, b if strict else None); u = (tr - tb)/loop[:, None]          # per course: [start end, finish end], in loop lengths
         res['strict' if strict else 'loose'] = dict(median=float(np.median(u)), mean=float(u.mean()), p90=float(np.percentile(u, 90)), max=float(u.max()),
+                                                    start_median=float(np.median(u[:, 0])), finish_median=float(np.median(u[:, 1])),
                                                     built_tail_median=float(np.median(tb/loop[:, None])), u=u)
     return res
 
