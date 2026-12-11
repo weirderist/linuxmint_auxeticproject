@@ -24,6 +24,17 @@ check('material clamps = the first / last built rows (courses 0-2 and 17-19 with
 s = now[:, 2]; old_far = s >= s.max() - C          # the old rule on CURRENT positions: the roll's extreme y lies in the middle courses
 check('the old rule on current positions picks other rows (the reason for the fix)', set(np.unique(now[old_far, 0]).astype(int)) != set(np.unique(now[far, 0]).astype(int)), np.unique(now[old_far, 0]))
 
+# (2b) start guess of a step (2026-12-11, the false break of w3): on a specimen rolled past half a turn, the far end rows curl back next to other rows. Points
+# that touch must get almost the same share of the clamp displacement: the MATERIAL rule (pull_fraction) does, the old CURRENT-position rule did not.
+from scipy.spatial import cKDTree
+Rr2 = 2.6; y = built[:, 2]; rolled2 = np.c_[built[:, 0], built[:, 1], Rr2*np.sin(y/Rr2), Rr2*(1 - np.cos(y/Rr2))]          # 9.5 / 2.6 = 3.65 rad: the end curls over
+now2 = rolled2[sel]; Pb2 = sr.material_coords(now2, built); nr, fa = sr.grip_sets(Pb2, 1, 1.0, C); M2 = sr.tape_sets(Pb2, 1, nr, fa)
+fm = sr.pull_fraction(Pb2, 1, M2, nr, fa)
+P2 = now2[:, 1:4]; lo_, hi_ = P2[nr, 1].mean(), P2[fa, 1].mean(); fo = np.clip((P2[:, 1] - lo_)/(hi_ - lo_), 0, 1); fo[nr] = 0; fo[fa] = 1
+pairs = np.array([(i, j) for i, j in cKDTree(P2).query_pairs(0.55) if now2[i, 0] != now2[j, 0]])          # points of neighbouring courses (0.5 apart in this specimen)
+jm, jo = np.abs(fm[pairs[:, 0]] - fm[pairs[:, 1]]).max(), np.abs(fo[pairs[:, 0]] - fo[pairs[:, 1]]).max()
+check('start guess: touching points get nearly the same share with the material rule (< 0.1), not with the old rule (the w3 jump)', jm < 0.1 and jo > 0.5, (jm, jo))
+
 # (3) non-uniform stretch along y (wale, ax 1) of a flat specimen 10 x 40 with cut-side curl
 rng = np.random.default_rng(0); n = 20000
 x0 = rng.uniform(0, 10, n); y0 = rng.uniform(0, 40, n); P0 = np.c_[x0, y0, 0*x0]

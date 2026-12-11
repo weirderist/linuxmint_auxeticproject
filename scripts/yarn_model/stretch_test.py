@@ -27,7 +27,7 @@ import argparse, csv, json, os, pickle, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
-from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains          # MATERIAL clamps and the tape rectangle (2026-12-11)
+from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains, pull_fraction          # MATERIAL clamps and the tape rectangle (2026-12-11)
 
 def load_relaxed(src, p):
     """Sim from relaxed_axis.csv + relaxed_l0.csv (same vertices per course); kb0 from the fold / relax checkpoint when its size matches, else None."""
@@ -161,7 +161,7 @@ def main():
     P = np.vstack([y.X for y in sim.yarns]); cid = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns])
     Pb = material_coords(np.c_[cid, P], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1))
     near, far = grip_sets(Pb, ax, g.grip, pitch); fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
-    M = tape_sets(Pb, ax, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
+    M = tape_sets(Pb, ax, near, far); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
@@ -172,7 +172,7 @@ def main():
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, material_markers=True, gauge_mm=hi - lo)
+               stall_tol=g.stall_tol, stall_move=g.stall_move, material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -240,11 +240,11 @@ def main():
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
-        fr = np.clip((P[:, ax] - lo0)/(hi - lo0), 0.0, 1.0); fr[nearv] = 0.0; fr[farv] = 1.0          # affine start guess; the far clamp moves RIGIDLY by d x gauge, the near clamp stays
-        P[:, ax] += fr*d*Lg; setP(P); hi += d*Lg; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
+        P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
+        setP(P); hi += d*Lg; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
         if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11), saved as positions too (precut_grip*.csv) so stretch_report can recompute it
             Pp = getP(); np.savetxt(os.path.join(g.out, 'precut_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-            Fp, Ip = force(); pre = dict(force_N_precut=Fp, force_imbalance_N_precut=Ip, max_yarn_strain_precut=emax(), **{k + '_precut': v for k, v in tape_strains(tape_measure(Pp, ax, M), m0).items()})
+            Fp, Ip = force(); pre = dict(force_N_precut=Fp, force_imbalance_N_precut=Ip, max_yarn_strain_precut=emax(), closest_over_2R_precut=sv.min_axis_distance(sim)/(2*R), **{k + '_precut': v for k, v in tape_strains(tape_measure(Pp, ax, M), m0).items()})
             if not nb and 'first_break' not in rec:          # WHERE the first yarn breaks: material position along the gauge (0 = near clamp, 1 = far clamp; outside = at a clamp)
                 locs, o = [], 0
                 for y, e in zip(sim.yarns, seg_strains(sim)): locs += [o + int(i) for i in np.where(e > g.break_strain)[0]]; o += len(y.X)
@@ -257,7 +257,7 @@ def main():
             nstep += c; E, conv, stl = solve()
         nb += nstep; F, Fimb = force(); Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
         ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
-        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, crossings=sim.crossings, **(pre or {})))
+        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
         print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, pass-throughs %d' % (
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, sim.crossings), flush=True)
         save_axis(eg); save()

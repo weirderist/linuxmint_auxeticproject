@@ -1,4 +1,4 @@
-## MORNING REPORT FOR K (2026-12-11 06:40, updated 12:30: strip finished, stretch to break running)
+## MORNING REPORT FOR K (2026-12-11 06:40, updated 17:10: strip finished; stretch test reworked; corrected stretch w3 running)
 WHAT RAN
 - Pattern 1 strip (48 courses x 20 wales, single Ne 10, Z recorded, CPI/WPI 22/16 from shell2 S000001, cut edges, uniform set 0.4, bend 0.06,
   mu 0.5, L-BFGS, Kaggle CPU): first push 20:48 FAILED at start (kernel input bug: Kaggle unpacked input.tar). Fixed with two more chain faults
@@ -14,17 +14,23 @@ NUMBERS (so far)
 - STRIP FINISHED (session 2, 12:19; webui/results/fold-P1strip-48x20-s2, on the page): 150/150 settle rounds, 0 pass-throughs, strain 0.05 %,
   interior spacing wale 9.7 % / course 3.3 % (inside Munden 10 %). UNRAVEL at the cut sides (CORRECTED 14:30, sampling bias found by review):
   strict median 0.03, mean 0.16, 90th 0.52, max 0.90 loop lengths; loose max 0.53: LESS than your ~1 loop. Marked "failed" only by the old edge p95 check (47.9 % > 25 %)
-  and the iteration limit. Stretch to break (wale) running on Kaggle CPU since 12:23.
-- nu curve: not yet (needs the fold first; the stretch test now resumes across sessions).
+  and the iteration limit.
+- STRETCH TO BREAK: the first two runs (w1 12:23, w2 15:40) are NOT valid: on the folded strip their clamps held two end TIPS (39 points each).
+  Reworked and committed (1c89c68): material clamps (the end rows), tape rectangle of stitches, the yarn breaks at its measured load (5.08 N at
+  7 %, Nagarajan 2018 x Assefa 2024; E 500 MPa broke it at 2.3 N), tared force, break point interpolated to the breaking strain, stall rule.
+  Running: w3 (strip, auxetic-yarn-1211170217-k) and v1 (8 x 8 check, auxetic-yarn-1211170319-k). nu curve: when w3 reaches the break
+  (several sessions).
 FIRE CAUSE (parity)
 - Not a FIRE defect: the lagged corotation. kb0 is frozen during a solve and re-turned after it; FIRE converges inside a solve, moves further,
   and the re-turn raises its elastic energy ~+0.02 per round (L-BFGS, which stops at its cap, ~0). Plastic set: 0 effect. Options are in
   QUESTIONS FOR K; code left alone; the parity test stays uncommitted.
-CONSTANTS CHANGED: none. Checked: local sources (Sperl, Hasani, Ravandi, Liu, Mohmmed, Spencer, Xiong, all PDFs for friction / set / recovery)
+CONSTANTS CHANGED: one ADDED, none changed: yarn_defaults.YARN_TENACITY 8.60 cN/tex (stretch test only; sources above and in SOURCES.md);
+  the fold's E 500 MPa unchanged (question for you). Earlier: Checked: local sources (Sperl, Hasani, Ravandi, Liu, Mohmmed, Spencer, Xiong, all PDFs for friction / set / recovery)
   and the web (Uster SE 586: qualitative only; Roy 2022 ring-yarn mu 0.36-0.40: no legal free copy). Breaking strain 7 % is now extrapolated
   from 36.9 tex to 59 tex (noted).
 COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66), 70f0f0e (strip session 1
-  results, fold_inputs fallback test, suite 66/66), 09f747e (unravel criterion in every fold, migration map on folded fabric, suite 66/66).
+  results, fold_inputs fallback test, suite 66/66), 09f747e (unravel criterion in every fold, migration map on folded fabric, suite 66/66),
+  25d4944 (Z/S removed, review fixes), 4d5d0da (stretch markers / friction in the force), 1c89c68 (stretch test rework; suite 67/67).
 OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); sliding field: shown as a picture; web restart for the twist
   field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
 
@@ -33,7 +39,7 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
 - 2. Strip session 1 push ........................................................................ done (ended 2026-12-11 ~09:00 at 11.5 h, fetched 09:02 -> webui/results/fold-P1strip-48x20-s1)
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
 - 4. Stretch-to-break prepared ........................................................................ done (2026-12-10 21:30): --resume committed in fc08c7a
-- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); stretch w1 RUNNING (pushed 12:23, auxetic-yarn-1211122306-k, old code) + w2 RUNNING (pushed 15:40, auxetic-yarn-1211154035-k, corrected code)
+- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); w1 / w2 INVALID (tip clamps), w3 / v1 INVALID (start-guess snag, 18:16); w4 RUNNING (strip, pushed 18:22, auxetic-yarn-1211182208-k) + v2 (8 x 8 check, auxetic-yarn-1211182344-k)
 - 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
 - 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
@@ -255,6 +261,31 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
       test_stretch_markers (rolled specimen, clamps, non-uniform stretch with cut-side curl, course direction), test_stretch_test (affine incl. auxetic),
       test_stretch_report (tare, interpolated break, recompute), test_stretch_rupture (Hooke over the free length, break located), test_stretch_resume
       (cfg refusal, yarn record). Dry run on the strip (no relaxation): clamps, tape, yarn E, step-0 force, report: OK.
+- 17:02 COMMIT 1c89c68 pushed (4d5d0da..1c89c68): stretch test rework; suite_t 67/67 ALL OK (test_stretch_resume ran its 12 checks, not skipped).
+- 17:02 PUSH w3 (Pattern 1 strip, wale, to break): folder webui/results/stretch-P1strip-w3 = COPY of fold-P1strip-48x20-s2; args "--direction wale --solver
+  lbfgs --settle 20 --settle-tries 1 --contact-law neckar" (yarn tenacity 8.60 cN/tex, stall rule, 20 rounds per step: defaults) -> kernel
+  auxetic-yarn-1211170217-k, code.tar sha256 129424d0dc695bbd720443e097adead236a75b707ce66d1792f53db4b2a54ebf (= scripts of 1c89c68).
+- 17:03 PUSH v1 (CHECK, not Pattern 1: the 8 x 8 cut piece fully folded at the current defaults, webui/results/20261210-new-8x8-bend006-fold, Ne 12;
+  same args) -> kernel auxetic-yarn-1211170319-k, same code. Purpose: an end-to-end run small enough to reach the first yarn break in one session,
+  to see the piece unfold and stretch before it breaks with the corrected code. w1 / w2 keep running (invalid: tip clamps; not resumable).
+- 17:12-18:06 network outage (api.kaggle.com not resolved; the polls retried; the review agent stopped on the outage, no result).
+- 18:16 w3 COMPLETE after 2 steps, fetched --to webui/results/stretch-P1strip-w3-s1: step 0 force 0.008 N, tape 15.0 x 6.5 mm; grip 0.05 force 0.043 N,
+  tape eps_long 0.050 eps_trans -0.0004; grip 0.10: ONE segment (course 1, 2 % along the gauge, next to the clamped row) at 128 % -> "break", pre-cut force
+  7.2 N, post-cut 0.06 N < 5 % of 7.2 -> TORN. CAUSE (found): the step's start guess moved each point by its CURRENT position along the pull, clamped
+  points forced to 0; on the folded strip the curled clamped course 0 lies next to free course-1 points at the same height, which were jumped 0.31 mm
+  (1.7 R) past the clamped yarn they touch; the contact penalty then stretched one segment. Not a yarn break: a set-up fault. FIX: the start guess uses
+  the MATERIAL position along the gauge (stretch_report.pull_fraction): touching points get almost the same share (test: material rule 0.06, old 0.55
+  on an over-rolled specimen). Also recorded per step and at the pre-cut state: the closest axis distance / 2R; the report WARNS when a break comes with
+  yarns closer than the stiff core (a snag, not the yarn's strength). Stretch tests ALL OK. v1 was pushed with the same guess (likely the same snag).
+- 18:22 PUSH w4 (strip, same args as w3) -> auxetic-yarn-1211182208-k; 18:23 PUSH v2 (8 x 8 check) -> auxetic-yarn-1211182344-k; code.tar sha256
+  2ad8fd57185228550c7b6bcae45a8182ee2c996e0e75ad01b77c41d3e99825f4 (working tree; the commit follows suite_u). Five CPU kernels now (w1 w2 v1 invalid).
+- 18:52 v1 COMPLETE (8 x 8 single jersey, fully folded, Ne 12; old start guess but NO snag), fetched --to webui/results/stretch-8x8-v1-out, report run:
+  END-TO-END WORKS: the piece unfolds and stretches before it breaks: tape length +102 %, plan width -39 %, height range 2.92 -> 2.20 mm before the first
+  break; grip force from 0 to 21.2 N (tared) at the break (interpolated to 7 % between grip 0.82 and the pre-cut state of 0.83); nu -0.07 at first (slight
+  widening) then positive, rising to +0.385 at the break (plain jersey narrows: expected sign). First break: 5 segments of course 7 at 0.93-1.00 of the
+  gauge = AT THE FAR CLAMP (a jaw break; standards discard those: noted for the strip). Recomputed tape strains = the run's own (3.8e-8). Steps not
+  strictly converged: clamp imbalance up to ~2 N near the break (~10 %); the force curve folds back once (14.3 -> 13.8 N at the coarse -> fine step switch).
+  Pictures: webui/results/stretch-8x8-v1-out/graphs_vs_force.png, nu_curve.png, map_grip*.png.
 - 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
 - 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder

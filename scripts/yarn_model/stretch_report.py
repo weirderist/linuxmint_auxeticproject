@@ -50,6 +50,15 @@ def tape_sets(Pb, ax, near, far):
     return dict(A=f((np.abs(s - (slo + 0.25*g)) < 0.05*g) & in_t), B=f((np.abs(s - (slo + 0.75*g)) < 0.05*g) & in_t),
                 C=f((np.abs(t - (tlo + 0.25*w)) < 0.05*w) & in_s), D=f((np.abs(t - (tlo + 0.75*w)) < 0.05*w) & in_s), MID=f(in_s), gauge=(slo, shi))
 
+def pull_fraction(Pb, ax, M, near, far):
+    """Share of the far clamp's displacement given to each point in the start guess of a stretch step, from its MATERIAL position along the gauge (0 at the
+    near clamp, 1 at the far clamp). 2026-12-11: the guess used the CURRENT position, and on the folded strip a curled clamped end row lies next to free
+    points of the next row at the same height: those were jumped 0.31 mm (1.7 R) past the clamped yarn they touch, the contact penalty then stretched one
+    segment to 128 % and the test stopped as torn at grip strain 0.10. Material neighbours touch, and their fractions differ by about their material
+    distance / gauge, so the guess is smooth everywhere."""
+    slo, shi = M['gauge']; fr = np.clip((Pb[:, ax] - slo)/(shi - slo), 0.0, 1.0); fr[near] = 0.0; fr[far] = 1.0
+    return fr
+
 def tape_measure(P, ax, M):
     """Plan-view (camera from above, as the measurement) tape length L (centroid B - centroid A along the pull) and width W (centroid D - centroid C across),
     the 3-D width W3 (|centroid D - centroid C|), the extent of MID across (2nd-98th percentile, the older width) and the height range z of MID (folded vs flat)."""
@@ -203,6 +212,9 @@ def main():
     how = None
     if has_b and b1 >= 1:
         bp, how = break_point(rows, b1, float(rec.get('break_strain', 0.07))); pts.append(dict(kind='first yarn break', **bp)); notes.append('break point: ' + how)
+        pc = rows[b1].get('closest_over_2R_precut')
+        core = rec.get('core_over_R') or 0.69
+        if pc is not None and pc < core: notes.append('WARNING: at the break two yarns were closer than the stiff core (closest axes %.3f x 2R < %.2f): the "break" may be a contact snag, not the yarn reaching its strength' % (pc, core))
         fb = rec.get('first_break')
         if fb: notes.append('first break: %d segment(s), at %s of the gauge (0 = near clamp, 1 = far clamp; outside 0..1 = at a clamp), course(s) %s' % (fb.get('segments', 0), fb.get('gauge_frac'), fb.get('course')))
     for q in pts:
