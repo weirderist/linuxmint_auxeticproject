@@ -43,17 +43,27 @@ def tails(cs, R, built=None):
         out.append((s_[idx[0]], s_[-1] - s_[idx[-1]]) if len(idx) else (s_[-1], s_[-1]))
     return np.array(out), [float(S[off[k + 1] - 1]) for k in range(len(cs))]
 
-def report(d):
+def stats(d):
+    """{'loose': {...}, 'strict': {...}, 'loop_mm': median loop length, 'courses', 'wales'}: unravelled length at the cut sides in LOOP LENGTHS (median, mean,
+    p90, max, built_tail_median) for both rules, plus the per-course array 'u' (courses x [start end, finish end]). Read-only."""
     m = json.load(open(os.path.join(d, 'meta.json'))); R = m['R']; st = m.get('structure') or {}; ncol = st.get('ncol') or m.get('ncol')
     b = courses(os.path.join(d, 'fab_axis.csv')); r = courses(os.path.join(d, 'relaxed_axis.csv'))
     if not ncol: ncol = int(round((b[0][:, 0].max() - b[0][:, 0].min())/(st.get('W') or m['W'])))
-    res = {}
+    tb, Lb = tails(b, R); loop = np.array(Lb)/ncol          # built tail: loose rule (every built contact is an interlooping)
+    res = dict(loop_mm=float(np.median(loop)), courses=len(b), wales=int(ncol))
     for strict in (False, True):
-        tb, Lb = tails(b, R); tr, _ = tails(r, R, b if strict else None); loop = np.array(Lb)/ncol          # built tail: loose rule (every built contact is an interlooping)
-        u = (tr - tb)/loop[:, None]          # per course: [start end, finish end], in loop lengths
+        tr, _ = tails(r, R, b if strict else None); u = (tr - tb)/loop[:, None]          # per course: [start end, finish end], in loop lengths
+        res['strict' if strict else 'loose'] = dict(median=float(np.median(u)), mean=float(u.mean()), p90=float(np.percentile(u, 90)), max=float(u.max()),
+                                                    built_tail_median=float(np.median(tb/loop[:, None])), u=u)
+    return res
+
+def report(d):
+    s = stats(d); res = {}
+    for key, label in (('loose', 'held = touches any other course'), ('strict', 'held = persistent built interlooping')):
+        v = s[key]
         print('%s [%s]: %d courses x %d wales, loop length median %.3f mm; unravelled at the sides (loop lengths): median %.2f, mean %.2f, 90th %.2f, max %.2f; built tail median %.2f loops'
-              % (os.path.basename(os.path.normpath(d)), 'held = persistent built interlooping' if strict else 'held = touches any other course', len(b), ncol, np.median(loop), np.median(u), u.mean(), np.percentile(u, 90), u.max(), np.median(tb/loop[:, None])))
-        res['strict' if strict else 'loose'] = u
+              % (os.path.basename(os.path.normpath(d)), label, s['courses'], s['wales'], s['loop_mm'], v['median'], v['mean'], v['p90'], v['max'], v['built_tail_median']))
+        res[key] = v['u']
     return res
 
 if __name__ == '__main__':

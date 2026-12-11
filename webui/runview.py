@@ -239,8 +239,9 @@ def fields(d):
 
 def migration_grid(f):
     """(courses x loops array of the relative change of the yarn MATERIAL in each loop, NaN where unknown; number of courses with no matched crossings).
-    Same computation as scripts/tools/measure_migration.py: crossings = runs of axis points closer than 2.3 R to a neighbouring course, matched in order where the count
-    is unchanged (a pair that lost crossings at the yarn ends keeps its interior matches; loops beyond the outermost matched crossing at such an end are NaN); each built loop boundary is carried to the relaxed yarn by those crossings, and the loop's yarn = the relaxed arc between its carried boundaries."""
+    Same computation as scripts/tools/measure_migration.py: crossings = runs of axis points closer than 2.3 R to a neighbouring course; since 2026-12-11 each BUILT crossing
+    is followed on its own (tracked(): still a contact within half a crossing spacing on both courses; folding makes and breaks other contacts), lost ones are skipped
+    (loops beyond the outermost followed crossing at a yarn end are NaN); each built loop boundary is carried to the relaxed yarn by those crossings, and the loop's yarn = the relaxed arc between its carried boundaries."""
     if f.mig is not None: return f.mig
     if f.Xr is None: raise HTTPException(404, "no relaxed axis for this folder")
     Cb = {c: X for c, X in zip(f.courses, f.X0)}; Ca = {c: X for c, X in zip(f.courses, f.Xr)}

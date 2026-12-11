@@ -40,7 +40,9 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Shell (kappa, h scales, nu 0.4) | shell2 settings | fitted earlier, not from yarn papers | no | UNSOURCED |
 | Munden band (yardstick only) | 10 % | Spencer p. 281 (plain WOOL) | no | NO (wool) |
 | Edges | cut (K's sample is cut) | K 2026-12-10 | no | (choice) |
-| Sliding (migration) field: end-trim cut-off | a trimmed crossing match is kept only if its mean slide < 0.25 x the pair's median built crossing spacing (measure_migration.END_TRIM_SLIP) | none | no (field not on the page) | UNSOURCED |
+| Sliding (migration) field: tracking window | a built crossing is followed within +- 0.5 x the pair's median built crossing spacing on both courses (measure_migration.TRACK_WINDOW; default match since 2026-12-11, works on folded fabric) | geometric: beyond half a spacing two crossings cannot be told apart | no (field not on the page) | n/a (numerical) |
+| Edge spacing p95 (old cut-edge check) | reported only since 2026-12-11 (was a failure above 25 %); the cut-side criterion is the unravelled length (measure_unravel, recorded in fold_summary 'unravel') | K's target (task 77) | no | n/a |
+| Sliding (migration) field: end-trim cut-off (in-order method only, --order) | a trimmed crossing match is kept only if its mean slide < 0.25 x the pair's median built crossing spacing (measure_migration.END_TRIM_SLIP) | none | no (field not on the page) | UNSOURCED |
 | CPI / WPI of the Pattern 1 runs | 22 / 16 | shell2 run S000001 settings (the project's simulation values); the real sample's CPI / WPI are NOT recorded (data/pattern1_npr/meta.json: null) | New-model form | (input; sample values unknown) |
 
 ## UNSOURCED list for K

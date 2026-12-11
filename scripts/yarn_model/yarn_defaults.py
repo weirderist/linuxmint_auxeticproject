@@ -72,7 +72,7 @@ BREAK_STRAIN = 0.070
 # exactly 10.0 %), so it decided their loop shape. The Munden band is now a reported COMPARISON (spacing_report), not a force. --spacing-tol 0.10 restores it.
 # Resumed runs keep the value they were started with (shell_fold --resume takes omitted options from the run).
 LOOP_SPACING_TOL = 0.0
-EDGE_SPACING_LIMIT = 0.25    # UNSOURCED judgement (2026-12-10, review; K to set): limit on the 95th percentile of the spacing change over the EDGE-row/column loop pairs; no source measures how far the edge loops of a cut cotton jersey open. 25 % fails k19's edges (+55 % wale spacing, neighbours along a course) and passes the wall-on runs (<= +21 %)
+EDGE_SPACING_LIMIT = 0.25    # NOT USED as a failure since 2026-12-11 (K target: unravel length instead); kept for reference. Was: UNSOURCED judgement (2026-12-10, review): limit on the 95th percentile of the spacing change over the EDGE-row/column loop pairs; no source measures how far the edge loops of a cut cotton jersey open. 25 % fails k19's edges (+55 % wale spacing, neighbours along a course) and passes the wall-on runs (<= +21 %)
 MUNDEN_SPACING_BAND = 0.10    # dry -> fully relaxed change of course and wale spacing on plain wool (Spencer p. 281, Munden / Knapton): a yardstick to report against
 SPACING_STIFF = 10.0          # penalty stiffness beyond the tolerance, x EA (numerical, UNSOURCED)
 # Cap on what plastic flow plus creep may ADD to the stress-free state, as axial or surface bending strain. The breaking strain is used: a yarn cannot be permanently set further than it
@@ -87,7 +87,7 @@ YIELD_STRAIN = 0.01
 def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossings, converged, spacing_median=None, spacing_edge_p95=None, spacing_wale_median=None, spacing_course_median=None):
     """spacing_wale_median / spacing_course_median: median change of the INTERIOR wale spacing (neighbours along a course) and course spacing (neighbouring
     courses), each against the Munden band (Spencer p. 281 gives the two separately); spacing_median: the older pooled interior median (used only when the two
-    are not given); spacing_edge_p95: 95th percentile over the EDGE-row/column pairs (EDGE_SPACING_LIMIT)."""
+    are not given); spacing_edge_p95: 95th percentile over the EDGE-row/column pairs: accepted for the callers, NOT a failure since 2026-12-11 (K's target)."""
     """What makes a run unacceptable, as plain sentences (empty list = passed). The 2 percentage points above the spacing tolerance allow for the soft penalty (UNSOURCED)."""
     out = []
     if crossings: out.append('INTERLOOPING CHANGED: yarn passed through yarn %d times' % crossings)
@@ -97,7 +97,8 @@ def run_checks(max_stretch, max_compression, spacing_change, spacing_tol, crossi
     for name, v in (('wale spacing (loops along a course)', spacing_wale_median), ('course spacing (between courses)', spacing_course_median)):
         if v is not None and v > MUNDEN_SPACING_BAND: out.append('median interior %s changed by %.1f %%, beyond the %.0f %% that relaxation changes a real knit (Munden band, Spencer p. 281): the loops are distorted' % (name, 100 * v, 100 * MUNDEN_SPACING_BAND))
     if spacing_wale_median is None and spacing_course_median is None and spacing_median is not None and spacing_median > MUNDEN_SPACING_BAND: out.append('median interior loop spacing changed by %.1f %%, beyond the %.0f %% that relaxation changes a real knit (Munden band, Spencer p. 281): the loops are distorted' % (100 * spacing_median, 100 * MUNDEN_SPACING_BAND))          # review 2026-12-10: a check, not a force (the wall is off)
-    if spacing_edge_p95 is not None and spacing_edge_p95 > EDGE_SPACING_LIMIT: out.append('edge loops have opened: 95th percentile of the spacing change in the edge rows / columns %.1f %%, above %.0f %% (UNSOURCED limit)' % (100 * spacing_edge_p95, 100 * EDGE_SPACING_LIMIT))          # review 2026-12-10: edge pairs only, so the check means the same on small and large pieces
+    # spacing_edge_p95 is REPORTED only (K 2026-12-11, 'do whatever is best' after the question): K's target (task 77) replaced 'edge p95 <= 25 %' with the unravelled side
+    # length against one loop length (scripts/tools/measure_unravel.py), so open edge loops no longer fail a run. The value stays in fold_summary / the log.
     if not converged: out.append('the last solve stopped at its step or iteration limit')
     return out
 

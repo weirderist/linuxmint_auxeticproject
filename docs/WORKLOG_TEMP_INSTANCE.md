@@ -1,4 +1,4 @@
-## MORNING REPORT FOR K (2026-12-11 06:40, updated 09:10: strip session 1 done, session 2 running)
+## MORNING REPORT FOR K (2026-12-11 06:40, updated 12:30: strip finished, stretch to break running)
 WHAT RAN
 - Pattern 1 strip (48 courses x 20 wales, single Ne 10, Z recorded, CPI/WPI 22/16 from shell2 S000001, cut edges, uniform set 0.4, bend 0.06,
   mu 0.5, L-BFGS, Kaggle CPU): first push 20:48 FAILED at start (kernel input bug: Kaggle unpacked input.tar). Fixed with two more chain faults
@@ -10,8 +10,11 @@ NUMBERS (so far)
 - Unravel at the cut sides, k36 cut 8 x 8 (default model, mu 0.5): 0.45 loop lengths (loose) / 0.52 (strict = persistent built interlooping),
   max 0.68 / 1.04; mu 0: 0.31 / 0.54. Your estimate ~1 loop (not tuned toward it).
 - STRIP session 1 (ended 09:00, fetched): fold reached 0.80 of the shell path (stage 9 undone by the 7 % yarn-break guard), then 97/150 settle
-  rounds; 0 pass-throughs, yarn strain 0.05 %. Unravel at the cut sides (round-97 snapshot): loose median -0.03 / max 0.55 loops; strict median
-  0.49, mean 0.69, 90th 1.62, max 3.49 loops. Yarn lags the shell at stages 7-8 (shell rms 0.9-1.4 R). Session 2 (--resume) running since 09:03.
+  rounds; 0 pass-throughs, yarn strain 0.05 %. Yarn lags the shell at stages 7-8 (shell rms 0.9-1.4 R).
+- STRIP FINISHED (session 2, 12:19; webui/results/fold-P1strip-48x20-s2, on the page): 150/150 settle rounds, 0 pass-throughs, strain 0.05 %,
+  interior spacing wale 9.7 % / course 3.3 % (inside Munden 10 %). UNRAVEL at the cut sides: strict (persistent interlooping) median 0.49, mean
+  0.62, 90th 1.50, max 2.70 loop lengths; loose max 0.55. Your estimate ~1 loop. Marked "failed" only by the old edge p95 check (47.9 % > 25 %)
+  and the iteration limit. Stretch to break (wale) running on Kaggle CPU since 12:23.
 - nu curve: not yet (needs the fold first; the stretch test now resumes across sessions).
 FIRE CAUSE (parity)
 - Not a FIRE defect: the lagged corotation. kb0 is frozen during a solve and re-turned after it; FIRE converges inside a solve, moves further,
@@ -20,8 +23,8 @@ FIRE CAUSE (parity)
 CONSTANTS CHANGED: none. Checked: local sources (Sperl, Hasani, Ravandi, Liu, Mohmmed, Spencer, Xiong, all PDFs for friction / set / recovery)
   and the web (Uster SE 586: qualitative only; Roy 2022 ring-yarn mu 0.36-0.40: no legal free copy). Breaking strain 7 % is now extrapolated
   from 36.9 tex to 59 tex (noted).
-COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66). Uncommitted: one extra test line
-  (fold_inputs fallback), docs.
+COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66), 70f0f0e (strip session 1
+  results, fold_inputs fallback test, suite 66/66).
 OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S); sliding field on the page or not; web restart for the twist
   field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
 
@@ -30,12 +33,14 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S
 - 2. Strip session 1 push ........................................................................ done (ended 2026-12-11 ~09:00 at 11.5 h, fetched 09:02 -> webui/results/fold-P1strip-48x20-s1)
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
 - 4. Stretch-to-break prepared ........................................................................ done (2026-12-10 21:30): --resume committed in fc08c7a
-- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... session 1 checked; session 2 RUNNING (pushed 2026-12-11 09:03, auxetic-yarn-1211090323-k, same code a6f62765...); stretch after it
+- 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); stretch w1 RUNNING (pushed 12:23, auxetic-yarn-1211122306-k)
 - 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
 - 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
 
 ## QUESTIONS FOR K
+- (12-11, ANSWERED: done 12:45) migration on folded fabric: tracked crossing match; strip map docs/img/P1strip_maps.png.
+- (12-11, ANSWERED by K "do whatever is best": done 12:45) edge p95 no longer fails a run; unravel recorded in fold_summary.
 - FIRE parity (before the GPU runs): cause = lagged corotation (kb0 frozen during a solve, re-turned after); FIRE converges inside a solve, moves further, and the re-turn raises its energy ~+0.02 per round (L-BFGS ~0). Options: (a) rotate kb0 with the frame inside the energy (consistent for both solvers; changes every run's physics path -> your sign-off), (b) bound FIRE's travel per solve so the lag stays small (FIRE-only, slower), (c) keep the scheme and compare solvers only at the lagged fixed point. No-change option taken; parity test left uncommitted.
 - Z/S: Hasani et al. 2014 (local folder; pp. 1, 4, Table 5; 27 Ne cotton/polyester ring yarn) measured MORE curl for Z-twist than S-twist single jersey (twist torque adds to the curling moment). The model records Z/S with no effect (your decision: no twist drive). Want a twist drive later, or keep 'recorded, no effect' and state the gap in the report? (No-change option taken.)
 
@@ -137,6 +142,39 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S gap (Hasani: Z curls more than S
 - 09:03 PUSH strip session 2: push_logged.sh webui/results/fold-P1strip-48x20-s1 --fold --cpu --job s2 "--solver lbfgs --ne 10.0 --outer 150
   --settle-rounds 150 --macro --maxiter 300 --sides 16 --contact-outer auto --corotate --twist-dir Z --resume" -> kernel auxetic-yarn-1211090323-k,
   code.tar sha256 a6f627658b4553ce975a3844bd7af8be4efa5c15f0ae3a63ccf5889e1b5a1e5e (= session 1). 53 settle rounds left (~4-5 h at session 1's rate).
+- 09:36-11:58 the session 2 poll ended on a network error (api.kaggle.com not resolved) and was NOT restarted until 11:58 (my miss against your
+  polling rule); the kernel kept running. The poll now retries through network errors instead of exiting.
+- 12:00 COMMIT 70f0f0e pushed (fc08c7a..70f0f0e): worklog, PARAMETER_TABLE, fold_inputs fallback test. Full suite 66/66 (suite_n).
+- 12:19 STRIP SESSION 2 COMPLETE, fetched whole --to webui/results/fold-P1strip-48x20-s2 (the FINISHED strip; on the simulator page, the page builds
+  the baseline tube on first open). 150/150 settle rounds; E 20.627 (round 97) -> 20.620 (round 143) -> 20.623 (round 150: rose 3e-4 over the last
+  6 rounds, the lagged re-turn / friction re-anchoring; not settled to a minimum). Yarn strain largest 0.052 % (T/EA 0.31 %); 0 pass-throughs.
+  INTERIOR spacing (loop centres): wale 9.7 %, course 3.3 % (Munden band 10 % each: both inside). Spacing over all pairs: median 7.9 %, 95th 27 %.
+  shell_fold marks the run "failed" on two OLD criteria: edge p95 47.9 % > 25 % (the criterion you replaced with the unravel measure; the check
+  itself NOT changed by me: not allowed alone; QUESTION FOR K below) and the last solve at its iteration limit.
+  UNRAVEL (final relaxed_axis.csv): loose median -0.01, mean 0.08, 90th 0.47, max 0.55 loop lengths; STRICT median 0.49, mean 0.62, 90th 1.50,
+  max 2.70 (loop length 6.21 mm). Against your ~1 loop: strict mean 0.62, 90th 1.5: same order, somewhat below on average, a few courses above.
+- 12:23 PUSH stretch test w1 (wale, to break): folder webui/results/stretch-P1strip-w1 = a COPY of fold-P1strip-48x20-s2; push_logged.sh ...
+  --stretch --cpu --job w1 "--direction wale --solver lbfgs --settle 40 --settle-tries 25 --contact-law neckar" -> kernel auxetic-yarn-1211122306-k,
+  code.tar sha256 a6f62765... (scripts unchanged since fc08c7a). Checked first: the fold's soft layer (tpi 0 -> radius 1.0 R, Neckar law) is what
+  stretch_test computes with the same defaults. Later sessions: same args + --resume from a --to copy.
+- 12:35 MIGRATION (sliding) field on the finished strip: scripts/tools/measure_migration.py matched only 2 of 95 course-neighbour pairs (93 changed
+  their crossing count: folding makes and breaks contacts between courses, which the in-order crossing match cannot follow; on the flat 8 x 8 cut
+  piece 48/64 loops were matched). So NO material migration map for the strip yet: a GAP, reported, not patched overnight (a new matching method
+  would be a design choice). Course length -0.30 %. The page's Loop-length button (rest length) and the strain map work on the strip as before.
+- 12:45 K (live): "do whatever is best. i just want my goals accomplished" -> both open questions answered by doing them:
+  (1) The edge p95 check no longer FAILS a run (yarn_defaults.run_checks; value still printed and stored); shell_fold now computes K's cut-side
+      criterion itself and stores it in fold_summary.json 'unravel' (loose + strict: median, mean, p90, max in loop lengths; measure_unravel.stats).
+      test_shellfold_chain checks it (ALL OK).
+  (2) MIGRATION on folded fabric: measure_migration.tracked() follows each BUILT crossing on its own (still a contact within +-0.5 x the pair's median
+      crossing spacing on both courses; arc = material coordinate since the yarn strain is ~0.05 %); new contacts made by the fold are ignored, lost ones
+      skipped. Default for the tool and the runview field ('order' kept as --order / method='order'). Checks: flat cut-mu05 gives the same pairs (14) and
+      the same median slide as the in-order match; a synthetic bulge that makes a new interior contact gives the expected slide (in-order fails it).
+      STRIP RESULT: 94 of 94 course pairs followed, 123 of 4196 built crossings lost (mostly at the cut ends); slide through a crossing median 0.26 mm
+      (1.4 R), 95th 0.77, max 1.55. Per-loop yarn material vs built: 909 of 960 loops valued; |change| median 4.6 %, 5th -12.1 %, 95th +10.8 %,
+      range -23.7..+20.4 %, course length -0.30 %. Pattern seen: alternating wales gain / lose (per-wale means -8.9..+6.3 %), strongest at the
+      knit/purl block borders (wales 8-10) and the cut sides. NOTE: on the flat 8 x 8 the same tool gave |change| median 4.2 %: the size is similar.
+      Picture: docs/img/P1strip_maps.png (pattern | material per loop | axial strain per loop; axial strain is tiny, max ~0.01 %).
+      The field stays OFF the page (K 12-10); the picture is how it is shown.
 
 # Worklog of the temporary instance (started 2026-12-09 20:45 IST)
 

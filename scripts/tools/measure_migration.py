@@ -76,11 +76,51 @@ def matched(pb, pa):
     return keep, changed, trimmed
 
 
-def landmarks(Cb, Ca, R):
+TRACK_WINDOW = 0.5          # geometric bound (2026-12-11): a built crossing is looked for in the relaxed state within +- this fraction of the median built spacing of that
+                            # pair's crossings, on BOTH courses; beyond half a spacing two neighbouring crossings cannot be told apart (not a physical constant)
+
+
+def _arc(P): return np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+
+
+def tracked(Cb, Ca, R):
+    """Crossing match that tolerates FOLDING (2026-12-11, K: 'do whatever is best'): folding makes and breaks contacts between courses, so the in-order match of
+    matched() fails (Pattern 1 strip: 2 of 95 pairs). Each BUILT crossing of a course-neighbour pair (course arc s_b, neighbour arc t_b) is followed on its own: in the
+    relaxed state the closest approach between the two courses is searched with course arc within s_b +- w and neighbour arc within t_b +- w (w = TRACK_WINDOW x the
+    pair's median built crossing spacing); it is matched when that approach is still a contact (< 2.3 R), else it is LOST. New contacts elsewhere are ignored.
+    Returns ({pair: (built arcs kept, relaxed arcs kept, first built crossing lost, last built crossing lost)}, crossings total, crossings lost)."""
+    ks = sorted(Cb); keep, n_all, n_lost = {}, 0, 0
+    for a, k in enumerate(ks):
+        Pb, Pa = Cb[k], Ca[k]; sb_k, sa_k = _arc(Pb), _arc(Pa)
+        for nb in (ks[a - 1] if a > 0 else None, ks[a + 1] if a + 1 < len(ks) else None):
+            if nb is None: continue
+            Qb, Qa = Cb[nb], Ca[nb]; tb_n, ta_n = _arc(Qb), _arc(Qa)
+            d, idx = cKDTree(Qb).query(Pb); near = d < 2.3*R; i = 0; sb, tb = [], []
+            while i < len(Pb):
+                if near[i]:
+                    j = i
+                    while j + 1 < len(Pb) and near[j + 1]: j += 1
+                    c = i + int(np.argmin(d[i:j + 1])); sb.append(sb_k[c]); tb.append(tb_n[idx[c]]); i = j + 1
+                else: i += 1
+            if len(sb) < 2: continue
+            w = TRACK_WINDOW*float(np.median(np.diff(sb))); ok_b, ok_a = [], []
+            for s0, t0 in zip(sb, tb):
+                n_all += 1; mk = np.abs(sa_k - s0) < w; mn = np.abs(ta_n - t0) < w
+                if mk.any() and mn.any():
+                    dd, _ = cKDTree(Qa[mn]).query(Pa[mk]); c = int(np.argmin(dd))
+                    if dd[c] < 2.3*R: ok_b.append(s0); ok_a.append(sa_k[np.flatnonzero(mk)[c]]); continue
+                n_lost += 1; ok_b.append(np.nan); ok_a.append(np.nan)
+            ok_b, ok_a = np.array(ok_b), np.array(ok_a); m = ~np.isnan(ok_b)
+            if m.sum() < 2: continue
+            keep[(k, nb)] = (ok_b[m], ok_a[m], int(not m[0]), int(not m[-1]))
+    return keep, n_all, n_lost
+
+
+def landmarks(Cb, Ca, R, method='track'):
     """{course: (s_built, s_relaxed, L_built, L_relaxed, lo, hi)}: the arc positions of every matched crossing of that course (with either neighbour), sorted along the built
     course, plus the yarn ends (0 and the course length); lo..hi = the built arc span where loops can be carried: the yarn ends, except that at an end where a pair of this
     course lost unmatched crossings the span stops at the outermost matched crossing. None for a course with no matched pair. Cb and Ca: same course keys and sampling."""
-    pb, Lb = crossings(Cb, R); pa, La = crossings(Ca, R); keep, _, _ = matched(pb, pa); out = {}
+    pb, Lb = crossings(Cb, R); pa, La = crossings(Ca, R); keep = tracked(Cb, Ca, R)[0] if method == 'track' else matched(pb, pa)[0]; out = {}          # method 'order' = the in-order match (flat pieces, before 2026-12-11)
     for k in Cb:
         ks = [key for key in keep if key[0] == k]
         if not ks: out[k] = None; continue
@@ -91,12 +131,12 @@ def landmarks(Cb, Ca, R):
     return out
 
 
-def loop_material(Cb, Ca, R, bounds):
+def loop_material(Cb, Ca, R, bounds, method='track'):
     """{course: relative change of the yarn in each loop (array, one per loop; NaN for a loop outside the matched span) or None}. bounds = {course: arc positions of the
     loop boundaries in the BUILT course}. A loop boundary is carried to the relaxed course by the crossings around it (piecewise linear in arc between neighbouring
     crossings), so a loop's yarn after relaxation = the relaxed arc between its two carried boundaries; change = that / its built arc - 1 (negative = yarn slid out of the
     loop through its crossings). On a course that lost crossings at a cut end, loops reaching beyond the outermost matched crossing at that end are NaN (unknown)."""
-    lm = landmarks(Cb, Ca, R); out = {}
+    lm = landmarks(Cb, Ca, R, method); out = {}
     for k, b in bounds.items():
         if lm.get(k) is None: out[k] = None; continue
         sb, sa, _, _, lo, hi = lm[k]; b = np.asarray(b, float); a = np.interp(b, sb, sa); db = np.diff(b)
@@ -106,26 +146,29 @@ def loop_material(Cb, Ca, R, bounds):
     return out
 
 
-def migration(d):
+def migration(d, method='track'):
     R = json.load(open(os.path.join(d, 'meta.json')))['R']
     Ca = courses(np.loadtxt(os.path.join(d, 'relaxed_axis.csv'), delimiter=',', skiprows=1))
     Cb = courses(np.loadtxt(os.path.join(d, 'fab_axis.csv'), delimiter=',', skiprows=1), {k: len(P) for k, P in Ca.items()})
     pb, Lb = crossings(Cb, R); pa, La = crossings(Ca, R)
     slid, gap = [], []
-    keep, changed, trimmed = matched(pb, pa); used = len(keep)
+    if method == 'track': keep, n_all, n_lost = tracked(Cb, Ca, R); changed, trimmed = n_lost, sum(1 for v in keep.values() if v[2] or v[3])
+    else: keep, changed, trimmed = matched(pb, pa); n_all = None
+    used = len(keep)
     for sb, sa, _, _ in keep.values(): slid.append(sa - sb); gap.append(np.diff(sa)/np.diff(sb) - 1.0)
     total = [La[k]/Lb[k] - 1.0 for k in Lb if k in La]
     if not used: return dict(courses=len(pb), used=0, changed=changed, trimmed=0)
     slid, gap = np.concatenate(slid), np.concatenate(gap)
-    return dict(courses=len(pb), used=used, changed=changed, trimmed=trimmed, slid_med=float(np.median(np.abs(slid))), slid_p95=float(np.percentile(np.abs(slid), 95)), slid_max=float(np.abs(slid).max()),
+    return dict(method=method, crossings=n_all, courses=len(pb), used=used, changed=changed, trimmed=trimmed, slid_med=float(np.median(np.abs(slid))), slid_p95=float(np.percentile(np.abs(slid), 95)), slid_max=float(np.abs(slid).max()),
                 gap_med=float(np.median(np.abs(gap))), gap_p95=float(np.percentile(np.abs(gap), 95)), gap_lo=float(gap.min()), gap_hi=float(gap.max()), length=float(np.median(total)), R=R)
 
 
 if __name__ == '__main__':
-    for d in sys.argv[1:]:
-        m = migration(d); name = os.path.basename(os.path.normpath(d))
-        if not m['used']: print('%-20s no course-neighbour pair kept its number of crossings (%d of %d changed)' % (name, m['changed'], m['courses'])); continue
+    meth = 'order' if '--order' in sys.argv else 'track'
+    for d in [a for a in sys.argv[1:] if a != '--order']:
+        m = migration(d, meth); name = os.path.basename(os.path.normpath(d))
+        if not m['used']: print('%-20s no course-neighbour pair could be matched (%s)' % (name, meth)); continue
         print(('%-20s yarn slid through a crossing: median %.3f mm, 95th %.3f, max %.3f (R %.3f mm) | yarn between crossings changed: median %.1f %%, 95th %.1f %%, range %+.0f..%+.0f %% |'
-              ' course length %+.2f %% | %d course-neighbour pairs matched, %d with a changed crossing count'
-              % (name, m['slid_med'], m['slid_p95'], m['slid_max'], m['R'], 100*m['gap_med'], 100*m['gap_p95'], 100*m['gap_lo'], 100*m['gap_hi'], 100*m['length'], m['used'], m['changed'])
-              + (' (%d of them kept after trimming unmatched end crossings)' % m['trimmed'] if m['trimmed'] else '')))
+              ' course length %+.2f %% | %d course-neighbour pairs matched' % (name, m['slid_med'], m['slid_p95'], m['slid_max'], m['R'], 100*m['gap_med'], 100*m['gap_p95'], 100*m['gap_lo'], 100*m['gap_hi'], 100*m['length'], m['used']))
+              + (' (tracked: %d of %d built crossings lost, %d pairs with a lost end crossing)' % (m['changed'], m['crossings'], m['trimmed']) if meth == 'track'
+                 else ', %d with a changed crossing count (%d kept after trimming unmatched end crossings)' % (m['changed'], m['trimmed'])))

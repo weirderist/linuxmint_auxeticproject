@@ -27,4 +27,6 @@ with tempfile.TemporaryDirectory() as d:
     if os.path.isfile(os.path.join(d, 'fold_summary.json')):
         sm = json.load(open(os.path.join(d, 'fold_summary.json'))); m = json.load(open(os.path.join(d, 'meta.json')))
         check('twist direction recorded (S), yarn count Ne 10 in the build', (sm.get('material') or {}).get('twist_dir') == 'S' and abs(float((m.get('structure') or {}).get('ne') or m.get('ne') or 0) - 10.0) < 1e-9, ((sm.get('material') or {}).get('twist_dir'), (m.get('structure') or {}).get('ne'), m.get('ne')))
+        uv = sm.get('unravel') or {}
+        check('unravelled side length recorded in the summary (K target, 2026-12-11), both rules, in loop lengths', all(k in uv and all(q in uv[k] for q in ('median', 'mean', 'p90', 'max')) for k in ('loose', 'strict')) and uv.get('loop_mm', 0) > 0, uv)
 print('ALL OK' if ok else 'FAILURES')
