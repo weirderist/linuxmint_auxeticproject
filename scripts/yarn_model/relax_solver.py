@@ -82,8 +82,83 @@ BEND_MIN = None          # smallest bend radius of the yarn axis (model length u
                          # own radius R would put the fibres on the inside of the bend through each other (and the drawn tube folds over itself, K 2026-12-07: 'crimped fold')
 BEND_STIFF = 100.0       # extra bending stiffness beyond that curvature, x EI (numerical penalty like STRAIN_STIFF, UNSOURCED)
 SPACING = None           # loop-shape limit: (cell of every vertex, vertices per cell, neighbour pairs, built distance, tolerance, stiffness); set_spacing()
-def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None):
+COROT_INSIDE = True       # 2026-12-12 (K: "fix the mismatch and run fire"): the corotated rest curvature is part of the energy (option a of the 2026-12-10 FIRE parity diagnosis).
+                          # Before, kb0 was turned between solves and frozen during one (lagged): FIRE, which converges inside a solve, then jumped up ~+0.02 per round at the
+                          # re-turn while L-BFGS (stopped at its cap) did not, so the two solvers did not minimise the same function. False = the old lagged scheme (resumes of
+                          # runs started before this change keep it).
+
+def _polar_fwd_iter(H):
+    """Rotation factor R of the polar decomposition H = R S of each 3 x 3 matrix: Newton iteration with determinant scaling (Higham 1986, SIAM J. Sci. Stat. Comput. 7, 1160),
+    R <- (g R + R^-T / g)/2, g = |det R|^(-1/3), R^-T = cofactor / det; run until no entry moves more than 1e-13 (at most 30 steps; quadratic convergence, ~6-8 steps here)."""
+    def step(R):
+        r0, r1, r2 = R[:, 0], R[:, 1], R[:, 2]
+        c0 = jnp.cross(r1, r2); c1 = jnp.cross(r2, r0); c2 = jnp.cross(r0, r1)          # rows of the cofactor matrix
+        det = jnp.sum(r0*c0, 1); g = jnp.abs(det)**(-1.0/3.0)
+        return 0.5*(g[:, None, None]*R + jnp.stack([c0, c1, c2], 1)/(det*g)[:, None, None])
+    def cond(c): return (c[2] < 30) & (c[1] > 1e-13)
+    def body(c):
+        R1 = step(c[0]); return R1, jnp.max(jnp.abs(R1 - c[0])), c[2] + 1
+    R0 = H/(jnp.sqrt(jnp.sum(H*H, (1, 2)))[:, None, None] + 1e-300)
+    return jax.lax.while_loop(cond, body, (R0, jnp.asarray(1.0, H.dtype), 0))[0]
+
+@jax.custom_vjp
+def _polar(H):
+    """Polar rotation of each 3 x 3 H (equal to the Kabsch rotation, frame_rotations, whenever det H > 0). Used instead of an SVD inside the energy because the SVD's derivative
+    divides by DIFFERENCES of singular values (infinite for a neighbourhood with two equal in-plane spreads) while the polar factor's divides by their SUMS."""
+    return _polar_fwd_iter(H)
+
+def _polar_f(H):
+    R = _polar_fwd_iter(H); return R, (R, H)
+
+def _polar_b(res, G):
+    """Closed-form derivative of the polar factor (implicit differentiation of H = R S, S symmetric): with M = R^T G and w the axial vector of skew(M), the cotangent of H is
+    2 R [z]x with (tr S I - S) z = w (from S [z]x + [z]x S = [(tr S I - S) z]x for symmetric S). One 3 x 3 solve per vertex instead of back-propagating the iteration."""
+    R, H = res; S = jnp.einsum('nji,njk->nik', R, H); S = 0.5*(S + jnp.swapaxes(S, 1, 2))
+    M = jnp.einsum('nji,njk->nik', R, G); K = 0.5*(M - jnp.swapaxes(M, 1, 2))
+    w = jnp.stack([K[:, 2, 1], K[:, 0, 2], K[:, 1, 0]], 1)
+    T = jnp.trace(S, axis1=1, axis2=2)[:, None, None]*jnp.eye(3) - S
+    t0, t1, t2 = T[:, 0], T[:, 1], T[:, 2]; c0 = jnp.cross(t1, t2); c1 = jnp.cross(t2, t0); c2 = jnp.cross(t0, t1)          # T symmetric: T^-1 = cofactor / det (rows c0, c1, c2)
+    z = (c0*w[:, :1] + c1*w[:, 1:2] + c2*w[:, 2:])/jnp.sum(t0*c0, 1)[:, None]
+    Z = jnp.stack([jnp.stack([0*z[:, 0], -z[:, 2], z[:, 1]], 1), jnp.stack([z[:, 2], 0*z[:, 0], -z[:, 0]], 1), jnp.stack([-z[:, 1], z[:, 0], 0*z[:, 0]], 1)], 1)
+    return (2.0*jnp.einsum('nij,njk->nik', R, Z),)
+
+_polar.defvjp(_polar_f, _polar_b)
+
+def _cof(H):
+    """Cofactor matrix of each 3 x 3 H (rows h1 x h2, h2 x h0, h0 x h1) = det(H) H^-T; for H = U diag(s) V^T it is U diag(s2 s3, s1 s3, s1 s2) V^T."""
+    return jnp.stack([jnp.cross(H[:, 1], H[:, 2]), jnp.cross(H[:, 2], H[:, 0]), jnp.cross(H[:, 0], H[:, 1])], 1)
+
+def _corot_inside(X, A, nb, kbf, kb0_lag):
+    """kb0 = Q(X) kbf with Q the PROPER best rotation (Kabsch, as corotate_kb0) of each vertex's baseline neighbourhood (A: centred baseline positions, nb: their indices)
+    to the current positions, but differentiable so the bending forces include the turn of the frame. H = sum_k a_k b_k^T = A^T X[nb] (A is centred, so B's mean drops out).
+    Q = polar(Hn + cof(Hn))^T with Hn = H / |H|_F (review 2026-12-12): with the signed SVD Hn = U diag(s1, s2, s3) V^T (U, V proper rotations, s3 < 0 when the
+    neighbourhood is turned inside out) the sum is U diag(s1 + s2 s3, s2 + s1 s3, s3 + s1 s2) V^T, whose polar factor is U V^T = the Kabsch rotation whenever the
+    three entries are positive: for every det H > 0 (identical to polar(H)) and for an inverted thin neighbourhood (|s3| small), where polar(H) alone would be a
+    REFLECTION and jump at det H = 0. In a 4 % clamped test sheet 3 of 70 neighbourhoods inverted during the solve. Rows where even the sum has det <= 1e-9 (a
+    strongly inverted 3-D neighbourhood) keep kb0_lag, the curvature turned by the Kabsch rotation at the start of the solve."""
+    H = jnp.einsum('nki,nkj->nij', A, X[nb]); Hn = H/(jnp.sqrt(jnp.sum(H*H, (1, 2)))[:, None, None] + 1e-300); Ht = Hn + _cof(Hn)
+    ok = jnp.sum(Ht[:, 0]*jnp.cross(Ht[:, 1], Ht[:, 2]), 1) > 1e-9
+    R = _polar(jnp.where(ok[:, None, None], Ht, jnp.eye(3)))          # the identity where not ok: no NaN enters the gradient through the unused branch
+    return jnp.where(ok[:, None], jnp.einsum('nji,nj->ni', R, kbf), kb0_lag)
+
+def set_corot(sim, X, P0, kbf, nb):
+    """The drivers' corotation step: sim.kb0 = the rest curvature turned with the fabric at positions X (as before), and the reference kept on sim so relax() passes it into the
+    energy (corot_args) when COROT_INSIDE. kbf, nb: rows of the CURRENT interior vertices (interior_index order)."""
+    sim.kb0 = corotate_chunked(X, P0, kbf, nb); sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float))
+
+def corot_args(sim):
+    """(A, nb, kbf) for _energy's cr, or None (no corotation, or COROT_INSIDE off). Rows must match sim.kb0 (checked)."""
+    c = getattr(sim, 'corot_in', None)
+    if c is None or not COROT_INSIDE: return None
+    P0, nb, kbf = c
+    if len(kbf) != len(sim.kb0): raise ValueError('corot_in rows (%d) do not match kb0 (%d): call set_corot after the yarns changed' % (len(kbf), len(sim.kb0)))
+    if len(kbf) == 0: return None
+    A = P0[nb] - P0[nb].mean(1, keepdims=True)
+    return (A, nb, kbf)
+
+def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None, cr=None):
     X = x.reshape(-1, 3)
+    if cr is not None: kb0 = _corot_inside(X, *cr, kb0)          # 2026-12-12 (K: "fix the mismatch"): rest curvature turned with the fabric INSIDE the energy (see corot_args)
     e = X[seg[:, 1]] - X[seg[:, 0]]; l = jnp.sqrt(jnp.sum(e*e, 1) + 1e-30)
     if LAW is None: Es = 0.5*EA*jnp.sum((l - l0)**2/l0)
     else:       # measured piecewise-linear law: force = EA x tau(strain), energy = EA l0 W(strain), W the integral of tau. A linear law (tau = strain, W = strain^2/2) is exactly the line above.
@@ -543,9 +618,9 @@ def shell_deviation(sim):
 def energy_parts(sim, kc, E):
     EA, EI = bend_stiffness(sim, E); off, seg, tri, l0, lbar = pack(sim); pairs, pm, _ = near_pairs(sim, off)
     x = np.vstack([y.X for y in sim.yarns]).ravel(); kb0 = baseline_curvature(sim, tri); sa, s0 = shell_args(sim), shell_args(sim, False)
-    ta = twist_args(sim, tri, E); tot = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta))
-    st = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, 0.0, 0.0, 0.0, *s0)); bd = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, EI, 0.0, 0.0, *s0))
-    sh = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, 0.0, 0.0, 0.0, *sa))
+    ta = twist_args(sim, tri, E); cr = corot_args(sim); tot = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, cr=cr))
+    st = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, 0.0, 0.0, 0.0, *s0, cr=cr)); bd = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, EI, 0.0, 0.0, *s0, cr=cr))
+    sh = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, 0.0, 0.0, 0.0, *sa, cr=cr))
     tw = float(0.5*ta[1]*_torsion(jnp.asarray(x).reshape(-1, 3), tri, _kb_np(sim, tri)[0], ta[0], ta[2])[0]) if ta else 0.0
     lim = spacing_state(sim)[0] if kc else 0.0
     return dict(total=tot, stretch=st, bend=bd, shell=sh, torsion=tw, limits=lim, contact=tot - st - bd - sh - tw - lim)
@@ -562,7 +637,8 @@ def energy_function(sim, kc, E, friction=True):
         keep = copy.deepcopy(getattr(sim, 'fric_anchor', None))
         try: fr = friction_args(sim, x, pairs, pm, kc)
         finally: sim.fric_anchor = keep
-    def f(xx): return float(_energy(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr))
+    cr = corot_args(sim)
+    def f(xx): return float(_energy(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr, cr=cr))
     return f, x
 
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
@@ -634,7 +710,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
-        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); bfr = bend_friction_args(sim, x0, tri); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr)
+        ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); bfr = bend_friction_args(sim, x0, tri); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr, corot_args(sim))
         if MACRO:       # variables: three scaled bending modes (unit = the edge of the sheet moves by about one yarn radius) + the positions, re-referenced to the current shape every round
             P = x0.reshape(-1, 3); c = 0.5*(P.max(0) + P.min(0)); L = np.maximum(P.max(0) - P.min(0), 10*sim.R); sc = np.array([8*sim.R/L[0]**2, 8*sim.R/L[1]**2, 4*sim.R/(L[0]*L[1])])
             f = lambda v: tuple(np.asarray(t, float) for t in _vgm(v, c, sc, *args)); res = minimize(f, np.r_[np.zeros(3), x0], jac=True, method='L-BFGS-B', options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=1e-9))
@@ -646,13 +722,14 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
                     xf, Ef, gmax, steps, conv = fire_min(xf, args, maxit=min(FIRE_REBUILD, FIRE_MAXIT - done), gtol=gtol, box=(step or CONTACT_STEP)*sim.R, fixed=fixed); done += steps          # always bounded: the list is only valid that far
                     watch(sim, np.vstack([y.X for y in sim.yarns]), xf.reshape(-1, 3), seg, off)
                     for y, o in zip(sim.yarns, off): y.X = xf.reshape(-1, 3)[o:o+len(y.X)].copy()
-                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr)          # friction anchored at the ROUND start, as in the L-BFGS branch (a re-anchor per rebuild let FIRE slide further)
+                    pairs, pm, npair = near_pairs(sim, off); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr, corot_args(sim))          # friction anchored at the ROUND start, as in the L-BFGS branch (a re-anchor per rebuild let FIRE slide further)
                     gmax = float(np.abs(np.asarray(_fire_fns()['gfun'](jnp.asarray(xf), *jax.tree_util.tree_map(jnp.asarray, args))*(1.0 if fixed is None else ~np.asarray(fixed)))).max()); Ef = float(_vg(xf, *args)[0])
                     if gmax < gtol: conv = True; break          # converged WITH the rebuilt contact list
                     conv = False
                 res = type('R', (), dict(x=xf, fun=Ef, nit=done, message=('FIRE converged' if conv else 'FIRE step cap'), gmax=gmax, conv=conv))(); X = xf.reshape(-1, 3)
             else:
-                f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *args))
+                ja = jax.tree_util.tree_map(jnp.asarray, args)          # review 2026-12-12: once per solve, not per iteration (the corotation neighbourhoods are ~150 MB per 100k vertices)
+                f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *ja))
                 box = None if step is None else Bounds(x0 - step*sim.R, x0 + step*sim.R)          # step (x R, L-BFGS only): see CONTACT_STEP
                 if fixed is not None:
                     lo = np.full_like(x0, -np.inf) if box is None else box.lb.copy(); hi = np.full_like(x0, np.inf) if box is None else box.ub.copy(); lo[fixed] = hi[fixed] = x0[fixed]; box = Bounds(lo, hi)

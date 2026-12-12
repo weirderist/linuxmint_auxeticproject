@@ -147,7 +147,7 @@ def corot_resume(co, ck):
 
 def corot_apply(sim, co):
     """sim.kb0 = the flat-build curvature turned to the current positions."""
-    sim.kb0 = corot_chunked(np.vstack([y.X for y in sim.yarns]), co['P0'], co['kb_flat'], co['nb'])
+    sv.set_corot(sim, np.vstack([y.X for y in sim.yarns]), co['P0'], co['kb_flat'], co['nb'])          # 2026-12-12: also hands the reference to the energy (relax_solver.COROT_INSIDE)
 
 def corot_back(sim, co, d):
     """Inverse turn of per-vertex vectors d (current frame) into the flat-build frame: corotate_kb0 with the two position sets swapped (the Kabsch rotation of the transposed problem is the inverse rotation)."""
@@ -322,10 +322,12 @@ def main():
     a.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='stop: relative energy change per outer round below this (with no rest-length change and little movement) for --stall-rounds rounds ends the run as settled (0 = off; on by default since 2026-11-28)')
     a.add_argument('--stall-rounds', type=int, default=YD.STANDARD['stall_rounds']); a.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per outer round allowed for the early stop, x R')
     a.add_argument('--shell-sub', type=int, default=2, help='shell mesh cells per stitch side'); a.add_argument('--shell-steps', type=int, default=15); a.add_argument('--shell-iter', type=int, default=400)
+    a.add_argument('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy, so FIRE and L-BFGS minimise the same function (relax_solver.COROT_INSIDE); --no-corot-inside = the old lagged turn between solves. A resume of a checkpoint made before keeps the lagged turn.')
     a.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated before every relax round, as in shell_fold. Default ON (2026-12-09): a pre-curved yarn that turns over as a rigid body (a rolling edge, a folded loop) otherwise pays bending energy ~ EI |kb0|^2 (1 - cos angle) in the fixed global frame. With --shell it supersedes the one-off rotate_kb0 (--no-shell-frame has no extra effect). Off automatically with --ramp / --fold-search (they set kb0 themselves) and on resuming a checkpoint made without it. --no-corotate = the fixed global kb0 used before")
     a.add_argument('--resume', action='store_true', help='continue from checkpoint.npz in the folder (written after every outer iteration; survives a power cut)')
     g = a.parse_args()
     sv.SOLVER = g.solver          # yarn minimiser (relax_solver.SOLVER)
+    sv.COROT_INSIDE = bool(g.corot_inside)
     def set_stage(name):
         """job_stage.json tells the UI which part of the job is running (prepare, tile, shell, ramp, fold, relax). Atomic; removed at the end."""
         try:
@@ -481,7 +483,11 @@ def main():
         sim.kb0 = ck['kb0'].copy(); sim.energy_log = json.loads(str(ck['elog']))
         if co is not None:
             co = corot_resume(co, ck)
-            if co is None: print('resume: checkpoint made without corotation: kept on the fixed global frame', flush=True)
+            if co is not None:          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
+                ci = bool(int(ck['corot_inside'])) if 'corot_inside' in ck else False
+                if ci != sv.COROT_INSIDE: print('resume: checkpoint made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
+                sv.COROT_INSIDE = ci; g.corot_inside = ci
+            if co is None: sim.corot_in = None; print('resume: checkpoint made without corotation: kept on the fixed global frame', flush=True)          # review 2026-12-12: corot_apply above had set the in-energy reference
             else: corot_apply(sim, co)
         print('resume: %s loaded%s, continuing at outer iteration %d of %d' % (os.path.basename(used), (' (newer one unusable: %s)' % why[0]) if why else '', k0 + 1, g.outer), flush=True)
     print('curl %g, feeder tension %g cN (strain %.3g), creep tau %g h over %g h' % (g.curl, g.tension, ten_strain, g.creep_tau, g.hours), flush=True)
@@ -508,7 +514,7 @@ def main():
         tmp = os.path.join(g.folder, 'checkpoint.tmp.npz')
         if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
         d.update(crossings=sim.crossings, spacing_tol=g.spacing_tol, capstan_slip=int(capstan), bend_scale=g.bend_scale, E=g.E, bend_friction=g.bend_friction, fric_frame=int(co is not None and g.friction_frame))          # resume keeps the run's own tolerance (default changed 2026-12-10)
-        if co is not None: d.update(corotate=1, kb0_flat=co['kb_flat'])          # without the flag a resume keeps the fixed frame
+        if co is not None: d.update(corotate=1, kb0_flat=co['kb_flat'], corot_inside=int(sv.COROT_INSIDE))          # without the flag a resume keeps the fixed frame
         with open(tmp, 'wb') as fh: np.savez(fh, k=knext, kb0=sim.kb0, elog=json.dumps(sim.energy_log), **d); fh.flush(); os.fsync(fh.fileno())          # durable before the rename (task 12)
         if os.path.exists(ck_path):          # keep the previous checkpoint as the fallback; a hard link keeps checkpoint.npz present all the time (campaign.py and the web UI look for that name)
             try:
@@ -539,7 +545,7 @@ def main():
         if g.yield_strain or a_creep:
             if co is None: sv.permanent(s, g.yield_strain, a_creep, g.set_cap)
             else:          # the set / creep change of kb0 is made in the current frame; carried back into the flat-build reference so the next corot_apply keeps it
-                corot_apply(s, co); k_rot = s.kb0.copy(); sv.permanent(s, g.yield_strain, a_creep, g.set_cap); co['kb_flat'] = co['kb_flat'] + corot_back(s, co, s.kb0 - k_rot)
+                corot_apply(s, co); k_rot = s.kb0.copy(); sv.permanent(s, g.yield_strain, a_creep, g.set_cap); co['kb_flat'] = co['kb_flat'] + corot_back(s, co, s.kb0 - k_rot); corot_apply(s, co)          # 2026-12-12: refresh the in-energy reference with the new kb_flat (the logged energy and the next solve use it)
         elif co is not None: corot_apply(s, co)          # review 2026-12-10: also at the END of the round, so the logged energy and the checkpoint have kb0 in the frame of the end positions (the next round recomputes the same)
     energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
     if g.seed_only:

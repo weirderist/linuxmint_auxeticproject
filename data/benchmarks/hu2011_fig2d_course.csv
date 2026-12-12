@@ -1,0 +1,7 @@
+# Hu, Wang & Liu 2011, Text. Res. J. 81(14), Fig. 2d: Poisson's ratio of the rectangle-block knit/purl fabric (family of Pattern 1) pulled along the COURSES.
+# GRAPH ESTIMATES read by Claude on 2026-12-12 from the rendered figure (not tabulated in the paper); strain as a fraction (1.2 = 120 %). Yarn: 15/1 Nm lambswool (NOT our cotton).
+# The paper reports auxetic behaviour only in the course direction (PDF p. 4).
+eps_long,nu
+1.2,-0.13
+2.4,0.0
+2.6,0.04

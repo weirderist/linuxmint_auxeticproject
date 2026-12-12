@@ -43,4 +43,8 @@ with tempfile.TemporaryDirectory() as d:
     J['rows'][-1]['max_yarn_strain_precut'] = 1.28; json.dump(J, open(os.path.join(d, 'stretch_summary.json'), 'w'))
     r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d], capture_output=True, text=True)
     assert r.returncode == 0 and 'WARNING: the largest yarn strain jumped' in r.stdout, r.stdout[-800:]
+    # 2026-12-12: --benchmark overlays a published curve (graph estimates, comment lines skipped); no measured overlay unless --measured is given
+    bm = os.path.join(HERE, '..', 'data', 'benchmarks', 'hu2011_fig2d_course.csv')
+    r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d, '--benchmark', bm], capture_output=True, text=True)
+    assert r.returncode == 0 and os.path.getsize(os.path.join(d, 'nu_curve.png')) > 1000, (r.stdout[-400:], r.stderr[-800:])
 print('ALL OK')

@@ -1,5 +1,11 @@
 ## MORNING REPORT FOR K (2026-12-11 06:40, updated 17:10: strip finished; stretch test reworked; corrected stretch w3 running)
 WHAT RAN
+- 2026-12-12 06:45 UPDATE: laptop restarted by Windows Update at 04:40 (Claude Code closed). w4 (strip, wale) ended at 11.5 h WITHOUT a yarn break:
+  tape +216 %, force 25.5 N, yarn strain 5.2 % (breaks at 7 %); model nu +0.02..+0.07 (the strip NARROWS: not auxetic; measured Pattern 1 -0.4..-0.7).
+  Interim graphs: webui/results/stretch-P1strip-w4-s1/graphs_vs_force.png, nu_curve.png. Continued as w4b (auxetic-yarn-1212064452-k, code 9e89cde).
+- 08:20 LITERATURE (K's pointer): Hu 2011 (Pattern 1 family, rectangle blocks) and Liu 2010 found these fabrics auxetic ONLY along the COURSES
+  (Hu Fig. 2d: min -0.13 at ~120 %). w4 (wale) not auxetic agrees with that. Course pull c1 pushed (auxetic-yarn-1212082021-k). QUESTION: which way was
+  your Pattern 1 sample pulled? data/pattern1_npr says wale.
 - Pattern 1 strip (48 courses x 20 wales, single Ne 10, Z recorded, CPI/WPI 22/16 from shell2 S000001, cut edges, uniform set 0.4, bend 0.06,
   mu 0.5, L-BFGS, Kaggle CPU): first push 20:48 FAILED at start (kernel input bug: Kaggle unpacked input.tar). Fixed with two more chain faults
   found by a new local chain test; re-pushed 21:31 (kernel auxetic-yarn-1210213042-k, code fc08c7a), running 9 h at 06:40, stops at 11.5 h
@@ -31,8 +37,9 @@ CONSTANTS CHANGED: one ADDED, none changed: yarn_defaults.YARN_TENACITY 8.60 cN/
   from 36.9 tex to 59 tex (noted).
 COMMITS: e6a912e (task 77 work, suite 64/64), fc08c7a (shellfold fixes + stretch --resume, suite 66/66), 70f0f0e (strip session 1
   results, fold_inputs fallback test, suite 66/66), 09f747e (unravel criterion in every fold, migration map on folded fabric, suite 66/66),
-  25d4944 (Z/S removed, review fixes), 4d5d0da (stretch markers / friction in the force), 1c89c68 (stretch test rework; suite 67/67), ebd82b3 (start guess from the material position; snag warning; suite 67/67).
-OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); sliding field: shown as a picture; web restart for the twist
+  25d4944 (Z/S removed, review fixes), 4d5d0da (stretch markers / friction in the force), 1c89c68 (stretch test rework; suite 67/67), ebd82b3 (start guess from the material position; snag warning; suite 67/67), 9e89cde (ONE yarn stiffness E 1122.5 MPa for every run, EI
+  unchanged, K's request; presets updated locally; narrower snag warning; suite 67/67).
+OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to bending (defined x EA): keep or hold at the old strength?; FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); sliding field: shown as a picture; web restart for the twist
   field and Simulate changes (K's command in the worklog); preset "x" was overwritten by my test suites (fixed; re-enter yours).
 
 ## OVERNIGHT QUEUE 2026-12-10/11 (K away; resume from here, never start over)
@@ -41,7 +48,7 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
 - 3. FIRE parity diagnosis ........................................................................ done (2026-12-10 20:30): cause = lagged corotation re-turn; code left alone; question for K
 - 4. Stretch-to-break prepared ........................................................................ done (2026-12-10 21:30): --resume committed in fc08c7a
 - 5. Session 1 end (~11.5 h): fetch, checks, unravel; session 2 as --fold ... --resume; then stretch ..... done: strip finished 12:19 (webui/results/fold-P1strip-48x20-s2); w1 / w2 INVALID (tip clamps), w3 / v1 INVALID (start-guess snag, 18:16); w4 RUNNING (strip, pushed 18:22, auxetic-yarn-1211182208-k) + v2 (8 x 8 check, auxetic-yarn-1211182344-k)
-- 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ todo
+- 6. Fetch stretch, graphs, strip + graphs + maps on the simulator page ................................ in progress: w4 session 1 fetched 06:44 (no break at grip 2.34, model nu +0.02..+0.07, NOT auxetic); w4b RUNNING (auxetic-yarn-1212064452-k); c1 COURSE pull RUNNING (auxetic-yarn-1212082021-k; Hu 2011 / Liu 2010: auxetic only along the courses)
 - 7. Research constants ................................................................................ partly done (2026-12-10 21:05): local + web rounds; no constant changed (no legal free source with a value); see OVERNIGHT LOG
 - 4a. stretch_report writes graphs_vs_force.png (nu, eps_long, eps_trans vs grip force, 0 to first break); test extended ................ done (2026-12-10 20:00)
 
@@ -329,9 +336,129 @@ OPEN QUESTIONS: FIRE scheme option (a/b/c); Z/S option REMOVED 12-11 (K); slidin
   changed): terms defined as multiples of EA rise 2.2 x against the bending: the fold's shell hold during the stages (0.005 x EA/R, UNSOURCED guide) now pulls the
   yarn 2.2 x harder relative to bending, and the spacing wall (off by default). A new fold may therefore track the shell more closely than the strip did: K to
   decide (keep, or hold expressed at the old absolute strength). Fixed: SimBody E description (still quoted Xiong 480-880 MPa).
-- 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
+- 21:34 COMMIT 9e89cde pushed (ebd82b3..9e89cde): one yarn stiffness (E 1122.5 MPa, EI unchanged) + narrower snag warning; suite_w 67/67 and suite_x 67/67
+  (suite_x on the final tree, after the SimBody description edit). presets.json is untracked (changed locally only). Web restart for K (main.py changed).
+- 23:49 Poll of w4 / w1 / w2 STOPPED by Claude Code (system critically low on memory while idle; not a fault of the poll). Not restarted (rule: only when K asks). w4 still runs on Kaggle; its 11.5 h stop is ~05:50 12-12; fetch + resume w4b then (needs K's go-ahead to restart polling if memory is short).
+- 23:52 / 00:52 One-shot status checks (no background loop, memory): w4 running, w2 running; w1 COMPLETE at 00:52 (invalid tip-clamp run, not fetched; K may fetch for the record). Free memory 5.1 GB. Next check ~01:52; w4 fetch + w4b resume at its 11.5 h stop (~05:50).
+- 01:52 One-shot check: w4 running, w2 running. Free memory 5.1 GB. Next ~02:52.
+- 02:52 One-shot check: w4 running, w2 running. Free memory 5.0 GB. Next ~03:52.
+- 03:51 One-shot check: w4 running; w2 COMPLETE (invalid tip-clamp run, not fetched). Free memory 5.0 GB. Next ~04:51.
+--- 2026-12-12 (Saturday) ---
+- 04:40 LAPTOP RESTARTED by Windows Update (System log event 1074: MoUsoCoreWorker.exe, "Operating System: Service pack (Planned)"); this closed Claude Code.
+  Boot 04:41. The 04:50 check did not happen. Scratchpad push_logged.sh was gone; code hash logged by hand (same format) below.
+- 06:42 w4 COMPLETE (job timeout at 11.5 h, no break). Fetched --to webui/results/stretch-P1strip-w4-s1. Last step grip 2.34: tape length +216 %,
+  plan width -16.1 %, height range 15.48 -> 9.23 mm, force 25.5 N (above step 0), largest yarn strain 5.17 % (break at 7 %), 0 breaks,
+  closest yarns fine. Fine steps 0.01 from grip 2.20. LOAD DROP 25.4 -> 20.1 N at grip 2.20-2.25 with NO yarn break (rearrangement; not yet looked at).
+  nu (tape rectangle) +0.02 at the start, +0.06 at 1.5 N, +0.074 at the last step: the model strip NARROWS while it unfolds = NOT AUXETIC.
+  Measured Pattern 1 (data/pattern1_npr): nu -0.4 to -0.7, width +15 to +60 % over long strain 0.2-1.36. Interim report (stretch_report, local,
+  no simulation): graphs_vs_force.png, nu_curve.png, 47 strain maps, report_summary.json in the -s1 folder. Nothing changed in code or constants.
+- 06:45 PUSH w4b (Kaggle CPU): folder webui/results/stretch-P1strip-w4-s1, --stretch --cpu --job w4b "--direction wale --solver lbfgs --settle 20
+  --settle-tries 1 --contact-law neckar --resume" -> kernel auxetic-yarn-1212064452-k, code.tar sha256 b35a4005e6ba... (git 9e89cde; w4 was
+  ebd82b3: the stretch test already used E 1122.5 then, so the resume is consistent). Running at 06:47. 11.5 h stop ~18:15.
+- 07:47 One-shot check: w4b running. Free memory 7.9 GB. Next ~08:47.
+- 08:10 K (remote): "those samples and their structures are from literature with proven auxeticity ... go through our resources folder ... liu et al".
+  READ (whole PDFs, sources folder): Hu, Wang, Liu 2011 TRJ (file "Liu's Development of Auxetic Fabrics ...") Fig. 2 = face/reverse loops in RECTANGLE
+  blocks, brick-offset (Pattern 1 is this family: 10-course blocks, 6-8 wales, offset), 15/1 Nm lambs wool, Stoll E7.2, KES + microscope marks.
+  p. 3 (PDF p. 4): "As the auxetic effect of the fabric was only found in one fabric principal direction, only the Poisson's ratio-strain curve of
+  the fabric when stretched in the COURSE direction is shown". Fig. 2d: nu 0 -> min about -0.13 at about 120 % -> 0 at about 240 % -> +0.04 at 260 %
+  (graph estimate); auxetic up to 240 % "because high strain is needed to totally open this folded fabric". Liu, Hu, Lam, Liu 2010 TRJ (Miura zigzag):
+  p. 860 "extended along the course direction, since the fabric only exhibited NPR in this direction"; Fig. 6 (p. 862, read from the rendered page,
+  estimate): C12-W12 about -0.50 at 0.3 falling to about -0.33 at 2.4; C12-W6 -0.2 -> -0.03; C6-W12 about -0.02..0.
+  => Both papers: these block / zigzag fabrics are auxetic ONLY when pulled along the COURSES. w4 pulls along the WALES; its nu +0.02..+0.07 agrees
+  with the papers' "only one direction". K's measured curve (data/pattern1_npr, meta direction "wale", from the report) contradicts this:
+  QUESTION FOR K: which way was your sample pulled (is "wale" in data/pattern1_npr/meta.json right?). Note magnitude: Hu 2011 min -0.13 for this family;
+  K's -0.4..-0.7 is larger (closer to Liu 2010 C12-W12).
+- 08:20 PUSH c1 = COURSE pull of the finished strip: folder webui/results/stretch-P1strip-c1 (copy of fold-P1strip-48x20-s2), --stretch --cpu --job c1
+  "--direction course --solver lbfgs --settle 20 --settle-tries 1 --contact-law neckar" -> kernel auxetic-yarn-1212082021-k, code.tar sha256
+  b35a4005e6ba... (git 9e89cde). Gauge across 20 wales, width 48 courses (wide piece, like a KES strip). 2 Kaggle CPU sessions running (w4b, c1).
+- 08:30 K: "my testing was incredibly crude ... abandon that. use already available results as a benchmark ... replicate their tested results".
+  K's Pattern 1 measurement (data/pattern1_npr) is DROPPED as a target. BENCHMARK SEARCH (sources folder + web):
+  READ IN FULL: Liu 2010 (Miura zigzag knit/purl, 2/28 Nm WOOL, Stoll 14 gg, NP 12.5; Table 1 unit cells + relaxed a,b,gamma,theta0; 170x150 mm, gauge 150,
+  course pull, 5 marker pairs centre; Fig. 6 nu-strain, C12-W12 -0.50 -> -0.33); Hu 2011 (rectangle blocks = Pattern 1 family, 15/1 Nm lambswool, KES; Fig. 2d
+  course min -0.13 @ ~120 %; stripes 30/2 Nm wool Fig. 3d); Glazzard 2013 (transfers + Lycra: not buildable); Luan 2023 (Nomex/modacrylic, single values,
+  incl. tucks); Mahadevan 2026 arXiv (rib/garter checkerboards, knit/purl only, nylon/Lycra 2 ends, nu-strain measured + simulated, data on GitHub);
+  Goncalves 2018 IOP (PA6.6/aramid, max nu only). Zulifqar 2019 PolyU thesis: WOVEN, not used. NOT OBTAINED (publisher blocks bots): Anas & Awais 2022
+  (COTTON auxetic weft knits), Abbas 2024 (cotton, nu -0.3..-0.4 snippet), Rant & Pavko-Cuden 2013 -> docs/PAPERS_TO_SOURCE.md #24-26 for K.
+  A browser-style curl was refused by the auto-mode classifier; not retried. PDFs saved: claude folder (Goncalves; Mahadevan duplicate copy).
+  CONFLICT FOR K: every fully documented benchmark uses WOOL or elastomeric yarn; K's rule 7 says cotton ring-spun inputs only. Question sent to K.
+- 08:40 K answered: benchmarks are a COMPARABLE EXAMPLE, the project stays cotton (memory saved). Liu 2010 C12-W12 unit cell decoded from the PDF image
+  (img06: 24 x 24, each course 12 reverse + 12 face, shift 1 wale per course; C12-W6 = 12 x 24, C6-W12 = 24 x 12 also decoded).
+- 08:34 PUSH Liu C12-W12 benchmark fold: webui/results/fold-LiuC12W12-48x48-c1 (shell_settings.json: unit cell tiled 2 x 2 = 48 courses x 48 wales,
+  CPI/WPI 22/16, Ne 10, tiles 1), --shellfold --cpu --job s1 "--solver lbfgs --ne 10.0 --outer 150 --settle-rounds 150 --macro --maxiter 300 --sides 16
+  --contact-outer auto --corotate" -> kernel auxetic-yarn-1212083421-k, code.tar b35a4005e6ba... (git 9e89cde, E 1122.5). 2304 stitches: ~31 h at 49 s/stitch
+  = ~3 sessions. Then the course pull (Liu p. 860) and comparison with Liu Fig. 6 (C12-W12 about -0.50 at course strain 0.3 to -0.33 at 2.4).
+- 08:45 K: "read more papers source more". More found and read (text extraction, scratchpad pdfgrep2.py with pypdf in scratchpad/pypdf_lib):
+  du Pasquier 2025 arXiv 2501.07567 (COTTON 20/2 jersey/garter/rib/seed, FE validated by tests, yarn tension+compression) = cotton force-strain benchmark;
+  Singal 2023 (already in folder; PEARL COTTON 3/2 stockinette/garter/rib/seed stress-strain x,y) = second cotton benchmark; Chang & Hu review (PolyU IRA):
+  the weft-knit knit/purl auxetic canon is Liu 2010, Hu 2011, Boakye 2018 (tubular). Ding 2023 arXiv 2307.12360 = already in folder (acrylic 16/2).
+  Searches for cotton auxetic knit nu curves: only Anas 2022 / Abbas 2024 (blocked) -> PAPERS_TO_SOURCE #24-26. Kaggle CPU now: w4b, c1, Liu s1 (3 of 5).
+- 08:40 (12-12) K: "the gpu usage is reset again. start using it". PUSHED Pattern 1 full fold on GPU with L-BFGS (webui/results/fold-S000001-k12, kernel
+  auxetic-yarn-1212083954-k). K: "do not run l bfgs on the gpu, fix the mismatch and run fire, do not ruin my usage". K approved the delete; kernel
+  CANCELLED (deleted) ~2 min after the push (kaggle.json state cancelled). k12 kept as the record; the FIRE run goes into a new folder k13.
+- 08:50-09:40 FIRE MISMATCH FIXED (option a of the 12-10 diagnosis): the corotated rest curvature is now INSIDE the energy (relax_solver.COROT_INSIDE,
+  _corot_inside, _polar with a closed-form custom derivative; set_corot / corot_args; relax_job / shell_fold / stretch_test --corot-inside, default ON;
+  resumes of older checkpoints keep the lagged turn). Before: kb0 turned between solves and frozen inside one, so FIRE (converged inside a solve) jumped
+  UP at each re-turn while L-BFGS (capped) did not: not the same function. Now the energy value at fixed X is identical to the old one; only the
+  gradient gains the frame-turn term. Source of the iteration: Higham 1986 (SOURCES.md; not read, not downloaded; derivative derived and tested).
+  Tests: tests/test_yarn_corot_inside.py ALL OK (polar = Kabsch 1e-14; rigid turn costs 3.8e-32; gradient = central differences 1.5e-10; FIRE = L-BFGS
+  on a clamped corotating sheet to 1.3e-5 of the minimum). corotate, fire, corotate_drivers, friction_frame, stretch_resume, shell_fold_resume_adopt,
+  bend_friction, relax_job_resume_spacing ALL OK.
+  Shell-fold parity (tests/test_solver_parity_corot.py, 4 x 4 piece, 30 outer rounds each): end energy FIRE 0.17499 vs L-BFGS 0.18206 (-3.9 %; 12-10:
+  -11 %); FIRE energy now falls every round (12-10: +0.02 per round at each re-turn); 0 crossings both. Interior wale spacing median 16.9 % vs 14.2 %
+  (check FAILS at 1 point): L-BFGS still falling 0.33 %/round at its cap, FIRE 0.03 %/round. Check of that reading: L-BFGS 120 rounds (running).
+  COST (measured on the laptop CPU): one energy+gradient on the real strip (32 691 vertices) 0.084 s vs 0.015 s lagged (5.6x); first version
+  back-propagated 12 Newton steps (0.44 s on 40 000 vertices), replaced by the closed-form derivative. GPU cost not measured: read it from k13's round times.
+- 09:10-09:30 CORRECTION + checks. (a) L-BFGS at 120 rounds on the parity piece: E 0.1584 (below FIRE's 0.175 at 30), wale 16.2 % / course 1.9 % (FIRE
+  16.9 / 1.0): the spacing gap closes with convergence; neither solver settles this piece (gap (d)). (b) CORRECTION of my earlier note: the per-round
+  logged energy of FIRE on the OLD lagged scheme ALSO falls every round (control run, 9 rounds 0.220 -> 0.169): the 12-10 jump was at the re-turn inside a
+  round, not in the logged series, so "energy never rises" does NOT discriminate the fix. What does: tests/test_yarn_corot_inside.py (5) (clamped sheet,
+  converges) on the OLD scheme: FIRE vs L-BFGS 3.1e-4 of the minimum (FAIL at 1e-4) and both stop ABOVE the true minimum (4.742e-6 vs 4.703e-6); with the
+  fix 1.3e-5. tests/test_solver_parity_corot.py rewritten (monotone energy, FIRE not worse at equal rounds, 0 crossings; spacing printed only); its
+  docstring corrected. (c) MEMORY: Claude Code stopped the full suite (47 of 69 files
+  done, all OK so far) and the revised parity run for low memory; not restarted (K decides). Orphan test processes of the stopped suite still run
+  (tests/test_stretch_rupture.py + its stretch_test.py, 2.6 GB); Claude may not stop processes.
+  (d) FOUND two more L-BFGS paths that a GPU fold would take: relax_solver.relax with --macro ALWAYS uses L-BFGS (macro modes), and shell_fold.shell_path
+  recomputed the shell fold path with shell_sim's default L-BFGS although the run used FIRE. Fixed shell_path (passes the run's solver, as shell_run.py;
+  also removes the 0.016 mm path difference open since task 52); --macro left as is and NOT used on the GPU. test_shell_fold, test_shellfold_chain,
+  test_shell_fold_e2e ALL OK.
+- 09:28 PUSH k13 (GPU, FIRE only): webui/results/fold-S000001-k13 (shell_settings.json = k12's: Pattern 1 full, 48 courses x 60 wales, Ne 10, CPI/WPI
+  22/16, shell FIRE plate), --shellfold --job s1 "--solver fire --fire-stage-steps 1000 --ne 10.0 --outer 150 --settle-rounds 150 --sides 16
+  --contact-outer auto --corotate" (no --macro: it would run L-BFGS) -> kernel auxetic-yarn-1212092839-k, code.tar sha256 28a7ad4f... (working tree on
+  9e89cde + both fixes, UNCOMMITTED at push; checked inside the tar). Kaggle now: k13 GPU, w4b, c1, Liu s1 CPU (4 of 5). Watch k13's round times.
+- 10:20 K: wrap up this session within 6 h (new chat this evening), no idle time, one parallel agent at all times. Agent 1: cotton benchmark extraction
+  (du Pasquier 2025, Singal 2023, Anas 2022 file check) -> docs/research/benchmark_cotton.md. Full suite rerun started (suite_1212b; K's "complete all
+  your work" taken as the go-ahead; 7.7 GB free; the orphan test processes had ended).
+- 10:30 w4 LOAD DROP looked at (read-only, fetched files): grip 2.20 -> 2.21 the energy FELL 96.45 -> 92.76 (jammed state released); the 200 largest
+  non-affine moves: 120 in courses 0-1, 49 in courses 45-47 = the clamped end rows; largest yarn strain 4.21 -> 4.01 %. A CLAMP effect (jaw slippage),
+  not fabric. No w4 step converged (round cap every step), grip force imbalance 15-25 % of the force. REPORT_NOTES 6.10 written.
+- 10:40-11:00 Agent 1 done: docs/research/benchmark_cotton.md (du Pasquier 2025, Singal 2023). No yarn count (tex / Ne) and no CPI / WPI split in either
+  paper; Singal's cotton samples were MACHINE knit (Taitexma; SOURCES.md row corrected); Singal Supp. Table 12 p. 43 stockinette nu_yx 0.420 +- 0.003,
+  nu_xy 0.412 +- 0.020 and Supp. Table 3 p. 25 yarn per stitch 12.28 mm CHECKED against the PDF by me; Table 7 p. 30 swaps rib / seed (checked).
+  scratchpad anas2022.pdf = Cloudflare page, not the paper. Agent 2 started: independent review of the uncommitted diff.
+  Page: stretch test to break shown in the comparison window (main.py _stretch_view, /stretch-image; index.html renderStretch; tests/test_stretch_view.py
+  ALL OK; needs K's web restart). docs/HANDOVER_2026-12-12.md written. PARAMETER_TABLE corotation row updated.
+- 11:00-11:20 Agent 2 (independent review of the uncommitted diff) found, and I fixed: (1) relax_job resume of a checkpoint WITHOUT corotation left the in-energy
+  reference set (old runs would switch model silently): cleared; (2) page read first_break.grip_strain, the report writes eps_grip: fixed; (3) where a
+  neighbourhood is turned inside out (det H < 0) the polar factor is a REFLECTION, not the proper Kabsch rotation the lagged scheme used, and NaN at det 0.
+  First guard (fall back to the lagged row) broke the parity test (FIRE vs L-BFGS 1.4e-3: 3 of 70 neighbourhoods of the clamped test sheet invert during the
+  solve). FINAL: rotation = polar(Hn + cof(Hn)) (Hn = H / |H|): identical to polar(H) for det H > 0 and EQUAL to the Kabsch rotation for inverted thin
+  neighbourhoods (signed SVD: s3 -> s3 + s1 s2), smooth through det 0; lagged fallback only where even that has det <= 1e-9. Tests: inverted thin
+  neighbourhoods = Kabsch to 1e-14; mirrored sheet energy = Kabsch energy; parity 1.25e-5. MEASURED (read-only, strip): inverted neighbourhoods built ->
+  relaxed 83 of 32 595 (0.25 %), built -> stretch w4 end 422 (1.3 %); none beyond the fix. (4) resumes adopt the checkpoint's own scheme (my earlier
+  code refused a second stretch resume and could switch a --no-corot-inside run on). (5) L-BFGS converts the arguments to JAX once per solve, not per
+  iteration. (6) page: malformed / non-finite CSV cells give None, not a 500. Noted, not changed: shell_fold relax_final discards a plastic change of kb0
+  (pre-existing; bending yield is off by default); COROT_INSIDE is module-global (each driver sets it).
+- 11:19 k13 CANCELLED (K: "Cancel and repush"): it ran the version with the reflection defect (~2 h of GPU used). Repush after the suite + commit.
+- 11:20-11:40 Agent 3 (doc audit, read-only) found 12 issues in the handover / CLAUDE.md / REPORT_NOTES / SOURCES (stale k13 lines, a false "pushed again",
+  Git-Bash-unsafe commands, Singal row "no Poisson ratio found" vs Supp. Table 12, du Pasquier "uniaxial" -> equibiaxial, Higham row without the cofactor
+  construction, worklog date labels): all applied. Its claim that hu2011_fig2d_course.csv holds one point is wrong (three points).
+  Agent 4 (fabric break literature, sources folder, 87 PDFs) -> docs/research/fabric_break_literature.md: one cotton jersey breaking value, Behera 2001
+  Table 9 p. 285 (checked against the PDF: 67.6 "kg/m", 196 %); SOURCES rows Behera (extended) and Brackenbury 1992 (new). Agent 5: second review of the fixes.
+  SUITE suite_1212b: 69 / 69 ALL OK (10:25-11:32; the first 43 files ran before the review fixes of 11:10-11:17); of those, the 26 files that touch the later-edited code
+  rerun on the final code (suite_1212c): 26 / 26 ALL OK; the parity test on the final code: running.
+- (2026-12-11, placed here by mistake) 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
-- 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
+- (2026-12-11, placed here by mistake) 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
   webui/results/stretch-P1strip-w2 = COPY of fold-P1strip-48x20-s2, same args as w1 -> kernel auxetic-yarn-1211154035-k, code.tar sha256
   00dcf8793c6f110eaf9550d645b0034842a6c65d4993ea2b3fd0fcd8521510d6 (working tree = the commit that follows suite_s; logged here). w1 keeps
   running (old code; its strains are recomputed by stretch_report, its force has no friction): the two are compared.

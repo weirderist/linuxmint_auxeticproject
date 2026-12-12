@@ -3,7 +3,7 @@
 Local strain: the gauge (between the grips) is cut into cells of --cell stitches x --cell courses in the step-0 state (grips on, no pull). In each cell the in-plane affine map from step 0 to the
 pulled state is fitted to the yarn axis points (least squares); the stretch of the material lines along the wales and the courses gives eps_long and eps_trans. In-plane = the fabric seen from
 above, as the phone video + Tracker measurement of data/pattern1_npr saw it. Local nu = -eps_trans / eps_long. The whole-fabric nu is stretch_test's (marker bands, as tape marks).
-Usage: python stretch_report.py <stretch folder> [--measured data/pattern1_npr/data.csv] [--cell 2]
+Usage: python stretch_report.py <stretch folder> [--benchmark data/benchmarks/<curve>.csv ...] [--measured data/pattern1_npr/data.csv] [--cell 2]
 Writes into the folder: stretch_cells.csv, graphs_vs_force.png (K's three graphs: nu, longitudinal and transverse strain against the grip force, 0 to the first break), nu_curve.png (nu, transverse strain, grip force to rupture with the yarn breaks), map_grip<strain>.png (eps_long | eps_trans | local nu, on the pulled shape)."""
 import argparse, csv, glob, json, os, re
 import numpy as np
@@ -164,7 +164,7 @@ def break_point(rows, b1, eb):
 
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
-    A.add_argument('--measured', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'pattern1_npr', 'data.csv')); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
+    A.add_argument('--measured', default=None, help='own measured curve of K (data/pattern1_npr/data.csv), overlaid only when given: K 2026-12-12 dropped it as a target ("incredibly crude")'); A.add_argument('--benchmark', action='append', default=[], help='published curve to overlay (CSV: eps_long, nu; comment lines start with #; the label is the file name); e.g. data/benchmarks/hu2011_fig2d_course.csv (graph estimates)'); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
     g = A.parse_args(); f = g.folder; rec = json.load(open(os.path.join(f, 'stretch_summary.json')))
     ax = rec['axis']; tr = 1 - ax; lo, hi = rec['grip_lo'], rec['grip_hi']; pl, pt = g.cell*rec['pitch_long'], g.cell*rec['pitch_trans']
     P0 = axis(os.path.join(f, 'axis_grip0.000.csv')); rows_out = []
@@ -196,6 +196,10 @@ def main():
         Mm = [r for r in csv.DictReader(open(g.measured)) if r.get('usable') == '1']
         ml = np.array([float(r['eps_long']) for r in Mm]); mt = np.array([float(r['eps_trans']) for r in Mm])
         series_nu.append((ml, -mt/ml, (90, 90, 90), 'dot', 'measured (usable rows)')); series_et.append((ml, mt, (90, 90, 90), 'dot', 'measured (usable rows)'))
+    cols = [(33, 160, 44), (230, 120, 0), (120, 60, 170)]
+    for i, bf in enumerate(g.benchmark):          # 2026-12-12 (K: published results are the benchmark, as a comparable example; their yarn is NOT ours)
+        B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
+        if len(B): series_nu.append((B[:, 0], B[:, 1], cols[i % 3], 'dot', os.path.splitext(os.path.basename(bf))[0] + ' (published, other yarn)'))
     img = Image.new('RGB', (1000, 1330), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))

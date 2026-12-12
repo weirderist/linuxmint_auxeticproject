@@ -484,3 +484,55 @@ Every number below was measured in this project unless a source is named. UNSOUR
   median 0.08 / 0.03 R (max 0.57 / 0.52 R), piece size unchanged to 0.03 mm, yarn per course unchanged to 0.008 %: the stiffness does not change the
   looping (the loop shape is set by bending and contact; the yarn in the fold stretches only 0.05 %). Runs made before keep their own E on resume.
   ASSUMPTION: a straight load-elongation line to the break (the modulus is a secant value; real cotton yarn curves are not straight).
+
+### 6.10 Benchmarks, pull direction and the FIRE solver (2026-12-12; details in docs/WORKLOG_TEMP_INSTANCE.md)
+- WALE STRETCH OF THE PATTERN 1 STRIP (w4, first valid run with material clamps; webui/results/stretch-P1strip-w4-s1; Kaggle CPU, 11.5 h, no yarn
+  break yet): at grip strain 2.34 the tape length is +216 %, the plan width -16.1 %, the height range 15.48 -> 9.23 mm (the fold opens), force 25.5 N,
+  largest yarn strain 5.17 % (break at 7 %). Poisson's ratio from the tape rectangle +0.02 at the start, +0.06 at 1.5 N, +0.074 at the end: pulled
+  along the WALES the model strip narrows while it unfolds, i.e. it is NOT auxetic in that direction. A load drop 25.4 -> 20.1 N at grip 2.20-2.25 with
+  no yarn break is a rearrangement AT THE CLAMPS: between grip 2.20 and 2.21 the stored energy FELL (96.45 -> 92.76) while the grip moved on, so the
+  2.20 state was jammed, not at equilibrium; of the 200 points that moved most beyond a uniform stretch, 120 are in courses 0-1 and 49 in courses 45-47 (the
+  clamped end rows), and the largest yarn strain fell 4.21 -> 4.01 %. This is a grip effect (as slippage in a tensile jaw), not fabric behaviour. No step
+  of w4 converged (every step ends at its round cap; the two grip forces differ by 15-25 %): the curve is a sequence of snapshots. The resume to the
+  first break (w4b) runs on Kaggle CPU.
+- LITERATURE ON THE PULL DIRECTION (read in full): Hu, Wang & Liu 2011 (Text. Res. J. 81(14); face / reverse loops in rectangle blocks with a brick
+  offset = the family of Pattern 1; lambswool) state that "the auxetic effect of the fabric was only found in one fabric principal direction" and show
+  only the COURSE pull (Fig. 2d: nu from 0 to a minimum of about -0.13 at about 120 % strain, back to 0 at about 240 %; graph estimate). Liu, Hu, Lam &
+  Liu 2010 (Text. Res. J.; Miura zigzag knit / purl; wool 2/28 Nm) extended along the course direction "since the fabric only exhibited NPR in this
+  direction" (p. 860); Fig. 6 (p. 862, estimate): C12-W12 about -0.50 at strain 0.3 falling to about -0.33 at 2.4; C12-W6 -0.2 -> -0.03; C6-W12 about 0.
+  So the model's non-auxetic WALE result agrees with both papers. The course pull of the same strip (c1) runs on Kaggle CPU.
+- BENCHMARKS (K 2026-12-12): K's own Pattern 1 hand-stretch measurement (data/pattern1_npr) is dropped as a target ("incredibly crude"); published
+  tested results are used instead, as a COMPARABLE EXAMPLE only: the yarn stays cotton ring-spun Ne 10 and the papers' wool / acrylic constants are
+  never adopted. Every comparison must state the yarn difference. Auxetic benchmark: Liu 2010 C12-W12 (unit cell decoded from the paper's figure:
+  24 x 24, each course 12 reverse + 12 face loops, shifted one wale per course), tiled 2 x 2 = 48 x 48, fold running on Kaggle CPU
+  (webui/results/fold-LiuC12W12-48x48-c1, about 3 sessions), then a course pull. Cotton force-strain benchmarks: du Pasquier et al. 2025 (cotton 20/2,
+  jersey / garter / rib / seed, FE validated mainly by equibiaxial cruciform tests) and Singal et al. 2023 (Pearl cotton 3/2, machine knit); their sample data:
+  docs/research/benchmark_cotton.md. FINDING: neither paper states the yarn count in tex / Ne or the courses and wales per length separately, so a
+  cotton sample cannot be rebuilt without UNSOURCED inputs. Singal's measured cotton stockinette: tensile stiffness 0.122 (x, course) and 0.545 (y, wale)
+  N/mm of clamp width, Poisson's ratio 0.420 +- 0.003 (pull along x) and 0.412 +- 0.020 (pull along y) (Supp. Table 12, p. 43), yarn per stitch
+  12.28 mm (Supp. Table 3, p. 25); all their cotton Poisson's ratios are POSITIVE (0.17-0.56): plain cotton knits are not auxetic, so an auxetic result
+  must come from the knit / purl pattern, as in Liu 2010 and Hu 2011. du Pasquier's main test is equibiaxial (no Poisson's ratio).
+  Published curves for overlay (graph estimates, wool): data/benchmarks/ (stretch_report.py --benchmark).
+- FABRIC FORCE AT BREAK (literature, docs/research/fabric_break_literature.md; sources folder searched, 87 PDFs): only ONE tabulated breaking value of a
+  cotton weft knit was found: Behera, Sardana & Verma 2001, Table 9 (p. 285): 100 % cotton ring-spun 21.63 tex single jersey, 133.5 g/m2, strip test:
+  67.6 "kg/m" (unit doubtful), breaking extension 196 %; direction, width and gauge not stated. Scaled to the model strip (assumptions: wale pull, force
+  per wale proportional to the yarn breaking load) about 30 N; the model w4 carried 25 N at +216 % without a yarn break yet: the same order. No cotton
+  knit / purl or auxetic knit tested to break was found (Hu 2011 and Liu 2010 report only Poisson's ratio); Goncalves et al. 2018 (polyamide, grab test):
+  the knit / purl auxetic broke at ~1.14 x the force and ~1.62 x the extension of jersey (ratios only).
+- FIRE AND L-BFGS NOW MINIMISE THE SAME ENERGY (K: "do not run L-BFGS on the GPU, fix the mismatch and run FIRE"): the stress-free curvature of the
+  yarn turns with the fabric (corotation, Bergou et al. 2008). Before, it was turned between solves and frozen inside each solve; FIRE converges further
+  inside a solve than L-BFGS (capped), so the two solvers followed different functions (12-10: FIRE 11 % lower on a 4 x 4 fold). Now the turn is part
+  of the energy: the rotation of each vertex's neighbourhood is the PROPER best rotation (Kabsch) of its 64 nearest built vertices, computed as the polar
+  factor of Hn + cof(Hn) (Hn = normalised cross-covariance, cof = cofactor matrix; Higham 1986 iteration) with an exact derivative, so the bending force
+  includes the turn of the frame. The cofactor term matters where a neighbourhood is turned inside out (a crease through it): there the plain polar factor
+  is a mirror image, not a rotation. Measured on the Pattern 1 strip: 0.25 % of neighbourhoods inverted after the fold, 1.3 % at the end of the wale
+  stretch; all are handled by the formula (equal to Kabsch to 1e-14). At fixed positions the energy is
+  unchanged; only the force changes. EVIDENCE: on a clamped sheet that converges, FIRE and L-BFGS end 1.3e-5 apart (relative to the minimum) with the
+  fix, 3.1e-4 without, and without the fix both stop above the true minimum (4.742e-6 vs 4.703e-6). On the 4 x 4 fold neither solver settles in 30
+  rounds (a slow mode, gap (d)): FIRE 0.175 vs L-BFGS 0.182; L-BFGS at 120 rounds 0.158 with the interior spacing (16.2 / 1.9 %) close to FIRE's
+  at 30 (16.9 / 1.0 %): the difference is speed of convergence. COST: one energy + gradient on the strip is 5.6 x slower on the laptop CPU. Runs started
+  before keep the old scheme on resume. Two more places where a "FIRE" fold still used L-BFGS were found: the macro-mode option (always L-BFGS; not used
+  on the GPU) and the recomputed shell fold path (now uses the run's own shell solver).
+- PATTERN 1 FULL PIECE ON THE GPU (FIRE, with the fix; 48 courses x 60 wales, Ne 10, CPI / WPI 22 / 16): a first push (k13) was cancelled after ~2 h
+  because it ran the version without the inside-out correction (K's decision); to be re-pushed with the corrected code after the commit
+  (webui/results/fold-S000001-k14; see docs/HANDOVER_2026-12-12.md).

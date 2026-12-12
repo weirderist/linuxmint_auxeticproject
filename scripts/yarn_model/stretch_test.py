@@ -66,7 +66,7 @@ def cut_over(sim, limit):
         for a, b in zip([0] + [int(c) + 1 for c in bad], [int(c) for c in bad] + [m - 1]):          # piece = vertices a..b
             q = rs.Yarn(y.course, y.X[a:b + 1].copy(), y.l0[a:b].copy(), y.theta[a:b].copy(), y.pinned[a:b + 1].copy(), None if y.s is None else y.s[a:b + 1].copy())
             q.origin = y.origin; ys.append(q); kb.append(kby[a:b - 1] if b - 1 > a else kby[:0])          # interior vertices a+1..b-1 = kby rows a..b-2
-    if n: sim.yarns = ys; sim.kb0 = np.concatenate(kb).reshape(-1, 3)
+    if n: sim.yarns = ys; sim.kb0 = np.concatenate(kb).reshape(-1, 3); sim.corot_in = None          # 2026-12-12: the in-energy corotation reference has the old rows; the next corot_apply (solve) sets it again
     return n
 
 def interior_index(sim): return sv.interior_index(sim)          # shared with relax_job (relax_solver, 2026-12-10 review); a function, not an alias, so a stubbed relax_solver in tests still imports
@@ -83,8 +83,7 @@ def corot_apply(sim, ref):
     """sim.kb0 = the reference curvature turned with the fabric (Kabsch rotation of each vertex's reference neighbourhood), for the interior vertices of the CURRENT (possibly cut) yarns.
     Only kb0 changes: positions, and so the grips, are untouched."""
     ix = interior_index(sim); X = np.vstack([y.X for y in sim.yarns])
-    sim.kb0 = sv.corotate_chunked(          # blocks of 40 000 vertices: same result, bounded memory
-        X, ref['P0'], ref['kb_full'][ix], ref['nb'][ix])
+    sv.set_corot(sim, X, ref['P0'], ref['kb_full'][ix], ref['nb'][ix])          # corotate_chunked (blocks of 40 000 vertices) + the reference for the in-energy corotation (2026-12-12)
 
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
@@ -108,6 +107,7 @@ def main():
     A.add_argument('--outer-pct', type=float, default=90.0);A.add_argument('--core', type=float, default=0.0, help='stiff core x R; 0 = auto as shell_fold --core'); A.add_argument('--bend-min', type=float, default=0.0, help='x R, 0 = off (see relax_job --bend-min)')
     A.add_argument('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10, needs --corotate); after the first yarn cut the anchors are global again')
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
+    A.add_argument('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy (relax_solver.COROT_INSIDE), so FIRE and L-BFGS minimise the same function; a resume of an older checkpoint keeps the lagged turn')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
     A.add_argument('--yarn-tenacity', type=float, default=YD.YARN_TENACITY, help='yarn breaking tenacity, cN/tex (yarn_defaults.YARN_TENACITY, sourced there; 0 = off): the axial modulus is set so the yarn breaks at this LOAD at --break-strain, and the bending share is rescaled so EI is unchanged')
     A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
@@ -116,7 +116,7 @@ def main():
     g = A.parse_args()
     CK = os.path.join(g.out, 'stretch_state.pkl')
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
-    os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver
+    os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     E_given, bend_given, yarn = g.E, g.bend_scale, None
     if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
@@ -165,7 +165,7 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction)          # a resume must match (checkpoints)
+    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside))          # a resume must match (checkpoints)
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -212,12 +212,19 @@ def main():
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
     def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
         tmp = CK + '.tmp'
-        with open(tmp, 'wb') as fh: pickle.dump(dict(phase=phase, sim=sim, cref=cref, cfg=cfg, **kv), fh)
+        ci, sim.corot_in = getattr(sim, 'corot_in', None), None          # second review 12-12: the in-energy reference (n x 64 indices) is rebuilt before every solve; not pickled
+        try:
+            with open(tmp, 'wb') as fh: pickle.dump(dict(phase=phase, sim=sim, cref=cref, cfg=cfg, **kv), fh)
+        finally: sim.corot_in = ci
         os.replace(tmp, CK)
     S = None
     if g.resume and os.path.exists(CK):
         with open(CK, 'rb') as fh: S = pickle.load(fh)
-        sc = S.get('cfg') or {}; bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
+        sc = S.get('cfg') or {}
+        ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
+        if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
+        sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
+        bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
         if bad: sys.exit('--resume: the checkpoint was made with other settings (%s: %s vs now %s); start a new test in a new folder' % (', '.join(bad), [sc.get(k) for k in bad], [cfg[k] for k in bad]))          # incl. checkpoints from before the material clamps (2026-12-11)
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)

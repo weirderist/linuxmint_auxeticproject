@@ -11,7 +11,7 @@
  <div class="pane" data-v="baseline"><div class="ph"><b>Baseline</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
  <div class="pane" data-v="relaxed"><div class="ph"><b>Finite (cut piece)</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
  <div class="pane" data-v="infinite"><div class="ph"><b>Infinite (endless repeat)</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
-</div></div><details id="cmpStrain" open><summary>Strain values and graphs</summary><div id="cmpStrainBody" class="note"></div></details></div></div>
+</div></div><details id="cmpStrain" open><summary>Strain values and graphs</summary><div id="cmpStrainBody" class="note"></div></details><details id="cmpStretch" open hidden><summary title="stretch_test.py + stretch_report.py: material clamps, tape rectangle, the yarn breaks at its measured load (task 77 step 6)">Stretch test to the first yarn break</summary><div id="cmpStretchBody" class="note"></div></details></div></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
  <p class="note">A shell run of this model's pattern, then the yarn fold of the finite cut piece into this model, the endless repeat, and quick strain tests (hours for a large model). Yarn twist and count are set when the model is built.</p>
@@ -476,7 +476,8 @@ function renderSuite(force) {
   const su = st && st.suite, el = $('#suiteState');
   el.textContent = su && su.parts ? 'Parts: ' + Object.entries(su.parts).map(([k, q]) => PART[k] + ' ' + (q.state === 'done' ? 'done' : q.state) + (q.t0 && q.t1 ? ' (' + fmtDur(q.t1 - q.t0) + ')' : '')).join(' \u00b7 ') : '';
   if (!cmpOn) return;
-  const sig = current + JSON.stringify(su); if (!force && sig === suiteSig) return; suiteSig = sig;
+  const sig = current + JSON.stringify(su) + JSON.stringify(st && st.stretch); if (!force && sig === suiteSig) return; suiteSig = sig;
+  renderStretch(st && st.stretch);
   const body = $('#cmpStrainBody'); body.textContent = '';
   if (!su) { body.textContent = 'No Simulate run with the three parts in this result yet. Simulate runs the endless repeat, the finite piece and the strain tests.'; return; }
   const n = document.createElement('div');
@@ -497,6 +498,27 @@ function renderSuite(force) {
   if (su.images && su.images.length) { const d = document.createElement('div'); d.append('Strain maps and curves of the finite piece: ');
     su.images.forEach((im, i) => { const a = document.createElement('a'); a.href = '/api/results/' + current + '/strain-image?p=' + encodeURIComponent(im); a.target = '_blank'; a.textContent = im.replace('.png', ''); a.style.textDecoration = 'underline'; d.append(a); if (i < su.images.length - 1) d.append(', '); });
     body.append(d); }
+}
+
+function renderStretch(sx) {          // 2026-12-12: the stretch test to break (graphs against force, Poisson curve, strain map per grip step)
+  const box = $('#cmpStretch'), body = $('#cmpStretchBody'); box.hidden = !sx; body.textContent = ''; if (!sx) return;
+  const rows = (sx.rows || []).filter(r => r.kind === 'step' || r.kind == null), last = rows[rows.length - 1] || {}, nconv = rows.filter(r => r.converged).length;
+  const f = (v, d) => v == null ? '-' : (+v).toFixed(d);
+  const p = document.createElement('div');
+  p.textContent = 'Pull along the ' + (sx.direction || '?') + 's, ' + rows.length + ' grip steps (' + nconv + ' converged; an unconverged step is a snapshot). Last step: grip strain ' + f(last.eps_grip, 3) +
+    ', tape longitudinal strain ' + f(last.eps_long, 3) + ', transverse ' + f(last.eps_trans, 3) + ', ν ' + f(last.nu, 3) + ', force ' + f(last.force_tared_N, 2) + ' N, largest yarn strain ' +
+    f(last.max_yarn_strain == null ? null : 100*last.max_yarn_strain, 2) + ' %. ' + (sx.first_break ? 'First yarn break at grip strain ' + f(sx.first_break.eps_grip != null ? sx.first_break.eps_grip : sx.first_break.grip_strain, 3) + '.' : 'No yarn break yet (the test runs on until the first break).') +
+    ' ν = −transverse / longitudinal strain of the tape rectangle; ν < 0 is auxetic.';
+  body.append(p);
+  (sx.notes || []).forEach(n => { const q = document.createElement('div'); q.textContent = n; body.append(q); });
+  const img = (name, alt) => { const i = document.createElement('img'); i.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(name); i.alt = alt; i.style.maxWidth = '100%'; i.style.display = 'block'; i.style.marginTop = '6px'; return i; };
+  (sx.graphs || []).forEach(g => body.append(img(g, g.replace('.png', ''))));
+  if (sx.maps && sx.maps.length) {
+    const w = document.createElement('div'); w.style.marginTop = '8px'; const lab = document.createElement('span'); const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = sx.maps.length - 1; r.value = sx.maps.length - 1; r.style.width = '60%';
+    const m = img(sx.maps[sx.maps.length - 1], 'strain map');
+    const show = () => { const n = sx.maps[+r.value]; m.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(n); lab.textContent = ' strain map at grip strain ' + n.replace('map_grip', '').replace('.png', ''); };
+    r.oninput = show; show(); w.append('Strain maps: ', r, lab, m); body.append(w);
+  }
 }
 
 // ---- simulate panel

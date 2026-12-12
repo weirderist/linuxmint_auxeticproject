@@ -118,7 +118,8 @@ def shell_path(run_dir, sh, out):
     kappa, h = rj.SHELL_KAPPA_C/C, rj.SHELL_H_C*C*s.get('h_scale', 1.0); kx, ky = s.get('kappa_scale', 1.0)*(-rj.SHELL_KAPPA_C/C), s.get('kappa_scale', 1.0)*(rj.SHELL_KAPPA_C/C)
     snaps = []; t0 = time.time(); print('fold path: recomputing the shell growth (%d steps) to record its equilibria' % s['steps'], flush=True)
     X0, X, tri, (nx, ny), log = ss.fold(s['matrix'], W, C, kappa=kappa, h=h, nu=s.get('nu', 0.4), sub=s['sub'], ntile=(s['tiles'], s['tiles']), steps=s['steps'], maxiter=s['iter'], springs=s.get('springs', 0.0),
-                                        seed=s.get('seed', 0), verbose=False, kx=kx, ky=ky, bending=s.get('bending', 'hinge'), snapshots=snaps)
+                                        seed=s.get('seed', 0), verbose=False, kx=kx, ky=ky, bending=s.get('bending', 'hinge'), snapshots=snaps,
+                                        solver=s.get('solver', 'lbfgs'))          # 2026-12-12: the run's OWN shell solver (as shell_run.py passes it); before, always L-BFGS: the path differed from a FIRE run by up to 0.016 mm (open since task 52) and a GPU session ran L-BFGS (K: never)
     gy, gx = np.asarray(sh['X']).shape[:2]; sheets = np.stack([flat_grid(sh)] + [np.asarray(x).reshape(gy, gx, 3) for x in snaps]); ts = np.r_[0.0, [r[0] for r in log]]
     end_diff = float(np.abs(sheets[-1] - np.asarray(sh['X'], float)).max())
     if end_diff > 1e-9: print("fold path: the recomputed shell differs from the run by up to %.3g mm (another code version?): the last sheet is replaced by the run's own" % end_diff, flush=True)
@@ -389,6 +390,7 @@ def parse(argv):
     A('--table', choices=('off', 'face', 'back'), default='off', help='final relaxation: the piece lies on a table with that side down, under the yarn weight (from the count; mm builds). Curl is measured on a flat surface and the roll weight limits it (Ucar 2000). off = no weight (before 2026-12-09)')
     A('--friction-frame', action=argparse.BooleanOptionalAction, default=True, help='contact friction anchors in the fabric frame (2026-12-10; needs --corotate): a rigid turn of touching yarns is not sliding. --no-friction-frame = the global anchors used before (a resumed older run keeps them)')
     A('--bend-friction', type=float, default=0.0, help='frictional restraint couple of the yarn fibres, N mm per radian of bending change (Grosberg; KES 2HB is its fabric trace); 0 = off (default). Needs --corotate (anchors turn with the fabric). Value to be calibrated on fabric 2HB (tile_sim --do kescycle)')
+    A('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy of the final relaxation (relax_solver.COROT_INSIDE), so FIRE and L-BFGS minimise the same function; a resume of an older fold keeps the lagged turn')
     A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
@@ -490,7 +492,7 @@ def run_fold(g, out, sh, meta):
     except Exception as e_: loop_id = None; print('note: loop identity not available (%s): loop spacing measured on the W x C cell grid' % e_, flush=True)
     sv.set_spacing(sp_layout if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
     if sv.SPACING is None: print('note: the loop-spacing limit is OFF (default since 2026-12-10): spacing is measured and reported, not forced', flush=True)
-    sv.SOLVER = g.solver; sv.FIRE_MAXIT = g.fire_stage_steps          # FIRE ignores maxiter: the stages get their own step cap
+    sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside); sv.FIRE_MAXIT = g.fire_stage_steps          # FIRE ignores maxiter: the stages get their own step cap
     d0 = ctx.min_distance()
     if np.isfinite(d0).any() and float(d0[np.isfinite(d0)].min()) < thresh: sys.exit('the flat start already has axes closer than the blocked threshold (%.3f x 2R < %.3f x 2R): lower --blocked-frac' % (d0[np.isfinite(d0)].min()/(2*R), g.blocked_frac))
     before = measure_state(ctx.flatX, ctx.flatX, ctx.l0_start, sh, ctx.cell, ctx.uniq)
@@ -537,7 +539,7 @@ def run_fold(g, out, sh, meta):
     co = None
     if g.corotate:          # rest curvature in the fabric's own frame (Bergou et al. 2008), updated before every round from the flat-frame kb0
         off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; ix = np.concatenate([np.arange(o + 1, o + len(y.X) - 1) for y, o in zip(sim.yarns, off)])
-        co = (sv.corotation_neighbours(ctx.P0, ix), ctx.kb0_flat.copy()); sim.kb0 = sv.corotate_kb0(np.vstack([y.X for y in sim.yarns]), ctx.P0, co[1], co[0])
+        co = (sv.corotation_neighbours(ctx.P0, ix), ctx.kb0_flat.copy()); sv.set_corot(sim, np.vstack([y.X for y in sim.yarns]), ctx.P0, co[1], co[0])
         print('corotation: the rest curvature turns with the fabric (64 nearest baseline vertices per vertex, updated every round)', flush=True)
     if g.table != 'off':          # yarn weight over a table (relax_solver.set_gravity); the face is the -z side of the build
         if (meta.get('structure') or {}).get('units') != 'mm' or not meta.get('ne'): sys.exit('--table needs a mm build with a yarn count')
@@ -551,11 +553,11 @@ def run_fold(g, out, sh, meta):
             print('outer round %d: E %.6g, largest rest-length change %.3g, largest yarn strain %.2f %%' % (k + 1, E, dmax, 100*YD.max_strain(sim.yarns)[0]), flush=True); save_checkpoint(ck_path, sim, ctx, state, 'final', k + 1)
         nround = [k0 if phase == 'final' else 0]
         def relax_final(s):
-            if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
+            if co is not None: sv.set_corot(s, np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
             sv.relax(s, g.E, g.k_contact, maxiter=g.maxiter, step=sv.CONTACT_STEP); nround[0] += 1
             if nround[0] > g.settle_rounds and (g.yield_strain or a_creep): print('   plastic: strain beyond yield %.3f %% (set is capped at %.1f %%)' % (100*sv.permanent(s, g.yield_strain, a_creep, g.set_cap, bend=g.yield_bending), 100*g.set_cap), flush=True)
             elif nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True)
-            if co is not None: s.kb0 = sv.corotate_kb0(np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])          # review 2026-12-10: kb0 in the frame of the END positions, so the logged energy, the checkpoint and stretch_test's reference agree with X (the next round recomputes the same)
+            if co is not None: sv.set_corot(s, np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])          # review 2026-12-10: kb0 in the frame of the END positions, so the logged energy, the checkpoint and stretch_test's reference agree with X (the next round recomputes the same)
         energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
         rs.run(sim, relax_final, energy, on_round, k0=(k0 if phase == 'final' else 0)); status = sim.state.value
     dmin_f = ctx.min_distance(); e1 = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim)
@@ -612,6 +614,9 @@ def main():
     marker = os.path.join(g.out, 'fold_source.json')
     if g.resume and os.path.exists(marker):          # a resumed fold keeps its settings: silently different limits or rules would give a mixed run
         old = json.load(open(marker)).get('args', {})
+        ci = bool(old.get('corot_inside', False))          # a resume keeps the fold's OWN scheme (folds started before 2026-12-12 have no key: lagged turn)
+        if ci != bool(g.corot_inside): print('resume: the fold was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
+        g.corot_inside = ci
         if 'corotate' not in old and g.corotate: print('resume: a run from before the corotating rest curvature (2026-12-09): kept on the fixed frame', flush=True); g.corotate = False
         if 'contact_law' not in old and g.contact_law != 'linear': print('resume: a run from before the Neckar contact law (2026-12-08): kept on the linear law', flush=True); g.contact_law = 'linear'
         if 'tpi' not in old: g.tpi = 0.0

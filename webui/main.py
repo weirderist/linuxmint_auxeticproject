@@ -500,7 +500,36 @@ def state(rid: str):
             "summary": s.get("summary"), "has_relaxed": bool(sim and sim["has_relaxed"]),
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
-            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d)}
+            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d)}
+
+def _stretch_view(d):
+    """The stretch test to the first yarn break (scripts/yarn_model/stretch_test.py + stretch_report.py, task 77 step 6; 2026-12-12): the three graphs against
+    force (graphs_vs_force.png / .csv), the Poisson curve, the strain maps per grip step and the report summary. None = no stretch report in this folder."""
+    if not (d / "graphs_vs_force.csv").is_file(): return None
+    import csv
+    import math
+    def num(v):
+        try: x = float(v)
+        except (TypeError, ValueError): return None
+        return x if math.isfinite(x) else None          # NaN / inf are not valid JSON
+    try:
+        with open(d / "graphs_vs_force.csv", newline="") as fh: rows = list(csv.DictReader(fh))
+    except (OSError, csv.Error, UnicodeDecodeError): rows = []
+    keep = [{k: num(r.get(k)) for k in ("eps_grip", "force_tared_N", "eps_long", "eps_trans", "nu", "max_yarn_strain")} | {"converged": r.get("converged") == "True", "kind": r.get("kind")} for r in rows]
+    rs = _read_json(d / "report_summary.json") or {}
+    maps = sorted(p.name for p in d.glob("map_grip*.png"))
+    graphs = [n for n in ("graphs_vs_force.png", "nu_curve.png") if (d / n).is_file()]
+    return dict(rows=keep, graphs=graphs, maps=maps, notes=rs.get("notes") or [], first_break=rs.get("first_break"), unfold=rs.get("unfold"),
+                direction=(_read_json(d / "stretch_summary.json") or {}).get("direction"))
+
+@app.get("/api/results/{rid}/stretch-image")
+def stretch_image(rid: str, p: str):
+    """A graph or strain map of the stretch test to break (top-level PNGs written by stretch_report.py)."""
+    d = _folder(rid)
+    if not re.fullmatch(r"(graphs_vs_force|nu_curve|map_grip[0-9.]{1,12})\.png", p): raise HTTPException(404)
+    f = d / p
+    if not f.is_file(): raise HTTPException(404)
+    return FileResponse(f, media_type="image/png")
 
 def _suite_view(d):
     """The three parts of the last Simulate press (sim_suite.py) and their strain results, for the comparison window. None = no suite run in this folder."""
