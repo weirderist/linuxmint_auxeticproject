@@ -49,6 +49,18 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Sliding (migration) field: end-trim cut-off (in-order method only, --order) | a trimmed crossing match is kept only if its mean slide < 0.25 x the pair's median built crossing spacing (measure_migration.END_TRIM_SLIP) | none | no (field not on the page) | UNSOURCED |
 | CPI / WPI of the Pattern 1 runs | 22 / 16 | shell2 run S000001 settings (the project's simulation values); the real sample's CPI / WPI are NOT recorded (data/pattern1_npr/meta.json: null) | New-model form | (input; sample values unknown) |
 
+## Benchmark build: Anas et al. 2022 cotton 'line' structure (2026-12-12)
+| Input | Value | Source | Cotton ring-spun? |
+|---|---|---|---|
+| Stitch matrix | 48 x 48 knit/purl pinwheel of 4-stitch stripes | Anas 2022 Fig. 2b, digitised (data/benchmarks/anas2022_fig2b_lines_matrix.txt); last row added (figure crop, ASSUMPTION) | (structure) |
+| Yarn count | 16 tex = Ne 36.91 | Anas 2022 Table 5 | cotton, spun (ring not stated) |
+| Twist | TPI 18 | Anas 2022 Table 5 | as above |
+| Stitch length | 0.38 cm | Anas 2022 Table 6 (text p. 3: 0.42 cm; the table is used) | as above |
+| CPI / WPI (as knit) | 33.4 / 25.4 | Munden dry-relaxed plain knit kc 5.0, kw 3.8 (Spencer p. 281) at l = 0.38 cm: worsted WOOL constants, UNSOURCED for cotton | NO (wool constants) |
+| Compare with | course pull, nu vs extension/100 mm | Anas 2022 Fig. 18 cotton (data/benchmarks/anas2022_fig18_cotton_lines_course.csv) | YES (cotton) |
+Yarn modulus, tenacity, breaking strain, bending and friction: the project defaults above (they are for Ne 10/12 carded ring yarn; at 16 tex the breaking strain
+of Xiong's 14.8-36.9 tex range applies directly).
+
 ## UNSOURCED list for K
 1. kc_ratio 30 x EA/R (contact penalty: numerical).
 2. Yield strain 0.01 (ON in the default fold; secondary cotton-FIBRE source only) and creep time (off).
