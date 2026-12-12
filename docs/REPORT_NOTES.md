@@ -654,7 +654,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - SHELL GUIDE: it folds about the wale direction only: fold turn 2.10 rad across the courses' direction against 0.17 rad the other way, plan 38.1 x 27.7
   -> 10.4 x 28.2 mm, 8.6 mm thick (metrics.json; all 15 growth steps at their iteration cap, final max gradient 3e-6).
 - YARN FOLD: stopped at fold 0.8 (the 0.9 stage stretched a yarn to 7 %, the breaking strain, and was reverted; hence state 'failed'); 0 pass-throughs.
-  Plan 38.1 x 28.4 -> 12.6 x 29.6 mm, 13.2 mm thick. Fold ratios (width_split --fold) 0.145 along the courses, 0.986 along the wales; Liu's relaxed
+  Plan 38.1 x 28.4 -> 12.6 x 29.6 mm, 13.2 mm thick: the 6-wale stripes stand up as closed pleat walls side by side (docs/img/liu_half_fold_side_views.png). Fold ratios (width_split --fold) 0.145 along the courses, 0.986 along the wales; Liu's relaxed
   C12-W12: 0.58 / 0.41. The rigid-Miura Poisson's ratio these ratios allow is only -0.03 (Liu: -1.96 at small strain).
 - Meaning: the shell's knit / purl curvature rule turns a zigzag block pattern into a ONE-WAY accordion; the second, crossing fold family that makes
   a Miura sheet (and couples the two directions) does not appear, so the yarn fold that follows it cannot be a Miura either. A course pull of this
