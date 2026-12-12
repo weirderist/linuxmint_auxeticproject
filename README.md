@@ -21,10 +21,11 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
    published curves overlaid (`--benchmark data/benchmarks/<file>.csv`; a Simulate course pull overlays all five course curves itself).
 6. **Width split** (`scripts/yarn_model/width_split.py`): splits the transverse strain into the yarn network's contraction and the
    opening of the folds. This is how an auxetic (or non-auxetic) result is explained.
-7. **Report figures and tables**: `scripts/yarn_model/benchmark_overlay.py` (model course pulls against the published curves, one figure),
-   `scripts/tools/measure_unravel.py --table <folds>` (unravelled length at the cut sides, in loop lengths) and
-   `scripts/yarn_model/width_split.py --fold <fold>` (fold depth compared with Liu 2010 and the rigid-Miura Poisson's ratio it would allow),
-   `scripts/yarn_model/crease_angles.py <stretch> <fold> <grip>` (do the knit / purl creases open under the pull, and which ones).
+7. **Report figures and tables**:
+   - `scripts/yarn_model/benchmark_overlay.py`: model course pulls against the published curves, one figure;
+   - `scripts/tools/measure_unravel.py --table <folds>`: unravelled length at the cut sides, in loop lengths;
+   - `scripts/yarn_model/width_split.py --fold <fold>`: fold depth compared with Liu 2010, and the rigid-Miura Poisson's ratio it would allow;
+   - `scripts/yarn_model/crease_angles.py <stretch> <fold> <grip>`: whether the knit / purl creases open under the pull, and which ones.
 
 ## Running it
 - Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
@@ -56,8 +57,11 @@ Every model input, its value, its source and whether that source is on cotton ri
 - Pulled along the **courses**, the strip is not auxetic either: nu stays between 0 and +0.03. Its folds open across the pull
   (+7 to +10 %), but the yarn network contracts across by about as much (-8 to -12 %), so the width hardly changes. Along the course
   pull the strip holds only one pattern repeat, a single tent fold, so a Miura-type coupling cannot form there. The full Pattern 1
-  piece (3 repeats) and the Anas cotton build decide the question (REPORT_NOTES 6.12). Caveat: that course pull was not equilibrated
-  (the two clamp forces differ by more than the force itself; it ran with an older corotation scheme), so it is being repeated (c3). Extra solves at a fixed grip move nu further from auxetic (+0.036 -> +0.040), not towards it.
+  piece (3 repeats) and the Anas cotton builds decide the question (REPORT_NOTES 6.12).
+- The model folds as deeply as Liu's auxetic fabric (fold ratios 0.33 / 0.59 against 0.41 / 0.58), and its knit / purl creases do open
+  under the pull (by 13-20 degrees), so the folds are not locked; the loops' own contraction across cancels the opening.
+- Caveat: the strip's course pull was not equilibrated (the two clamp forces differ by more than the force itself; it ran with an older
+  corotation scheme), so it is being repeated (c3). Extra solves at a fixed grip move nu further from auxetic (+0.036 -> +0.040).
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
