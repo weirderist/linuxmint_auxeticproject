@@ -24,7 +24,7 @@ WEB_RESULTS = os.path.join(ROOT, 'webui', 'results')
 ACCEPTED_EXIT = (0, 2)            # relax_job: 0 = settled, 2 = ended as "failed" (not settled, e.g. outer cap reached). Both leave a usable relaxed state.
 BUILD_PARAMS = {'tiles': int, 'ne': float, 'cpi': float, 'wpi': float}
 RESERVED_RELAX = {'--folder', '--resume'}
-FOREIGN_JOB_SCRIPTS = ('relax_job.py', 'tile_sim.py', 'shell_run.py', 'shell_fold.py', 'shell_target.py')      # shell_fold / shell_target run relax_job in-process (task 47), added 2026-11-26      # shell_run.py: one pure-shell run (shell_campaign.py); one job at a time across all job types
+FOREIGN_JOB_SCRIPTS = ('relax_job.py', 'tile_sim.py', 'shell_run.py', 'shell_fold.py', 'shell_target.py', 'stretch_test.py')          # stretch_test.py 2026-12-12: a stretch test is a solver job too (a Simulate's pulls or a command-line test did not block a new job)      # shell_fold / shell_target run relax_job in-process (task 47), added 2026-11-26      # shell_run.py: one pure-shell run (shell_campaign.py); one job at a time across all job types
 METRIC_COLS = ['exit_code', 'relax_state', 'settled_by', 'build_s', 'wall_s', 'vertices', 'rounds_used', 'outer_max', 'E_start', 'E_final', 'rel_dE_last', 'E_stretch', 'E_bend', 'E_contact',
                'min_dist_over_2R_start', 'min_dist_over_2R_end', 'rest_len_change_total', 'rest_len_change_max_abs_wale', 'shrink_x', 'shrink_y', 'z_range_over_R_end',
                'fold_kx_per_mm', 'fold_ky_per_mm', 'fold_turn_x_rad', 'fold_turn_y_rad', 'fold_direction', 'fold_amplitude_mm', 'fold_local_amplitude_mm',

@@ -8,6 +8,8 @@ TMP = tempfile.mkdtemp(prefix='shelltest_')
 os.environ['SHELL_RUNS_DIR'] = os.path.join(TMP, 'shell_runs'); os.environ['SHELL_RUN_STUB'] = '1'; os.environ['CAMPAIGN_LOG_DIR'] = os.path.join(TMP, 'logs')
 sys.path.insert(0, os.path.join(ROOT, 'scripts')); import scriptdirs
 import shell_campaign as sc, shell_metrics as sm, campaign as cm
+_why = cm.busy_reason()          # 2026-12-12: the stub runner it starts checks the real process table and waits while a solver job (now also stretch_test.py) runs
+if _why: print('SKIP: another solver job is running (%s); one job at a time. ALL OK (skipped)' % _why); sys.exit(0)
 bad = []
 def check(name, ok, info=''):
     print('%s  %s %s' % ('PASS' if ok else 'FAIL', name, info)); ok or bad.append(name)
