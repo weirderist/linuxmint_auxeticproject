@@ -625,7 +625,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   half fold leaves this piece nearly flat).
 - WALE PULL: nu +0.19 .. +0.65; first yarn break at grip 0.908, 35.0 N, in course 1 next to a clamp; tape +101 % long, -41.6 % wide.
 - COURSE PULL: nu +0.01 .. +0.36. The force peaked at 1.8 N near grip 1.3, dipped to 1.0 N as the edge courses (cut top and bottom) were pulled
-  straight, then rose again as the yarn went taut; first yarn break at grip 2.21, 11.3 N (tape +252 %); the steps around the break converged.
+  straight, then rose again as the yarn went taut; first yarn break (interpolated to 7 % yarn strain) at grip 2.20-2.21: 12.4 N tared, tape +253 %,
+  nu +0.26, one segment in course 1 next to the far clamp; equilibrium ratio median 0.03. The pull went on to the tear at grip 2.81 (peak 26.2 N);
+  Simulate now stops at the first break (--stop-at-break, 9b4dabd).
 - PAGE (browser, 12-12 ~21:58): both pulls' graphs and strain maps under the 3-D view, Loop length (0.99-1.01) and Strain (+-0.62) colours on Relaxed.
   The 3-D view was squeezed to 0 px by the open panel (fixed, 0358164).
 - HOLD CHECK of c1's last state (stretch_test --resume --hold, laptop, grip 1.60 kept): imbalance 0.698 -> 0.645 -> 0.577 N after 1 / 2 extra
