@@ -665,3 +665,13 @@ Every number below was measured in this project unless a source is named. UNSOUR
   fold turn 1.08 rad against 0.15 rad. The Pattern 1 strip (rectangular blocks) does fold both ways (0.33 / 0.59), so the one-way result is
   specific to the zigzag bands: the face / reverse stripes run up the wales, and only the folds between stripes form.
   Pulls (wale, then course) are running; results to follow.
+
+### 6.15 Unravelled length at the cut sides, all finished folds (measure_unravel --table, 2026-12-13)
+In loop lengths (yarn per loop); K's visual estimate on the real Pattern 1 sample: about 1.
+| fold | courses x wales | loop length mm | strict median | strict 90th | strict max | loose median | loose max |
+|---|---|---|---|---|---|---|---|
+| fold-P1strip-48x20-s2 (Pattern 1 strip, fold 0.8) | 48 x 20 | 6.21 | 0.03 | 0.52 | 0.90 | -0.03 | 0.53 |
+| 20261212-193938 (8 x 8 Simulate, fold 0.5) | 8 x 8 | 6.24 | -0.03 | 0.02 | 0.03 | -0.06 | 0.03 |
+| 20261212-224636 (Liu half scale, fold 0.8) | 24 x 24 | 6.25 | -0.06 | 0.50 | 0.72 | -0.06 | 0.49 |
+The deeper folds unravel up to 0.7-0.9 loop lengths at the worst side loop, the typical side loop hardly at all: below K's ~1, same order at the maximum.
+Figure of the course pulls against the published curves: docs/img/course_pulls_vs_published.png (benchmark_overlay.py).
