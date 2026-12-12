@@ -1,0 +1,19 @@
+# source: Anas M., Awais M., et al. (2022) Investigating the Thermo-Physiological Comfort Properties of Weft-Knitted Smart Structures Having a Negative Poisson's Ratio. Advances in Materials Science and Engineering 2022, 1896634. doi:10.1155/2022/1896634 (open access CC BY)
+# file: Sources/Auxetic Work/claude/Anas 2022 figures/amse1896634-fig-0014.jpg (+ full text .txt)
+# figure: Fig. 14 'Negative Poisson's ratio of zigzag structures', COTTON series (green down-triangles), stretched in the COURSE direction, jaws moved in 10 mm steps
+# sample: 16 tex cotton spun yarn, TPI 18, 14 gauge flat knit, ZIGZAG structure (Fig. 1: Miura-type knit / purl zigzag, as Liu 2010), gauge length 100 mm
+# method (2026-12-12): green-marker centroids (pixel colour g > 120, r < 90, g - r > 60), y calibrated on the 5 tick marks (0.2 .. -0.2 at rows 57 .. 347, 72.5 px per 0.1),
+# x on the ticks 0 / 50 / 100 mm (columns 168 / 331 / 495); every marker x lies within 0.2 mm of its 10 mm step; the 0 mm point reads -0.001 (all series start at 0)
+# uncertainty (estimate): nu +-0.006, eps_long +-0.005; eps_long = jaw extension / 100 mm
+eps_long,nu
+0.000,-0.001
+0.100,-0.199
+0.200,-0.150
+0.300,-0.081
+0.400,-0.000
+0.500,0.059
+0.600,0.108
+0.700,0.139
+0.800,0.159
+0.900,0.170
+1.000,0.190

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stretch_report import chart, font
 
 MODEL = [(178, 24, 43), (33, 102, 172), (90, 90, 90), (140, 81, 10)]
-PUB = [(33, 160, 44), (230, 120, 0), (120, 60, 170)]
+PUB = [(33, 160, 44), (230, 120, 0), (120, 60, 170), (0, 150, 170), (200, 60, 120)]
 
 def model_series(folder):
     """(eps_long, nu, eps_trans, equilibrated mask) of the step rows and the break point of <folder>/graphs_vs_force.csv."""
@@ -36,7 +36,7 @@ def main():
         if eq.any(): s_nu.append((el[eq], nu[eq], c, 'line', 'model: %s' % lab)); s_et.append((el[eq], et[eq], c, 'line', 'model: %s' % lab))
         if (~eq).any(): s_nu.append((el[~eq], nu[~eq], c, 'dot', 'model: %s, NOT equilibrated' % lab)); s_et.append((el[~eq], et[~eq], c, 'dot', 'model: %s, NOT equilibrated' % lab))
     for i, bf in enumerate(g.benchmark):
-        x, y = bench(bf); s_nu.append((x, y, PUB[i % len(PUB)], 'dot', os.path.splitext(os.path.basename(bf))[0] + ' (published, other yarn)'))
+        x, y = bench(bf); s_nu.append((x, y, PUB[i % len(PUB)], 'dot', os.path.splitext(os.path.basename(bf))[0] + (' (theory, rigid Miura)' if 'theory' in bf else ' (published, other yarn)')))
     img = Image.new('RGB', (1000, 960), 'white'); d = ImageDraw.Draw(img)
     chart(d, (90, 70, 960, 400), s_nu, 'longitudinal strain', "Poisson's ratio", "%s: Poisson's ratio nu = -eps_trans / eps_long" % g.title)
     chart(d, (90, 560, 960, 850), s_et, 'longitudinal strain', 'transverse strain', 'transverse strain of the model (positive = widens: auxetic)')

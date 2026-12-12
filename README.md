@@ -18,7 +18,7 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
 4. **Stretch test** (`scripts/yarn_model/stretch_test.py`): the end rows are clamped and the far clamp moved step by step to the
    first yarn break (yarn breaking strain 7 %). The tape-rectangle strains are measured as with tape marks on a real sample.
 5. **Report** (`scripts/yarn_model/stretch_report.py`): graphs against force, per-stitch strain maps, the first-break location, and
-   published curves overlaid (`--benchmark data/benchmarks/<file>.csv`).
+   published curves overlaid (`--benchmark data/benchmarks/<file>.csv`; a Simulate course pull overlays all five course curves itself).
 6. **Width split** (`scripts/yarn_model/width_split.py`): splits the transverse strain into the yarn network's contraction and the
    opening of the folds. This is how an auxetic (or non-auxetic) result is explained.
 7. **Report figures and tables**: `scripts/yarn_model/benchmark_overlay.py` (model course pulls against the published curves, one figure),
@@ -44,7 +44,9 @@ Every model input, its value, its source and whether that source is on cotton ri
 | Benchmark | Structure | Published curve | Model build |
 |---|---|---|---|
 | Liu et al. 2010, C12-W12 | Miura zigzag knit / purl, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6) | 48 x 48, project cotton yarn (compare sign and trend) |
+| Liu et al. 2010, eq. 5 (theory) | rigid parallelogram Miura, theta_0 0.62 rad | nu -1.96 at small strain, -1.10 at 33 % (computed) | the geometric limit; Liu's fabric reached ~45 % of it |
 | Hu et al. 2011, Fig. 2d | face / reverse rectangles with brick offset, lambswool | nu 0 -> min about -0.13 at about 120 % -> 0 | Pattern 1 family |
+| Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevron bands (Fig. 1b), 16 tex cotton | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14) | 24 x 24 (12 x 12 unit decoded), 16 tex, TPI 18 |
 | Anas et al. 2022, cotton 'lines' | knit / purl pinwheel stripes, 16 tex cotton | nu min -0.25 at 10 %, positive beyond about 50 % (Fig. 18) | 48 x 48, 16 tex, TPI 18 |
 
 ## Findings so far (details and numbers in [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))

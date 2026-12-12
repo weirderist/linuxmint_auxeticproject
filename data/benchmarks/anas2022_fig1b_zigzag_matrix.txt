@@ -1,0 +1,17 @@
+# source: Anas et al. 2022 (doi:10.1155/2022/1896634) Fig. 1b, knitting notation of the ZIGZAG structure (red = front knitting, green = back knitting);
+# decoded 2026-12-12 from amse1896634-fig-0001b.jpg (25 x 20 cell grid, cell colour by pixel majority): every column holds 6 front then 6 back courses,
+# the band boundary shifted by h(w) = 0 1 3 4 5 7 8 7 5 4 3 1 courses over a 12-wale period (the 1-2-1 steps as drawn).
+# ASSUMPTION: the figure shows ONE front + back band pair; the bands are taken to repeat every 12 courses (a 12 x 12 unit cell).
+# format: one course per line, FIRST line = bottom course; 1 = front (knit), 2 = back (purl)
+122221112222
+112222122221
+112222222221
+111222222211
+111122222111
+111112221111
+211112221111
+221111211112
+221111111112
+222111111122
+222211111222
+222221112222

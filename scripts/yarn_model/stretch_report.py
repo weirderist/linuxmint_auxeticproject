@@ -144,7 +144,7 @@ def chart(d, box, series, xl, yl, title):
         k = np.isfinite(sx) & np.isfinite(sy); P = [(X(a), Y(b)) for a, b in zip(sx[k], sy[k])]
         if kind == 'line' and len(P) > 1: d.line(P, fill=rgb, width=3)
         for q in P: r = 4 if kind == 'line' else 2; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=rgb)
-        d.text((x0 + (n % 2)*(x1 - x0)//2, y1 + 46 + 18*(n//2)), label, fill=rgb, font=font(13))          # legend BELOW the axis label, two columns (2026-12-12: inside the box it covered the benchmark points and ran off the right edge)
+        d.text((x0 + (n % 2)*(x1 - x0)//2, y1 + 42 + 16*(n//2)), label, fill=rgb, font=font(13))          # legend BELOW the axis label, two columns (2026-12-12: inside the box it covered the benchmark points and ran off the right edge)
 
 def break_point(rows, b1, eb):
     """The state AT the first yarn break: linear interpolation in the largest yarn strain between the last step before the break (largest strain < eb) and the
@@ -196,10 +196,10 @@ def main():
         Mm = [r for r in csv.DictReader(open(g.measured)) if r.get('usable') == '1']
         ml = np.array([float(r['eps_long']) for r in Mm]); mt = np.array([float(r['eps_trans']) for r in Mm])
         series_nu.append((ml, -mt/ml, (90, 90, 90), 'dot', 'measured (usable rows)')); series_et.append((ml, mt, (90, 90, 90), 'dot', 'measured (usable rows)'))
-    cols = [(33, 160, 44), (230, 120, 0), (120, 60, 170)]
+    cols = [(33, 160, 44), (230, 120, 0), (120, 60, 170), (0, 150, 170), (200, 60, 120)]
     for i, bf in enumerate(g.benchmark):          # 2026-12-12 (K: published results are the benchmark, as a comparable example; their yarn is NOT ours)
         B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
-        if len(B): series_nu.append((B[:, 0], B[:, 1], cols[i % 3], 'dot', os.path.splitext(os.path.basename(bf))[0] + ' (published, other yarn)'))
+        if len(B): series_nu.append((B[:, 0], B[:, 1], cols[i % len(cols)], 'dot', os.path.splitext(os.path.basename(bf))[0] + (' (theory, rigid Miura)' if 'theory' in bf else ' (published, other yarn)')))
     img = Image.new('RGB', (1000, 1380), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))

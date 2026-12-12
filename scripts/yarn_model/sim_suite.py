@@ -16,6 +16,9 @@ import yarn_defaults as YD
 PARTS = ('finite', 'strain')
 TO_BREAK = ['--settle', '20', '--settle-tries', '1']          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
 TILE_STRAINS = '0.01,0.03,0.05'
+BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
+# 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
+COURSE_BENCHMARKS = ('hu2011_fig2d_course.csv', 'liu2010_fig6_c12w12_course.csv', 'liu2010_eq5_c12w12_theory_course.csv', 'anas2022_fig18_cotton_lines_course.csv', 'anas2022_fig14_cotton_zigzag_course.csv')
 
 def pull_state(out):
     """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
@@ -104,7 +107,8 @@ def main():
             os.makedirs(os.path.dirname(out), exist_ok=True)
             rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
-            run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''], os.path.join(d, 'strain', dr + '.log'))
+            bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
+            run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))
     part('finite', finite); part('strain', strain)
     rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save(d, rec)
