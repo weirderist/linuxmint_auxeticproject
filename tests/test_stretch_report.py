@@ -53,4 +53,5 @@ with tempfile.TemporaryDirectory() as d:
     json.dump(J, open(os.path.join(d, 'stretch_summary.json'), 'w'))
     r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d], capture_output=True, text=True)
     assert r.returncode == 0 and 'no yarn break: the force peaked at 2 N (tared) at grip strain 0.2 and fell to 0.3 N' in r.stdout, r.stdout[-800:]
+    assert 'equilibrium: grip-force imbalance / force, median 0.00' in r.stdout and 'NOT equilibrated' not in r.stdout, r.stdout[-800:]          # imbalance 0 in the fixture
 print('ALL OK')

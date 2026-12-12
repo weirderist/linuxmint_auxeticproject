@@ -232,7 +232,10 @@ def main():
         if Fq[ip] - F0 > 0 and fl - F0 < 0.8*(Fq[ip] - F0): notes.append('no yarn break: the force peaked at %.3g N (tared) at grip strain %.3g and fell to %.3g N by the last step: the fabric came apart by loops pulling out or slipping, not by a yarn break' % (Fq[ip] - F0, rows[ip].get('eps_grip'), fl - F0))
     for q in pts:
         q['force_tared_N'] =(q['force_N'] - F0) if q.get('force_N') is not None else None
+        q['imbalance_ratio'] = abs(q['force_imbalance_N']/q['force_N']) if q.get('force_imbalance_N') is not None and q.get('force_N') and abs(q['force_N']) > 1e-12 else None          # 2026-12-12: |sum of grip reactions| / mean grip force (0 at equilibrium; friction is pair-relative)
         q['nu'] = (-q['eps_trans']/q['eps_long']) if (q.get('eps_long') is not None and q.get('eps_trans') is not None and np.isfinite(q['eps_long']) and abs(q['eps_long']) > 1e-9) else None
+    ir = [q['imbalance_ratio'] for q in pts if q.get('imbalance_ratio') is not None and q.get('force_tared_N') is not None and q['force_tared_N'] > 0.05*max(p_.get('force_tared_N') or 0 for p_ in pts)]
+    if ir: notes.append('equilibrium: grip-force imbalance / force, median %.2f, largest %.2f over the loaded steps%s' % (float(np.median(ir)), max(ir), (': %d of %d points above 0.5 are NOT equilibrated (the interior lags the grips; more rounds per step needed)' % (sum(x > 0.5 for x in ir), len(ir))) if max(ir) > 0.5 else ''))
     keys = list(dict.fromkeys(k for q in pts for k in q))
     with open(os.path.join(f, 'graphs_vs_force.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=keys, restval=''); w.writeheader(); w.writerows(pts)
     # does the fabric UNFOLD and stretch before it breaks (K 2026-12-11)? Tape rectangle at step 0 against the last state before / at the first break
