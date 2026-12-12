@@ -34,4 +34,8 @@ with tempfile.TemporaryDirectory() as d:
     assert rec.get('torn_at_grip_strain') is not None and 0.069 < ys(rec['torn_at_grip_strain']) <= 0.081 and rows[-1]['breaks'] > 0, (rec.get('torn_at_grip_strain'), rows[-1])
     fb = rec.get('first_break') or {}
     assert fb.get('segments', 0) >= 1 and all(-0.2 <= q <= 1.2 for q in fb.get('gauge_frac', [])), fb          # the first break is located (material position along the gauge)
+    out2 = os.path.join(d, 'st2'); r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out2, '--contact-outer', 'off', '--settle', '2', '--rounds', '4', '--stop-at-break'], capture_output=True, text=True)
+    assert r.returncode == 0 and ('STOPPED after the first yarn break' in r.stdout or 'TORN' in r.stdout), r.stdout[-600:] + r.stderr[-800:]          # this fixture tears in its first break step
+    rec2 = json.load(open(os.path.join(out2, 'stretch_summary.json'))); r2 = rec2['rows']; k = next(i for i, w in enumerate(r2) if w['breaks'] > 0)
+    assert k == len(r2) - 1 and (rec2.get('stopped_at_first_break') or rec2.get('torn_at_grip_strain')) == r2[-1]['eps_grip'] and rec2.get('finished'), (k, len(r2), rec2.get('stopped_at_first_break'))          # nothing after the first break
 print('ALL OK')

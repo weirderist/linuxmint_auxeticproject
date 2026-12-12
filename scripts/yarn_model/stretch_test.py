@@ -113,6 +113,8 @@ def main():
     A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
+    A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
+    A.add_argument('--hold-probe', action='store_true', help='with --hold: first print the energy for UNIFORM shifts of all free points along the pull (a slow mode check, 2026-12-12); the state is not changed by the probe')
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
@@ -248,6 +250,10 @@ def main():
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
         if g.hold:          # convergence check at a fixed grip (2026-12-12): does the state still change, and does the imbalance fall?
+            if g.hold_probe:          # 2026-12-12: is the unbalanced residual a uniform shift of the interior along the pull? E(d) with friction, d in units of R
+                fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3); free = ~(near | far); E0p = fE(x)
+                for dd in (-2.0, -1.0, -0.5, -0.2, -0.1, -0.05, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0):
+                    Q = X.copy(); Q[free, ax] += dd*R; print('probe: uniform shift %+.2f R along the pull: dE %+.6g' % (dd, fE(Q.ravel()) - E0p), flush=True)
             hp = os.path.join(g.out, 'hold.csv'); new = not os.path.exists(hp)
             with open(hp, 'a') as fh:
                 if new: fh.write('eps_grip,solve,force_N,force_imbalance_N,eps_long,eps_trans,nu,energy,converged,stalled' + chr(10))
@@ -282,6 +288,7 @@ def main():
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
+        if g.stop_at_break and nb and rec.get('torn_at_grip_strain') is None: rec['stopped_at_first_break'] = eg; print('STOPPED after the first yarn break (grip strain %.3f, --stop-at-break)' % eg, flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
 if __name__ == '__main__':
