@@ -51,6 +51,8 @@ Every model input, its value, its source and whether that source is on cotton ri
 | Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevron bands (Fig. 1b), 16 tex cotton | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14) | 24 x 24 (12 x 12 unit decoded), 16 tex, TPI 18 |
 | Anas et al. 2022, cotton 'lines' | knit / purl pinwheel stripes, 16 tex cotton | nu min -0.25 at 10 %, positive beyond about 50 % (Fig. 18) | 48 x 48, 16 tex, TPI 18 |
 
+Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_published.png) (model course pulls against the published curves).
+
 ## Findings so far (details and numbers in [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
 - Pulled along the **wales**, the folded Pattern 1 strip is **not auxetic**: nu stays between +0.02 and +0.10 up to the first yarn
   break (grip strain 2.43, about 36 N). This agrees with Liu 2010 and Hu 2011, who found these fabrics auxetic only along the courses.
