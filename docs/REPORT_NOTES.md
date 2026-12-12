@@ -593,3 +593,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - KINEMATIC EFFICIENCY (the fraction of the rigid-Miura auxeticity a fabric reaches; Liu eq. 5 at small strain: nu -> -cot^2(theta_0)): Liu's
   C12-W12 theory -1.96, measured -0.50 at strain 0.33 (Fig. 6): about 25 %. Pattern 1 strip with its own fold ratios (across = sin theta_0 = 0.59):
   -cot^2 = -1.9; the model's c1 course pull: about 0 %. Report this ratio for k15 and the Anas fold (width_split.py --fold gives theta_0).
+- WHICH BENCHMARK FITS WHICH PIECE: Pattern 1 is Hu 2011's face / reverse rectangles with a brick offset (straight crease lines in two directions),
+  for which Hu measured only a WEAK effect (nu 0 -> -0.13 at ~120 % -> 0); the strong rigid-Miura coupling belongs to Liu 2010's zigzag (C12-W12
+  -0.50). So against its own family the strip misses by ~0.15 in nu (model +0.02 .. +0.03 vs Hu -0.10 .. -0.13 over 50-130 %), not by Liu's 0.5.
+  Liu's C12-W12 fold (CPU, slow) is the decisive test of the coupling; Anas's cotton 'lines' (min -0.25 at 10 %) the cotton one.
