@@ -647,3 +647,18 @@ Every number below was measured in this project unless a source is named. UNSOUR
   dE +0.47 / +0.43 at d = -0.05 / +0.05 R, +1.9 / +1.7 at 0.1 R, ~+1500 at 2 R (total E ~23.8); a parabola puts the minimum at d = +0.001 R with a gain
   of ~2e-4. So the residual is NOT a sliding of the whole interior (the clamped rows pin it): it is a smooth redistribution inside the piece, and a
   uniform-shift line search would not speed the stretch steps up. Not pursued further.
+
+### 6.14 Liu C12-W12 pattern at half scale on the laptop: the model folds it one way only (2026-12-13 night)
+- Build: Liu 2010's Miura zigzag knit / purl at half scale (6 face + 6 reverse, 1-wale shift per course for 6 courses each way), 2 x 2 repeats =
+  24 x 24, Ne 10, CPI 22, WPI 16 (webui/results/20261212-224636; shell webui/results_shell/20261213-001626). Simulate, this PC, fold-to 1.0.
+- SHELL GUIDE: it folds about the wale direction only: fold turn 2.10 rad across the courses' direction against 0.17 rad the other way, plan 38.1 x 27.7
+  -> 10.4 x 28.2 mm, 8.6 mm thick (metrics.json; all 15 growth steps at their iteration cap, final max gradient 3e-6).
+- YARN FOLD: stopped at fold 0.8 (the 0.9 stage stretched a yarn to 7 %, the breaking strain, and was reverted; hence state 'failed'); 0 pass-throughs.
+  Plan 38.1 x 28.4 -> 12.6 x 29.6 mm, 13.2 mm thick. Fold ratios (width_split --fold) 0.145 along the courses, 0.986 along the wales; Liu's relaxed
+  C12-W12: 0.58 / 0.41. The rigid-Miura Poisson's ratio these ratios allow is only -0.03 (Liu: -1.96 at small strain).
+- Meaning: the shell's knit / purl curvature rule turns a zigzag block pattern into a ONE-WAY accordion; the second, crossing fold family that makes
+  a Miura sheet (and couples the two directions) does not appear, so the yarn fold that follows it cannot be a Miura either. A course pull of this
+  shape is expected to UNFOLD the accordion (large tape strain at low force), not to widen it. The gap is in the fold guide, not the yarn model:
+  each shell cell has one fixed natural curvature from its stitch type (kx = -k, ky = +k, sign flipped for reverse loops; Niu et al.), so across a
+  zigzag band boundary only the sign changes. Why that gives an accordion here is NOT yet tested; a guess: nothing in it makes the bands buckle where they change direction, as a real zigzag panel does.
+  Pulls (wale, then course) are running; results to follow.
