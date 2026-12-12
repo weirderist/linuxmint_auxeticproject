@@ -64,6 +64,9 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
   under the pull (by 13-20 degrees), so the folds are not locked; the loops' own contraction across cancels the opening.
 - Caveat: the strip's course pull was not equilibrated (the two clamp forces differ by more than the force itself; it ran with an older
   corotation scheme), so it is being repeated (c3). Extra solves at a fixed grip move nu further from auxetic (+0.036 -> +0.040).
+- Liu 2010's Miura zigzag pattern (half and full scale) folds only ONE way in the model: the shell guide makes an accordion (fold ratio 0.15
+  across the courses, 0.99 along the wales; Liu's fabric 0.58 / 0.41), so the second fold family of a Miura sheet is missing and the
+  rigid-Miura limit of that shape is only -0.03 (REPORT_NOTES 6.14). This is a gap in the fold guide.
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
