@@ -40,7 +40,10 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Friction smoothing eps | 0.01 R | numerical | no | UNSOURCED (numerical) |
 | Perturbation | 0.02 R | numerical symmetry breaking | no | UNSOURCED (numerical) |
 | Stall rule | 1e-6 / 3 rounds / 0.01 R | numerical | no | UNSOURCED (numerical) |
-| Fold amount | to the physical limit (guard) | shell (an aid, not a source) | fFoldTo | n/a |
+| Fold amount (Simulate page) | fold-to 0.5 of the shell's fold path (webui/main.py SimBody.fold_to; K 2026-12-05, run r3) | none: a choice; the 8 x 8 Simulate piece is then nearly flat across (fold ratio 0.97, REPORT_NOTES 6.12) | fFoldTo | UNSOURCED |
+| Fold amount (command-line folds: Pattern 1 strip / k15, Anas, Liu) | fold-to 1.0, stopped earlier by the stage strain guard (7 %) | shell (an aid, not a source) | no | n/a |
+| Final relaxation of the Simulate fold | r6c: 40 outer rounds, the first 20 elastic only (settle), maxiter 300, 16 tube sides, soft contact auto (short_fold.R6C; K accepted r6c 2026-12-06). A run that stops at round 40 with the energy still falling is reported 'failed: the last solve stopped at its step or iteration limit' (the 8 x 8 E2E run 12-12: -0.06 %/round at round 40) | none: numerical | no | UNSOURCED (numerical) |
+| Simulate stretch test | wale and course pull of the finite piece to the first yarn break, --settle 20 --settle-tries 1 (sim_suite.TO_BREAK, 2026-12-12) | protocol | no | n/a (protocol) |
 | Shell (kappa, h scales, nu 0.4) | shell2 settings | fitted earlier, not from yarn papers | no | UNSOURCED |
 | Munden band (yardstick only) | 10 % | Spencer p. 281 (plain WOOL) | no | NO (wool) |
 | Edges | cut (K's sample is cut) | K 2026-12-10 | no | (choice) |
@@ -61,13 +64,22 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 Yarn modulus, tenacity, breaking strain, bending and friction: the project defaults above (they are for Ne 10/12 carded ring yarn; at 16 tex the breaking strain
 of Xiong's 14.8-36.9 tex range applies directly).
 
+## Benchmark build: Liu et al. 2010 C12-W12 (2026-12-12)
+| Input | Value | Source | Cotton ring-spun? |
+|---|---|---|---|
+| Stitch matrix | unit cell 24 x 24 (each course 12 reverse + 12 face loops, shifted one wale per course), tiled 2 x 2 = 48 x 48 | Liu 2010 Fig. 2 / Table 1, decoded from the figure | (structure) |
+| Yarn, CPI / WPI | the project yarn: Ne 10 cotton ring single, CPI 22 / WPI 16 (Pattern 1 values) | NOT Liu's (100 % wool 2/28 Nm, Stoll E7.2 gauge 14, NP 12.5; Liu gives no CPI / WPI): a COMPARABLE example, compare sign and trend only | project yarn |
+| Compare with | course pull, nu vs course strain | Liu 2010 Fig. 6 C12-W12 (data/benchmarks/liu2010_fig6_c12w12_course.csv, from the PDF vector graphics); geometry: Liu eq. 5, theta_0 0.62 rad, gamma 1.23 rad (Table 1) | NO (wool) |
+
 ## UNSOURCED list for K
 1. kc_ratio 30 x EA/R (contact penalty: numerical).
 2. Yield strain 0.01 (ON in the default fold; secondary cotton-FIBRE source only) and creep time (off).
-7. Stretch test: --tear-frac 0.05, grip band 1 row, step sizes.
-8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
-9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
 3. Friction smoothing 0.01 R, perturbation 0.02 R, stall rule thresholds (numerical).
 4. Shell settings (fitted, not yarn data).
 5. Partly sourced, not ring-spun-specific: yarn set 0.4 (cotton, spinning not stated), feeder tension 10 cN, Peirce section radius.
 6. Assumptions inside sourced values: bend_scale count scaling (tex^2), mu fibre-fibre used for yarn-yarn, breaking strain extrapolated 36.9 -> 49.2 tex.
+7. Stretch test: --tear-frac 0.05, grip band 1 row, step sizes.
+8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
+9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
+10. Simulate fold-to 0.5 and the r6c final relaxation (40 rounds, 20 settle).
+11. Benchmarks: Munden's WOOL constants for the Anas cotton CPI / WPI; the project cotton yarn in place of Liu's wool.

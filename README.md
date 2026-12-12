@@ -1,1 +1,59 @@
 working on finite element analysis of weft knitted structures w/ my bff (claude) 
+
+# Auxetic weft-knit simulator (yarn level)
+
+From a knit / purl stitch matrix and the yarn and machine inputs (yarn count Ne, CPI, WPI, TPI), the project builds a cut piece of
+weft-knitted cotton fabric at the yarn level, lets it fold into its relaxed 3-D shape and pulls it in a tensile test to the first yarn
+break. Outputs: the folded fabric (3-D), the strain map and the loop-length (yarn migration) map, and Poisson's ratio, longitudinal
+and transverse strain against force for pulls along the wales and the courses. Knit / purl block fabrics can be auxetic (negative
+Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model is compared with published curves.
+
+## Pipeline
+1. **Stitch matrix**: 1 = face (knit) loop, 2 = reverse (purl) loop; rows separated by `/`, the first row is the bottom course.
+2. **Shell run** (`scripts/campaigns/shell_run.py`): a continuum shell with the pattern's knit / purl curvature gives the fold path.
+   It is a guide only, not the result.
+3. **Yarn build and fold** (`scripts/shell_derived_target/shell_fold.py`): the yarn centrelines (Wadekar et al. 2020 unit cells) are
+   moved along the shell's fold path in stages and relaxed. The energy has yarn stretching, bending and twist, a two-phase contact
+   (soft fibre bulk plus a stiff core) and friction. Solvers: L-BFGS (CPU) and FIRE (GPU); both minimise the same energy.
+4. **Stretch test** (`scripts/yarn_model/stretch_test.py`): the end rows are clamped and the far clamp moved step by step to the
+   first yarn break (yarn breaking strain 7 %). The tape-rectangle strains are measured as with tape marks on a real sample.
+5. **Report** (`scripts/yarn_model/stretch_report.py`): graphs against force, per-stitch strain maps, the first-break location, and
+   published curves overlaid (`--benchmark data/benchmarks/<file>.csv`).
+6. **Width split** (`scripts/yarn_model/width_split.py`): splits the transverse strain into the yarn network's contraction and the
+   opening of the folds. This is how an auxetic (or non-auxetic) result is explained.
+
+## Running it
+- Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
+- Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1`, then open
+  http://127.0.0.1:8080/sim. **New** builds a model from a matrix, Ne, CPI and WPI. **Simulate** runs the shell, the fold of the
+  finite piece, and the wale and course pulls to break. Under the 3-D view, the panel "Stretch test to break" shows the three graphs
+  and the strain maps. The colour buttons show **Loop length** (migration) and **Strain** on the relaxed fabric.
+- Large pieces run on Kaggle: `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py push|status|fetch ...`
+  (`--fold`, `--shellfold`, `--stretch`, `--cpu`). On the GPU use `--solver fire` only.
+- Tests: every `tests/test_*.py` runs on its own, e.g. `venv\Scripts\python.exe tests\test_width_split.py`.
+
+## Inputs and sources
+Every model input, its value, its source and whether that source is on cotton ring-spun yarn is in
+[docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md). Values without a paper are marked UNSOURCED there. All papers used are listed in
+[SOURCES.md](SOURCES.md). The default yarn is a carded cotton ring single yarn, Ne 10, twist multiplier 3.2 (10.1 TPI).
+
+## Benchmarks (published auxetic knits, course pull)
+| Benchmark | Structure | Published curve | Model build |
+|---|---|---|---|
+| Liu et al. 2010, C12-W12 | Miura zigzag knit / purl, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6) | 48 x 48, project cotton yarn (compare sign and trend) |
+| Hu et al. 2011, Fig. 2d | face / reverse rectangles with brick offset, lambswool | nu 0 -> min about -0.13 at about 120 % -> 0 | Pattern 1 family |
+| Anas et al. 2022, cotton 'lines' | knit / purl pinwheel stripes, 16 tex cotton | nu min -0.25 at 10 %, positive beyond about 50 % (Fig. 18) | 48 x 48, 16 tex, TPI 18 |
+
+## Findings so far (details and numbers in [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
+- Pulled along the **wales**, the folded Pattern 1 strip is **not auxetic**: nu stays between +0.02 and +0.10 up to the first yarn
+  break (grip strain 2.43, about 36 N). This agrees with Liu 2010 and Hu 2011, who found these fabrics auxetic only along the courses.
+- Pulled along the **courses**, the strip is not auxetic either: nu stays between 0 and +0.03. Its folds open across the pull
+  (+7 to +10 %), but the yarn network contracts across by about as much (-8 to -12 %), so the width hardly changes. Along the course
+  pull the strip holds only one pattern repeat, a single tent fold, so a Miura-type coupling cannot form there. The full Pattern 1
+  piece (3 repeats) and the Anas cotton build decide the question (REPORT_NOTES 6.12).
+- The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
+
+## Known gaps
+- No twist drive: Z and S twist curl differently in real yarn (Hasani et al. 2014), not in the model.
+- Many stretch steps end at their round cap. Those points are snapshots, not equilibria, and the graphs say so.
+- Several numerical constants (contact penalty, stall rule, step sizes) and the shell settings are UNSOURCED; see the parameter table.
