@@ -661,4 +661,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   shape is expected to UNFOLD the accordion (large tape strain at low force), not to widen it. The gap is in the fold guide, not the yarn model:
   each shell cell has one fixed natural curvature from its stitch type (kx = -k, ky = +k, sign flipped for reverse loops; Niu et al.), so across a
   zigzag band boundary only the sign changes. Why that gives an accordion here is NOT yet tested; a guess: nothing in it makes the bands buckle where they change direction, as a real zigzag panel does.
+- The full-scale Liu build's shell guide (48 x 48, webui/results/fold-LiuC12W12-48x48-s1/shellrun) does the same: plan 76.2 x 55.4 -> 33.3 x 56.1 mm,
+  fold turn 1.08 rad against 0.15 rad. The Pattern 1 strip (rectangular blocks) does fold both ways (0.33 / 0.59), so the one-way result is
+  specific to the zigzag bands: the face / reverse stripes run up the wales, and only the folds between stripes form.
   Pulls (wale, then course) are running; results to follow.
