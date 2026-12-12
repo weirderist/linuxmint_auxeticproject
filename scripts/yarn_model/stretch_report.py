@@ -144,7 +144,7 @@ def chart(d, box, series, xl, yl, title):
         k = np.isfinite(sx) & np.isfinite(sy); P = [(X(a), Y(b)) for a, b in zip(sx[k], sy[k])]
         if kind == 'line' and len(P) > 1: d.line(P, fill=rgb, width=3)
         for q in P: r = 4 if kind == 'line' else 2; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=rgb)
-        d.text((x1 - 230, y0 + 10 + 20*n), label, fill=rgb, font=font(13))
+        d.text((x0 + (n % 2)*(x1 - x0)//2, y1 + 46 + 18*(n//2)), label, fill=rgb, font=font(13))          # legend BELOW the axis label, two columns (2026-12-12: inside the box it covered the benchmark points and ran off the right edge)
 
 def break_point(rows, b1, eb):
     """The state AT the first yarn break: linear interpolation in the largest yarn strain between the last step before the break (largest strain < eb) and the
@@ -200,7 +200,7 @@ def main():
     for i, bf in enumerate(g.benchmark):          # 2026-12-12 (K: published results are the benchmark, as a comparable example; their yarn is NOT ours)
         B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
         if len(B): series_nu.append((B[:, 0], B[:, 1], cols[i % 3], 'dot', os.path.splitext(os.path.basename(bf))[0] + ' (published, other yarn)'))
-    img = Image.new('RGB', (1000, 1330), 'white'); d = ImageDraw.Draw(img)
+    img = Image.new('RGB', (1000, 1380), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))
     if np.isfinite(F).any(): chart(d, (90, 950, 960, 1280), fs, 'grip strain', 'force (N)', 'grip force (N) to rupture%s' % (('; torn at grip strain %.2f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else ('; not torn (stopped at %.2f)' % eg_all.max())))
@@ -250,7 +250,7 @@ def main():
     if len(sel) >= 2:
         Fs = np.array([q['force_tared_N'] for q in sel], float); L = np.array([q['eps_long'] for q in sel], float); T = np.array([q['eps_trans'] for q in sel], float)
         nz = np.abs(L) > 1e-9; red = (178, 24, 43); tail = ('; first yarn break at %.4g N' % Fs[-1]) if has_b else '; no yarn break reached'
-        im2 = Image.new('RGB', (1000, 1330), 'white'); d2 = ImageDraw.Draw(im2)
+        im2 = Image.new('RGB', (1000, 1380), 'white'); d2 = ImageDraw.Draw(im2)
         brk_pt = lambda ys: [(Fs[-1:], ys[-1:], (0, 0, 0), 'dot', 'first yarn break')] if has_b else []
         chart(d2, (90, 70, 960, 400), [(Fs[nz], -T[nz]/L[nz], red, 'line', 'model (tape rectangle)')] + (brk_pt(-T/np.where(nz, L, np.nan)) if has_b else []), 'grip force above step 0 (N)', "Poisson's ratio", "Poisson's ratio nu = -eps_trans / eps_long, 0 to break%s" % tail)
         chart(d2, (90, 510, 960, 840), [(Fs, L, red, 'line', 'model')] + brk_pt(L), 'grip force above step 0 (N)', 'longitudinal strain', 'longitudinal strain (%s, tape rectangle), 0 to break' % ('wale' if ax == 1 else 'course'))
