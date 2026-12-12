@@ -13,7 +13,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (Anas cotton lines / zigzag), -0.50 (Liu wool zigzag). Cause, measured (6.12): the model folds as deeply as Liu's fabric (fold ratios 0.33 / 0.59 vs
   0.41 / 0.58) and its creases open under the pull (boundary creases -20 / -13 deg), but the loops contract across about as much as the folds open
   (-12 % vs +10 %), so the width hardly changes; rigid-Miura kinematics of the same fold would give nu -1.1 at 33 % (Liu's real fabric reached ~45 %
-  of its rigid value, the model ~0 %). Not an equilibrium artefact (hold check: nu drifts MORE positive as it converges). Open: the Pattern 1 full
+  of its rigid value, the model ~0 %). Not an equilibrium artefact (hold check, 8 extra solves: nu +0.036 -> +0.048 as the imbalance halves). Open: the Pattern 1 full
   piece (k15), the Anas cotton lines (g1) and zigzag (24 x 24) pulls, and Liu's C12-W12 (slow, CPU) decide whether this holds for real Miura folds.
 - CUT SIDES: unravel median 0.03, at most 0.9 loop lengths on the strip (K's estimate on the real sample ~1) (6.9; measure_unravel --table).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
@@ -638,3 +638,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   stitch cells of one type). The gap is quantitative: the opening across is too small to beat the loops' own contraction across (about -12 %).
   Wale pull w4 (step 0 -> grip 2.42, the same strip): boundary creases along the pull 68.2 -> 31.0 deg (-37.2), across it 90.9 -> 28.6 deg (-62.4),
   same-type 29.2 -> 23.4 and 42.2 -> 13.3 deg: the strip nearly flattens both ways, yet nu stays +0.01 .. +0.07 (the loops' contraction across wins).
+  Hold check complete (8 extra 20-round solves at grip 1.60): imbalance 0.698 -> 0.381 N, energy 23.788 -> 23.381, eps_trans -0.049 -> -0.065,
+  nu +0.036 -> +0.048, every quantity monotonic and still drifting: equilibrium is reached very slowly (a coherent, long-wavelength residual; both
+  solvers stop on max|grad| per coordinate, which this mode stays below), and it moves the strip further from auxetic.
