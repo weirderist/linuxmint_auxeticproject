@@ -665,6 +665,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   fold turn 1.08 rad against 0.15 rad. The Pattern 1 strip (rectangular blocks) does fold both ways (0.33 / 0.59), so the one-way result is
   specific to the zigzag bands: the face / reverse stripes run up the wales, and only the folds between stripes form.
   Pulls (wale, then course) are running; results to follow.
+- Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:20, scratchpad shell_zigzag): fold turn
+  0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
+  fold a zigzag two ways; Liu's half-scale bands (6-stitch stripes with a 1-wale shift per course) give the accordion, Anas's chevron bands do not.
 
 ### 6.15 Unravelled length at the cut sides, all finished folds (measure_unravel --table, 2026-12-13)
 In loop lengths (yarn per loop); K's visual estimate on the real Pattern 1 sample: about 1.
