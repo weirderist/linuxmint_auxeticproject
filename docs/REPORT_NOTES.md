@@ -3,6 +3,22 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
+## 0. SUMMARY FOR THE REPORT (state 2026-12-12 night; kept current; details in the sections cited)
+- PIPELINE (task 77): stitch matrix + Ne + CPI + WPI (+ TPI) -> yarn mesh -> shell run (fold guide) -> yarn fold of the FINITE cut piece -> stretch
+  test to the first yarn break along the wales and the courses -> three graphs (nu, longitudinal and transverse strain against force), strain maps,
+  loop-length (migration) map; all from the Simulator page (6.13; end to end on the laptop, browser-checked).
+- WALE PULL: not auxetic (Pattern 1 strip nu +0.02 .. +0.10 to the first break at 36.5 N; 8 x 8 piece +0.19 .. +0.65) = the papers (Liu 2010, Hu 2011:
+  these fabrics are auxetic only along the courses) (6.10, 6.11, 6.13).
+- COURSE PULL: NOT auxetic so far (strip nu 0 .. +0.04; 8 x 8 piece +0.01 .. +0.36), against published -0.13 (Hu, the Pattern 1 family), -0.25 / -0.20
+  (Anas cotton lines / zigzag), -0.50 (Liu wool zigzag). Cause, measured (6.12): the model folds as deeply as Liu's fabric (fold ratios 0.33 / 0.59 vs
+  0.41 / 0.58) and its creases open under the pull (boundary creases -20 / -13 deg), but the loops contract across about as much as the folds open
+  (-12 % vs +10 %), so the width hardly changes; rigid-Miura kinematics of the same fold would give nu -1.1 at 33 % (Liu's real fabric reached ~45 %
+  of its rigid value, the model ~0 %). Not an equilibrium artefact (hold check: nu drifts MORE positive as it converges). Open: the Pattern 1 full
+  piece (k15), the Anas cotton lines (g1) and zigzag (24 x 24) pulls, and Liu's C12-W12 (slow, CPU) decide whether this holds for real Miura folds.
+- CUT SIDES: unravel median 0.03, at most 0.9 loop lengths on the strip (K's estimate on the real sample ~1) (6.9; measure_unravel --table).
+- INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
+  trend are compared, not values).
+
 ## 1. Yarn size and compression (2026-12-08)
 
 ### 1.1 Packing density depends on twist (Neckar)
