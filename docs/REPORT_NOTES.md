@@ -591,7 +591,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
   energy changes at every solve), a candidate cause of its poor equilibrium. A fresh course pull of the same strip with the current code (c3,
   webui/results/stretch-P1strip-c3, Kaggle CPU, 12-12 night) and a fixed-grip hold of c1's last state (stretch_test --hold, laptop) test this.
 - KINEMATIC EFFICIENCY (the fraction of the rigid-Miura auxeticity a fabric reaches; Liu eq. 5 at small strain: nu -> -cot^2(theta_0)): Liu's
-  C12-W12 theory -1.96, measured -0.50 at strain 0.33 (Fig. 6): about 25 %. Pattern 1 strip with its own fold ratios (across = sin theta_0 = 0.59):
+  C12-W12 theory at the SAME strain 0.33 (eq. 5, data/benchmarks/liu2010_eq5_c12w12_theory_course.csv) -1.10, measured -0.50 (Fig. 6): about 45 %
+  (small-strain limit -cot^2 = -1.96; the rigid structure is fully open at strain 1.44). Pattern 1 strip with its own fold ratios (across = sin theta_0 = 0.59):
   -cot^2 = -1.9; the model's c1 course pull: about 0 %. Report this ratio for k15 and the Anas fold (width_split.py --fold gives theta_0).
 - WHICH BENCHMARK FITS WHICH PIECE: Pattern 1 is Hu 2011's face / reverse rectangles with a brick offset (straight crease lines in two directions),
   for which Hu measured only a WEAK effect (nu 0 -> -0.13 at ~120 % -> 0); the strong rigid-Miura coupling belongs to Liu 2010's zigzag (C12-W12

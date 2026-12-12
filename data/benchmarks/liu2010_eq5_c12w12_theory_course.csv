@@ -1,0 +1,32 @@
+# source: Liu, Hu, Lam, Liu (2010) Text. Res. J. 80(9) 856-863, eq. 5 (rigid parallelogram Miura zigzag), Table 1 C12-W12 theta_0 0.62 rad, gamma 1.23 rad
+# computed 2026-12-12 (not digitised): course pull = AF direction (nu_AF -> -cot^2(theta_0) at small strain; the only assignment that orders Liu's three fabrics as measured);
+# eps_long = cos(theta_0)/cos(theta) - 1, nu = -(sin(theta)/sin(theta_0) - 1)/eps_long, theta from theta_0 to gamma (fully open). THEORY, not a measurement
+eps_long,nu
+0.050,-1.7467
+0.100,-1.5786
+0.151,-1.4378
+0.199,-1.3252
+0.250,-1.2256
+0.299,-1.1418
+0.351,-1.0648
+0.400,-1.0014
+0.450,-0.9434
+0.501,-0.8906
+0.549,-0.8460
+0.601,-0.8025
+0.652,-0.7632
+0.698,-0.7312
+0.752,-0.6966
+0.800,-0.6689
+0.850,-0.6417
+0.898,-0.6179
+0.948,-0.5945
+1.002,-0.5715
+1.051,-0.5517
+1.103,-0.5321
+1.150,-0.5156
+1.200,-0.4993
+1.252,-0.4831
+1.297,-0.4699
+1.354,-0.4542
+1.404,-0.4412
