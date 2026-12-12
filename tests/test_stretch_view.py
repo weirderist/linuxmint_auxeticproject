@@ -38,5 +38,9 @@ sub = c.get('/api/results/stretch-test1/state').json().get('stretch_sub')
 check('Simulate pulls listed in stretch_sub with their sub-folder', sub and len(sub) == 1 and sub[0]['sub'] == 'strain/wale' and sub[0]['direction'] == 'wale' and sub[0]['graphs'] == ['nu_curve.png'], sub)
 gs = lambda p, s: c.get('/api/results/stretch-test1/stretch-image', params={'p': p, 's': s}).status_code
 check('sub-folder images served; other sub-folders refused', gs('nu_curve.png', 'strain/wale') == 200 and gs('nu_curve.png', 'strain/course') == 404 and gs('nu_curve.png', '..') == 404 and gs('nu_curve.png', 'strain') == 404)
+k = tmp / 'stretch-push1'; k.mkdir(); (k / 'meta.json').write_text(json.dumps(dict(name='shell target of shellrun', R=0.1, structure=dict(units='mm'))))
+(k / 'kaggle.json').write_text(json.dumps(dict(jobs=[dict(name='c1', script='stretch', args=[])])))
+nm = {r['id']: r['name'] for r in c.get('/api/results').json()}
+check('list names: stretch result and Kaggle stretch input copy', nm['stretch-test1'].startswith('Stretch test to break (course pull)') and nm['stretch-push1'].startswith('Stretch test sent to Kaggle'), nm)
 check('unknown result: 404', c.get('/api/results/nothere/stretch-image', params={'p': 'nu_curve.png'}).status_code == 404)
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)

@@ -119,6 +119,8 @@ def list_results():
         ss = _read_json(d / "stretch_summary.json")
         if ss is not None and not m.get("renamed"):          # stretch folders carry the fold's meta.json name; show what they are (K could not find them, 2026-12-12)
             name = "Stretch test to break (%s pull): %s" % (ss.get("direction", "?"), d.name)
+        elif ss is None and not m.get("renamed") and any(j.get("script") == "stretch" for j in (_read_json(d / "kaggle.json") or {}).get("jobs", [])):
+            name = "Stretch test sent to Kaggle (input copy; results in %s-s1, -s2 ...): %s" % (d.name, d.name)          # was shown with the fold's name
         out.append({"id": d.name, "created": m.get("created"), "name": name,
                     "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
                     "info": m.get("info"), "settings": m.get("settings", {}), "report": m.get("report", ""),
