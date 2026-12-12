@@ -587,3 +587,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   grip 1.5), strip w4 wale pull 0.19, Simulate 8 x 8 wale 0.04, course 0.03. The c1 interior lags the grips (cell eps_long along the gauge at grip 1.6:
   +0.56 / +1.09 / +0.40), so c1's nu ~ 0 is a snapshot of an unequilibrated state; the soft course direction (forces ~0.5 N) suffers most at 20 rounds
   per step. Course pulls of k15 / Anas: report this ratio with every curve; points with ratio > 0.5 are marked as not equilibrated.
+  c1 was started (12-12 08:20) BEFORE the in-energy corotation: its resumes keep the LAGGED turn (the rest curvature turned between solves, so the
+  energy changes at every solve), a candidate cause of its poor equilibrium. A fresh course pull of the same strip with the current code (c3,
+  webui/results/stretch-P1strip-c3, Kaggle CPU, 12-12 night) and a fixed-grip hold of c1's last state (stretch_test --hold, laptop) test this.
