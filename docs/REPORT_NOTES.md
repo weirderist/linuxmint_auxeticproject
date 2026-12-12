@@ -582,3 +582,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
   12-12, fold-P1strip-48x20-s2; ~3 zigzag folds along the wales). Flattening one tent does not need the zigzag across to open, so a Miura-type coupling
   cannot show on this strip. OPEN: model gap (facet loops too compliant) or this geometry; decided on k15 (Pattern 1, 48 courses x 60 wales = 3 repeats
   along the courses) and the Anas 2022 cotton 'lines' fold (48 x 48).
+- CONVERGENCE CAVEAT (measured 12-12 night): the clamp-force imbalance (sum of the two grip reactions, 0 at equilibrium; friction is pair-relative,
+  so it cannot carry load to ground) relative to the mean grip force, median over steps: strip c1 course pull 1.31 (far grip ~0.90 N vs near ~0.23 N at
+  grip 1.5), strip w4 wale pull 0.19, Simulate 8 x 8 wale 0.04, course 0.03. The c1 interior lags the grips (cell eps_long along the gauge at grip 1.6:
+  +0.56 / +1.09 / +0.40), so c1's nu ~ 0 is a snapshot of an unequilibrated state; the soft course direction (forces ~0.5 N) suffers most at 20 rounds
+  per step. Course pulls of k15 / Anas: report this ratio with every curve; points with ratio > 0.5 are marked as not equilibrated.
