@@ -475,6 +475,8 @@ OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to
   stream (calibration residual 0.0005; I checked a render of the parsed paths): measured C12-W12 -0.498 (0.33), -0.451, -0.411, -0.372, -0.345, -0.303,
   -0.272 (2.33), -0.246 (2.67). CORRECTION: my earlier eye reading "-0.33 at 2.4" was WRONG (-0.27 at 2.33); fixed in SOURCES, REPORT_NOTES 6.10,
   HANDOVER. New files data/benchmarks/liu2010_fig6_c12w12 / c12w6 / c6w12_course.csv (measured points only; Liu's theory curves stay in the scratchpad).
+- 11:58 final docs QA (agent 9) applied: control characters, worklog Liu annotations, SOURCES rows 34/37 pipes, wording; commit 00df453 pushed.
+- 14:48 k14 STILL QUEUED at 14:48 (Kaggle: KernelWorkerStatus.QUEUED since the 11:41 push; same metadata and accelerator as k13, which started at once): cause not found (Kaggle-side: GPU availability or quota; check kaggle.com Settings > Quotas). K decides: keep waiting, or cancel (yarn_kaggle.py cancel webui/results/fold-S000001-k14) and push again. w4b, c1, Liu s1 running. Session ended at K's request.
 - (2026-12-11, placed here by mistake) 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
 - (2026-12-11, placed here by mistake) 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
