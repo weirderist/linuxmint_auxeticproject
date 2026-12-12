@@ -5,7 +5,7 @@ Definition: at each course END (the left and right sides), the free tail = arc l
 that still touches another course (axis distance <= TOUCH x 2R, R = meta R). Unravelled = free tail (relaxed) - free tail (built), in LOOP LENGTHS
 (loop length = that course's built yarn length / number of wales). TOUCH = 1.1 (a numerical choice: contact plus a margin).
 Two definitions are printed: held = touches any other course (loose), and held = a contact at material points that touched in the built fabric (strict; a neighbour's free tail does not hold).
-Usage: python scripts/tools/measure_unravel.py <run folder> [...]   (needs fab_axis.csv, relaxed_axis.csv, meta.json)"""
+Usage: python scripts/tools/measure_unravel.py <run folder> [...]   |   --table <fold> [...]: one markdown table   (needs fab_axis.csv, relaxed_axis.csv, meta.json)"""
 import json, os, sys
 import numpy as np
 from scipy.spatial import cKDTree
@@ -79,5 +79,16 @@ def report(d):
         res[key] = v['u']
     return res
 
+def table(dirs):
+    """Markdown table for the report (2026-12-12, task 77 DONE item 2): unravel at the cut sides of each fold, in loop lengths (K's estimate on the real cut
+    Pattern 1 sample: about 1)."""
+    rows = ['| fold | courses x wales | loop length mm | strict median | strict 90th | strict max | loose median | loose max |', '|---|---|---|---|---|---|---|---|']
+    for d in dirs:
+        s = stats(d); a, b = s['strict'], s['loose']
+        rows.append('| %s | %d x %d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (os.path.basename(os.path.normpath(d)), s['courses'], s['wales'], s['loop_mm'], a['median'], a['p90'], a['max'], b['median'], b['max']))
+    return chr(10).join(rows)
+
 if __name__ == '__main__':
-    for d in sys.argv[1:]: report(d)
+    if sys.argv[1:2] == ['--table']: print(table(sys.argv[2:]))
+    else:
+        for d in sys.argv[1:]: report(d)

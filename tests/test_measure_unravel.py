@@ -29,4 +29,5 @@ with tempfile.TemporaryDirectory() as d:
     wr('fab_axis.csv', 1); wr('relaxed_axis.csv', 20); json.dump(dict(R=0.1, W=2.0, structure=dict(ncol=20)), open(os.path.join(d, 'meta.json'), 'w'))
     s = mu.stats(d)          # without resampling: 22 mm false free tail at the finish end (checked 2026-12-11)
     check('fine built vs coarse relaxed of the SAME yarn: no unravelling at either end (strict and loose)', max(abs(s['strict']['max']), abs(s['loose']['max'])) < 0.05 and abs(s['strict']['finish_median']) < 0.05, (s['strict'], s['loose']))
+    tb = mu.table([d]).split(chr(10)); check('--table: header, separator and one row with the fold name', len(tb) == 3 and tb[2].startswith('| %s | 2 x 20 |' % os.path.basename(d)), tb)
 print('ALL OK' if ok else 'FAILURES')
