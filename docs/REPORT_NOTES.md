@@ -620,3 +620,5 @@ Every number below was measured in this project unless a source is named. UNSOUR
   78.3 deg (-12.6); inside same-type regions 29.0 -> 27.6 and 42.5 -> 41.9 deg. So the creases along the pull DO open (about 60 % as much as those
   across it): the hinges are not locked, H2 is NOT supported. The faces are not flat parallelograms but curved shells (30-42 deg between neighbouring
   stitch cells of one type). The gap is quantitative: the opening across is too small to beat the loops' own contraction across (about -12 %).
+  Wale pull w4 (step 0 -> grip 2.42, the same strip): boundary creases along the pull 68.2 -> 31.0 deg (-37.2), across it 90.9 -> 28.6 deg (-62.4),
+  same-type 29.2 -> 23.4 and 42.2 -> 13.3 deg: the strip nearly flattens both ways, yet nu stays +0.01 .. +0.07 (the loops' contraction across wins).
