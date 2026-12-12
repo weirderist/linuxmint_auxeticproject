@@ -574,5 +574,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   measured along ratio at grip 1.60 (0.86) would end at 0.92 across (with the other assignment: fully open, 1.00); the model ends at 0.65.
   Over the whole c1 pull (+130 % along) the c1 strip's eps_S and eps_fold are -11.8 % and +9.7 % (the table above: up to grip 1.10). So in the model the unfolding ALONG the pull is not tied to an opening ACROSS: the facets deform instead (Liu's own first reason why real
   fabrics fall short of the theory: "a, b and gamma cannot be kept constant during extension due to loop structure deformation", p. 862), and in the
-  model this deformation takes all of it. OPEN: whether this is a model gap (facet loops too compliant in shear / across, or the fold geometry a single
-  tent across instead of a zigzag) or the strip's single repeat across; decided on k15 (Pattern 1, 48 x 60) and the Anas 2022 cotton 'lines' fold.
+  model this deformation takes all of it. CAVEAT: along the course pull the strip holds ONE repeat (20 wales), folded into a single tent (views of
+  12-12, fold-P1strip-48x20-s2; ~3 zigzag folds along the wales). Flattening one tent does not need the zigzag across to open, so a Miura-type coupling
+  cannot show on this strip. OPEN: model gap (facet loops too compliant) or this geometry; decided on k15 (Pattern 1, 48 courses x 60 wales = 3 repeats
+  along the courses) and the Anas 2022 cotton 'lines' fold (48 x 48).
