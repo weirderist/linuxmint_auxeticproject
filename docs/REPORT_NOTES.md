@@ -536,3 +536,20 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - PATTERN 1 FULL PIECE ON THE GPU (FIRE, with the fix; 48 courses x 60 wales, Ne 10, CPI / WPI 22 / 16): a first push (k13) was cancelled after ~2 h
   because it ran the version without the inside-out correction (K's decision); re-pushed with the corrected code (commit 5bfa6d3)
   as webui/results/fold-S000001-k14 (kernel auxetic-yarn-1212114116-k; see docs/HANDOVER_2026-12-12.md).
+
+### 6.11 Pattern 1 strip pulled along the wales to the first yarn break; Simulate reworked; cotton benchmark (2026-12-12 evening)
+- WALE PULL TO BREAK (strip 48 courses x 20 wales, Ne 10 cotton, E 1122.5 MPa, L-BFGS, Kaggle CPU, sessions w4 + w4b; folder
+  webui/results/stretch-P1strip-w4-s2, report by stretch_report.py): first yarn break at grip strain 2.426 (interpolated to the breaking strain 0.070
+  between grip 2.420 and the pre-cut state of 2.430). Just before the break: tape rectangle length +224.5 %, plan width -18.7 %, tared force 36.5 N,
+  nu +0.08 (positive over the whole pull, +0.02 .. +0.10). The first break is two segments in the END courses (0 and 47, at 0.009 and 0.992 of the
+  gauge): a break next to the clamps, as a jaw break in a real tensile test. Peak force after the first breaks 50.1 N (grip 2.53). Not auxetic along the
+  wales, which agrees with Hu 2011 and Liu 2010 (these knit/purl block fabrics are auxetic only along the courses). No step converged (gap (d)): every value
+  is a snapshot at the round cap.
+- SIMULATE (sim_suite.py, commit 54bf10c): the endless repeat is no longer run (K's target: finite piece only); the strain part now runs the stretch test to
+  the first yarn break along the wales and the courses (before: a 2/4/6 % estimate). The page shows the three graphs (strains and Poisson's ratio against
+  force) and the strain maps of every stretch result under the 3-D viewer (commit b4042d8, 54bf10c).
+- COTTON BENCHMARK: Anas et al. 2022 (doi:10.1155/2022/1896634; SOURCES.md) knit 'line' structures of 16 tex ring-spun-type cotton (TPI 18) on a 14 gauge
+  flat machine and measured nu along the courses: cotton min -0.25 at 10 % extension, back to positive beyond about 50 % (Fig. 18, digitised to
+  data/benchmarks/anas2022_fig18_cotton_lines_course.csv, nu +-0.006). The structure (Fig. 2b) was digitised to a 48 x 48 knit/purl matrix. The model
+  input CPI/WPI (33.4 / 25.4) come from Munden's dry-relaxed constants (Spencer p. 281, measured on worsted wool: an UNSOURCED transfer to cotton) at
+  Anas's stitch length 0.38 cm. Fold pushed to the Kaggle GPU 12-12 19:33 (folder webui/results/fold-Anas2022lines-48x48-g1).
