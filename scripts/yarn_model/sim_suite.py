@@ -17,6 +17,13 @@ PARTS = ('finite', 'strain')
 TO_BREAK = ['--settle', '20', '--settle-tries', '1']          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
 TILE_STRAINS = '0.01,0.03,0.05'
 
+def pull_state(out):
+    """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
+    step, so it does not mean finished (review 2026-12-12: a resumed suite skipped a half-done pull)."""
+    sp = os.path.join(out, 'stretch_summary.json')
+    if os.path.exists(sp) and json.load(open(sp)).get('finished'): return 'done'
+    return 'resume' if os.path.exists(os.path.join(out, 'stretch_state.pkl')) else 'new'
+
 def save(folder, rec):
     p = os.path.join(folder, 'suite.json'); json.dump(rec, open(p + '.tmp', 'w'), indent=1); os.replace(p + '.tmp', p)
 
@@ -91,9 +98,11 @@ def main():
         for dr in ('wale', 'course'):
             out = os.path.join(d, 'strain', dr)
             if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
-            if os.path.exists(os.path.join(out, 'stretch_curve.csv')): continue          # resumed: this direction finished
+            st = pull_state(out)
+            if st == 'done': continue
+            cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK, os.path.join(d, 'strain', dr + '.log'))
+            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''], os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))

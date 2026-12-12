@@ -29,4 +29,11 @@ with tempfile.TemporaryDirectory() as d:
     h = main._archive_previous(p)
     assert h and (h / 'relaxed_axis.csv').read_text() == 'x' and (h / 'strain' / 'a.txt').exists() and (h / 'infinite' / 'tile_state.npz').exists()
     assert not (p / 'relaxed_axis.csv').exists() and (p / 'meta.json').exists() and main._archive_previous(p) is None
+# 2026-12-12: a pull is done only when stretch_test wrote 'finished'; a started one (checkpoint) is resumed; stretch_curve.csv alone means nothing
+with tempfile.TemporaryDirectory() as d:
+    assert ss.pull_state(d) == 'new'
+    open(os.path.join(d, 'stretch_curve.csv'), 'w').write('x'); json.dump(dict(direction='course'), open(os.path.join(d, 'stretch_summary.json'), 'w'))
+    assert ss.pull_state(d) == 'new'
+    open(os.path.join(d, 'stretch_state.pkl'), 'wb').write(b'x'); assert ss.pull_state(d) == 'resume'
+    json.dump(dict(direction='course', finished='2026-12-12T23:00:00'), open(os.path.join(d, 'stretch_summary.json'), 'w')); assert ss.pull_state(d) == 'done'
 print('ALL OK')
