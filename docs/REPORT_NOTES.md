@@ -3,7 +3,7 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-12 night; kept current; details in the sections cited)
+## 0. SUMMARY FOR THE REPORT (state 2026-12-13 early morning; kept current; details in the sections cited)
 - PIPELINE (task 77): stitch matrix + Ne + CPI + WPI (+ TPI) -> yarn mesh -> shell run (fold guide) -> yarn fold of the FINITE cut piece -> stretch
   test to the first yarn break along the wales and the courses -> three graphs (nu, longitudinal and transverse strain against force), strain maps,
   loop-length (migration) map; all from the Simulator page (6.13; end to end on the laptop, browser-checked).
@@ -15,7 +15,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
   (-12 % vs +10 %), so the width hardly changes; rigid-Miura kinematics of the same fold would give nu -1.1 at 33 % (Liu's real fabric reached ~45 %
   of its rigid value, the model ~0 %). Not an equilibrium artefact (hold check, 8 extra solves: nu +0.036 -> +0.048 as the imbalance halves). Open: the Pattern 1 full
   piece (k15), the Anas cotton lines (g1) and zigzag (24 x 24) pulls, and Liu's C12-W12 (slow, CPU) decide whether this holds for real Miura folds.
-- CUT SIDES: unravel median 0.03, at most 0.9 loop lengths on the strip (K's estimate on the real sample ~1) (6.9; measure_unravel --table).
+- MIURA ZIGZAG: Liu's C12-W12 pattern (full and half scale) folds ONE way in the model: its stripes close into standing pleats (fold ratios
+  0.15 / 0.99 against Liu's 0.58 / 0.41); the second fold family of a Miura sheet does not form, already in the shell guide. Anas's cotton zigzag
+  shell guide does fold both ways (rigid-Miura estimate nu -0.73 at small strain) (6.14). Figures: docs/img/.
+- CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).
 
