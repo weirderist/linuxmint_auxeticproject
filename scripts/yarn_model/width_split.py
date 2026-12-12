@@ -14,8 +14,8 @@ much finer than the fold period and coarser than a loop. Measured on a synthetic
 network strain, 24 bins per fold < 2 % (tests/test_width_split.py).
 DEFAULT BINS: one per stitch row (material length / the summary's pitch_trans or pitch_long), the finest binning that is still coarser than a loop; a fixed
 24 bins was finer than a loop on an 8-stitch piece (loop wiggle counted as contour: +33 % false network strain on the 8 x 8 wale pull).
-Usage: python width_split.py <stretch folder> [--nbins N]  (N > 0 overrides the per-row bins for both lines)"""
-import argparse, glob, json, os, sys
+Usage: python width_split.py <stretch folder> [--nbins N]   |   python width_split.py --fold <fold folder>  (N > 0 overrides the per-row bins for both lines)"""
+import argparse, glob, json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stretch_report as SR
@@ -49,9 +49,28 @@ def split(f, nbins=0):
     assert all(abs((1 + r['eps_W']) - (1 + r['eps_S'])*(1 + r['eps_fold'])) < 1e-9 for r in rows)          # the split is exact by construction
     return rec, rows
 
+# Liu et al. 2010 Table 1 (relaxed C12-W12): theta_0 0.62 rad, gamma 1.23 rad -> fold ratios sin(theta_0) and cos(gamma)/cos(theta_0) (eq. 3)
+LIU_C12W12 = (math.sin(0.62), math.cos(1.23)/math.cos(0.62))
+
+def fold_state(f, nbins=0):
+    """Fold ratios of a relaxed FOLD folder (relaxed_axis.csv, fab_axis.csv, meta.json W / C) along the courses (x, wale pitch W) and along the wales (y,
+    course pitch C): centroid lines of the middle half of the piece in the other direction, as in split(). Returns (along courses, along wales)."""
+    A = np.loadtxt(os.path.join(f, 'relaxed_axis.csv'), delimiter=',', skiprows=1); m = json.load(open(os.path.join(f, 'meta.json')))
+    Pb = SR.material_coords(A, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1)); ok = np.isfinite(Pb).all(1); P = A[:, 1:4]; out = []
+    for c, pitch in ((0, m['W']), (1, m['C'])):
+        o = Pb[:, 1 - c]; lo, hi = np.percentile(o[ok], [2, 98]); idx = np.flatnonzero(ok & (o > lo + 0.25*(hi - lo)) & (o < lo + 0.75*(hi - lo)))
+        S, W = line_lengths(P, Pb, idx, c, pitch, nbins); out.append(W/S)
+    return tuple(out)
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.split(chr(10))[0]); a.add_argument('folder'); a.add_argument('--nbins', type=int, default=0)
-    g = a.parse_args(); rec, rows = split(g.folder, g.nbins)
+    a.add_argument('--fold', action='store_true', help='the folder is a relaxed FOLD (no stretch): print its fold ratios along the courses and the wales, with Liu 2010 C12-W12 for scale')
+    g = a.parse_args()
+    if g.fold:
+        if not os.path.isfile(os.path.join(g.folder, 'relaxed_axis.csv')): sys.exit('%s: no relaxed_axis.csv (fold not finished)' % g.folder)
+        fc, fw = fold_state(g.folder, g.nbins)
+        print('%s: fold ratio along the courses %.3f, along the wales %.3f (1 = flat). Liu 2010 C12-W12 relaxed (Table 1, eq. 3): %.3f / %.3f (which is which: not stated)' % (g.folder, fc, fw, *LIU_C12W12)); return
+    rec, rows = split(g.folder, g.nbins)
     keys = ('grip', 'eps_L', 'eps_W', 'nu', 'eps_S', 'eps_fold', 'fold_trans', 'fold_long')
     out = os.path.join(g.folder, 'width_split.csv')
     with open(out, 'w') as fh:

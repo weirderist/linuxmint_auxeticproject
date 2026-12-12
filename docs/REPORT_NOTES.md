@@ -567,6 +567,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
   | Simulate 8 x 8 knit/purl 4x4 blocks (fold 0.5), course (to grip 1.10) | 0.97 | +1.29 | +2.1 % | -42.3 % | -41.1 % | +0.22 .. +0.40 |
   The model's folds DO open when pulled, but in the strip pulls the opening across is cancelled by the network's contraction across, so the width
   hardly changes; the 8 x 8 Simulate piece (half fold, the Simulate default fold-to 0.5) is nearly flat across and has nothing to open.
+- THE FOLD DEPTH MATCHES LIU'S REAL FABRIC (width_split.py --fold, relaxed folds before any pull): Pattern 1 strip (fold-P1strip-48x20-s2) fold
+  ratio along the courses 0.33, along the wales 0.59; Liu's relaxed C12-W12 (Table 1 with eq. 3: sin theta_0, cos gamma / cos theta_0) 0.58 / 0.41.
+  So the model folds as deeply as the measured auxetic fabric; the difference is in how the folded fabric deforms under load, not in the fold.
+  The 8 x 8 Simulate piece (fold-to 0.5): 0.94 / 0.97, nearly flat.
 - CLAMPS ARE NOT THE CAUSE (plan width profile along the gauge, c1 at grip 1.60): +0.4 % at the clamps, -4 to -6 % in the middle; no bulge anywhere.
 - COMPARISON WITH LIU'S GEOMETRY (Liu et al. 2010, eq. 1-5: rigid parallelogram facets in a Miura zigzag, both directions open with one angle theta;
   nu depends only on theta and theta_0; "a smaller theta_0 ... higher NPR"; C12-W12 theta_0 = 0.62 rad, Table 1). Fitted to the strip's step-0 fold
