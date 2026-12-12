@@ -87,5 +87,5 @@ of Xiong's 14.8-36.9 tex range applies directly).
 8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
 9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
 10. Simulate fold-to 0.5 and the r6c final relaxation (40 rounds, 20 settle).
-12. Stretch report screening values: equilibrium flag 0.5, 'no yarn break' note 0.8 x peak.
 11. Benchmarks: Munden's WOOL constants for the Anas cotton CPI / WPI; the project cotton yarn in place of Liu's wool.
+12. Stretch report screening values: equilibrium flag 0.5, 'no yarn break' note 0.8 x peak.
