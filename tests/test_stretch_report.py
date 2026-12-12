@@ -47,4 +47,10 @@ with tempfile.TemporaryDirectory() as d:
     bm = os.path.join(HERE, '..', 'data', 'benchmarks', 'hu2011_fig2d_course.csv')
     r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d, '--benchmark', bm], capture_output=True, text=True)
     assert r.returncode == 0 and os.path.getsize(os.path.join(d, 'nu_curve.png')) > 1000, (r.stdout[-400:], r.stderr[-800:])
+    assert 'no yarn break: the force peaked' not in r.stdout          # with a break the peak-and-fall note is never given
+    # 2026-12-12: no yarn break and the force falls below 0.8 x its (tared) peak by the last step -> the note says the fabric came apart without a break
+    for q in J['rows']: q['breaks'] = 0
+    json.dump(J, open(os.path.join(d, 'stretch_summary.json'), 'w'))
+    r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'scripts', 'yarn_model', 'stretch_report.py'), d], capture_output=True, text=True)
+    assert r.returncode == 0 and 'no yarn break: the force peaked at 2 N (tared) at grip strain 0.2 and fell to 0.3 N' in r.stdout, r.stdout[-800:]
 print('ALL OK')

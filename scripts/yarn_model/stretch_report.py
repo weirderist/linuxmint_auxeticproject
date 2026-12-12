@@ -226,8 +226,12 @@ def main():
         elif pc is not None and pc < core: notes.append('note: at the break the yarns were pressed onto the stiff core (closest axes %.4f x 2R, core %.4f): normal under load' % (pc, core))
         fb = rec.get('first_break')
         if fb: notes.append('first break: %d segment(s), at %s of the gauge (0 = near clamp, 1 = far clamp; outside 0..1 = at a clamp), course(s) %s' % (fb.get('segments', 0), fb.get('gauge_frac'), fb.get('course')))
+    Fq = np.array([r.get('force_N') if r.get('force_N') is not None else np.nan for r in rows[:b1]], float)
+    if not has_b and np.isfinite(Fq).sum() >= 3:          # 2026-12-12 (8 x 8 Simulate course pull): the force can peak and fall with no yarn broken (loops pulled out)
+        ip = int(np.nanargmax(Fq)); fl = Fq[np.isfinite(Fq)][-1]
+        if Fq[ip] - F0 > 0 and fl - F0 < 0.8*(Fq[ip] - F0): notes.append('no yarn break: the force peaked at %.3g N (tared) at grip strain %.3g and fell to %.3g N by the last step: the fabric came apart by loops pulling out or slipping, not by a yarn break' % (Fq[ip] - F0, rows[ip].get('eps_grip'), fl - F0))
     for q in pts:
-        q['force_tared_N'] = (q['force_N'] - F0) if q.get('force_N') is not None else None
+        q['force_tared_N'] =(q['force_N'] - F0) if q.get('force_N') is not None else None
         q['nu'] = (-q['eps_trans']/q['eps_long']) if (q.get('eps_long') is not None and q.get('eps_trans') is not None and np.isfinite(q['eps_long']) and abs(q['eps_long']) > 1e-9) else None
     keys = list(dict.fromkeys(k for q in pts for k in q))
     with open(os.path.join(f, 'graphs_vs_force.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=keys, restval=''); w.writeheader(); w.writerows(pts)
