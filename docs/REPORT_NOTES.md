@@ -643,3 +643,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Hold check complete (8 extra 20-round solves at grip 1.60): imbalance 0.698 -> 0.381 N, energy 23.788 -> 23.381, eps_trans -0.049 -> -0.065,
   nu +0.036 -> +0.048, every quantity monotonic and still drifting: equilibrium is reached very slowly (a coherent, long-wavelength residual; both
   solvers stop on max|grad| per coordinate, which this mode stays below), and it moves the strip further from auxetic.
+  Slow-mode probe (stretch_test --hold-probe, c1 state at grip 1.60, energy with friction for a UNIFORM shift d of every free point along the pull):
+  dE +0.47 / +0.43 at d = -0.05 / +0.05 R, +1.9 / +1.7 at 0.1 R, ~+1500 at 2 R (total E ~23.8); a parabola puts the minimum at d = +0.001 R with a gain
+  of ~2e-4. So the residual is NOT a sliding of the whole interior (the clamped rows pin it): it is a smooth redistribution inside the piece, and a
+  uniform-shift line search would not speed the stretch steps up. Not pursued further.
