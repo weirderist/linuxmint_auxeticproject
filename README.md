@@ -56,7 +56,7 @@ Every model input, its value, its source and whether that source is on cotton ri
   (+7 to +10 %), but the yarn network contracts across by about as much (-8 to -12 %), so the width hardly changes. Along the course
   pull the strip holds only one pattern repeat, a single tent fold, so a Miura-type coupling cannot form there. The full Pattern 1
   piece (3 repeats) and the Anas cotton build decide the question (REPORT_NOTES 6.12). Caveat: that course pull was not equilibrated
-  (the two clamp forces differ by more than the force itself; it ran with an older corotation scheme), so it is being repeated (c3).
+  (the two clamp forces differ by more than the force itself; it ran with an older corotation scheme), so it is being repeated (c3). Extra solves at a fixed grip move nu further from auxetic (+0.036 -> +0.040), not towards it.
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
