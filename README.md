@@ -23,7 +23,8 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
    opening of the folds. This is how an auxetic (or non-auxetic) result is explained.
 7. **Report figures and tables**: `scripts/yarn_model/benchmark_overlay.py` (model course pulls against the published curves, one figure),
    `scripts/tools/measure_unravel.py --table <folds>` (unravelled length at the cut sides, in loop lengths) and
-   `scripts/yarn_model/width_split.py --fold <fold>` (fold depth compared with Liu 2010 and the rigid-Miura Poisson's ratio it would allow).
+   `scripts/yarn_model/width_split.py --fold <fold>` (fold depth compared with Liu 2010 and the rigid-Miura Poisson's ratio it would allow),
+   `scripts/yarn_model/crease_angles.py <stretch> <fold> <grip>` (do the knit / purl creases open under the pull, and which ones).
 
 ## Running it
 - Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
