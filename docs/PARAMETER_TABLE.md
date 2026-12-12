@@ -36,6 +36,11 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Stretch test: grip force | mean of the two clamps' reactions, contact friction included, imbalance recorded; TARED at step 0 in the graphs (load cell zeroed with the specimen mounted); the last point = the state at the first yarn break, interpolated in the largest yarn strain to the breaking strain (2026-12-11) | dE/du by central difference | no | n/a (method) |
 | Stretch test: yarn axial modulus | E = YARN_TENACITY x tex / (Peirce section x breaking strain) = 1122 MPa at Ne 10; bending share rescaled (0.0267) so EI is unchanged (2026-12-11; since the evening the STANDARD for every run, row Yarn modulus E) | see Yarn breaking load | no | YES (derived) |
 | Stretch test: solve stop | strict convergence, the project stall rule (stall_tol 1e-6 / round, stall_move 0.01 R / round, per 4-round chunk), or 20 rounds per step; step 0 settle the same (2026-12-11: before, only strict convergence ended the settle: ~60 h on the strip) | yarn_defaults stall rule | no | UNSOURCED (numerical) |
+| Stretch report: equilibrium flag | a point is 'NOT equilibrated' when |sum of the two grip reactions| / mean grip force > 0.5 (only steps above 5 % of the peak tared force are counted) (2026-12-12) | none: a screening value | no | UNSOURCED (numerical) |
+| Stretch report: 'no yarn break' note | given when no yarn broke and the last force is below 0.8 x the tared peak (2026-12-12) | none: a screening value | no | UNSOURCED (numerical) |
+| Width split (width_split.py) | one bin per stitch row across / along the pull (material span / pitch); exact split 1 + eps_W = (1 + eps_S)(1 + eps_fold); false network strain +1.5 % at 24 bins per fold (synthetic test) | geometric (measurement method, own) | no | n/a (method) |
+| Rigid-Miura comparison | Liu 2010 eq. 3 / 5 with theta_0 from the fold ratio along the wales (sin theta_0), course pull = AF direction | Liu et al. 2010 (eq. 3, 5, Table 1) | no | NO (geometry, wool fabric) |
+| Stretch test --hold | N extra solves at a fixed grip for a convergence check (not used in the curves) | numerical | no | n/a (diagnostic) |
 | Corotating rest curvature | on (64 neighbours); since 2026-12-12 the turn is INSIDE the energy (relax_solver.COROT_INSIDE, --corot-inside; resumes of older runs keep the lagged turn) so FIRE and L-BFGS minimise the same function | principle: Bergou et al. 2008; rotation = polar factor of Hn + cof(Hn) (Higham 1986 iteration; the cofactor construction is our own derivation, = Kabsch rotation also for inside-out neighbourhoods, tested 1e-14); neighbour count and the det <= 1e-9 fallback numerical (UNSOURCED) | no | n/a (method) |
 | Friction smoothing eps | 0.01 R | numerical | no | UNSOURCED (numerical) |
 | Perturbation | 0.02 R | numerical symmetry breaking | no | UNSOURCED (numerical) |
@@ -82,4 +87,5 @@ of Xiong's 14.8-36.9 tex range applies directly).
 8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
 9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
 10. Simulate fold-to 0.5 and the r6c final relaxation (40 rounds, 20 settle).
+12. Stretch report screening values: equilibrium flag 0.5, 'no yarn break' note 0.8 x peak.
 11. Benchmarks: Munden's WOOL constants for the Anas cotton CPI / WPI; the project cotton yarn in place of Liu's wool.
