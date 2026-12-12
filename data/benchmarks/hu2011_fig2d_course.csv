@@ -1,7 +1,25 @@
-# Hu, Wang & Liu 2011, Text. Res. J. 81(14), Fig. 2d: Poisson's ratio of the rectangle-block knit/purl fabric (family of Pattern 1) pulled along the COURSES.
-# GRAPH ESTIMATES read by Claude on 2026-12-12 from the rendered figure (not tabulated in the paper); strain as a fraction (1.2 = 120 %). Yarn: 15/1 Nm lambswool (NOT our cotton).
-# The paper reports auxetic behaviour only in the course direction (PDF p. 4).
+# 2026-12-12: replaces the earlier 3-point reading; digitised by a helper agent, the curve checked by Claude against the rendered figure.
+# source: Hu H., Wang Z., Liu S. (2011) Development of auxetic fabrics using flat knitting technology. Textile Research Journal 81(14). PDF = OnlineFirst version (header "Textile Research Journal 0(00)").
+# file: Sources/Auxetic Work/Liu's Development of Auxetic Fabrics Using Flat Knitting Technology.pdf
+# figure: Fig. 2(d), Poisson's ratio vs axial strain, rectangle-block (face/reverse loop blocks) fabric, stretched in the COURSE direction; article page 3 (PDF page 4); embedded JPEG 850x717 px (whole Fig. 2)
+# GRAPH ESTIMATE by digitising the figure (pixel trace of the curve centreline, 5-column smoothing, axis calibration by least squares on the gridlines/ticks).
+# axes: x = axial strain 0-300 % (ticks every 50 %, 0.98 px per %), converted to a FRACTION; y = Poisson's ratio -0.2 to +0.1 (gridlines every 0.05, 793 px per unit). The minus sign of the -0.1 label is missing in the PDF; read from the gridline order.
+# uncertainty (estimate): nu +-0.004, eps_long +-0.015 (about 1.5 px in each direction incl. calibration; calibration residual < 0.5 px). The plotted line is a smooth (probably fitted/trend) curve, not raw data points: no experimental scatter is shown.
+# curve starts at about 1 % strain (first traced pixel), not exactly at 0; the minimum is a flat bottom (nu within 0.0005 of the minimum from about 1.12 to 1.31), point given at its centre; last point = end of the plotted line.
+# yarn = wool: 15/1 Nm 100 % lambswool (paper text). NOT cotton: comparison overlay only.
+# points: first, 10/25/50/75/100 %, minimum, 150/175/200/225 %, zero crossing, 250 %, end
 eps_long,nu
-1.2,-0.13
-2.4,0.0
-2.6,0.04
+0.011,-0.006
+0.103,-0.022
+0.246,-0.049
+0.501,-0.089
+0.747,-0.115
+1.002,-0.131
+1.217,-0.135
+1.503,-0.127
+1.748,-0.109
+2.004,-0.079
+2.249,-0.038
+2.433,0.000
+2.504,0.016
+2.607,0.038

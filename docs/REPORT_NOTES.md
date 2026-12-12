@@ -499,7 +499,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   offset = the family of Pattern 1; lambswool) state that "the auxetic effect of the fabric was only found in one fabric principal direction" and show
   only the COURSE pull (Fig. 2d: nu from 0 to a minimum of about -0.13 at about 120 % strain, back to 0 at about 240 %; graph estimate). Liu, Hu, Lam &
   Liu 2010 (Text. Res. J.; Miura zigzag knit / purl; wool 2/28 Nm) extended along the course direction "since the fabric only exhibited NPR in this
-  direction" (p. 860); Fig. 6 (p. 862, estimate): C12-W12 about -0.50 at strain 0.3 falling to about -0.33 at 2.4; C12-W6 -0.2 -> -0.03; C6-W12 about 0.
+  direction" (p. 860); Fig. 6 (p. 862): C12-W12 measured -0.50 at strain 0.33 falling to -0.27 at 2.33 and -0.25 at 2.67 (extracted from the PDF vector graphics, 2026-12-12; an earlier eye reading "-0.33 at 2.4" was wrong); C12-W6 -0.20 -> -0.04; C6-W12 -0.015 -> -0.004.
   So the model's non-auxetic WALE result agrees with both papers. The course pull of the same strip (c1) runs on Kaggle CPU.
 - BENCHMARKS (K 2026-12-12): K's own Pattern 1 hand-stretch measurement (data/pattern1_npr) is dropped as a target ("incredibly crude"); published
   tested results are used instead, as a COMPARABLE EXAMPLE only: the yarn stays cotton ring-spun Ne 10 and the papers' wool / acrylic constants are
@@ -512,7 +512,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   N/mm of clamp width, Poisson's ratio 0.420 +- 0.003 (pull along x) and 0.412 +- 0.020 (pull along y) (Supp. Table 12, p. 43), yarn per stitch
   12.28 mm (Supp. Table 3, p. 25); all their cotton Poisson's ratios are POSITIVE (0.17-0.56): plain cotton knits are not auxetic, so an auxetic result
   must come from the knit / purl pattern, as in Liu 2010 and Hu 2011. du Pasquier's main test is equibiaxial (no Poisson's ratio).
-  Published curves for overlay (graph estimates, wool): data/benchmarks/ (stretch_report.py --benchmark).
+  Published curves for overlay (Hu digitised from the figure image, Liu extracted from the vector graphics; wool): data/benchmarks/ (stretch_report.py --benchmark).
 - FABRIC FORCE AT BREAK (literature, docs/research/fabric_break_literature.md; sources folder searched, 87 PDFs): only ONE tabulated breaking value of a
   cotton weft knit was found: Behera, Sardana & Verma 2001, Table 9 (p. 285): 100 % cotton ring-spun 21.63 tex single jersey, 133.5 g/m2, strip test:
   67.6 "kg/m" (unit doubtful), breaking extension 196 %; direction, width and gauge not stated. Scaled to the model strip (assumptions: wale pull, force
@@ -534,5 +534,5 @@ Every number below was measured in this project unless a source is named. UNSOUR
   before keep the old scheme on resume. Two more places where a "FIRE" fold still used L-BFGS were found: the macro-mode option (always L-BFGS; not used
   on the GPU) and the recomputed shell fold path (now uses the run's own shell solver).
 - PATTERN 1 FULL PIECE ON THE GPU (FIRE, with the fix; 48 courses x 60 wales, Ne 10, CPI / WPI 22 / 16): a first push (k13) was cancelled after ~2 h
-  because it ran the version without the inside-out correction (K's decision); to be re-pushed with the corrected code after the commit
-  (webui/results/fold-S000001-k14; see docs/HANDOVER_2026-12-12.md).
+  because it ran the version without the inside-out correction (K's decision); re-pushed with the corrected code (commit 5bfa6d3)
+  as webui/results/fold-S000001-k14 (kernel auxetic-yarn-1212114116-k; see docs/HANDOVER_2026-12-12.md).

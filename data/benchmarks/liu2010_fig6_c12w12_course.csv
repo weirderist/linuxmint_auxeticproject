@@ -1,5 +1,18 @@
-# Liu, Hu, Lam & Liu 2010, Text. Res. J., Fig. 6 (p. 862): Poisson's ratio of the Miura zigzag knit/purl fabric C12-W12 pulled along the COURSES (p. 860).
-# GRAPH ESTIMATES read by Claude on 2026-12-12 from the rendered page (not tabulated); strain as a fraction. Yarn: 2/28 Nm wool (NOT our cotton).
+# 2026-12-12: experimental points extracted from the PDF vector graphics of Fig. 6 by a helper agent; checked by Claude against a render of the parsed paths. Replaces an earlier reading by eye.
+# source: Liu Y., Hu H., Lam J.K.C., Liu S. (2010) Negative Poisson's ratio weft-knitted fabrics. Textile Research Journal 80(9) 856-863
+# figure: Fig. 6, p. 862 (PDF page 8): 'Comparison of Poisson's ratios between experimental results and theoretical calculations'; x = 'Course strain (-)', y = 'Poisson's ratio'
+# method: extracted from the PDF vector graphics (content-stream paths parsed with pypdf, CTM tracked); not read by eye
+# axis calibration: linear least-squares on the 10 long bottom ticks (labels 0.3..3.0, page x 77.914..258.946; max residual 0.0005) and the 14 long left ticks (labels 0.0..-1.3, page y 536.158..674.55; max residual 0.0004); eps = 0.01491376*X -0.861921 ; nu = -0.00939533*Y +5.037492 (PDF points); frame spans eps 0.20..3.00, nu 0..-1.30
+# strain: eps_long = course-direction strain as a FRACTION (paper eq. 6: (y_k - y0)/y0 between markers in the central marked area; 1.0 = 100 %); loading along the courses
+# yarn: 100 % wool 2/28 Nm (paper, Experimental section); Stoll CMS 822 E7.2 flat machine, gauge 14, NP 12.5. NOT cotton: comparison only
+# series: C12-W12, EXPERIMENTAL (measured); open triangles (legend 'C12-W12 experimental'); point = triangle centroid (equilateral; the legend shows the centroid, not the bbox centre, aligns with the row like the square/diamond; bbox centre would read nu ~0.005 more negative)
+# series matched to legend by marker shape / dash style (legend box at page x 160-255, y 619-671); 8 points
 eps_long,nu
-0.3,-0.50
-2.4,-0.33
+0.3339,-0.4982
+0.6665,-0.4513
+1.0003,-0.4112
+1.3329,-0.3719
+1.6655,-0.3450
+1.9993,-0.3026
+2.3319,-0.2718
+2.6657,-0.2456

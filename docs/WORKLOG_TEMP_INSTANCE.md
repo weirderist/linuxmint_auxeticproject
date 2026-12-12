@@ -363,7 +363,7 @@ OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to
   the fabric when stretched in the COURSE direction is shown". Fig. 2d: nu 0 -> min about -0.13 at about 120 % -> 0 at about 240 % -> +0.04 at 260 %
   (graph estimate); auxetic up to 240 % "because high strain is needed to totally open this folded fabric". Liu, Hu, Lam, Liu 2010 TRJ (Miura zigzag):
   p. 860 "extended along the course direction, since the fabric only exhibited NPR in this direction"; Fig. 6 (p. 862, read from the rendered page,
-  estimate): C12-W12 about -0.50 at 0.3 falling to about -0.33 at 2.4; C12-W6 -0.2 -> -0.03; C6-W12 about -0.02..0.
+  estimate): C12-W12 about -0.50 at 0.3 falling to about -0.33 at 2.4; C12-W6 -0.2 -> -0.03; C6-W12 about -0.02..0. [corrected 12-12 11:57: C12-W12 -0.27 at 2.33, -0.25 at 2.67; see below]
   => Both papers: these block / zigzag fabrics are auxetic ONLY when pulled along the COURSES. w4 pulls along the WALES; its nu +0.02..+0.07 agrees
   with the papers' "only one direction". K's measured curve (data/pattern1_npr, meta direction "wale", from the report) contradicts this:
   QUESTION FOR K: which way was your sample pulled (is "wale" in data/pattern1_npr/meta.json right?). Note magnitude: Hu 2011 min -0.13 for this family;
@@ -374,7 +374,7 @@ OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to
 - 08:30 K: "my testing was incredibly crude ... abandon that. use already available results as a benchmark ... replicate their tested results".
   K's Pattern 1 measurement (data/pattern1_npr) is DROPPED as a target. BENCHMARK SEARCH (sources folder + web):
   READ IN FULL: Liu 2010 (Miura zigzag knit/purl, 2/28 Nm WOOL, Stoll 14 gg, NP 12.5; Table 1 unit cells + relaxed a,b,gamma,theta0; 170x150 mm, gauge 150,
-  course pull, 5 marker pairs centre; Fig. 6 nu-strain, C12-W12 -0.50 -> -0.33); Hu 2011 (rectangle blocks = Pattern 1 family, 15/1 Nm lambswool, KES; Fig. 2d
+  course pull, 5 marker pairs centre; Fig. 6 nu-strain, C12-W12 -0.50 -> -0.33); Hu 2011 (rectangle blocks = Pattern 1 family, 15/1 Nm lambswool, KES; Fig. 2d [corrected 12-12 11:57: C12-W12 -0.27 at 2.33, -0.25 at 2.67; see below]
   course min -0.13 @ ~120 %; stripes 30/2 Nm wool Fig. 3d); Glazzard 2013 (transfers + Lycra: not buildable); Luan 2023 (Nomex/modacrylic, single values,
   incl. tucks); Mahadevan 2026 arXiv (rib/garter checkerboards, knit/purl only, nylon/Lycra 2 ends, nu-strain measured + simulated, data on GitHub);
   Goncalves 2018 IOP (PA6.6/aramid, max nu only). Zulifqar 2019 PolyU thesis: WOVEN, not used. NOT OBTAINED (publisher blocks bots): Anas & Awais 2022
@@ -386,7 +386,7 @@ OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to
 - 08:34 PUSH Liu C12-W12 benchmark fold: webui/results/fold-LiuC12W12-48x48-c1 (shell_settings.json: unit cell tiled 2 x 2 = 48 courses x 48 wales,
   CPI/WPI 22/16, Ne 10, tiles 1), --shellfold --cpu --job s1 "--solver lbfgs --ne 10.0 --outer 150 --settle-rounds 150 --macro --maxiter 300 --sides 16
   --contact-outer auto --corotate" -> kernel auxetic-yarn-1212083421-k, code.tar b35a4005e6ba... (git 9e89cde, E 1122.5). 2304 stitches: ~31 h at 49 s/stitch
-  = ~3 sessions. Then the course pull (Liu p. 860) and comparison with Liu Fig. 6 (C12-W12 about -0.50 at course strain 0.3 to -0.33 at 2.4).
+  = ~3 sessions. Then the course pull (Liu p. 860) and comparison with Liu Fig. 6 (C12-W12 about -0.50 at course strain 0.3 to -0.33 at 2.4). [corrected 12-12 11:57: C12-W12 -0.27 at 2.33, -0.25 at 2.67; see below]
 - 08:45 K: "read more papers source more". More found and read (text extraction, scratchpad pdfgrep2.py with pypdf in scratchpad/pypdf_lib):
   du Pasquier 2025 arXiv 2501.07567 (COTTON 20/2 jersey/garter/rib/seed, FE validated by tests, yarn tension+compression) = cotton force-strain benchmark;
   Singal 2023 (already in folder; PEARL COTTON 3/2 stockinette/garter/rib/seed stress-strain x,y) = second cotton benchmark; Chang & Hu review (PolyU IRA):
@@ -456,6 +456,25 @@ OPEN QUESTIONS: shell hold during the fold stages now 2.2 x stronger relative to
   Table 9 p. 285 (checked against the PDF: 67.6 "kg/m", 196 %); SOURCES rows Behera (extended) and Brackenbury 1992 (new). Agent 5: second review of the fixes.
   SUITE suite_1212b: 69 / 69 ALL OK (10:25-11:32; the first 43 files ran before the review fixes of 11:10-11:17); of those, the 26 files that touch the later-edited code
   rerun on the final code (suite_1212c): 26 / 26 ALL OK; the parity test on the final code: running.
+- 11:40 Agent 5 (second review of the fixes): maths of polar(Hn + cof(Hn)) verified (with |Hn| = 1 only the third entry can turn negative, so det > 1e-9 is the
+  right test; fallback exactly when s3 < 0 and |s3| >= s1 s2); resume adoption, L-BFGS conversion, page fixes verified. Acted on: test (7) now uses a random
+  reference curvature and shows the plain polar(H) differs by 4.06 (in-energy = Kabsch to 4e-14); stretch_state.pkl no longer pickles the in-energy reference.
+  Not acted on (noted): energy jump where a row crosses into the fallback (only strongly inverted neighbourhoods; none in the strip measurements);
+  shell_fold discards a plastic change of kb0 (pre-existing). Parity test on the final code ALL OK (FIRE 0.174985 vs L-BFGS 0.182106, both monotone, 0 crossings).
+- 11:41 COMMIT 5bfa6d3 + PUSH (9e89cde..5bfa6d3): in-energy corotation (cofactor form), resume adoption, shell_path solver, stretch graphs on the page,
+  stretch_report --benchmark, tests, docs. Suite 69/69 + 26 rerun + parity, all OK.
+- 11:41 PUSH k14 (GPU, FIRE only): webui/results/fold-S000001-k14, --shellfold --job s1 "--solver fire --fire-stage-steps 1000 --ne 10.0 --outer 150
+  --settle-rounds 150 --sides 16 --contact-outer auto --corotate" (no --macro) -> kernel auxetic-yarn-1212114116-k, code.tar sha256
+  9ab54f91cd8cc70d8e8923a49c152ca3f28a347b2404d43a86bca2a9cc5d54b0 (git 5bfa6d3; cofactor fix checked inside the tar). 11.5 h stop ~23:10.
+- 11:44 Agent 6 (TO DO review, read-only) -> applied to CLAUDE.md: NOTES block marked closed; task 77 Z/S and step-(5) wording corrected; 76(a) marked done
+  (TPI field; checked main.py:779) and the tile_sim R_section note corrected (checked tile_sim.py:68-72); task 56 moved to Done; a "TO DO REVIEW 2026-12-12"
+  block lists DONE / SUPERSEDED (K to agree: 73, 75, 66, 67) / false statements in older tasks / K's close questions. Nothing removed.
+  k14 still "queued" at 11:44 (pushed 11:41). Agent 7: digitising Liu 2010 Fig. 6 and Hu 2011 Fig. 2d into more points (scratchpad, for review).
+- 11:50-11:57 Agent 7: Hu 2011 Fig. 2d DIGITISED (embedded JPEG; 14 points, nu +-0.004; min -0.135 at 1.22, zero at 2.43, +0.038 at 2.61; I checked the
+  crop): replaces data/benchmarks/hu2011_fig2d_course.csv. Liu 2010 Fig. 6 is VECTOR graphics -> Agent 8 extracted all six series from the PDF content
+  stream (calibration residual 0.0005; I checked a render of the parsed paths): measured C12-W12 -0.498 (0.33), -0.451, -0.411, -0.372, -0.345, -0.303,
+  -0.272 (2.33), -0.246 (2.67). CORRECTION: my earlier eye reading "-0.33 at 2.4" was WRONG (-0.27 at 2.33); fixed in SOURCES, REPORT_NOTES 6.10,
+  HANDOVER. New files data/benchmarks/liu2010_fig6_c12w12 / c12w6 / c6w12_course.csv (measured points only; Liu's theory curves stay in the scratchpad).
 - (2026-12-11, placed here by mistake) 15:40 suite_r 66/67: test_stretch_rupture FAILED on my pre-cut change (curve CSV columns taken from row 0; the break row adds *_precut): fixed
   (columns = union of all rows), rupture / report / resume / markers / kaggle tests ALL OK. Full suite rerun (suite_s) before the commit.
 - (2026-12-11, placed here by mistake) 15:40 PUSH stretch test w2 (corrected code: material markers, two-grip force with friction, pre-cut break point): folder
