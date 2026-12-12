@@ -590,3 +590,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   c1 was started (12-12 08:20) BEFORE the in-energy corotation: its resumes keep the LAGGED turn (the rest curvature turned between solves, so the
   energy changes at every solve), a candidate cause of its poor equilibrium. A fresh course pull of the same strip with the current code (c3,
   webui/results/stretch-P1strip-c3, Kaggle CPU, 12-12 night) and a fixed-grip hold of c1's last state (stretch_test --hold, laptop) test this.
+- KINEMATIC EFFICIENCY (the fraction of the rigid-Miura auxeticity a fabric reaches; Liu eq. 5 at small strain: nu -> -cot^2(theta_0)): Liu's
+  C12-W12 theory -1.96, measured -0.50 at strain 0.33 (Fig. 6): about 25 %. Pattern 1 strip with its own fold ratios (across = sin theta_0 = 0.59):
+  -cot^2 = -1.9; the model's c1 course pull: about 0 %. Report this ratio for k15 and the Anas fold (width_split.py --fold gives theta_0).
