@@ -45,6 +45,7 @@
  <button id="sReset">Reset view settings</button>
 </details>
 </div>
+<details id="mainStretch" open hidden><summary>Stretch test to break: Poisson's ratio and strain graphs</summary><div id="mainStretchBody" class="note"></div></details>
 <pre id="info"></pre></div></main>
 <dialog id="newDlg"><div class="dh"><b>New</b><span class="seg" id="nKind"><button id="nKYarn" class="on">Yarn mesh</button><button id="nKShell" title="one pure-shell run with the shell2 settings (plate bending, FIRE); not part of any campaign">Shell</button></span><button id="nClose">Close</button></div>
  <div class="note">1 = knit (red), 2 = purl (green); click a cell to switch it.</div>
@@ -500,8 +501,13 @@ function renderSuite(force) {
     body.append(d); }
 }
 
-function renderStretch(sx) {          // 2026-12-12: the stretch test to break (graphs against force, Poisson curve, strain map per grip step)
-  const box = $('#cmpStretch'), body = $('#cmpStretchBody'); box.hidden = !sx; body.textContent = ''; if (!sx) return;
+let mainStretchSig = '';
+function renderMainStretch() {          // the same graphs on the main page, so they show without opening the comparison window (K 2026-12-12)
+  const sx = st && st.stretch, sig = current + JSON.stringify(sx); if (sig === mainStretchSig) return; mainStretchSig = sig;
+  renderStretch(sx, $('#mainStretch'), $('#mainStretchBody'));
+}
+function renderStretch(sx, box = $('#cmpStretch'), body = $('#cmpStretchBody')) {          // 2026-12-12: the stretch test to break (graphs against force, Poisson curve, strain map per grip step)
+  box.hidden = !sx; body.textContent = ''; if (!sx) return;
   const rows = (sx.rows || []).filter(r => r.kind === 'step' || r.kind == null), last = rows[rows.length - 1] || {}, nconv = rows.filter(r => r.converged).length;
   const f = (v, d) => v == null ? '-' : (+v).toFixed(d);
   const p = document.createElement('div');
@@ -668,7 +674,7 @@ async function pollState() {
     if (!r.ok) { if (current === id) { timer = null; tickTimer(); $('#simProg').hidden = true; $('#simState').textContent = 'Simulation: status unavailable (server error ' + r.status + ')'; } return; }      // never leave the last running readout and timer on screen
     const s = await r.json(); if (current !== id) return;
     const was = prevRun; st = s; prevRun = s.running; markSrv(true); timer = { base: s.elapsed, at: performance.now(), running: s.running }; tickTimer(); if (s.running || $('#logBox').open) loadLog();
-    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); refreshPanes();
+    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); refreshPanes();
     if (was && !s.running) {                                   // the job that was running a moment ago has ended
       await poll(); loadLog();
       if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });

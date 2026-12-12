@@ -115,7 +115,11 @@ def list_results():
         if m is None:
             continue                         # no meta.json yet = still being written
         st = m.get("structure", {})
-        out.append({"id": d.name, "created": m.get("created"), "name": m.get("name") or m.get("label", ""),
+        name = m.get("name") or m.get("label", "")
+        ss = _read_json(d / "stretch_summary.json")
+        if ss is not None and not m.get("renamed"):          # stretch folders carry the fold's meta.json name; show what they are (K could not find them, 2026-12-12)
+            name = "Stretch test to break (%s pull): %s" % (ss.get("direction", "?"), d.name)
+        out.append({"id": d.name, "created": m.get("created"), "name": name,
                     "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
                     "info": m.get("info"), "settings": m.get("settings", {}), "report": m.get("report", ""),
                     "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d)})
@@ -722,7 +726,7 @@ def rename(rid: str, b: RenameBody):
     if _alive(rid):
         raise HTTPException(409, "cannot rename while its simulation is running")
     mp = d / "meta.json"; m = _read_json(mp) or {}
-    m["name"] = b.name.strip(); tmp = d / "meta.json.tmp"; tmp.write_text(json.dumps(m, indent=1)); os.replace(tmp, mp)
+    m["name"] = b.name.strip(); m["renamed"] = True; tmp = d / "meta.json.tmp"; tmp.write_text(json.dumps(m, indent=1)); os.replace(tmp, mp)
     return {"id": rid, "name": m["name"]}
 
 # ---------------------------------------------------------------- new fabric: photo -> matrix, build

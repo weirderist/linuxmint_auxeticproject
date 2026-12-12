@@ -103,3 +103,12 @@ _from_server_conflicts/
 # local only, not tracked (K 2026-12-04)
 CLAUDE.md
 Geogebra/
+
+# instruction / handover / log files for Claude sessions: never in git (K 2026-12-12)
+docs/HANDOVER_*.md
+docs/REVIEW_HANDOVER.md
+docs/NEXT_INSTANCE_BRIEF.md
+docs/WORKLOG_*.md
+docs/PLAN_7DAY.md
+HANDOVER_*.md
+*.bak-2026*
