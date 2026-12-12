@@ -553,3 +553,26 @@ Every number below was measured in this project unless a source is named. UNSOUR
   data/benchmarks/anas2022_fig18_cotton_lines_course.csv, nu +-0.006). The structure (Fig. 2b) was digitised to a 48 x 48 knit/purl matrix. The model
   input CPI/WPI (33.4 / 25.4) come from Munden's dry-relaxed constants (Spencer p. 281, measured on worsted wool: an UNSOURCED transfer to cotton) at
   Anas's stitch length 0.38 cm. Fold pushed to the Kaggle GPU 12-12 19:33 (folder webui/results/fold-Anas2022lines-48x48-g1).
+
+### 6.12 Why the course pulls are not auxetic: width split into network and fold (2026-12-12 night)
+- TOOL: scripts/yarn_model/width_split.py <stretch folder> (test: tests/test_width_split.py). Across the tape region the points are binned by their
+  MATERIAL position (one bin per stitch row); the bin centroids give the contour width S (3-D, folds included) and the plan width W (camera from above);
+  fold ratio f = W/S (1 = flat). Exactly 1 + eps_W = (1 + eps_S)(1 + eps_f): eps_S = the yarn network's own contraction, eps_f = the folds opening.
+  Limit: a fold must span several bins (synthetic V sheet: +1.5 % false network strain at 24 bins per fold, +3.9 % at 10); bins finer than a loop
+  count the loop wiggle (24 fixed bins on an 8-stitch piece gave +33 %): hence one bin per stitch row.
+- MEASURED (fold ratio across at step 0; strains at the grip named):
+  | pull | fold ratio across | eps_long | folds across | network across | plan width | nu |
+  | Pattern 1 strip c1, course (to grip 1.10) | 0.59 | +0.88 | +7.0 % | -7.8 % | -1.3 % | +0.00 .. +0.03 |
+  | Pattern 1 strip w4, wale (grip 2.42, before the first break) | 0.33 | +2.31 | +41.7 % | -41.1 % | -16.5 % | +0.01 .. +0.07 |
+  | Simulate 8 x 8 knit/purl 4x4 blocks (fold 0.5), course (to grip 1.10) | 0.97 | +1.29 | +2.1 % | -42.3 % | -41.1 % | +0.22 .. +0.40 |
+  The model's folds DO open when pulled, but in the strip pulls the opening across is cancelled by the network's contraction across, so the width
+  hardly changes; the 8 x 8 Simulate piece (half fold, the Simulate default fold-to 0.5) is nearly flat across and has nothing to open.
+- CLAMPS ARE NOT THE CAUSE (plan width profile along the gauge, c1 at grip 1.60): +0.4 % at the clamps, -4 to -6 % in the middle; no bulge anywhere.
+- COMPARISON WITH LIU'S GEOMETRY (Liu et al. 2010, eq. 1-5: rigid parallelogram facets in a Miura zigzag, both directions open with one angle theta;
+  nu depends only on theta and theta_0; "a smaller theta_0 ... higher NPR"; C12-W12 theta_0 = 0.62 rad, Table 1). Fitted to the strip's step-0 fold
+  ratios (along 0.43, across 0.59; across = sin theta: theta_0 0.63 rad, gamma 1.22 rad, close to Liu's C12-W12 0.62 / 1.23), a rigid Miura opened to the
+  measured along ratio at grip 1.60 (0.86) would end at 0.92 across (with the other assignment: fully open, 1.00); the model ends at 0.65.
+  Over the whole c1 pull (+130 % along) the c1 strip's eps_S and eps_fold are -11.8 % and +9.7 % (the table above: up to grip 1.10). So in the model the unfolding ALONG the pull is not tied to an opening ACROSS: the facets deform instead (Liu's own first reason why real
+  fabrics fall short of the theory: "a, b and gamma cannot be kept constant during extension due to loop structure deformation", p. 862), and in the
+  model this deformation takes all of it. OPEN: whether this is a model gap (facet loops too compliant in shear / across, or the fold geometry a single
+  tent across instead of a zigzag) or the strip's single repeat across; decided on k15 (Pattern 1, 48 x 60) and the Anas 2022 cotton 'lines' fold.
