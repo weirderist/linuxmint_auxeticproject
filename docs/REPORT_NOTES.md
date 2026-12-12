@@ -668,6 +668,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:20, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
   fold a zigzag two ways; Liu's half-scale bands (6-stitch stripes with a 1-wale shift per course) give the accordion, Anas's chevron bands do not.
+  Rigid Miura (width_split.miura_course) with the shell's plan ratios 0.98 (courses) / 0.76 (wales): theta_0 0.86 rad, nu -0.73 at small strain, fully
+  open before 33 % course strain (Anas measured -0.20 at 10 %, 0 at 40 %). Plan ratios of a sheet that hardly stretches stand in for fold ratios here.
 
 ### 6.15 Unravelled length at the cut sides, all finished folds (measure_unravel --table, 2026-12-13)
 In loop lengths (yarn per loop); K's visual estimate on the real Pattern 1 sample: about 1.
