@@ -612,3 +612,6 @@ Every number below was measured in this project unless a source is named. UNSOUR
   straight, then rose again as the yarn went taut; first yarn break at grip 2.21, 11.3 N (tape +252 %); the steps around the break converged.
 - PAGE (browser, 12-12 ~21:58): both pulls' graphs and strain maps under the 3-D view, Loop length (0.99-1.01) and Strain (+-0.62) colours on Relaxed.
   The 3-D view was squeezed to 0 px by the open panel (fixed, 0358164).
+- HOLD CHECK of c1's last state (stretch_test --resume --hold, laptop, grip 1.60 kept): imbalance 0.698 -> 0.645 -> 0.577 N after 1 / 2 extra
+  20-round solves, energy 23.788 -> 23.702 -> 23.631, eps_trans -0.049 -> -0.052 -> -0.054, nu +0.036 -> +0.038 -> +0.040. The state converges slowly
+  and nu drifts MORE POSITIVE as it does: c1's non-auxetic result is not an artefact of its poor equilibrium (scratchpad hold_c1/hold.csv; run continues).
