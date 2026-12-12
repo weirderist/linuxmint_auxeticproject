@@ -83,6 +83,7 @@ of Xiong's 14.8-36.9 tex range applies directly).
 | Stitch matrix | unit cell 24 x 24 (each course 12 reverse + 12 face loops, shifted one wale per course), tiled 2 x 2 = 48 x 48 | Liu 2010 Fig. 2 / Table 1, decoded from the figure | (structure) |
 | Yarn, CPI / WPI | the project yarn: Ne 10 cotton ring single, CPI 22 / WPI 16 (Pattern 1 values) | NOT Liu's (100 % wool 2/28 Nm, Stoll E7.2 gauge 14, NP 12.5; Liu gives no CPI / WPI): a COMPARABLE example, compare sign and trend only | project yarn |
 | Compare with | course pull, nu vs course strain | Liu 2010 Fig. 6 C12-W12 (data/benchmarks/liu2010_fig6_c12w12_course.csv, from the PDF vector graphics); geometry: Liu eq. 5, theta_0 0.62 rad, gamma 1.23 rad (Table 1) | NO (wool) |
+| Half-scale variant (laptop Simulate, 2026-12-12) | unit 12 x 12 (6 reverse + 6 face, one-wale shift per course), tiled 2 x 2 = 24 x 24, same yarn; fold-to 1.0 (stopped at 0.8 by the 7 % guard) | Liu's pattern scaled by 1/2: a mechanism test, NOT a benchmark | NO (wool) |
 
 ## UNSOURCED list for K
 1. kc_ratio 30 x EA/R (contact penalty: numerical).
