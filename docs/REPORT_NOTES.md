@@ -598,3 +598,17 @@ Every number below was measured in this project unless a source is named. UNSOUR
   for which Hu measured only a WEAK effect (nu 0 -> -0.13 at ~120 % -> 0); the strong rigid-Miura coupling belongs to Liu 2010's zigzag (C12-W12
   -0.50). So against its own family the strip misses by ~0.15 in nu (model +0.02 .. +0.03 vs Hu -0.10 .. -0.13 over 50-130 %), not by Liu's 0.5.
   Liu's C12-W12 fold (CPU, slow) is the decisive test of the coupling; Anas's cotton 'lines' (min -0.25 at 10 %) the cotton one.
+
+### 6.13 Simulate end to end on the laptop (2026-12-12 evening; task 77 DONE items 1, 3, 4)
+- New model through the page API: 8 x 8 knit / purl 4 x 4 blocks, 1 tile, Ne 10, CPI 22, WPI 16, TPI default (10.1). Simulate where = this PC, page
+  defaults (webui/results/20261212-193938; shell webui/results_shell/20261212-194026). One press ran: the shell (15 growth steps), the yarn fold of the
+  finite cut piece (fold-to 0.5, r6c final relaxation; 19:40-20:00), the wale pull to break (20:01-21:20) and the course pull to break (from 21:22).
+  No endless-repeat step (removed 12-12).
+- FOLD: 0 pass-throughs, largest yarn strain 0.016 %, closest axes 0.85 x 2R. Marked "failed" ONLY because the last solve reached the r6c cap of 40
+  rounds with the energy still falling ~0.06 %/round. Cut sides unravelled: strict median -0.03, max 0.03 loop lengths (fold ratio 0.94 / 0.97: the
+  half fold leaves this piece nearly flat).
+- WALE PULL: nu +0.19 .. +0.65; first yarn break at grip 0.908, 35.0 N, in course 1 next to a clamp; tape +101 % long, -41.6 % wide.
+- COURSE PULL: nu +0.01 .. +0.36. The force peaked at 1.8 N near grip 1.3, dipped to 1.0 N as the edge courses (cut top and bottom) were pulled
+  straight, then rose again as the yarn went taut; first yarn break at grip 2.21, 11.3 N (tape +252 %); the steps around the break converged.
+- PAGE (browser, 12-12 ~21:58): both pulls' graphs and strain maps under the 3-D view, Loop length (0.99-1.01) and Strain (+-0.62) colours on Relaxed.
+  The 3-D view was squeezed to 0 px by the open panel (fixed, 0358164).
