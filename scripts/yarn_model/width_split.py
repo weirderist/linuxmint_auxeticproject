@@ -52,6 +52,14 @@ def split(f, nbins=0):
 # Liu et al. 2010 Table 1 (relaxed C12-W12): theta_0 0.62 rad, gamma 1.23 rad -> fold ratios sin(theta_0) and cos(gamma)/cos(theta_0) (eq. 3)
 LIU_C12W12 = (math.sin(0.62), math.cos(1.23)/math.cos(0.62))
 
+def miura_course(fc, fw):
+    """Liu 2010 eq. 3 / 5 for a course pull (AF direction): fold ratio along the wales = sin(theta_0), along the courses = cos(gamma)/cos(theta_0).
+    Returns (theta_0, nu at small strain = -cot^2 theta_0, nu at course strain 0.33 or None if the structure is fully open before)."""
+    t0 = math.asin(min(fw, 1.0)); cg = fc*math.cos(t0)          # cos(gamma)
+    c = math.cos(t0)/1.33
+    nu33 = None if c < cg else -(math.sin(math.acos(c))/math.sin(t0) - 1)/0.33          # theta at eps 0.33; open limit theta = gamma (cos theta = cos gamma)
+    return t0, -1/math.tan(t0)**2, nu33
+
 def fold_state(f, nbins=0):
     """Fold ratios of a relaxed FOLD folder (relaxed_axis.csv, fab_axis.csv, meta.json W / C) along the courses (x, wale pitch W) and along the wales (y,
     course pitch C): centroid lines of the middle half of the piece in the other direction, as in split(). Returns (along courses, along wales)."""
@@ -69,7 +77,9 @@ def main():
     if g.fold:
         if not os.path.isfile(os.path.join(g.folder, 'relaxed_axis.csv')): sys.exit('%s: no relaxed_axis.csv (fold not finished)' % g.folder)
         fc, fw = fold_state(g.folder, g.nbins)
-        print('%s: fold ratio along the courses %.3f, along the wales %.3f (1 = flat). Liu 2010 C12-W12 relaxed (Table 1, eq. 3): %.3f / %.3f (which is which: not stated)' % (g.folder, fc, fw, *LIU_C12W12)); return
+        print('%s: fold ratio along the courses %.3f, along the wales %.3f (1 = flat). Liu 2010 C12-W12 relaxed (Table 1, eq. 3): %.3f / %.3f (which is which: not stated)' % (g.folder, fc, fw, *LIU_C12W12))
+        t0, nu0, nu33 = miura_course(fc, fw)
+        print('rigid Miura with THESE fold ratios (Liu eq. 3 / 5, course pull = AF): theta_0 %.3f rad, nu %.2f at small strain, %s at course strain 0.33 (Liu C12-W12: -1.96, -1.10; measured -0.50)' % (t0, nu0, '%.2f' % nu33 if nu33 is not None else 'fully open before 0.33')); return
     rec, rows = split(g.folder, g.nbins)
     keys = ('grip', 'eps_L', 'eps_W', 'nu', 'eps_S', 'eps_fold', 'fold_trans', 'fold_long')
     out = os.path.join(g.folder, 'width_split.csv')

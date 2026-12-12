@@ -39,4 +39,6 @@ R = np.vstack([np.c_[np.full(len(xs), k), f(xs, np.full(len(xs), y))] for k, y i
 for n, A in (('fab_axis.csv', B), ('relaxed_axis.csv', R)): np.savetxt(os.path.join(d, n), A, delimiter=',', header='course,x,y,z', comments='')
 json.dump(dict(W=1.0, C=1.0), open(os.path.join(d, 'meta.json'), 'w')); fc, fw = W.fold_state(d)
 check('fold mode: flat along the courses, folded along the wales (cos 1.0)', abs(fc - 1) < 1e-6 and abs(fw - np.cos(1.0)) < 0.05, (fc, fw))
+t0, n0, n33 = W.miura_course(*W.LIU_C12W12[::-1])          # Liu's own C12-W12 ratios: along courses = cos g / cos t0, along wales = sin t0
+check('miura_course reproduces Liu C12-W12: theta_0 0.62, -1.96, -1.10 at 0.33', abs(t0 - 0.62) < 1e-9 and abs(n0 + 1.962) < 2e-3 and abs(n33 + 1.095) < 5e-3, (t0, n0, n33))
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)
