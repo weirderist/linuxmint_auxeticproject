@@ -14,7 +14,7 @@
 </div></div><details id="cmpStrain" open><summary>Strain values and graphs</summary><div id="cmpStrainBody" class="note"></div></details><details id="cmpStretch" open hidden><summary title="stretch_test.py + stretch_report.py: material clamps, tape rectangle, the yarn breaks at its measured load (task 77 step 6)">Stretch test to the first yarn break</summary><div id="cmpStretchBody" class="note"></div></details></div></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
- <p class="note">A shell run of this model's pattern, then the yarn fold of the finite cut piece into this model, the endless repeat, and quick strain tests (hours for a large model). Yarn twist and count are set when the model is built.</p>
+ <p class="note">A shell run of this model's pattern, then the yarn fold of the finite cut piece into this model, then the stretch test to the first yarn break along the wales and along the courses (Poisson's ratio, longitudinal and transverse strain against force; many hours for a large model). Yarn twist and count are set when the model is built.</p>
  <div class="grid">
   <label title="Axial modulus of the yarn on Peirce's section: 1122.5 MPa = measured breaking load of Ne 10 carded cotton ring yarn (Nagarajan 2018, 8.60 cN/tex after the twist-factor ratio of Assefa 2024) at the 7 % breaking strain (Xiong 2026). The fold and the stretch test use the same value. Changing E with Bending fixed changes EI as well"><span>Yarn modulus E (MPa)</span><input id="fE" type="number" step="any" min="1"></label>
   <label title="Bending stiffness as a share of a solid rod of modulus E. Default 0.0267 at E 1122.5 MPa = 0.06 at 500 MPa (EI calibrated on cotton jersey bending, Assefa 2024 KES): same EI. Ucar 2000 measured cotton yarn: upper bound; 0.006 x 500/E = free-fibre lower bound"><span>Bending stiffness &times; rod</span><input id="fBend" type="number" step="any" min="0.0001" max="1"></label>
@@ -25,7 +25,7 @@
   <label title="ThinkPad = this PC (CPU, L-BFGS). Kaggle = a Kaggle GPU session (FIRE); it may wait in Kaggle's queue first"><span>Run on</span><select id="fWhere"><option value="thinkpad">ThinkPad (this PC)</option><option value="kaggle">Kaggle GPU</option></select></label>
  </div>
  <div><button id="bSim" disabled>Simulate</button> <button id="bDefaults" type="button">Defaults</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
- <div><button id="bCmp" title="baseline, finite cut piece and endless repeat side by side, with the strain values and graphs; each view has a full-screen button">Comparison window</button></div>
+ <div><button id="bCmp" title="baseline and finite cut piece side by side (older results also show their endless repeat), with the strain values and graphs; each view has a full-screen button">Comparison window</button></div>
  <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
@@ -461,7 +461,8 @@ function refreshPanes() {
     const key = avail ? ckey(id, p.v) : id + '|' + p.v + '|none';
     if (p.key === key) { paintPane(p); continue; }
     p.key = key; p.col = null; if (p.obj) { p.sc.remove(p.obj); p.obj = null; } p.cnt.textContent = ''; p.lg.hidden = true; p.msg.hidden = false;
-    if (!avail) { p.msg.textContent = p.v === 'relaxed' ? 'Not simulated yet: press Simulate.' : 'No endless-repeat result yet (the first part of Simulate).'; invalidate(); continue; }
+    p.el.hidden = p.v === 'infinite' && !avail;          // 2026-12-12: Simulate makes the finite piece only (K 2026-12-10); older results keep their endless repeat
+    if (!avail) { p.msg.textContent = p.v === 'relaxed' ? 'Not simulated yet: press Simulate.' : 'No endless repeat in this result.'; invalidate(); continue; }
     p.msg.textContent = 'loading\u2026';
     entry(id, p.v, 'tube').tube.then(o => {
       if (p.key !== key) return;
@@ -471,7 +472,7 @@ function refreshPanes() {
   }
   invalidate();
 }
-const PART = { infinite: 'endless repeat', finite: 'finite piece', strain: 'strain tests' };
+const PART = { infinite: 'endless repeat (older runs)', finite: 'finite piece', strain: 'stretch to break' };
 let suiteSig = '';
 function renderSuite(force) {
   const su = st && st.suite, el = $('#suiteState');
@@ -480,9 +481,9 @@ function renderSuite(force) {
   const sig = current + JSON.stringify(su) + JSON.stringify(st && st.stretch); if (!force && sig === suiteSig) return; suiteSig = sig;
   renderStretch(st && st.stretch);
   const body = $('#cmpStrainBody'); body.textContent = '';
-  if (!su) { body.textContent = 'No Simulate run with the three parts in this result yet. Simulate runs the endless repeat, the finite piece and the strain tests.'; return; }
+  if (!su) { body.textContent = 'No Simulate run in this result yet. Simulate runs the finite piece, then the stretch test to break along the wales and the courses.'; return; }
   const n = document.createElement('div');
-  const sc = su.infinite_size_change; n.textContent = 'Quick strain tests: finite piece pulled to 2, 4, 6 % grip strain along the wales and along the courses (3 rounds per step, so the steps need not be converged: an estimate, not the test to rupture); endless repeat stretched 1, 3, 5 % with the other direction free. \u03bd = \u2212transverse / longitudinal strain; \u03bd < 0 is auxetic.' + (sc ? ' Endless repeat at rest against the build: course ' + (100 * sc[0]).toFixed(1) + ' %, wale ' + (100 * sc[1]).toFixed(1) + ' %.' : '');
+  const sc = su.infinite_size_change; n.textContent = 'Stretch tests of the finite piece along the wales and along the courses (runs before 2026-12-12: a quick 2, 4, 6 % estimate; from 2026-12-12: to the first yarn break, graphs in the panel under the viewer); older runs also show their endless repeat stretched 1, 3, 5 %. \u03bd = \u2212transverse / longitudinal strain; \u03bd < 0 is auxetic.' + (sc ? ' Endless repeat at rest against the build: course ' + (100 * sc[0]).toFixed(1) + ' %, wale ' + (100 * sc[1]).toFixed(1) + ' %.' : '');
   body.append(n);
   const S = [['finite, wale', 'g0', (su.finite.wale || []).filter(r => r.eps_grip > 0 && r.eps_long != null).map(r => ({ x: r.eps_long, nu: r.nu, t: r.eps_trans }))],
              ['finite, course', 'g1', (su.finite.course || []).filter(r => r.eps_grip > 0 && r.eps_long != null).map(r => ({ x: r.eps_long, nu: r.nu, t: r.eps_trans }))],
@@ -503,8 +504,9 @@ function renderSuite(force) {
 
 let mainStretchSig = '';
 function renderMainStretch() {          // the same graphs on the main page, so they show without opening the comparison window (K 2026-12-12)
-  const sx = st && st.stretch, sig = current + JSON.stringify(sx); if (sig === mainStretchSig) return; mainStretchSig = sig;
-  renderStretch(sx, $('#mainStretch'), $('#mainStretchBody'));
+  const all = [st && st.stretch, ...((st && st.stretch_sub) || [])].filter(Boolean), sig = current + JSON.stringify(all); if (sig === mainStretchSig) return; mainStretchSig = sig;
+  const box = $('#mainStretch'), body = $('#mainStretchBody'); box.hidden = !all.length; body.textContent = '';
+  all.forEach(sx => { const one = document.createElement('div'); one.style.marginBottom = '14px'; body.append(one); renderStretch(sx, box, one); box.hidden = false; });
 }
 function renderStretch(sx, box = $('#cmpStretch'), body = $('#cmpStretchBody')) {          // 2026-12-12: the stretch test to break (graphs against force, Poisson curve, strain map per grip step)
   box.hidden = !sx; body.textContent = ''; if (!sx) return;
@@ -517,12 +519,13 @@ function renderStretch(sx, box = $('#cmpStretch'), body = $('#cmpStretchBody')) 
     ' ν = −transverse / longitudinal strain of the tape rectangle; ν < 0 is auxetic.';
   body.append(p);
   (sx.notes || []).forEach(n => { const q = document.createElement('div'); q.textContent = n; body.append(q); });
-  const img = (name, alt) => { const i = document.createElement('img'); i.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(name); i.alt = alt; i.style.maxWidth = '100%'; i.style.display = 'block'; i.style.marginTop = '6px'; return i; };
+  const q = sx.sub ? '&s=' + encodeURIComponent(sx.sub) : '';
+  const img = (name, alt) => { const i = document.createElement('img'); i.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(name) + q; i.alt = alt; i.style.maxWidth = '100%'; i.style.display = 'block'; i.style.marginTop = '6px'; return i; };
   (sx.graphs || []).forEach(g => body.append(img(g, g.replace('.png', ''))));
   if (sx.maps && sx.maps.length) {
     const w = document.createElement('div'); w.style.marginTop = '8px'; const lab = document.createElement('span'); const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = sx.maps.length - 1; r.value = sx.maps.length - 1; r.style.width = '60%';
     const m = img(sx.maps[sx.maps.length - 1], 'strain map');
-    const show = () => { const n = sx.maps[+r.value]; m.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(n); lab.textContent = ' strain map at grip strain ' + n.replace('map_grip', '').replace('.png', ''); };
+    const show = () => { const n = sx.maps[+r.value]; m.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(n) + q; lab.textContent = ' strain map at grip strain ' + n.replace('map_grip', '').replace('.png', ''); };
     r.oninput = show; show(); w.append('Strain maps: ', r, lab, m); body.append(w);
   }
 }
@@ -655,7 +658,7 @@ async function pollSys() {
 Object.values(FLD).forEach(i => $(i).oninput = updateSimButtons);
 $('#bSim').onclick = async () => {
   const body = getBody(); if (Object.values(body).some(v => typeof v === 'number' && !isFinite(v))) return toast('Fill every value first (or press Defaults).');
-  if (!confirm('Simulate "' + ((recOf(current) || {}).name || current) + '"? A new shell run, then the yarn fold, the endless repeat and strain tests (hours for a large model). The previous run of this model moves to its history folder.')) return;
+  if (!confirm('Simulate "' + ((recOf(current) || {}).name || current) + '"? A new shell run, then the yarn fold of the finite piece and the stretch test to break along the wales and the courses (many hours for a large model). The previous run of this model moves to its history folder.')) return;
   $('#bSim').disabled = true;
   try {
     const r = await fetch('/api/results/' + current + '/simulate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));

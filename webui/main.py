@@ -303,7 +303,7 @@ def _fold_cmd(d, b, sd, ne):
 
 SUITE = SCRIPTS / "yarn_model" / "sim_suite.py"
 def _suite_cmd(d, finite_cmd, b):
-    """Every Simulate press runs the suite (K 2026-12-08): the endless repeat (periodic tile), the finite piece (finite_cmd), then quick strain values and graphs (sim_suite.py),
+    """Every Simulate press runs the suite (K 2026-12-08; endless repeat dropped 2026-12-12, task 77): the finite piece (finite_cmd), then the stretch test to break, wale and course (sim_suite.py),
     all three with the same yarn values."""
     return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(b.ref_scale), "--E", repr(b.E), "--mu", repr(b.mu), "--bend-scale", repr(b.bend_scale)]
 
@@ -347,7 +347,7 @@ def _launch(rid, d, cmd, resume=False):
 @_one_start
 def simulate(rid: str, b: SimBody):
     """Simulate (K 2026-12-09; replaces the relax_job form and Short simulate): a new shell run of this model's pattern (as New -> Shell), then the yarn fold INTO THIS MODEL'S
-    FOLDER with the given yarn values, inside the suite (endless repeat, finite piece, strain tests). The previous run of this folder is moved to history/ first."""
+    FOLDER with the given yarn values, inside the suite (finite piece, stretch to break). The previous run of this folder is moved to history/ first."""
     d = _folder(rid); meta = _read_json(d / "meta.json") or {}; st = meta.get("structure") or {}
     if _any_running(): raise HTTPException(409, "a simulation is already running")
     busy = _heavy_job() or (shellsim._running() and "a shell run is running")
@@ -504,7 +504,8 @@ def state(rid: str):
             "summary": s.get("summary"), "has_relaxed": bool(sim and sim["has_relaxed"]),
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
-            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d)}
+            "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d),
+            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v]}
 
 def _stretch_view(d):
     """The stretch test to the first yarn break (scripts/yarn_model/stretch_test.py + stretch_report.py, task 77 step 6; 2026-12-12): the three graphs against
@@ -526,10 +527,13 @@ def _stretch_view(d):
     return dict(rows=keep, graphs=graphs, maps=maps, notes=rs.get("notes") or [], first_break=rs.get("first_break"), unfold=rs.get("unfold"),
                 direction=(_read_json(d / "stretch_summary.json") or {}).get("direction"))
 
+STRETCH_SUBS = ("", "strain/wale", "strain/course")          # a stretch-test folder itself, or the two pulls of a Simulate run (sim_suite.py, 2026-12-12)
+
 @app.get("/api/results/{rid}/stretch-image")
-def stretch_image(rid: str, p: str):
-    """A graph or strain map of the stretch test to break (top-level PNGs written by stretch_report.py)."""
-    d = _folder(rid)
+def stretch_image(rid: str, p: str, s: str = ""):
+    """A graph or strain map of the stretch test to break (PNGs written by stretch_report.py, at the top of the folder or in strain/<direction>/ of a Simulate run)."""
+    if s not in STRETCH_SUBS: raise HTTPException(404)
+    d = _folder(rid) / s if s else _folder(rid)
     if not re.fullmatch(r"(graphs_vs_force|nu_curve|map_grip[0-9.]{1,12})\.png", p): raise HTTPException(404)
     f = d / p
     if not f.is_file(): raise HTTPException(404)

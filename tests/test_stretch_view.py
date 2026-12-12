@@ -32,5 +32,11 @@ check('malformed and non-finite cells: /state still 200, values None', s2 is not
 g = lambda p: c.get('/api/results/stretch-test1/stretch-image', params={'p': p}).status_code
 check('images served: graphs and maps', g('graphs_vs_force.png') == 200 and g('nu_curve.png') == 200 and g('map_grip0.500.png') == 200)
 check('other files refused (404): any other png, a path, a non-png', g('other.png') == 404 and g('../meta.json') == 404 and g('map_grip0.500.png/../x') == 404 and g('graphs_vs_force.csv') == 404)
+w = d / 'strain' / 'wale'; w.mkdir(parents=True)          # 2026-12-12: the wale / course pulls of a Simulate run (sim_suite.py)
+(w / 'graphs_vs_force.csv').write_text((d / 'graphs_vs_force.csv').read_text()); (w / 'nu_curve.png').write_bytes(png); (w / 'stretch_summary.json').write_text(json.dumps(dict(direction='wale')))
+sub = c.get('/api/results/stretch-test1/state').json().get('stretch_sub')
+check('Simulate pulls listed in stretch_sub with their sub-folder', sub and len(sub) == 1 and sub[0]['sub'] == 'strain/wale' and sub[0]['direction'] == 'wale' and sub[0]['graphs'] == ['nu_curve.png'], sub)
+gs = lambda p, s: c.get('/api/results/stretch-test1/stretch-image', params={'p': p, 's': s}).status_code
+check('sub-folder images served; other sub-folders refused', gs('nu_curve.png', 'strain/wale') == 200 and gs('nu_curve.png', 'strain/course') == 404 and gs('nu_curve.png', '..') == 404 and gs('nu_curve.png', 'strain') == 404)
 check('unknown result: 404', c.get('/api/results/nothere/stretch-image', params={'p': 'nu_curve.png'}).status_code == 404)
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)

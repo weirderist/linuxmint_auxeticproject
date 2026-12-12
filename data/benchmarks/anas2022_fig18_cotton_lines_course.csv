@@ -1,0 +1,18 @@
+# source: Anas M., Awais M., et al. (2022) Investigating the Thermo-Physiological Comfort Properties of Weft-Knitted Smart Structures Having a Negative Poisson's Ratio. Advances in Materials Science and Engineering 2022, 1896634. doi:10.1155/2022/1896634 (open access CC BY)
+# file: Sources/Auxetic Work/claude/Anas 2022 figures/amse1896634-fig-0018.jpg (+ full text .txt; the PDF download is blocked by Cloudflare)
+# figure: Fig. 18 'Negative Poisson's ratio of line structures', COTTON series (green down-triangles), stretched in the COURSE direction, jaws moved in 10 mm steps
+# sample: 16 tex cotton spun yarn, TPI 18, 14 gauge Shima Seiki flat knit, line structure (Fig. 2b), relaxed WPI 24 / CPI 38, stitch length 0.38 cm (Table 6; text says 0.42 cm), gauge length 100 mm (100 x 100 mm effective)
+# method: marker centroids by colour (pixel), x calibrated on the 0 and 100 mm markers (10 mm spacing checked: 32.7-33.4 px), y on the 7 tick-label centres (least squares, residual 0.0011); eps_long = nominal jaw extension / 100 mm (steps of exactly 10 mm per the text; marker x agree within 1 px)
+# uncertainty (estimate): nu +-0.006 (marker centroid ~1 px + label calibration), eps_long +-0.005
+eps_long,nu
+0.000,-0.003
+0.100,-0.254
+0.200,-0.155
+0.300,-0.173
+0.400,-0.104
+0.500,0.016
+0.600,0.047
+0.700,0.106
+0.800,0.106
+0.900,0.137
+1.000,0.136

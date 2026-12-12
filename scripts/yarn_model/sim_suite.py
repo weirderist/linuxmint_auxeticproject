@@ -1,10 +1,10 @@
-"""sim_suite.py - what one Simulate press runs (K 2026-12-08): the fabric as part of an endless repeat, the fabric as a finite cut piece, and quick strain values and graphs for both.
-  1. infinite  tile_sim.py on ONE repeat of the stitch matrix with periodic images (Sperl et al. 2022 Sec 7.1), the same straight yarn as the finite run (--ref-scale), no rest-shape reset,
-               tile size free (zero mean in-plane stress); Poisson stretch 1, 3, 5 % along courses and wales. Output <folder>/infinite/: the tile repeated to the model's size for the
-               viewer (relaxed_axis.csv, relaxed_tube.bin, meta.json) and per-vertex colours (colour_values.npz: loop length, fabric strain).
-  2. finite    the finite command given with --finite (short_fold from the Simulate page; relax_job before 2026-12-09), free edges, into <folder> itself.
-  3. strain    stretch_test.py on the finite result, wale then course, 2, 4, 6 % grip strain, 3 rounds x 300 iterations per step (a QUICK estimate: steps need not converge;
-               the full test to rupture is stretch_test.py with its defaults), then stretch_report.py (maps, curve) into <folder>/strain/<direction>/.
+"""sim_suite.py - what one Simulate press runs (K 2026-12-08; reworked 2026-12-12 to K's target pipeline, task 77): the fabric as a FINITE cut piece, then the
+stretch test to the first yarn break along the wales and along the courses (Poisson's ratio, longitudinal and transverse strain from 0 to the force at break).
+  1. finite    the finite command given with --finite (short_fold from the Simulate page; relax_job before 2026-12-09), free edges, into <folder> itself.
+  2. strain    stretch_test.py on the finite result, wale then course, to the first yarn break (stretch_test defaults; settle 20 rounds x 1 try as the Kaggle
+               strip runs of 12-11/12), then stretch_report.py (graphs against force, Poisson curve, strain maps) into <folder>/strain/<direction>/.
+The endless-repeat part (tile_sim.py, 'infinite') is NOT run any more: K 2026-12-10 "there can be no infinite version ... just the finite version".
+tile_sim.py and infinite_view stay in the code so older results with an infinite/ folder still show.
 A part that fails is recorded and the next one still runs. Progress: <folder>/suite.json.  Resume: --resume skips the parts already done and resumes the finite command.
 Usage: python sim_suite.py --folder <result> --finite '<json list: the finite command>' [--ref-scale 0] [--E 1122.5] [--resume]"""
 import argparse, json, os, subprocess, sys, time
@@ -13,8 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import fabric_strain as fs
 import yarn_defaults as YD
 
-PARTS = ('infinite', 'finite', 'strain')
-QUICK = ['--step', '0.02', '--fine-step', '0.02', '--max-strain', '0.06', '--settle', '3', '--settle-tries', '1', '--rounds', '3', '--maxiter', '300']          # numerical choices for a short run
+PARTS = ('finite', 'strain')
+TO_BREAK = ['--settle', '20', '--settle-tries', '1']          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
 TILE_STRAINS = '0.01,0.03,0.05'
 
 def save(folder, rec):
@@ -63,7 +63,7 @@ def main():
     a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=YD.STANDARD['E']); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite); py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
-    rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, quick_stretch=QUICK, tile_strains=TILE_STRAINS)
+    rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, stretch_args=TO_BREAK)
     def part(name, fn):
         if rec['parts'][name].get('state') == 'done': print('suite: %s already done' % name, flush=True); return
         rec['parts'][name] = dict(state='running', t0=time.time()); save(d, rec); print('suite: %s' % name, flush=True)
@@ -93,13 +93,13 @@ def main():
             if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             if os.path.exists(os.path.join(out, 'stretch_curve.csv')): continue          # resumed: this direction finished
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + QUICK, os.path.join(d, 'strain', dr + '.log'))
+            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK, os.path.join(d, 'strain', dr + '.log'))
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''], os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))
-    part('infinite', infinite); part('finite', finite); part('strain', strain)
+    part('finite', finite); part('strain', strain)
     rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save(d, rec)
-    sys.exit(0 if all(p.get('state') == 'done' for p in rec['parts'].values()) else 1)
+    sys.exit(0 if all(rec['parts'].get(p, {}).get('state') == 'done' for p in PARTS) else 1)          # an older record may still list 'infinite'
 
 if __name__ == '__main__':
     main()
