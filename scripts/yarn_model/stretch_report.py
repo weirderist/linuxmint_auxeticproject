@@ -101,7 +101,7 @@ def cells(P0, P, ax, tr, lo, hi, pl, pt, min_pts=6):
         if sv[1] < 0.1*min(pl, pt): continue          # points nearly on one line: the 2-D map is not determined
         M = np.linalg.lstsq(np.c_[a0[k], np.ones(k.sum())], a[k], rcond=None)[0]; F = M[:2].T
         c0 = np.array([lo + (i + 0.5)*pl, t0 + (j + 0.5)*pt]); corners = np.c_[c0 + 0.5*np.array([[-pl, -pt], [pl, -pt], [pl, pt], [-pl, pt]]), np.ones(4)] @ M
-        out.append(dict(i=int(i), j=int(j), corners=corners, el=float(np.linalg.norm(F[:, 0]) - 1), et=float(np.linalg.norm(F[:, 1]) - 1)))
+        out.append(dict(i=int(i), j=int(j), corners=corners, el=float(F[0, 0] - 1), et=float(F[1, 1] - 1)))          # 2026-12-12: plan-view components along the fixed axes, as the tape rectangle (the column norm = line stretch counted shear as widening: c1 57 % vs 29 % of cells 'widening')
     return out
 
 def colour(v, vmax):
