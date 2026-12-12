@@ -42,6 +42,10 @@ with tempfile.TemporaryDirectory() as base:
     ea, eb = (np.array([[r['energy'], r['eps_trans']] for r in j['rows']], float) for j in (ja, jb))
     check('same energies and widths (1e-9 relative)', ea.shape == eb.shape and np.allclose(ea, eb, rtol=1e-9, atol=1e-12), (ea.tolist(), eb.tolist()))
     check('the resume is recorded', bool(jb.get('resumed')), jb.get('resumed'))
+    Bh = os.path.join(base, 'Bh'); shutil.copytree(B, Bh); nrow = len(jb['rows'])          # 2026-12-12: --hold N = N more solves at the current grip, run not advanced
+    rh = subprocess.run([sys.executable, ST, '--src', src, '--out', Bh, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', '0.10', '--resume', '--hold', '2'], capture_output=True, text=True)
+    hl = open(os.path.join(Bh, 'hold.csv')).read().split(chr(10)) if os.path.exists(os.path.join(Bh, 'hold.csv')) else []
+    check('--hold 2: two rows in hold.csv at the current grip, the run is not advanced', rh.returncode == 0 and len([l for l in hl[1:] if l]) == 2 and all(l.startswith('0.1000,') for l in hl[1:] if l) and len(json.load(open(os.path.join(Bh, 'stretch_summary.json')))['rows']) == nrow, (rh.stdout[-300:], rh.stderr[-300:], hl))
     # session ended right after the LAST settle try (review 2026-12-11): a 'settle' checkpoint with tries == settle_tries and no E0 (as written before the fix)
     S = pickle.load(open(os.path.join(A, 'stretch_state.pkl'), 'rb')); Cd = os.path.join(base, 'C'); os.makedirs(Cd)
     pickle.dump(dict(phase='settle', sim=S['sim'], cref=S['cref'], cfg=S['cfg'], tries=1), open(os.path.join(Cd, 'stretch_state.pkl'), 'wb'))

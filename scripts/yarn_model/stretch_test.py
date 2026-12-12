@@ -113,7 +113,9 @@ def main():
     A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
+    A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
+    if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
     CK = os.path.join(g.out, 'stretch_state.pkl')
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
@@ -245,6 +247,16 @@ def main():
         rows, lo0, Lg, m0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'm0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
+        if g.hold:          # convergence check at a fixed grip (2026-12-12): does the state still change, and does the imbalance fall?
+            hp = os.path.join(g.out, 'hold.csv'); new = not os.path.exists(hp)
+            with open(hp, 'a') as fh:
+                if new: fh.write('eps_grip,solve,force_N,force_imbalance_N,eps_long,eps_trans,nu,energy,converged,stalled' + chr(10))
+                for k in range(g.hold):
+                    E, conv, stl = solve(); F, Fimb = force(); ts = tape_strains(tape_measure(getP(), ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
+                    nu = -et/el if np.isfinite(el) and abs(el) > 1e-9 else float('nan')
+                    fh.write('%.4f,%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.8g,%s,%s' % (eg, k + 1, F, Fimb, el, et, nu, E, conv, stl) + chr(10)); fh.flush()
+                    print('hold %d at grip %.3f: force %.4g N (imbalance %.3g), tape eps_long %.4f eps_trans %+.4f nu %+.4f, E %.8g, converged %s, stalled %s' % (k + 1, eg, F, Fimb, el, et, nu, E, conv, stl), flush=True)
+            return          # the run itself is not advanced (no checkpoint written)
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
         P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
