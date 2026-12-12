@@ -527,7 +527,8 @@ def _stretch_view(d):
     maps = sorted(p.name for p in d.glob("map_grip*.png"))
     graphs = [n for n in ("graphs_vs_force.png", "nu_curve.png") if (d / n).is_file()]
     return dict(rows=keep, graphs=graphs, maps=maps, notes=rs.get("notes") or [], first_break=rs.get("first_break"), unfold=rs.get("unfold"),
-                direction=(_read_json(d / "stretch_summary.json") or {}).get("direction"))
+                direction=(_read_json(d / "stretch_summary.json") or {}).get("direction"),
+                version=int((d / "graphs_vs_force.csv").stat().st_mtime))          # 2026-12-12: image URLs carry it, so a regenerated report is not shown from the browser cache
 
 STRETCH_SUBS = ("", "strain/wale", "strain/course")          # a stretch-test folder itself, or the two pulls of a Simulate run (sim_suite.py, 2026-12-12)
 

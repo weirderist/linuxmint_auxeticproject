@@ -519,7 +519,7 @@ function renderStretch(sx, box = $('#cmpStretch'), body = $('#cmpStretchBody')) 
     ' ν = −transverse / longitudinal strain of the tape rectangle; ν < 0 is auxetic.';
   body.append(p);
   (sx.notes || []).forEach(n => { const q = document.createElement('div'); q.textContent = n; body.append(q); });
-  const q = sx.sub ? '&s=' + encodeURIComponent(sx.sub) : '';
+  const q = (sx.sub ? '&s=' + encodeURIComponent(sx.sub) : '') + (sx.version ? '&v=' + sx.version : '');          // v: report time (no stale cached images)
   const img = (name, alt) => { const i = document.createElement('img'); i.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(name) + q; i.alt = alt; i.style.maxWidth = '100%'; i.style.display = 'block'; i.style.marginTop = '6px'; return i; };
   (sx.graphs || []).forEach(g => body.append(img(g, g.replace('.png', ''))));
   if (sx.maps && sx.maps.length) {

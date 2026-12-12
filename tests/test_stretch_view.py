@@ -30,6 +30,7 @@ with open(d / 'graphs_vs_force.csv', 'a') as fh: fh.write('step,0.6,x,0,inf,-0.0
 r = c.get('/api/results/stretch-test1/state'); s2 = r.json().get('stretch') if r.status_code == 200 else None
 check('malformed and non-finite cells: /state still 200, values None', s2 is not None and s2['rows'][2]['eps_long'] is None and s2['rows'][2]['nu'] is None and s2['rows'][2]['force_tared_N'] == 0.25, r.status_code)
 g = lambda p: c.get('/api/results/stretch-test1/stretch-image', params={'p': p}).status_code
+check('version (report time) for cache-busting image URLs, and an image URL with &v= is served', isinstance(s.get('version'), int) and c.get('/api/results/stretch-test1/stretch-image', params={'p': 'nu_curve.png', 'v': s.get('version')}).status_code == 200, s.get('version'))
 check('images served: graphs and maps', g('graphs_vs_force.png') == 200 and g('nu_curve.png') == 200 and g('map_grip0.500.png') == 200)
 check('other files refused (404): any other png, a path, a non-png', g('other.png') == 404 and g('../meta.json') == 404 and g('map_grip0.500.png/../x') == 404 and g('graphs_vs_force.csv') == 404)
 w = d / 'strain' / 'wale'; w.mkdir(parents=True)          # 2026-12-12: the wale / course pulls of a Simulate run (sim_suite.py)
