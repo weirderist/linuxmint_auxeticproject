@@ -561,7 +561,7 @@ def _stretch_view(d):
             | {"converged": tf.get(r.get("converged")), "stalled": tf.get(r.get("stalled")), "kind": r.get("kind")} for r in rows]
     rs = _read_json(d / "report_summary.json") or {}
     maps = sorted(p.name for p in d.glob("map_grip*.png"))
-    graphs = [n for n in ("graphs_vs_force.png", "nu_curve.png") if (d / n).is_file()]
+    graphs = [n for n in ("graphs_vs_force.png", "nu_curve.png", "waist.png") if (d / n).is_file()]
     return dict(rows=keep, graphs=graphs, maps=maps, notes=rs.get("notes") or [], first_break=rs.get("first_break"), unfold=rs.get("unfold"),
                 direction=(_read_json(d / "stretch_summary.json") or {}).get("direction"),
                 version=int((d / "graphs_vs_force.csv").stat().st_mtime))          # 2026-12-12: image URLs carry it, so a regenerated report is not shown from the browser cache
@@ -573,7 +573,7 @@ def stretch_image(rid: str, p: str, s: str = ""):
     """A graph or strain map of the stretch test to break (PNGs written by stretch_report.py, at the top of the folder or in strain/<direction>/ of a Simulate run)."""
     if s not in STRETCH_SUBS: raise HTTPException(404)
     d = _folder(rid) / s if s else _folder(rid)
-    if not re.fullmatch(r"(graphs_vs_force|nu_curve|map_grip[0-9.]{1,12})\.png", p): raise HTTPException(404)
+    if not re.fullmatch(r"(graphs_vs_force|nu_curve|waist|map_grip[0-9.]{1,12})\.png", p): raise HTTPException(404)
     f = d / p
     if not f.is_file(): raise HTTPException(404)
     return FileResponse(f, media_type="image/png")
