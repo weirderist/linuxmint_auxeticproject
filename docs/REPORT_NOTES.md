@@ -991,3 +991,7 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
 - Liu half (20261212-224636): accordion, ratios 0.145 / 0.986 -> rigid course nu only -0.03 (6.14): its COURSE pull cannot be strongly auxetic
   whatever the jaws do; its WALE pull (the TM axis, first negative nu of the model, -0.21 at 5 % with folded clamps) is the informative jaw test.
   Queue order changed accordingly: Anas zigzag course (--grip 4), Liu half WALE (--grip 1.4), then Liu half course.
+- SHELL BASELINE (metrics.json shrink_x / shrink_y; fold ratio = plan / flat): Anas zigzag 0.98 (courses) / 0.76 (wales); Liu full C12-W12 0.44 / 1.01;
+  Pattern 1 strip 0.61 / 0.27; Pattern 1 full (k15) 0.32 / 0.78. The two ZIGZAG benchmarks fold ONE way in the shell itself (Liu along the courses,
+  Anas along the wales), Pattern 1 both ways. Test pushed next: webui/results/shell-orient-cmp-c1 (std / curvature_orient sigma 1 / sigma 2 for each).
+  Success = Anas and Liu fold both ways (ratios < ~0.8 in both directions, Liu C12-W12 relaxed 0.58 / 0.41) while Pattern 1 keeps its two-way fold.
