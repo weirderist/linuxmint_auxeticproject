@@ -67,6 +67,9 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
 - Liu 2010's Miura zigzag pattern (half and full scale) folds only ONE way in the model: the shell guide makes an accordion (fold ratio 0.15
   across the courses, 0.99 along the wales; Liu's fabric 0.58 / 0.41), so the second fold family of a Miura sheet is missing and the
   rigid-Miura limit of that shape is only -0.03 (REPORT_NOTES 6.14). This is a gap in the fold guide.
+- Pulled along those pleats (wale direction), the Liu half-scale piece IS auxetic at small strain: nu -0.21 at 5 %, -0.13 at 21 %, -0.05 at 38 %
+  (tape marks; a centroid-line width gives -0.15 at 5 % and about 0 beyond 35 %). This is the model's first negative Poisson's ratio; the run
+  continues to the first yarn break and its steps are snapshots (round cap), not full equilibria.
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
