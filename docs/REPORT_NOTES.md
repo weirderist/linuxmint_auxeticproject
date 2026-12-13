@@ -25,6 +25,11 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
   near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
   Its COURSE pull (Liu's test direction) is NOT auxetic: nu +0.01 to 48 % with almost no force, as the accordion unfolds (6.14).
+- FIRST SIGN-AND-TREND MATCH (session 2, 6.42): Anas 2022 cotton zigzag, course pull of one 12 x 12 repeat (folded clamps): the CENTRE of the
+  piece is auxetic, nu -0.05 at 6-25 % strain, crossing zero near 40 % and positive after, as Anas Fig. 14 (-0.20 / -0.15 / -0.08 / 0 at
+  10 / 20 / 30 / 40 %); magnitude ~1/4. The whole-width measure of this 12-wale piece is not auxetic (edge-dominated); a 24 x 24 pull and the
+  plate-jaw version are queued. Jaws: the single-layer press stalled at 22-23 % on two pieces; rebuilt as closing plates that stop at the
+  fabric's resistance (6.41). Fold guide: no sourced shell change gives the zigzags two fold families (6.33-6.39).
 - CLAMPS (K 12-13; 6.19, 6.20, 6.24): pulls before session 2 held the end rows FOLDED (or, briefly, forced them flat, which tore deep folds). Now
   the jaws close as in a tester (ISO 13934-1): the gripped rows are pressed flat in thickness while the fabric spreads freely, then locked
   without slip; jaw depth = the benchmark's own share of the specimen in its jaws (Liu 1.4, Anas 4 rows of 24; Hu: KES, wide short gauge). The
