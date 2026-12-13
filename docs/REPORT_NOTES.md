@@ -749,3 +749,19 @@ Figure of the course pulls against the published curves: docs/img/course_pulls_v
 - Equilibrium: the clamp-force imbalance is again ABOVE the force (ratio median 1.36): the slow interior lag of c1 is NOT caused by the old
   corotation scheme. Width split at grip 1.05: folds open across +3.7 %, the network contracts -4.8 %: the same cancellation as c1 (6.12).
 - Continues to the first break on Kaggle CPU (webui/results/stretch-P1strip-c3-s1, kernel auxetic-yarn-1213101338-k, --resume --stop-at-break).
+
+### 6.19 K's two points on the pulls (2026-12-13 ~11:20): TM axes and flat clamps
+K: "i think its auxetic among its wales, when you pull it, you open up the folded areas? so you have to clamp flat the two ends" and "auxetic where the
+TM axis is present".
+- TM AXES of each built piece (a wale or course line is an axis when one loop type has share f with s = 2 (f - 0.5) >= 0.2, loop_grade.py's rule;
+  the 0.2 is UNSOURCED): Liu half-scale 16 / 24 wale lines, 0 / 24 course lines (mean s 0.50 / 0); Pattern 1 strip 4 / 20 wale, 0 / 48 course;
+  Pattern 1 full 12 / 60 wale, 0 / 48 course; Anas 'lines' 48 / 48 both; Anas zigzag 0 / 24 wale, 16 / 24 course; the 8 x 8 Simulate 4 x 4 blocks
+  none. K's rule (auxetic along the TM axis) predicts: Liu half -> wales (the model: auxetic along the wales, 6.14), Anas zigzag -> courses (Anas
+  measured auxetic along the courses, Fig. 14), Pattern 1 -> weakly along the wales (model wale pulls +0.02 .. +0.10: not met).
+- CLAMPS: until now the clamped end rows were held RIGIDLY IN THEIR FOLDED SHAPE (stretch_test: 'wherever the fold carried them'; on the Liu piece
+  a clamped row spans ~9-13 mm in height), so the folds at the ends stayed closed. NEW stretch_test --clamp-flat N (e0987e7, test
+  tests/test_clamp_flat.py): before step 0 the clamped rows are moved in N stages to their FLAT built (as-knit) shape, placed at each clamp's
+  centroid, relaxing 'settle' rounds after each stage, as jaws press the fabric ends flat. N = 5 and the as-knit jaw width are UNSOURCED choices.
+  Simulate pulls now use it; resumes keep the clamping they started with. All results above (6.10-6.18) are with folded clamps.
+- RERUN: Liu half-scale wale pull with flat clamps on the laptop (webui/results/stretch-LiuHalf-flat-w1, from 11:45), beside the running course
+  pull (folded clamps). Kaggle CPU slots are all in use; the course pull with flat clamps follows when one frees.
