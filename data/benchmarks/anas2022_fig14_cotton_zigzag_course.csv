@@ -5,6 +5,7 @@
 # method (2026-12-12): green-marker centroids (pixel colour g > 120, r < 90, g - r > 60), y calibrated on the 5 tick marks (0.2 .. -0.2 at rows 57 .. 347, 72.5 px per 0.1),
 # x on the ticks 0 / 50 / 100 mm (columns 168 / 331 / 495); every marker x lies within 0.2 mm of its 10 mm step; the 0 mm point reads -0.001 (all series start at 0)
 # uncertainty (estimate): nu +-0.006, eps_long +-0.005; eps_long = jaw extension / 100 mm
+# protocol: grip_width (session 2: how the paper measured; stretch_report draws the model with the same strain definitions) - Anas 2022: axial = jaw extension / 100 mm gauge; width read on a scale behind the specimen (equations (1)-(3) are images, not read: engineering secant ASSUMED)
 eps_long,nu
 0.000,-0.001
 0.100,-0.199

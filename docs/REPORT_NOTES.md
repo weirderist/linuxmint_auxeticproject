@@ -995,3 +995,19 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   Pattern 1 strip 0.61 / 0.27; Pattern 1 full (k15) 0.32 / 0.78. The two ZIGZAG benchmarks fold ONE way in the shell itself (Liu along the courses,
   Anas along the wales), Pattern 1 both ways. Test pushed next: webui/results/shell-orient-cmp-c1 (std / curvature_orient sigma 1 / sigma 2 for each).
   Success = Anas and Liu fold both ways (ratios < ~0.8 in both directions, Liu C12-W12 relaxed 0.58 / 0.41) while Pattern 1 keeps its two-way fold.
+
+### 6.30 Strain and nu measured the way each benchmark measured them (session 2, 19:55; K: "make sure we get perfect strain, NPR values")
+- Literature: Smith, Wootton & Evans 1999 (Exp. Mech. 39, 356-362, doi:10.1007/BF02329817; paywalled, abstract read): for highly nonlinear materials
+  nu is a FUNCTION of strain and its value depends on how strain is defined (secant vs incremental, engineering vs true); a comparison must use the
+  same definition as the data. The benchmarks do NOT all measure the same way:
+  * Liu 2010 eq. 6-7 (p. 860): both strains between markers of a CENTRAL marked area (5 pairs averaged), engineering, against the start = the
+    model's tape rectangle ('tape').
+  * Hu 2011 eq. 1 (p. 2, Fig. 1): axial strain from the KES tester = GRIP displacement / gauge; transverse from two central marks (microscope)
+    ('grip_marks').
+  * Anas 2022: axial = jaw extension / 100 mm gauge (their 10 mm steps); the width read against a scale behind the whole specimen ('grip_width');
+    their equations (1)-(3) are images on a page that refuses automated download (publisher 403): engineering secant ASSUMED, not read.
+- BUILT: every benchmark file carries '# protocol:'; stretch_report draws, next to the tape curve, the model's nu with the protocol of each overlaid
+  paper (Hu: grip strain + central marks; Anas: grip strain + mid-gauge full width) and writes nu_protocols.csv (all three per step).
+- WHY IT MATTERS (measured on stretch-LiuHalf-c1, folded clamps): at grip strain 0.05 the central tape strain was 0.084 (the middle stretches more
+  than the gauge because the clamped ends stay folded); nu by the three definitions +0.010 / +0.017 / -0.004 at that step. With jaws the ends are
+  pinned flat, so grip and tape strains differ further: the x-axis and nu of a model point depend on the protocol by tens of percent.

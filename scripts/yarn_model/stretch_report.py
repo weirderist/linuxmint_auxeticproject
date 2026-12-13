@@ -205,9 +205,23 @@ def main():
         ml = np.array([float(r['eps_long']) for r in Mm]); mt = np.array([float(r['eps_trans']) for r in Mm])
         series_nu.append((ml, -mt/ml, (90, 90, 90), 'dot', 'measured (usable rows)')); series_et.append((ml, mt, (90, 90, 90), 'dot', 'measured (usable rows)'))
     cols = [(33, 160, 44), (230, 120, 0), (120, 60, 170), (0, 150, 170), (200, 60, 120)]
+    protos = set()
     for i, bf in enumerate(g.benchmark):          # 2026-12-12 (K: published results are the benchmark, as a comparable example; their yarn is NOT ours)
         B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
         if len(B): series_nu.append((B[:, 0], B[:, 1], cols[i % len(cols)], 'dot', os.path.splitext(os.path.basename(bf))[0] + (' (theory, rigid Miura)' if 'theory' in bf else ' (published, other yarn)')))
+        pl = [ln.split(':', 1)[1].split()[0] for ln in open(bf) if ln.startswith('# protocol:')]; protos.add(pl[0] if pl else 'tape')
+    # session 2 (K: 'perfect strain, NPR values'): each paper measured differently; the model is also drawn with THAT paper's definitions (Smith, Wootton & Evans
+    # 1999: for nonlinear materials nu depends on how strain is defined). tape = central marks both ways (Liu eq. 6-7); grip_marks = axial from the grips, transverse
+    # from central marks (Hu, KES); grip_width = axial from the grips, the whole width at mid-gauge (Anas, scale behind the specimen). All engineering, secant vs step 0.
+    etx_all = np.array([r.get('eps_trans_extent', np.nan) if r.get('eps_trans_extent') is not None else np.nan for r in rows], float); gk = np.abs(eg_all) > 1e-9
+    alt = dict(grip_marks=(eg_all[gk], -et_all[gk]/eg_all[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
+               grip_width=(eg_all[gk], -etx_all[gk]/eg_all[gk], (140, 80, 20), 'line', 'model, Anas protocol (grip strain, mid width)'))
+    series_nu += [alt[k] for k in sorted(protos) if k in alt]
+    with open(os.path.join(f, 'nu_protocols.csv'), 'w', newline='') as fh:
+        fh.write('eps_grip,eps_long_tape,eps_trans_tape,eps_trans_midwidth,nu_tape,nu_grip_marks,nu_grip_width' + chr(10))
+        for e_, l_, t_, x_ in zip(eg_all, el_all, et_all, etx_all):
+            q = lambda num, den: (-num/den) if abs(den) > 1e-9 and np.isfinite(num) else float('nan')
+            fh.write('%.4f,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g' % (e_, l_, t_, x_, q(t_, l_), q(t_, e_), q(x_, e_)) + chr(10))
     img = Image.new('RGB', (1000, 1380), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))

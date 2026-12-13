@@ -8,6 +8,7 @@
 # curve starts at about 1 % strain (first traced pixel), not exactly at 0; the minimum is a flat bottom (nu within 0.0005 of the minimum from about 1.12 to 1.31), point given at its centre; last point = end of the plotted line.
 # yarn = wool: 15/1 Nm 100 % lambswool (paper text). NOT cotton: comparison overlay only.
 # points: first, 10/25/50/75/100 %, minimum, 150/175/200/225 %, zero crossing, 250 %, end
+# protocol: grip_marks (session 2: how the paper measured; stretch_report draws the model with the same strain definitions) - Hu 2011 p. 2 / Fig. 1: axial strain from the KES tester (grip displacement), transverse from two central marks under a microscope; nu = -eps_t / eps_a (eq. 1)
 eps_long,nu
 0.011,-0.006
 0.103,-0.022

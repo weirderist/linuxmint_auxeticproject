@@ -7,6 +7,7 @@
 # yarn: 100 % wool 2/28 Nm (paper, Experimental section); Stoll CMS 822 E7.2 flat machine, gauge 14, NP 12.5. NOT cotton: comparison only
 # series: C12-W6, EXPERIMENTAL (measured); open squares (legend 'C12-W6 experimental'); point = square centre
 # series matched to legend by marker shape / dash style (legend box at page x 160-255, y 619-671); 8 points
+# protocol: tape (session 2: how the paper measured; stretch_report draws the model with the same strain definitions) - as Liu C12-W12
 eps_long,nu
 0.3343,-0.1952
 0.6669,-0.1628

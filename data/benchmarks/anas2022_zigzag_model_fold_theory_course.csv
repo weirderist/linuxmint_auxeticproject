@@ -2,6 +2,7 @@
 # applied (session 2, 2026-12-13) to the MODEL's relaxed Anas zigzag fold (webui/results/fold-AnasZigzag-24x24-c1-s2, width_split.py --fold: fold ratio courses 0.972, wales 0.714
 # -> theta_0 0.7952 rad, gamma 0.8223 rad); eps_long = cos(theta_0)/cos(theta) - 1, nu = -(sin(theta)/sin(theta_0) - 1)/eps_long, up to full opening theta = gamma (eps 0.029).
 # Use: the rigid-fold upper bound of the auxetic effect of THIS fold (overlay with stretch_report --benchmark; 'theory' in the name labels it so)
+# protocol: tape (session 2: how the paper measured; stretch_report draws the model with the same strain definitions) - theory: strains of the fold itself
 eps_long,nu
 0.010,-0.9429
 0.020,-0.9249

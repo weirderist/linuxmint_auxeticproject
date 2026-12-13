@@ -7,6 +7,7 @@
 # yarn: 100 % wool 2/28 Nm (paper, Experimental section); Stoll CMS 822 E7.2 flat machine, gauge 14, NP 12.5. NOT cotton: comparison only
 # series: C6-W12, EXPERIMENTAL (measured); open diamonds (legend 'C6-W12 experimental'); point = diamond centre (x of top vertex, y of left/right vertices; the lower half of each diamond is clipped by the nu = 0 axis); only 7 diamonds are drawn (no point at eps ~2.67)
 # series matched to legend by marker shape / dash style (legend box at page x 160-255, y 619-671); 7 points
+# protocol: tape (session 2: how the paper measured; stretch_report draws the model with the same strain definitions) - as Liu C12-W12
 eps_long,nu
 0.3343,-0.0153
 0.6669,-0.0130
