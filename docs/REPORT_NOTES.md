@@ -762,6 +762,10 @@ TM axis is present".
   a clamped row spans ~9-13 mm in height), so the folds at the ends stayed closed. NEW stretch_test --clamp-flat N (e0987e7, test
   tests/test_clamp_flat.py): before step 0 the clamped rows are moved in N stages to their FLAT built (as-knit) shape, placed at each clamp's
   centroid, relaxing 'settle' rounds after each stage, as jaws press the fabric ends flat. N = 5 and the as-knit jaw width are UNSOURCED choices.
-  Simulate pulls now use it; resumes keep the clamping they started with. All results above (6.10-6.18) are with folded clamps.
-- RERUN: Liu half-scale wale pull with flat clamps on the laptop (webui/results/stretch-LiuHalf-flat-w1, from 11:45), beside the running course
-  pull (folded clamps). Kaggle CPU slots are all in use; the course pull with flat clamps follows when one frees.
+  Resumes keep the clamping they started with. All results above (6.10-6.18) are with folded clamps.
+- TRIED and FAILED (12-13 11:45-12:10): Liu half-scale wale pull with --clamp-flat 5 on the laptop (webui/results/stretch-LiuHalf-flat-w1). Stage 1
+  of 5 (the clamped end rows moved 1/5 of the way from their folded shape, ~13 mm wide, toward the flat as-knit width, 38 mm) left the yarn at
+  1130 % strain with 12 pass-throughs after 20 rounds: the next rows stay folded, so spreading only the clamped row tears the fabric between.
+  The run was then stopped by Claude Code for low memory. --clamp-flat is REMOVED from Simulate's defaults again and marked unusable on deep
+  folds. A jaw that presses the end flat needs another rule (for example squeezing the height at the current width, or opening several rows
+  gradually over many more stages); not built. All pulls so far keep the clamps in their folded shape, and the results stand with that caveat.

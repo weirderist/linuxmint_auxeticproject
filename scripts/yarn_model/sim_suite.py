@@ -14,7 +14,7 @@ import fabric_strain as fs
 import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
-TO_BREAK = ['--settle', '20', '--settle-tries', '1', '--stop-at-break', '--clamp-flat', '5']          # --clamp-flat 2026-12-13 (K: clamp the two ends flat; 5 stages UNSOURCED)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
+TO_BREAK = ['--settle', '20', '--settle-tries', '1', '--stop-at-break']          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
 TILE_STRAINS = '0.01,0.03,0.05'
 BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
