@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as d:
         near = Pb[:, 1] <= Pb[:, 1].min() + 1.0 + 1e-9; res[name] = (P[near], Pb[near], json.load(open(os.path.join(out, 'stretch_summary.json'))), r.stdout)
     P, Pb, rec, log = res['flat']
     dev = np.abs((P - P.mean(0)) - (Pb - Pb.mean(0))).max()
-    assert dev < 1e-6 and 'clamp flat 2/2' in log and rec.get('clamp_flat', {}).get('stages') == 2, (dev, rec.get('clamp_flat'))          # the clamped row IS the flat built shape
+    assert dev < 1e-6 and '-> 1.000:' in log and 'UNDONE' in log and rec.get('clamp_flat', {}).get('stages') == 2, (dev, rec.get('clamp_flat'))          # the clamped row IS the flat built shape
     Ph = res['held'][0]; assert np.ptp(Ph[:, 2]) > 0.5 and 'clamp_flat' not in res['held'][2], np.ptp(Ph[:, 2])          # default: held as relaxed (curled)
     r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', os.path.join(d, 'held'), '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
                         '--step', '0.01', '--max-strain', '0.02', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--resume'], capture_output=True, text=True)

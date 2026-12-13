@@ -23,7 +23,7 @@ the cut is saved (precut_grip*.csv). Solves stop at strict convergence, by the p
 Corotation (--corotate, default on): the rest curvature kb0 turns with the fabric (relax_solver.corotate_kb0) from the loaded relaxed frame; see corot_reference / corot_apply. Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
 Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--direction wale|course] [--solver lbfgs|fire]; then stretch_report.py <folder> for the graphs.
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
-import argparse, csv, json, os, pickle, sys, time
+import argparse, copy, csv, json, os, pickle, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
@@ -116,6 +116,7 @@ def main():
     A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
     A.add_argument('--hold-probe', action='store_true', help='with --hold: first print the energy for UNIFORM shifts of all free points along the pull (a slow mode check, 2026-12-12); the state is not changed by the probe')
     A.add_argument('--clamp-flat', type=int, default=0, help='K 2026-12-13 ("you have to clamp flat the two ends"): before step 0, move the clamped end rows in N stages from their folded position to their FLAT built (as-knit) shape, rigidly placed at the centroid of each clamp, relaxing after each stage, as a jaw presses the fabric end flat. 0 = off (old runs: clamps held as folded). N and the as-knit jaw width are UNSOURCED choices. WARNING (2026-12-13): on a deeply folded piece (Liu half-scale accordion, ends 13 -> 38 mm wide) stage 1 of 5 stretched yarn 1130 %% with 12 pass-throughs: not usable there as built')
+    A.add_argument('--clamp-flat-decay', type=float, default=3.0, help='with --clamp-flat: rows over which the start guess of the free points fades from the clamp displacement to 0 (a guess only; UNSOURCED)')
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
@@ -237,13 +238,25 @@ def main():
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
     if S is None or S['phase'] == 'settle':
-        if S is None and g.clamp_flat > 0:          # flat jaws (K 2026-12-13): each clamped row goes to its built (flat) shape, translated to the clamp's current centroid
+        if S is None and g.clamp_flat > 0:          # flat jaws (K 2026-12-13: the ends are clamped flat, the folds open there and the body takes a waist)
             P0 = getP(); T = P0.copy()
-            for idx in (nearv, farv): T[idx] = Pb[idx] - Pb[idx].mean(0) + P0[idx].mean(0)
-            for k in range(1, g.clamp_flat + 1):
-                t = k/g.clamp_flat; Q = getP(); Q[near | far] = (1 - t)*P0[near | far] + t*T[near | far]; setP(Q); Ek, ck, sk = solve(g.settle)
-                print('clamp flat %d/%d: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s' % (k, g.clamp_flat, Ek, 100*emax(), sim.crossings, ck, sk), flush=True)
-            rec['clamp_flat'] = dict(stages=g.clamp_flat, rounds_each=g.settle, rule='clamped rows = built (flat) shape translated to the clamp centroid')
+            for idx in (nearv, farv): T[idx] = Pb[idx] - Pb[idx].mean(0) + P0[idx].mean(0)          # each clamped row: its built (flat) shape at the clamp's centroid
+            D = T - P0; Dg = np.zeros_like(P0)          # START GUESS for the free points (the first try moved only the clamped rows: 1130 % yarn strain): the displacement of the
+            for idx, edge in ((nearv, Pb[nearv, ax].max()), (farv, Pb[farv, ax].min())):          # material-nearest clamped point across the pull, fading linearly to 0 over
+                o = np.argsort(Pb[idx, tr]); ct = Pb[idx, tr][o]          # --clamp-flat-decay rows from the clamp (a waist); the relaxation decides the real shape
+                j = np.clip(np.searchsorted(ct, Pb[:, tr]), 0, len(ct) - 1); w = np.clip(1.0 - np.abs(Pb[:, ax] - edge)/(g.clamp_flat_decay*pitch), 0.0, 1.0)
+                Dg += w[:, None]*D[idx][o][j]
+            Dg[near | far] = D[near | far]; t, dt, k = 0.0, 1.0/g.clamp_flat, 0
+            while t < 1.0 - 1e-12:
+                tn = min(1.0, t + dt); keep = copy.deepcopy(sim); x0 = sim.crossings
+                Q = getP() + (tn - t)*Dg; Q[near | far] = P0[near | far] + tn*D[near | far]; setP(Q); Ek, ck, sk = solve(g.settle); em = emax(); k += 1
+                ok = em <= g.break_strain and sim.crossings == x0
+                print('clamp flat %.3f -> %.3f: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
+                if ok: t = tn
+                else:
+                    sim = keep; dt /= 2
+                    if dt < 1.0/(16*g.clamp_flat): sys.exit('clamp flat: a stage of %.4f still breaks the yarn or passes yarns through each other; the ends cannot be pressed flat this way' % dt)
+            rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.settle, decay_rows=g.clamp_flat_decay, rule='clamped rows = built (flat) shape at the clamp centroid; free points guessed with a linear fade over decay_rows; a stage that breaks a yarn or passes yarns through each other is undone and halved')
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
         while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
             E0, c0, s0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, s0=s0, E0=E0)
