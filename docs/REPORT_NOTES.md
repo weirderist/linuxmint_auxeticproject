@@ -1120,3 +1120,9 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   with Pattern 1 kept two-way. For cotton (Anas, Pattern 1) the ratio stays unsourced (yarn-model measurement, 6.32).
 - Singal et al. (arXiv:2302.13467; checked for a fold mechanism or a curl ratio): neither (in-plane stretching of stockinette / garter / rib /
   seed only).
+- COTTON SOURCE for the curl ratio (21:25): Ucar 2000 Part 1 (J. Text. Eng. 46(4), Table 1 p. 116; cotton plain knit, Castigliano loop model,
+  checked against Postle & Munden's worsted values 0.04 / 0.175 g cm): the loop moment that drives top / bottom curl (Mx, about the course axis =
+  our ky) is 5.1-6.6 x the side-curl moment (My = our kx) over tightness factors 11-17 and yarn bending rigidity 0.6-0.8e-2 g cm^2. As the
+  natural-moment ratio R = |M0y| / |M0x| this gives ky/|kx| = (R + 0.4)/(1 + 0.4 R) = 1.83-1.92 (taken 1.87). boundary_drive (margin 2) at 1.87:
+  Liu 0.56 (weak share 13 %), Anas 0.52 (50 %), Pattern 1 0.68 (33 %). Ucar is a model, Amanatides a (wool) measurement of the unrolling force
+  (which also contains the bending stiffness); the batch spans both: 1.12, 1.51 (Amanatides), 1.87 (Ucar cotton).
