@@ -926,3 +926,20 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   Anas's (100 x 100 mm) tests. For a Hu-like pull of the full Pattern 1 piece (k15, 60 wales along the courses) the jaw share 0.375 gives --grip 22
   columns at each end (gauge 16 columns); flagged with the chuck-gap caveat. NOTE: K's gap (c) (the model piece's aspect vs the test's) matters
   most here: a wide short gauge suppresses the lateral contraction near the jaws, the transverse marks of Hu sit in the middle of a 5 cm gauge.
+
+### 6.27 Fold-guide literature for the one-way Liu fold (session 2, 20:00; session-2 research item, input for session 3)
+- Sun, Pepper & Breen (AUTEX 2026, Drexel; yarn-level, on the SAME Wadekar yarn geometry as this project; straight stress-free yarn reference, strut
+  contacts, no collision / friction, uncalibrated, "qualitatively accurate" by their own statement): folds come from the knit/purl TRANSITIONS with an
+  orientation-dependent sign: along a course, knit->purl bends backward and purl->knit forward (2 x 2 rib); along a wale the opposite (double garter).
+  This is a boundary-ORIENTED rule: the physical basis that session 1's oriented-curvature prototype (6.23) lacked, from a yarn-level model rather
+  than the continuum one of Niu et al. Their ZIG-ZAG pattern (Fancy2, Fig. 9) gives "slightly wavy vertical folds" = ONE fold family, in the
+  simulation AND in their real knitted sample (Fig. 9c). So a knit/purl zigzag can genuinely fold one way; a two-family Miura is not automatic.
+- Niu, Dion & Kamien, PNAS 2025 ("Geometric modeling of knitted fabrics"; the published version of the shell's source): the Miura-Ori knit pattern
+  folds along axis lines, not along the diagonal interfaces (as noted in 6.23).
+- Jeong et al. 2025 (arXiv:2511.01272, knitted origami): a clean knitted Miura-ori needed heat-fusible yarn to make RIGID panels (plus tuck / twist
+  stitches); knit/purl alone gave the fold direction but the panels bent and curled. Consistent with Liu 2010 p. 862 (facets deform, NPR falls short
+  of the rigid theory).
+- READING FOR SESSION 3: the model's one-way accordion for Liu's half-scale zigzag is not by itself a defect: whether a zigzag forms a Miura depends
+  on block size / aspect (Liu's C12-W12: 12 x 12 blocks, wool 2/28 Nm, relaxed 3 + 3 days). The oriented rule has a yarn-level basis (AUTEX 2026) and
+  can be tested as an option on Liu FULL scale (12 x 12 blocks), not adopted by default without a Pattern 1 / Anas check (6.23). New benchmark lead:
+  Luan, West, DenHartog & McCord 2020, "Auxetic deformation of the weft-knitted Miura-ori fold", TRJ 90(5-6) 617-630 (not yet obtained).
