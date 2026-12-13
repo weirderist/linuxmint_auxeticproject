@@ -3,7 +3,7 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-13 early morning; kept current; details in the sections cited)
+## 0. SUMMARY FOR THE REPORT (state 2026-12-13 afternoon; kept current; details in the sections cited)
 - PIPELINE (task 77): stitch matrix + Ne + CPI + WPI (+ TPI) -> yarn mesh -> shell run (fold guide) -> yarn fold of the FINITE cut piece -> stretch
   test to the first yarn break along the wales and the courses -> three graphs (nu, longitudinal and transverse strain against force), strain maps,
   loop-length (migration) map; all from the Simulator page (6.13; end to end on the laptop, browser-checked).
@@ -21,6 +21,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
   near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
   Its COURSE pull (Liu's test direction) is NOT auxetic: nu +0.01 to 48 % with almost no force, as the accordion unfolds (6.14).
+- CLAMPS AND TM AXES (K 12-13; 6.19, 6.20): every pull so far held the clamped end rows in their FOLDED shape. K: real jaws press the ends flat, the
+  folds open there, the body forms a waist that pops out when stretched, and the fabric is auxetic along its TM axes (Liu half: wale lines). The
+  flat-jaw test (stretch_test --clamp-flat, rebuilt with a waist start guess and undo-on-damage) runs on the Liu half-scale piece on the GPU
+  (Colab: course; Kaggle: wale). Until those results land, every nu above is for folded clamps.
 - CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).
