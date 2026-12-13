@@ -1126,3 +1126,20 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   natural-moment ratio R = |M0y| / |M0x| this gives ky/|kx| = (R + 0.4)/(1 + 0.4 R) = 1.83-1.92 (taken 1.87). boundary_drive (margin 2) at 1.87:
   Liu 0.56 (weak share 13 %), Anas 0.52 (50 %), Pattern 1 0.68 (33 %). Ucar is a model, Amanatides a (wool) measurement of the unrolling force
   (which also contains the bending stiffness); the batch spans both: 1.12, 1.51 (Amanatides), 1.87 (Ucar cotton).
+
+### 6.35 Liu shell batch: stuck-fold, settling and calibration tests (session 2, fetched 21:25; webui/results/shell-orient-liu_<job>)
+| run | courses | wales | note |
+| std | 0.437 | 1.013 | (targets Liu eq. 3: 0.41 / 0.62) |
+| seed 1-5 | 0.437 | 1.013 | sheets differ by <= 0.015 mm from std: NOT a start-noise artefact (seed reaches the solver) |
+| it5000 (5000 iterations per step) | 0.270 | 1.003 | the 2000-iteration shells were NOT settled: the course fold deepens 0.44 -> 0.27 |
+| fnewton (FIRE + Newton) | 0.373 | 1.012 | |
+| h05 | 0.236 | 1.004 | |
+| k15 | 0.383 | 0.989 | |
+| or1 / or2 | 0.787 / 0.802 | 0.843 / 0.518 | |
+| h05or1 / k15or1 | 0.835 / 0.757 | 0.856 / 0.593 | k15or1: wales on target, courses too shallow; the oriented rule breaks Pattern 1 (6.33) |
+- ANSWERS to the advice K relayed (19:50): (1) stuck fold: no; five seeds give the same fold. (2) settling: NO, the shells stop before equilibrium
+  (every step at the 2000 cap, and 5000 iterations change the course ratio by 0.17); but settling does NOT create the wale fold (1.00 in every
+  axis-aligned run). So the one-way fold is a property of the curvature law (6.32), not of the solver, and every existing shell / fold was made
+  from an unsettled guide whose course fold is shallower than its own equilibrium.
+- CONSEQUENCE: the curl-ratio batch (6.34, pushed 21:23, auxetic-yarn-1213212315-k) runs at 2000 iterations: valid for comparing variants, but
+  the chosen variant must be re-run settled (iter 5000 or fire+newton) before it guides a yarn fold.
