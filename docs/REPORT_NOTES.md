@@ -827,3 +827,10 @@ deep along x must also shorten along y (Liu eq. 3); the shell keeps y at its fla
 shear / stretch at the band turns) instead of forming the second fold family. NEXT (session 3): measure the shell's in-plane strain at the band
 turns; test the membrane-to-bending stiffness ratio (thickness h) and the sign rule of the per-cell curvature (kx = -k, ky = +k) against the
 zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
+- Membrane hypothesis TESTED and rejected (same day): in-plane strain of the shell grid against its flat grid: Liu half edge strain p95 1.6 % (x) /
+  2.1 % (y), shear angle p95 4.7 deg (max 13.8); Anas zigzag (folds both ways) 3.3 % / 2.3 %, 3.9 deg (max 30.2). The Liu sheet is nearly
+  isometric: its accordion is a pure bending mode, straight pleats along the wales that follow the stripes' curvature only on average.
+- Working explanation: a Miura sheet needs FLAT facets and SHARP hinges (Liu eq. 1-5; the parallelograms of Liu Fig. 3b); the shell gives every
+  stitch cell its own natural curvature (Niu et al. per-cell kx, ky), so the facets are curved and the cheapest isometric fold is a straight
+  pleat. CANDIDATE FIX (session 3, to source): natural curvature concentrated at the knit / purl boundaries (hinges) and much smaller inside
+  one-type regions (facets), then check that Liu's pattern folds two ways and Pattern 1 / Anas still fold as before.
