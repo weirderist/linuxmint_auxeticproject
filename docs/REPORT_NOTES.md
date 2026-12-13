@@ -673,6 +673,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
   20-round cap (snapshots). The piece widens up to +2.8 % and then narrows back: the first negative Poisson's ratio of any model run, with the
   trend of the published curves (largest |nu| at small strain, falling toward 0). It comes in the direction ALONG the pleats, where pulling
   straightens the zigzag stripes and so pushes the pleat walls apart. Still running to the first break; course pull on Kaggle CPU.
+  Later steps (tape): 0.441 / +0.015 / -0.03, 0.497 / +0.013 / -0.03, 0.549 / +0.015 / -0.03, 0.602 / +0.019 / -0.03, 0.657 / +0.024 / -0.04;
+  the force rises steeply from grip 0.5 (5.2 -> 12.5 N) as the pleats run out of slack.
+  CHECK with a second width measure (width_split.py, centroid line across the middle half of the gauge, 2nd-98th percentile of the width): nu -0.15
+  at 5 %, -0.05 at 22 %, 0 at 39 %, +0.02 from 50 %; folds open across (+1 % -> +38 %) while the network contracts (-0.2 % -> -29 %). So the
+  negative ratio at small strain is seen by both measures, but beyond ~35 % its sign depends on where the width is taken (the tape edges vs the
+  ends of the centroid line): there the effect is within +-0.04 of zero and should be read as 'about zero'.
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
   fold a zigzag two ways; Liu's half-scale bands (6-stitch stripes with a 1-wale shift per course) give the accordion, Anas's chevron bands do not.
