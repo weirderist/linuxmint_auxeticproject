@@ -1143,3 +1143,19 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   from an unsettled guide whose course fold is shallower than its own equilibrium.
 - CONSEQUENCE: the curl-ratio batch (6.34, pushed 21:23, auxetic-yarn-1213212315-k) runs at 2000 iterations: valid for comparing variants, but
   the chosen variant must be re-run settled (iter 5000 or fire+newton) before it guides a yarn fold.
+
+### 6.36 Curl-ratio batch: unequal curls do NOT make the second fold family (session 2, fetched 21:55; webui/results/shell-orient-curl_<job>)
+| ky/|kx| | Liu courses / wales | Anas courses / wales | P1 courses / wales |
+| 1 (std) | 0.437 / 1.013 | 0.982 / 0.761 | 0.612 / 0.270 |
+| 1.12 | 0.454 / 1.005 | 0.983 / 0.713 | 0.567 / 0.339 (saddle) |
+| 1.51 | 0.477 / 0.992 | 0.993 / 0.503 | 0.545 / 0.378 |
+| 1.87 | 0.361 / 0.952 | 0.986 / 0.380 | 0.563 / 0.389 |
+- The sourced curl ratios (Amanatides wool 1.12-1.51, Ucar cotton 1.87) deepen each pattern's EXISTING fold family (Anas wales 0.76 -> 0.38) and
+  keep Pattern 1 two-way, but neither zigzag gains the second family. boundary_drive's linear estimate (Liu 0.31 -> 0.56) over-predicted: more
+  drive along the diagonal boundaries is not enough for the sheet to crease along them. So, within Niu's continuum shell with sourced parameters,
+  NEITHER the oriented rule (6.33, 6.35) NOR unequal curls produce Liu's two-way fold. Remaining candidate with a yarn-level basis: COMPLIANT
+  boundaries (Singal et al., arXiv:2302.13467, Suppl. Note 8: the connecting yarn segments between a knit and a purl stitch have odd symmetry and
+  'undergo extensile deformations by rotating into the fabric plane', unlike the even segments inside a block): a softer bending band along the
+  knit/purl boundaries lets creases localise there (rigid facets + soft creases = Miura kinematics; cf. Jeong 2025, rigid panels needed).
+- Also fetched: stretch-P1strip-c3-s2 (strip course pull, folded clamps, unsettled guide): grip 2.10, nu +0.039, no break; NOT resumed (default:
+  old clamping + unsettled guide, superseded).
