@@ -981,11 +981,13 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
    fine step (1 %) near it, the stall rule, and checkpoints so Kaggle sessions continue a pull.
 
 ### 6.29 Rigid-fold bounds of the benchmark folds, before their jaw pulls land (session 2, 19:25; width_split.py --fold, Liu eq. 3 / 5)
-- Anas zigzag (fold-AnasZigzag-24x24-c1-s2): fold ratios courses 0.972 / wales 0.714 -> theta_0 0.795 rad; rigid Miura course pull nu -0.96 at small
-  strain, FULLY OPEN before course strain 0.33. Anas 2022 Fig. 14 (cotton zigzag, course): -0.20 at 10 %, -0.15 / -0.08 at 20 / 30 %, 0 at 40 %,
-  positive beyond. So the MEASURED sign change sits where the model's relaxed fold would be fully open (0.33 vs ~0.40): the fold depth of the model
-  is consistent with the measured strain range of the auxetic effect; the measured magnitude is ~20 % of the rigid bound at 10 % (Liu C12-W12: ~45 %).
-  Expectation for stretch-AnasZigzag-jawc-c1: nu between 0 and the bound, negative up to ~0.3-0.4, turning positive after the fold is open.
+- Anas zigzag (fold-AnasZigzag-24x24-c1-s2): fold ratios courses 0.972 / wales 0.714 -> theta_0 0.795 rad, gamma 0.814 rad: a rigid Miura with this
+  geometry gives nu -0.94 at 1 % course strain but is FULLY OPEN at only 2.9 % (data/benchmarks/anas2022_zigzag_model_fold_theory_course.csv);
+  with the other assignment of the ratios, nu only -0.06. Anas 2022 Fig. 14 (cotton zigzag, course) is auxetic to ~40 % (-0.20 at 10 %, 0 at 40 %).
+  CORRECTION (19:30, same session): an earlier line here read the 'fully open before 0.33' message as an opening AT 0.33; the full opening is at 2.9 %.
+  So the model's zigzag fold is nearly FLAT ALONG THE COURSES (0.97; Liu C12-W12 relaxed 0.58 / 0.41): it folded mainly one way (wales 0.71), the
+  same one-family folding as the Liu half piece (6.14, 6.23, 6.27). With this fold the course pull cannot reproduce Anas's auxetic range, whatever
+  the jaws: the fold guide (session 3; option curvature_orient) is the decisive fix for the headline claim, not the clamping.
 - Liu half (20261212-224636): accordion, ratios 0.145 / 0.986 -> rigid course nu only -0.03 (6.14): its COURSE pull cannot be strongly auxetic
   whatever the jaws do; its WALE pull (the TM axis, first negative nu of the model, -0.21 at 5 % with folded clamps) is the informative jaw test.
   Queue order changed accordingly: Anas zigzag course (--grip 4), Liu half WALE (--grip 1.4), then Liu half course.
