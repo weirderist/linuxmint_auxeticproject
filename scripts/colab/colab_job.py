@@ -69,7 +69,7 @@ def prepare(folder, name, args, script, root=ROOT, note=''):
     folder = os.path.abspath(folder); jd = os.path.join(root, name)
     if os.path.exists(jd): raise SystemExit('%s exists: choose a new job name (jobs are never overwritten)' % jd)
     os.makedirs(jd)
-    skip = lambda ti: None if ('__pycache__' in ti.name or ti.name.endswith('.pyc') or '/legacy' in ti.name) else ti
+    skip = lambda ti: None if ('__pycache__' in ti.name or ti.name.endswith('.pyc') or '/legacy' in ti.name or 'scripts/run_knit' in ti.name) else ti          # run_knit: 59 MB of git-ignored build output, no code reads it
     with tarfile.open(os.path.join(jd, 'code.tar'), 'w') as tf: tf.add(yk.SCRIPTS, arcname='scripts', filter=skip)
     items = [(f, os.path.join(folder, f)) for f in yk.INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
     if script == 'stretch' and os.path.isfile(os.path.join(folder, 'stretch_state.pkl')):          # a resume carries the earlier steps' files (as yarn_kaggle.push)
