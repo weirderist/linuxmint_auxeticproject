@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as ws:
     yk.pc.ws_home = lambda: ws
     # 1. main() with --tile: every job is a tile job (push stubbed so main only parses)
     got = {}
-    def fake_push(folder, jobs, gpu=True, log=print): got.update(folder=folder, jobs=jobs, gpu=gpu); return dict(slug='x', state='pushed')
+    def fake_push(folder, jobs, gpu=True, log=print, hours=None): got.update(folder=folder, jobs=jobs, gpu=gpu, hours=hours); return dict(slug='x', state='pushed')
     real_push = yk.push; yk.push = fake_push
     sv = sys.argv
     sys.argv = ['yarn_kaggle.py', 'push', 'F', '--tile', '--cpu', '--job', 'a', '--contact-outer auto', '--job', 'b', '--curl-size-free']
@@ -27,8 +27,7 @@ with tempfile.TemporaryDirectory() as ws:
     sys.argv = ['yarn_kaggle.py', 'push', 'F', '--job', 'p', '--solver fire']; yk.main(); sys.argv = sv
     assert 'script' not in got['jobs'][0] and got['gpu'] is True
     sys.argv = ['yarn_kaggle.py', 'push', 'F', '--stretch', '--hours', '5', '--job', 'w', '--solver fire']; yk.main(); sys.argv = sv          # 2026-12-13: --hours caps the session
-    assert yk.HARD_S == 5*3600 and yk.BUDGET_S == 0.7*5*3600 and got['jobs'][0]['args'] == ['--solver', 'fire'], (yk.HARD_S, yk.BUDGET_S, got)
-    yk.HARD_S, yk.BUDGET_S = 11.5*3600, 8*3600
+    assert got['hours'] == 5.0 and yk.HARD_S == 11.5*3600 and got['jobs'][0]['args'] == ['--solver', 'fire'], (yk.HARD_S, got)          # passed to push, module defaults untouched
     yk.push = real_push
 
     # 2. real push (CPU) of a tile job and of a fold job

@@ -118,7 +118,7 @@ def fold_inputs(folder):
     return items
 
 
-def push(folder, jobs, gpu=True, log=print):
+def push(folder, jobs, gpu=True, log=print, hours=None):
     user = kc.username()
     if not user: raise SystemExit('no KAGGLE_USERNAME in %s' % kc.ENV)
     folder = os.path.abspath(folder)
@@ -146,7 +146,8 @@ def push(folder, jobs, gpu=True, log=print):
         rc, o = kc.run(['datasets', 'status', '%s/%s' % (user, slug)])
         if 'ready' in o.lower(): break
         time.sleep(10)
-    open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(KERNEL.replace('__JOBS__', repr(json.dumps(jobs))).replace('__BUDGET__', repr(float(BUDGET_S))).replace('__HARD__', repr(float(HARD_S))))
+    hard = float(hours)*3600 if hours else HARD_S; budget = min(BUDGET_S, 0.7*hard) if hours else BUDGET_S
+    open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(KERNEL.replace('__JOBS__', repr(json.dumps(jobs))).replace('__BUDGET__', repr(float(budget))).replace('__HARD__', repr(float(hard))))
     ks = slug + '-k'          # the kernel needs a name of its own: the same name as its dataset is refused (409 Conflict, 2026-11-28)
     json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=bool(gpu), enable_internet=False,
                    dataset_sources=['%s/%s' % (user, slug)], competition_sources=[], kernel_sources=[]), open(os.path.join(kd, 'kernel-metadata.json'), 'w'))
@@ -202,8 +203,8 @@ def fetch(folder, into=None, log=print, to=None):
     return rec
 
 
-def run(folder, jobs, gpu=True, poll_s=60, log=print):
-    rec = push(folder, jobs, gpu, log)
+def run(folder, jobs, gpu=True, poll_s=60, log=print, hours=None):
+    rec = push(folder, jobs, gpu, log, hours)
     if rec['state'] != 'pushed': raise SystemExit('push failed: ' + rec.get('push_out', ''))
     while True:
         time.sleep(poll_s); st, rec = status(folder); log(time.strftime('%H:%M:%S'), 'kaggle', st)
@@ -234,9 +235,8 @@ def main():
             for j in jobs: j['script'] = 'shellfold'
         if '--tile' in a:          # tile_sim.py on the folder's meta.json (endless tile: natural curvature kx, ky into tile_result.json); the arguments are tile_sim's (without --folder)
             for j in jobs: j['script'] = 'tile'
-        if '--hours' in a:          # 2026-12-13: a shorter session cap (e.g. the GPU quota left): jobs are stopped and packed before it, so the output is not lost when the quota ends the session
-            global HARD_S, BUDGET_S; HARD_S = float(a[a.index('--hours') + 1])*3600; BUDGET_S = min(BUDGET_S, 0.7*HARD_S)
-        r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
+        hours = float(a[a.index('--hours') + 1]) if '--hours' in a else None          # 2026-12-13: a shorter session cap (e.g. the GPU quota left): jobs are stopped and packed before it
+        r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a, hours=hours); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
     elif cmd == 'cancel': print('cancelled' if cancel(folder) else 'nothing to cancel or delete failed')
