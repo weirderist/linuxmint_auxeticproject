@@ -381,6 +381,7 @@ def parse(argv):
     A('--settle-rounds', type=int, default=0, help='final relaxation: the first N outer rounds are elastic only (no plastic set, no creep) so the knitting tension is kept while the yarn settles; the set and creep then act in the remaining rounds (UNSOURCED; 0 = from the first round, as before)')
     A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
     A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='fire for a Kaggle GPU'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
+    A('--ds-over-r', type=float, default=1.0, help='yarn point spacing / R when the built axis is resampled (relax_state.load; 1.0 = every run so far). Session 2: resolution check (contact is point to point, so a coarse yarn is beaded); a resume must use the same value as the run')
     A('--seed', type=int, default=0); A('--sides', type=int, default=8); A('--length-ratio', type=float, default=1.0); A('--stretch-scale', type=float, default=1.0)
     A('--bend-scale', type=float, default=YD.STANDARD['bend_scale']); A('--ea', type=float, default=0.0); A('--ei', type=float, default=0.0); A('--stretch-law', default='')
     A('--loop-grade', type=float, default=0.0); A('--loop-grade-target', choices=['boundary', 'tm', 'both'], default='both'); A('--loop-grade-min-strength', type=float, default=0.2)
@@ -428,7 +429,7 @@ def run_fold(g, out, sh, meta):
     ten_strain = rs.strain_at(0.01*g.tension/EA); ratio = g.length_ratio/(1.0 + ten_strain)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, ref_inplane=g.ref_inplane, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours, capstan_slip=g.capstan_slip)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
-    sim = rs.load(folder, p)
+    sim = rs.load(folder, p, ds_over_R=g.ds_over_r)
     wale_cls = [np.abs(np.diff(y.X, axis=0))[:, 1] > np.abs(np.diff(y.X, axis=0))[:, 0] for y in sim.yarns]          # per segment of the FLAT build: wale-direction (legs) vs course-direction (heads, sinker loops)
     lock = None
     if g.lock_wale_cN is not None or g.lock_course_cN is not None:          # T3 (K 2026-12-09: Mahadevan's locked-in tension): per-class prestrain instead of the one uniform ratio
@@ -503,6 +504,7 @@ def run_fold(g, out, sh, meta):
         if not os.path.exists(ck_path): sys.exit('--resume: no fold_checkpoint.npz in %s' % out)
         ck = np.load(ck_path, allow_pickle=False); phase, k0 = str(ck['phase']), int(ck['k'])
         state = FoldState(ck['frac'].copy(), ck['frozen'].copy(), ck['last_clear'].copy(), ck['frozen_stage'].copy(), int(ck['stage_done']))
+        if any(ck['X%d' % i].shape != y.X.shape for i, y in enumerate(sim.yarns)): sys.exit('--resume: the checkpoint has another yarn point count (made with another --ds-over-r?)')
         for i, y in enumerate(sim.yarns): y.X[:] = ck['X%d' % i]; y.l0[:] = ck['l%d' % i]
         sim.energy_log = json.loads(str(ck['elog']));
         if 'crossings' in ck.files: sim.crossings = int(ck['crossings'])
