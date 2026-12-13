@@ -800,7 +800,7 @@ the classic auxetic body shape: a waist in the centre when relaxed, which pops o
 - SOFT LAYER VISIBLE (K: 'the softening from 0.7R to 1.3R isn't visible in any model'): the yarn tube was drawn round at the free radius R, so yarns
   pressed into each other's soft layer simply overlapped. build_knit.write_obj(..., flatten_core) now flattens each tube cross-section along the
   contact normal to half the axis distance, never below the stiff core (Neckar builds: 0.683 R), keeping R across it (test tests/test_tube_flatten.py).
-  New folds draw it (shell_fold, relax_job); scripts/tools/retube.py redrew the 41 finished results that have a relaxed fabric (old non-Neckar
+  New folds draw it (shell_fold, relax_job); scripts/tools/retube.py redrew 27 of the 41 finished results that have a relaxed fabric (14 old non-Neckar
   folds without a core are skipped). Liu half-scale piece: 54 % of the tube sections are flattened, median half-depth 0.93 R. Note: the current runs
   use a soft layer from the core (0.68 R) to 1.0 R (the Neckar free radius), not to 1.3 R (OUTER_MAX_R, the cap of older runs).
 - STRAIN GRAPH VIEWER (page): a 'Strain graphs' button swaps the 3-D view for four interactive graphs (nu, longitudinal and transverse strain
