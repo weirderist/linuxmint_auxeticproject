@@ -737,3 +737,10 @@ Figure of the course pulls against the published curves: docs/img/course_pulls_v
 - EXTENT (eps_trans_extent in graphs_vs_force.csv): the outermost points across; dominated by the free edges.
 - When they disagree in sign (Liu half-scale wale pull: tape -0.02 .. -0.22, centroid line about 0 beyond 35 %, extent clearly positive), the
   centre of the piece widens while its edges neck in. The report quotes the tape value, with the others beside it.
+
+### 6.18 Strip course pull repeated with the current code (c3, Kaggle CPU, 12-12 22:25 -> 12-13 10:00)
+- Same Pattern 1 strip fold as c1, stretch_test with the in-energy corotation (c1 used the lagged scheme), 20 rounds per step, Neckar contact.
+  Session 1 reached grip 1.05 (tape +76.6 %): nu +0.019 at 3.6 %, +0.012 .. +0.015 from 30 % to 77 % (c1: 0 .. +0.03); force 0.43 N.
+- Equilibrium: the clamp-force imbalance is again ABOVE the force (ratio median 1.36): the slow interior lag of c1 is NOT caused by the old
+  corotation scheme. Width split at grip 1.05: folds open across +3.7 %, the network contracts -4.8 %: the same cancellation as c1 (6.12).
+- Continues to the first break on Kaggle CPU (webui/results/stretch-P1strip-c3-s1, kernel auxetic-yarn-1213101338-k, --resume --stop-at-break).
