@@ -1,5 +1,6 @@
 """stretch_test --clamp-flat (2026-12-13, K: "you have to clamp flat the two ends"): three straight parallel yarns along y whose relaxed ends are curled up in z (a folded
-end); with --clamp-flat the clamped points at step 0 lie in the FLAT built shape, rigidly moved to the clamp's centroid; without it they keep the curled shape.
+end); with --clamp-flat the jaws close (2026-12-14: z of the gripped points pressed to the as-knit thickness profile, x / y free, then locked): at step 0 the gripped
+points are FLAT (z range of the built shape) and the curl has opened; without it they keep the curled shape.
 Run: python tests/test_clamp_flat.py"""
 import json, os, subprocess, sys, tempfile
 import numpy as np
@@ -22,8 +23,9 @@ with tempfile.TemporaryDirectory() as d:
         P = np.loadtxt(os.path.join(out, 'axis_grip0.000.csv'), delimiter=',', skiprows=1)[:, 1:]; Pb = np.loadtxt(os.path.join(out, 'material_coords.csv'), delimiter=',', skiprows=1)[:, 1:]
         near = Pb[:, 1] <= Pb[:, 1].min() + 1.0 + 1e-9; res[name] = (P[near], Pb[near], json.load(open(os.path.join(out, 'stretch_summary.json'))), r.stdout)
     P, Pb, rec, log = res['flat']
-    dev = np.abs((P - P.mean(0)) - (Pb - Pb.mean(0))).max()
-    assert dev < 1e-6 and '-> 1.000:' in log and 'UNDONE' in log and rec.get('clamp_flat', {}).get('stages') == 2, (dev, rec.get('clamp_flat'))          # the clamped row IS the flat built shape
+    dev = np.abs((P[:, 2] - P[:, 2].mean()) - (Pb[:, 2] - Pb[:, 2].mean())).max()
+    cf = rec.get('clamp_flat', {})
+    assert dev < 1e-6 and 'jaw closing' in log and '-> 1.000:' in log and cf.get('stages') == 2 and 'jaw_width_closed_mm' in cf, (dev, cf, log[-600:])          # pressed flat by the jaw faces
     Ph = res['held'][0]; assert np.ptp(Ph[:, 2]) > 0.5 and 'clamp_flat' not in res['held'][2], np.ptp(Ph[:, 2])          # default: held as relaxed (curled)
     r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', os.path.join(d, 'held'), '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
                         '--step', '0.01', '--max-strain', '0.02', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--resume'], capture_output=True, text=True)

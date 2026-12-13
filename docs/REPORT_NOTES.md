@@ -864,3 +864,25 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   the 3-day relaxation; tightness) is the open question for session 3. The oriented prototype stays a diagnostic, not a model change.
 - And on Pattern 1 the oriented rule changes the accepted fold drastically: strip shell guide (48 x 20) standard 19.4 x 14.9 mm of a flat 31.8 x
   55.4 (ratios 0.61 / 0.27, fold turn 0.24 / 0.43 rad) -> oriented 30.9 x 40.3 mm (0.97 / 0.73). Rejected as a model change (12-13 16:50).
+
+### 6.24 Jaws clamp as a person does (session 2, 2026-12-13 18:30; K: "you aren't gripping it properly, like how a person will clamp it in real life ... a very small section unfolds at the edges ... so that a waist forms"; "make it as real lifey as possible")
+- WHY THE OLD RULE WAS WRONG: --clamp-flat (6.19, 6.20) PLACED the gripped rows in their as-knit in-plane shape (full flat width) and guessed how the
+  next rows fade. No jaw does that: a jaw only closes in the thickness direction; the in-plane width of the gripped end is whatever the fabric takes
+  when it is smoothed flat. The forced width tore the yarn on every deep fold tried: Liu half (stage 0.2 -> 1130 %, 6.19), and K's page check on the
+  8 x 8 'review' model (webui/results/20261213-160946/strain/wale.log, 12-13 18:00: stage 0.613 -> 0.619 still 9.8 %, run stopped "the ends cannot be
+  pressed flat this way").
+- NEW RULE (stretch_test --clamp-flat N, same option, so the page and sim_suite are unchanged): the real-life sequence of a strip test (ISO 13934-1
+  clause 9.3 'Mounting of test specimens'; flat, parallel jaw faces closing on the specimen end, Instron's ISO 13934-1 note; the standards require
+  no slippage in the jaws):
+  (1) CLOSING, N stages: only the out-of-plane coordinate (z) of the gripped points is driven, to the as-knit thickness profile (built z) centred on
+      the end's mean height; x and y are FREE (a hand smoothing the end flat while the jaw closes). The fabric itself decides how far the end spreads
+      and how far into the body the unfolding reaches; nothing is guessed (the --clamp-flat-decay guess is removed).
+  (2) LOCKED: all three coordinates of the gripped points fixed (friction, no slip) for the settle and the pull. The gauge is measured between the
+      CLOSED jaws. A closing stage that breaks a yarn or passes yarns through each other is undone and halved (as before).
+  Recorded per run: stretch_summary.json clamp_flat.jaw_width_folded_mm / jaw_width_closed_mm / jaw_width_built_mm (how far the jaw opened the end).
+- Assumptions to state: the jaw faces are parallel to the fabric's mean plane (z = out of plane), the jaw grips the full width (jaws wider than the
+  specimen), the yarn is pressed to its as-knit thickness profile (no extra flattening of the yarn under jaw pressure), friction during the closing is
+  neglected (the hand smooths the end), no pre-tension (ISO 13934-1 prescribes one; its value is behind the paywall: not applied). N is numerical.
+- Test: tests/test_clamp_flat.py (curled end pressed flat in z, curl opened, closing logged, resume keeps the run's clamping). Runs: Liu half WALE
+  (stretch-LiuHalf-jaww-c1) and Anas zigzag COURSE (stretch-AnasZigzag-jawc-c1) on Kaggle CPU as soon as a slot frees (5 / 5 busy at 18:10).
+  The old-rule runs (stretch-LiuHalf-flatc-c1, stretch-AnasZigzag-flatc-c1, GPU stretch-LiuHalf-flatw-g2) are kept as the 'before' comparison.
