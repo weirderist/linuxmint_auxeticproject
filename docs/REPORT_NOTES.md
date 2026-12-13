@@ -1175,3 +1175,11 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
 - NEXT (decisive for the headline, data-driven): guide the yarn fold with the MEASURED geometry instead of the shell: a rigid Miura sheet built
   from Liu's Table 1 (a, b, gamma, theta_0) with its creases on the pattern's knit/purl boundaries; fold the yarn model along it and pull with
   jaws. That separates the two questions: does the model fold like the fabric (shell: no) and, folded like the fabric, does it give Liu's nu?
+- RIGID-MIURA CHECK of the as-knit Liu facets (00:35): with the band boundary at 1 wale per course (facet angle 36 deg as knit) a rigid Miura can
+  shorten the COURSES only to cos(36 deg) = 0.81 (Schenk & Guest kinematics: the edge along the courses keeps its projection >= a cos(gamma));
+  Liu's relaxed fabric reaches 0.41. So Liu's course shortening is NOT rigid-facet folding: the facets bend / the loops contract (Liu's own reason
+  for the gap to theory, p. 862), which is what the shell does (0.44). What the shell misses is that its pleat RIDGES run straight along the wales
+  instead of zigzagging with the band boundaries; a smooth zigzag ridge needs Gaussian curvature at the kinks, which a thin sheet penalises (Niu
+  2025: 'smaller values of h energetically disfavor regions of nonzero Gaussian curvature'). A guide built from the rigid measured geometry is
+  therefore NOT consistent with the as-knit yarn mesh (facet angle 36 vs 70 deg) and is not built. NEXT TEST: a thicker sheet, h x 2 = Niu's
+  stated upper value 1.0 (webui/results/shell-thick-c1: liu / anas / p1 h20, liu h20 settled at 5000 iterations).
