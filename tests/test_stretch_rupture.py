@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as d:
     pre = [w for w in rows if 0 < ys(w['eps_grip']) < 0.07]
     assert pre and all(abs(w['force_N'] - 2*EA*ys(w['eps_grip'])) < 0.02*2*EA*ys(w['eps_grip']) for w in pre), [(w['eps_grip'], w['force_N'], 2*EA*ys(w['eps_grip'])) for w in pre]
     assert rec.get('torn_at_grip_strain') is not None and 0.069 < ys(rec['torn_at_grip_strain']) <= 0.081 and rows[-1]['breaks'] > 0, (rec.get('torn_at_grip_strain'), rows[-1])
+    assert all(w['balanced'] for w in pre) and 'balance' in rec, [(w['eps_grip'], w['force_N'], w['force_imbalance_N']) for w in pre]          # every pre-break step at rest: the grips pull equally (session 2)
     fb = rec.get('first_break') or {}
     assert fb.get('segments', 0) >= 1 and all(-0.2 <= q <= 1.2 for q in fb.get('gauge_frac', [])), fb          # the first break is located (material position along the gauge)
     out2 = os.path.join(d, 'st2'); r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out2, '--contact-outer', 'off', '--settle', '2', '--rounds', '4', '--stop-at-break'], capture_output=True, text=True)

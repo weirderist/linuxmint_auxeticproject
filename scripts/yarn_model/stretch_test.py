@@ -116,6 +116,9 @@ def main():
     A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
     A.add_argument('--hold-probe', action='store_true', help='with --hold: first print the energy for UNIFORM shifts of all free points along the pull (a slow mode check, 2026-12-12); the state is not changed by the probe')
     A.add_argument('--clamp-flat', type=int, default=0, help='JAWS (K 2026-12-13/14: clamp the ends as a person does): before step 0 the jaw faces close on the gripped rows in N stages, pressing them to the flat as-knit thickness profile with the fabric free to spread in-plane (hand-smoothed), then the jaws lock (no slip). The folds open in a small band at the ends and the body keeps its fold (waist). 0 = clamps held as folded (old runs). N is a numerical choice')
+    A.add_argument('--balance-tol', type=float, default=0.1, help='EQUILIBRIUM (session 2, 2026-12-13): after each step keep solving at the same grip until the two clamp reactions balance, |imbalance| <= tol x |force| + --balance-floor (Newton: at rest the grips pull equally); 0 = off (runs before 2026-12-13: one solve per step, imbalance often > force, REPORT_NOTES 6.12 / 6.18). Numerical choice (UNSOURCED)')
+    A.add_argument('--balance-floor', type=float, default=0.02, help='absolute part of the balance test, N (0.4 %% of an Ne 10 yarn break load; for steps where the force is ~0; UNSOURCED numerical)')
+    A.add_argument('--balance-max', type=int, default=10, help='most extra solves per step for the balance test; a step that still is not balanced is recorded balanced=False')
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
@@ -177,7 +180,7 @@ def main():
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
+               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -309,11 +312,16 @@ def main():
             if not c: break
             if getattr(sim, 'fric_frame', None) is not None and not getattr(sim, '_ff_note', False): print('note: a yarn was cut: the vertex set changed, so the friction anchors are GLOBAL from here on', flush=True); sim._ff_note = True
             nstep += c; E, conv, stl = solve()
-        nb += nstep; F, Fimb = force(); Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
+        F, Fimb = force(); nbal = 0
+        while g.balance_tol > 0 and abs(Fimb) > g.balance_tol*abs(F) + g.balance_floor and nbal < g.balance_max:          # not at rest yet: the slow interior mode (6.18)
+            E, conv, stl = solve(); nbal += 1; F, Fimb = force()
+            if emax() > g.break_strain: break          # a yarn went over while settling: the next step's cut pass handles it
+        bal = abs(Fimb) <= g.balance_tol*abs(F) + g.balance_floor
+        nb += nstep; Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
         ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
-        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
-        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, pass-throughs %d' % (
-            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, sim.crossings), flush=True)
+        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
+        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d' % (
+            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings), flush=True)
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break

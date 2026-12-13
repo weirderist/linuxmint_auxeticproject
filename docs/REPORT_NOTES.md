@@ -886,3 +886,13 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
 - Test: tests/test_clamp_flat.py (curled end pressed flat in z, curl opened, closing logged, resume keeps the run's clamping). Runs: Liu half WALE
   (stretch-LiuHalf-jaww-c1) and Anas zigzag COURSE (stretch-AnasZigzag-jawc-c1) on Kaggle CPU as soon as a slot frees (5 / 5 busy at 18:10).
   The old-rule runs (stretch-LiuHalf-flatc-c1, stretch-AnasZigzag-flatc-c1, GPU stretch-LiuHalf-flatw-g2) are kept as the 'before' comparison.
+
+### 6.25 Every pull step held until the grips balance (session 2, 2026-12-13 19:00; plan item 'fix the course-pull equilibrium')
+- Cause recalled (6.12, 6.18, day log 12-12 23:25 / 12-13 00:20): one solve of 20 rounds per step leaves a slow coherent interior mode; the two clamp
+  reactions then differ by MORE than the force (c1 / c3 ratio 1.3-1.4), and 8 extra solves at a fixed grip moved nu +0.036 -> +0.048 (imbalance
+  0.70 -> 0.38). The solvers' per-vertex gradient test does not see this mode, and a uniform shift does not remove it (probe, 00:20).
+- FIX (stretch_test, default ON for new runs): after each step (and after the yarn cuts) the same grip is solved again until the grips balance,
+  |imbalance| <= 0.1 x |force| + 0.02 N (--balance-tol, --balance-floor; numerical choices, UNSOURCED), at most 10 extra solves (--balance-max).
+  This is Newton's third law at rest (the near and far jaws pull equally), so it is a physical test of equilibrium, not a tuned constant. Every
+  row of stretch_curve.csv now records balanced (True / False) and balance_solves; graphs should read only balanced rows, or state the share.
+  Cost: up to 11 solves per step instead of 1. Tested: tests/test_stretch_rupture.py (every pre-break step balanced).
