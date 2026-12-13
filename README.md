@@ -15,8 +15,11 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
 3. **Yarn build and fold** (`scripts/shell_derived_target/shell_fold.py`): the yarn centrelines (Wadekar et al. 2020 unit cells) are
    moved along the shell's fold path in stages and relaxed. The energy has yarn stretching, bending and twist, a two-phase contact
    (soft fibre bulk plus a stiff core) and friction. Solvers: L-BFGS (CPU) and FIRE (GPU); both minimise the same energy.
-4. **Stretch test** (`scripts/yarn_model/stretch_test.py`): the end rows are clamped and the far clamp moved step by step to the
-   first yarn break (yarn breaking strain 7 %). The tape-rectangle strains are measured as with tape marks on a real sample.
+4. **Stretch test** (`scripts/yarn_model/stretch_test.py`): the end rows are gripped as in a tensile tester (`--clamp-flat N`: the jaw
+   faces close on them, pressing them flat while the fabric spreads freely, then lock without slip; `--grip` = rows in each jaw, taken from
+   the benchmark's own specimen: Liu 2010 1.4, Anas 2022 4), and the far jaw is moved step by step to the first yarn break (yarn breaking
+   strain 7 %). Each step is solved until the two jaws pull equally (Newton at rest; `--balance-tol`). The tape-rectangle strains are
+   measured in the middle, as with tape marks on a real sample.
 5. **Report** (`scripts/yarn_model/stretch_report.py`): graphs against force, per-stitch strain maps, the first-break location, and
    published curves overlaid (`--benchmark data/benchmarks/<file>.csv`; a Simulate course pull overlays all five course curves itself).
 6. **Width split** (`scripts/yarn_model/width_split.py`): splits the transverse strain into the yarn network's contraction and the
@@ -84,7 +87,9 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
 
 ## Known gaps
 - No twist drive: Z and S twist curl differently in real yarn (Hasani et al. 2014), not in the model.
-- Clamps: all pulls so far hold the end rows in their FOLDED shape. Real jaws press the ends flat, which opens the folds there and gives the
-  piece a waist (K); `stretch_test --clamp-flat N` does this gradually and is being run on the Liu half-scale piece (REPORT_NOTES 6.19).
-- Many stretch steps end at their round cap. Those points are snapshots, not equilibria, and the graphs say so.
+- Clamps: pulls before 2026-12-13 held the end rows in their FOLDED shape (or, briefly, forced them to the flat as-knit width, which tore
+  deep folds). The jaw press (REPORT_NOTES 6.24) replaces both; its benchmark pulls are queued on Kaggle CPU. The report's waist profile
+  (`waist.png`) shows the width along the piece (the clamp effect described by Luan et al. 2023).
+- Stretch steps before 2026-12-13 ran one solve per step and many ended at their round cap (snapshots); new pulls repeat each step until the
+  jaws balance and record `balanced` per point (REPORT_NOTES 6.25).
 - Several numerical constants (contact penalty, stall rule, step sizes) and the shell settings are UNSOURCED; see the parameter table.
