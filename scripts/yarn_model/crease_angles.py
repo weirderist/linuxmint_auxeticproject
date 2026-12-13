@@ -23,7 +23,8 @@ def dihedral(N, M, axis):
     return np.degrees(np.arccos(np.clip((a*b).sum(-1), -1, 1))), ((M[:, :-1] != M[:, 1:]) if axis == 'x' else (M[:-1] != M[1:]))
 
 def crease_table(f, src, grip):
-    m = json.load(open(os.path.join(src, 'meta.json'))); W, C, M = m['W'], m['C'], np.array(m['matrix'])
+    m = json.load(open(os.path.join(src, 'meta.json'))); W, C = m['W'], m['C']
+    M = np.tile(np.array(m['matrix']), (m.get('tiles', 1), m.get('tiles', 1)))[:m.get('courses', 10**9), :m.get('stitches_per_course', 10**9)]          # the built piece is the matrix tiled (2026-12-13 fix: tiled builds were read as one repeat)
     Pb = np.loadtxt(os.path.join(f, 'material_coords.csv'), delimiter=',', skiprows=1)[:, 1:4]; ok = np.isfinite(Pb).all(1)
     rd = lambda g: np.loadtxt(os.path.join(f, 'axis_grip%s.csv' % g), delimiter=',', skiprows=1)[:, 1:4]
     N0, N1 = (cell_normals(rd(g), Pb, W, C, M.shape, ok) for g in ('0.000', grip))

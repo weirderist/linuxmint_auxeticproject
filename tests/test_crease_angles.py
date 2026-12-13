@@ -19,4 +19,7 @@ with tempfile.TemporaryDirectory() as d:
     assert abs(b['start'] - 60) < 1 and abs(b['end'] - 20) < 1, b          # pull along x: the crease x = 4 runs across the pull
     s = T[('across the pull', 'same stitch type')]; assert s['start'] < 1 and s['end'] < 1, s
     assert all(r['start'] < 1 for k, r in T.items() if k[0] == 'along the pull'), T
+    json.dump(dict(W=W, C=C, matrix=M[:2], tiles=2, courses=nc, stitches_per_course=nw), open(os.path.join(d, 'meta.json'), 'w'))          # tiled build: 2-course unit x 2 = the same piece
+    T2 = {(r['creases'], r['where']): r for r in ca.crease_table(d, d, '0.500')}
+    assert T2 == T, (T2, T)          # 2026-12-13: a tiled build was read as one repeat (fewer cells)
 print('ALL OK')
