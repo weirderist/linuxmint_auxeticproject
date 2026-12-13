@@ -283,10 +283,18 @@ function renderShells(el) {
     d.append(a, sm); d.onclick = () => { location.href = '/shellview?sim=' + encodeURIComponent(r.id); }; el.append(d);
   }
 }
+let listSort = (() => { try { return localStorage.getItem('listSort') || 'new'; } catch (e) { return 'new'; } })();
 function renderList() {
   const el = $('#list'); el.textContent = '';
   if (!results.length) { el.textContent = 'No results yet.'; renderShells(el); return; }
-  for (const r of results) {
+  const bar = document.createElement('div'); bar.className = 'sortbar'; const lab = document.createElement('label'); lab.textContent = 'Sort ';          // K 2026-12-13: sort the models
+  const sel = document.createElement('select'); sel.id = 'listSort'; sel.title = 'order of the models in this list (remembered in this browser)';
+  [['new', 'newest first'], ['old', 'oldest first'], ['az', 'name A–Z'], ['za', 'name Z–A']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
+  sel.value = listSort; sel.onchange = () => { listSort = sel.value; try { localStorage.setItem('listSort', listSort); } catch (e) {} renderList(); };
+  lab.append(sel); bar.append(lab, ' ' + results.length + ' models'); el.append(bar);
+  const idT = id => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id || ''); return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6]) : 0; }, when = r => Date.parse(r.created || '') || idT(r.created) || idT(r.id) || 0, nm = r => (r.name || r.id || '').toLowerCase();
+  const order = [...results].sort(listSort === 'az' ? (a, b) => nm(a).localeCompare(nm(b)) : listSort === 'za' ? (a, b) => nm(b).localeCompare(nm(a)) : listSort === 'old' ? (a, b) => when(a) - when(b) || a.id.localeCompare(b.id) : (a, b) => when(b) - when(a) || b.id.localeCompare(a.id));
+  for (const r of order) {
     const d = document.createElement('div'); d.className = 'item' + (r.id === current ? ' sel' : ''); d.dataset.id = r.id;
     const a = document.createElement('div');
     const x = document.createElement('span'); x.className = 'del'; x.textContent = '\u{1F5D1}'; x.title = 'Delete this result'; x.onclick = ev => { ev.stopPropagation(); delResult(r); };

@@ -301,3 +301,5 @@ tbody tr.w-thinkpad td:first-child { box-shadow: inset 5px 0 0 var(--w-thinkpad)
 /* Simulator comparison window (K 2026-12-08): baseline, finite cut piece and endless repeat side by side over the 3D view, each with full screen; strain values and graphs below */
 .runon { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--mut); margin-right: 6px; }          /* 2026-12-13: global Run on (Simulate and Induce force to break) */
 .runon select { height: 34px; }
+.sortbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 6px var(--gap); background: var(--card); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); color: var(--mut); }          /* 2026-12-13: model list sorter */
+.sortbar select { height: 28px; font-size: var(--fs-xs); }
