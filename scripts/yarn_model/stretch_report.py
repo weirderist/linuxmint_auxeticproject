@@ -232,7 +232,7 @@ def main():
             chart(d2, (90, 60, 960, 400), [(sx, wy, pal[i % 4], 'line', 'grip strain %.2f' % e) for i, (e, sx, wy) in enumerate(wl)], 'material position along the pull (0 = near jaw, 1 = far jaw)', 'width (mm)', 'width across the pull (plan view): the waist')
             img2.save(os.path.join(f, 'waist.png'))
             e0, sx0, w0 = wl[0]; mid = np.nanmin(w0[len(w0)//4: 3*len(w0)//4]); ends = np.nanmean([w0[0], w0[-1]])
-            notes.append('waist at step 0 (jaws closed, no pull): narrowest middle width %.2f mm vs %.2f mm at the jaws (ratio %.2f; < 1 = a waist)' % (mid, ends, mid/ends))
+            notes.append('waist at step 0 (clamps on, no pull): narrowest middle width %.2f mm vs %.2f mm at the jaws (ratio %.2f; < 1 = a waist)' % (mid, ends, mid/ends))
     # K 2026-12-10 (task 77, point 6) and 2026-12-11: THREE graphs from zero external force to the force AT the first yarn break: nu, longitudinal and transverse
     # strain against the grip force. Force tared at step 0 (grips on, no pull: a tensile tester zeroes its load cell with the specimen mounted); the last point is
     # the state at the break (break_point); before it, every step with no yarn broken.
@@ -261,6 +261,11 @@ def main():
         q['nu'] = (-q['eps_trans']/q['eps_long']) if (q.get('eps_long') is not None and q.get('eps_trans') is not None and np.isfinite(q['eps_long']) and abs(q['eps_long']) > 1e-9) else None
     ir = [q['imbalance_ratio'] for q in pts if q.get('imbalance_ratio') is not None and q.get('force_tared_N') is not None and q['force_tared_N'] > 0.05*max(p_.get('force_tared_N') or 0 for p_ in pts)]
     if ir: notes.append('equilibrium: grip-force imbalance / force, median %.2f, largest %.2f over the loaded steps%s' % (float(np.median(ir)), max(ir), (': %d of %d points above 0.5 are NOT equilibrated (the interior lags the grips; more rounds per step needed)' % (sum(x > 0.5 for x in ir), len(ir))) if max(ir) > 0.5 else ''))
+    cf = rec.get('clamp_flat')          # how the ends were held (session 2): folded clamps, the old forced-flat rule, or the jaw press
+    if not cf: notes.append('clamps: end rows held as they lay folded (no jaw press)')
+    elif cf.get('jaw_width_closed_mm'): notes.append('jaws: closed in %d stages (pressed flat in thickness, free to spread, then locked); gripped width folded %s -> closed %s mm (as knitted %s)' % (
+        cf.get('stages', 0), '/'.join('%.1f' % v for v in cf['jaw_width_folded_mm']), '/'.join('%.1f' % v for v in cf['jaw_width_closed_mm']), '/'.join('%.1f' % v for v in cf['jaw_width_built_mm'])))
+    else: notes.append('clamps: OLD forced-flat rule (before 2026-12-13 18:30: rows placed at their as-knit width), %d stages' % cf.get('stages', 0))
     bl = [r.get('balanced') for r in rows[1:b1] if r.get('balanced') not in (None, '')]          # session 2: runs with the grip-balance test (stretch_test --balance-tol)
     if bl: notes.append('balance test: %d of %d steps at rest (the two grips pull equally within the tolerance)' % (sum(str(x) == 'True' for x in bl), len(bl)))
     try:          # 2026-12-12: WHY the width changes (width_split.py): the yarn network's own contraction across vs the opening of the folds
