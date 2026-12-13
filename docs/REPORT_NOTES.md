@@ -705,6 +705,9 @@ Every number below was measured in this project unless a source is named. UNSOUR
   -0.57 / -0.33 / -0.23 at strain 1 / 2 / 3), and nu_BE (-tan^2 theta_0 = -0.51 at small strain) cannot reach strain 1. So Liu's mapping of AF / BE to
   wale / course is NOT settled by the paper: either the model's wale pull is the AF (most auxetic, rigid -1.96) direction that Liu did not
   find auxetic, or Liu's figure is rotated. Stated as an open point; the 'efficiency ~45 %' of 6.12 assumes Liu's own course = AF mapping.
+  Fig. 4 (p. 860, test scheme, read 12-13 12:40): the zigzag crease columns run along the WALE direction, the sample is held in two straight
+  flat clamps on its wale-direction edges and pulled along the COURSES, across the zigzag columns; markers in the centre. So the model's
+  build orientation and its course pull match Liu's test; Liu's course pull is across the columns (BE in Fig. 1's drawing).
   Figure: docs/img/wale_pulls.png (the three model wale pulls; same colour = same run, dots = steps whose clamp forces do not balance).
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
