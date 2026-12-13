@@ -694,6 +694,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
   auxetic (for a rigid Miura sheet both in-plane ratios are negative; Liu's real fabric is not a rigid Miura). Its tape-mark magnitude is
   small (-0.02 .. -0.22) and the other width measures above are not negative throughout. The course pull (laptop + Kaggle) is the comparison
   with Liu's measured -0.50 at 33 %.
+  ORIENTATION CHECK (Liu PDF read 12-13 ~09:30): Fig. 2 (p. 858) shows the face / reverse zigzag stripes running UP THE WALES (wale vertical,
+  course horizontal), as in the model build, so the model's wale is Liu's wale. In Fig. 1 the zigzag crease columns run along AF, i.e. along
+  the stripes = the WALE direction by this geometry; yet Liu's own dashed theory curve in Fig. 6 (course pull) follows nu_AF (-cot^2 theta_0;
+  -0.57 / -0.33 / -0.23 at strain 1 / 2 / 3), and nu_BE (-tan^2 theta_0 = -0.51 at small strain) cannot reach strain 1. So Liu's mapping of AF / BE to
+  wale / course is NOT settled by the paper: either the model's wale pull is the AF (most auxetic, rigid -1.96) direction that Liu did not
+  find auxetic, or Liu's figure is rotated. Stated as an open point; the 'efficiency ~45 %' of 6.12 assumes Liu's own course = AF mapping.
   Figure: docs/img/wale_pulls.png (the three model wale pulls; same colour = same run, dots = steps whose clamp forces do not balance).
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
