@@ -911,3 +911,10 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   yarns do flatten (El Messiry 2023 transverse compression, already the soft-layer source), so this is physical in kind; whether the soft layer is too
   soft at the forces of the auxetic range (< 1-2 N) is the session-3 question (compare the soft-layer law with El Messiry's measured pressure-
   thickness curve at the contact forces of the pull).
+- CHECKED AGAINST EL MESSIRY & ELTAHAN 2023 (session 2, 19:30; J. Ind. Textiles 53; Table 1, Fig. 6, text p. 8): ring-spun cotton yarns lose at most
+  16-26 % of their thickness under increasing pressure (most of it below 6 N/cm^2), then harden asymptotically; the two yarns nearest ours (sample 4:
+  52 tex, 800 TPM, -26 %; sample 6: 50 tex, 700 TPM, -24 %; ours 59 tex, 398 TPM) -25 %. Their reference thickness is the yarn as measured (cross-
+  section packing 0.51, Fig. 3e), ours the Neckar FREE radius (packing 0.37-0.38): in our units the measured minimum thickness is 0.75 x sqrt(0.37 /
+  0.51) = 0.64 of 2R, below the model's stiff core (0.69). So the core does NOT let the yarn flatten further than measured: this source gives no
+  ground for a stiffer core, and the crossings pressed to the core at the break (above) are within real cotton behaviour. The contraction question
+  (6.12) stays open for session 3 with the yarn compression ruled out as the obvious culprit (the soft-layer modulus at light load is this paper's).
