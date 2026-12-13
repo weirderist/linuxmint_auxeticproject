@@ -61,6 +61,13 @@ with tempfile.TemporaryDirectory() as ws:
         last = sorted(os.listdir(os.path.join(ws, 'kaggle_yarn')))[-1]
         with tarfile.open(os.path.join(ws, 'kaggle_yarn', last, 'dataset', 'input.tar')) as tf: names = tf.getnames()
         assert {'axis_grip0.000.csv', 'axis_grip0.050.csv', 'stretch_curve.csv', 'stretch_state.pkl'} <= set(names), names
+        # session 2: a shell-only job carries its settings file; a missing one is refused
+        open(os.path.join(fd, 'anas_orient.json'), 'w').write('{}')
+        kj = pushed([dict(name='o', args=['anas_orient.json'], script='shell')], fd); assert kj[0]['script'] == 'shell'
+        last = sorted(os.listdir(os.path.join(ws, 'kaggle_yarn')))[-1]
+        with tarfile.open(os.path.join(ws, 'kaggle_yarn', last, 'dataset', 'input.tar')) as tf: assert 'anas_orient.json' in tf.getnames()
+        try: yk.push(fd, [dict(name='x', args=['nope.json'], script='shell')], gpu=False, log=lambda *a: None); raise SystemExit('FAIL: missing settings accepted')
+        except SystemExit as e: assert 'settings file' in str(e), e
         # a plain fetch (no --to) of a job that built its fabric on Kaggle copies the built inputs the local folder lacks, and never overwrites (review 2026-12-11)
         lf = os.path.join(fd, 'local'); os.makedirs(lf); open(os.path.join(lf, 'meta.json'), 'w').write('LOCAL')
         wdir = os.path.join(fd, 'wd'); od = os.path.join(wdir, 'output'); os.makedirs(od)
@@ -76,7 +83,7 @@ with tempfile.TemporaryDirectory() as ws:
 
 # 3. kernel template: the tile / fold branches build the right command (exec of those lines with fake paths)
 lines = {l.strip().split("'")[3]: l.strip() for l in yk.KERNEL.splitlines() if l.strip().startswith("if j.get('script') ==")}
-assert set(lines) == {'fold', 'stretch', 'tile', 'shellfold'}, lines.keys()
+assert set(lines) == {'fold', 'stretch', 'tile', 'shellfold', 'shell'}, lines.keys()
 # shellfold (2026-12-10): the shell run, then the mesh build, then the fold, in that order, from the uploaded shell_settings.json
 K = yk.KERNEL; i1, i2, i3 = K.index("'shell_run.py'), '--settings', os.path.join(d, 'shell_settings.json')"), K.index("'--build-only'] + j['args']"), K.index("cmd = [sys.executable, fsd, '--run', sr, '--out', d] + j['args']")
 assert i1 < i2 < i3 and 'if rc != 0: break' in K, 'shellfold chain order'
@@ -103,7 +110,7 @@ with tempfile.TemporaryDirectory() as ki:
     os.makedirs(os.path.join(ki, 'ds', 'code', 'scripts', 'run_knit')); open(os.path.join(ki, 'ds', 'code', 'scripts', 'run_knit', 'fab_axis.csv'), 'w').write('course,x,y,z' + chr(10))
     os.makedirs(os.path.join(ki, 'ds', 'input')); open(os.path.join(ki, 'ds', 'input', 'shell_settings.json'), 'w').write('{"ne": 10}')
     _glob_lin = type('G', (), dict(glob=staticmethod(lambda pat, recursive=False: [q.replace(os.sep, '/') for q in _gl.glob(pat, recursive=recursive)])))          # Kaggle runs Linux: forward slashes, as the kernel's '/scripts/' filter expects
-    env = dict(os=os, glob=_glob_lin, shutil=_sh, tarfile=_tf); exec(src_lines.replace('/kaggle/input', ki.replace(os.sep, '/')), env)
+    env = dict(os=os, glob=_glob_lin, shutil=_sh, tarfile=_tf, JOBS=[]); exec(src_lines.replace('/kaggle/input', ki.replace(os.sep, '/')), env)
     dest = os.path.join(ki, 'run'); os.makedirs(dest); env['put_input'](dest)
     assert os.path.isfile(os.path.join(dest, 'shell_settings.json')) and not os.path.exists(os.path.join(dest, 'fab_axis.csv')), os.listdir(dest)
 import ast; ast.parse(K.replace('__JOBS__', repr('[]')).replace('__BUDGET__', '1.0').replace('__HARD__', '2.0'))          # the kernel template parses

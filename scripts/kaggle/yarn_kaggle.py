@@ -45,12 +45,14 @@ if tars:
 elif rj: shutil.copytree(os.path.dirname(os.path.dirname(os.path.dirname(rj[0]))), os.path.join(W, 'code'))
 else: raise SystemExit('no code.tar and no scripts/yarn_model/relax_job.py under /kaggle/input')
 itar = sorted(glob.glob('/kaggle/input/**/input.tar', recursive=True)); iax = [f for f in (sorted(glob.glob('/kaggle/input/*/fab_axis.csv')) or sorted(glob.glob('/kaggle/input/**/fab_axis.csv', recursive=True))) if '/scripts/' not in f]          # 2026-12-07: the unpacked code.tar holds scripts/run_knit/fab_axis.csv, which sorts first and was taken as the fabric          # the dataset's top folder first (not a copy inside the code tree)
-iss = [f for f in sorted(glob.glob('/kaggle/input/**/shell_settings.json', recursive=True)) if '/scripts/' not in f]          # shellfold input (2026-12-10: the first strip push failed: Kaggle unpacked input.tar and only fab_axis.csv was looked for)
+iss = [f for f in sorted(glob.glob('/kaggle/input/**/shell_settings.json', recursive=True)) if '/scripts/' not in f]
+ijs = [f for j in JOBS if j.get('script') == 'shell' for f in sorted(glob.glob('/kaggle/input/**/' + j['args'][0], recursive=True)) if '/scripts/' not in f]          # session 2: shell-only settings files, if Kaggle unpacked input.tar          # shellfold input (2026-12-10: the first strip push failed: Kaggle unpacked input.tar and only fab_axis.csv was looked for)
 def put_input(d):
     if itar:
         with tarfile.open(itar[0]) as tf: tf.extractall(d)
     elif iax: shutil.copytree(os.path.dirname(iax[0]), d, dirs_exist_ok=True)          # with sub-folders (shellrun/)
-    elif iss: shutil.copytree(os.path.dirname(iss[0]), d, dirs_exist_ok=True)          # 2026-12-10: a shellfold input (only shell_settings.json) unpacked by Kaggle: no fab_axis.csv yet
+    elif iss: shutil.copytree(os.path.dirname(iss[0]), d, dirs_exist_ok=True)
+    elif ijs: shutil.copytree(os.path.dirname(ijs[0]), d, dirs_exist_ok=True)          # 2026-12-10: a shellfold input (only shell_settings.json) unpacked by Kaggle: no fab_axis.csv yet
     else: raise SystemExit('no input.tar, no fab_axis.csv and no shell_settings.json under /kaggle/input')
 try:
     import jax; man['jax'] = jax.__version__; man['devices'] = [str(d) for d in jax.devices()]
@@ -67,6 +69,7 @@ for j in JOBS:
     if j.get('script') == 'fold': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'shell_derived_target', 'shell_fold.py'), '--run', os.path.join(d, 'shellrun'), '--out', d] + j['args']
     if j.get('script') == 'stretch': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + j['args']
     if j.get('script') == 'tile': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'yarn_model', 'tile_sim.py'), '--folder', d] + j['args']
+    if j.get('script') == 'shell': cmd = [sys.executable, os.path.join(W, 'code', 'scripts', 'campaigns', 'shell_run.py'), '--settings', os.path.join(d, j['args'][0]), '--out', os.path.join(d, 'shell_' + j['name'])]          # session 2: shell-only run (args = [settings file])
     pre = []
     if j.get('script') == 'shellfold':          # 2026-12-10 (K: build the shell on Kaggle CPU): shell run -> yarn mesh build (shell_fold --build-only) -> the fold, one job
         if os.path.exists(os.path.join(d, 'fold_checkpoint.npz')) or '--resume' in j['args']: raise SystemExit('shellfold job %s: the input holds a fold checkpoint (or --resume was given): a shell run + rebuild would overwrite it; push the next session as --fold ... --resume' % j['name'])
@@ -134,6 +137,10 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
         items += [(f, os.path.join(folder, f)) for f in sorted(os.listdir(folder))          # session has no axis_grip0.000.csv / earlier curve and stretch_report fails)
                   if (f.startswith('axis_grip') and f.endswith('.csv')) or f in ('stretch_curve.csv', 'stretch_summary.json')]
     if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
+    for j in jobs:          # session 2: shell-only jobs carry their settings file (shell_run.py format) from the folder
+        if j.get('script') == 'shell':
+            if not j['args'] or not os.path.isfile(os.path.join(folder, j['args'][0])): raise SystemExit('a --shell job needs the name of a settings file in the folder as its argument')
+            items.append((j['args'][0], os.path.join(folder, j['args'][0])))
     if any(j.get('script') == 'shellfold' for j in jobs):
         if os.path.isfile(os.path.join(folder, 'fold_checkpoint.npz')) or any('--resume' in j['args'] for j in jobs if j.get('script') == 'shellfold'): raise SystemExit('this folder holds a fold checkpoint (or --resume was given): push the next session with --fold ... --resume, not --shellfold (it would rebuild and overwrite the fold)')
         if not os.path.isfile(os.path.join(folder, 'shell_settings.json')): raise SystemExit('a shellfold push needs <folder>/shell_settings.json (shell_run.py settings: matrix, tiles, cpi, wpi, ne, ...)')
@@ -233,6 +240,8 @@ def main():
             for j in jobs: j['script'] = 'stretch'
         if '--shellfold' in a:          # shell run + mesh build + fold in one job (2026-12-10): <folder>/shell_settings.json; the arguments are shell_fold.py's
             for j in jobs: j['script'] = 'shellfold'
+        if '--shell' in a:          # session 2: shell-only runs (shell_run.py); each job's argument = a settings file in the folder; fetch each with --into NAME --to NEW_FOLDER
+            for j in jobs: j['script'] = 'shell'
         if '--tile' in a:          # tile_sim.py on the folder's meta.json (endless tile: natural curvature kx, ky into tile_result.json); the arguments are tile_sim's (without --folder)
             for j in jobs: j['script'] = 'tile'
         hours = float(a[a.index('--hours') + 1]) if '--hours' in a else None          # 2026-12-13: a shorter session cap (e.g. the GPU quota left): jobs are stopped and packed before it
