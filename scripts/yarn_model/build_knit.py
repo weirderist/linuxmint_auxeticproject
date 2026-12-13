@@ -348,11 +348,15 @@ def contact_flattening(curves, Cs, R, core):
     for k, C in enumerate(Cs):
         ac = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))] if len(C) > 1 else np.zeros(1)
         nv = np.zeros((len(C), 3)); hd = np.full(len(C), float(R))
-        for i, js in enumerate(tree.query_ball_point(C, 2*R)):
-            js = [j for j in js if cid[j] != k or abs(arc[j] - ac[i]) > 3*R]
-            if not js: continue
-            dv = pts[js] - C[i]; dd = np.linalg.norm(dv, axis=1); m = int(np.argmin(dd))
-            if dd[m] > 1e-12: nv[i] = dv[m]/dd[m]; hd[i] = max(core, 0.5*dd[m])
+        K = min(64, len(pts)); dq, jq = tree.query(C, k=K, distance_upper_bound=2*R)          # vectorised (review 12-13: the per-point loop took minutes on big pieces)
+        dq, jq = dq.reshape(len(C), K), jq.reshape(len(C), K); hit = np.isfinite(dq); jc = np.where(hit, jq, 0)
+        ok = hit & ((cid[jc] != k) | (np.abs(arc[jc] - ac[:, None]) > 3*R)); first = np.argmax(ok, axis=1); has = ok.any(axis=1)
+        full = ~has & hit[:, -1]          # all K neighbours excluded but more may lie within 2R: the exact search for these few points
+        for i in np.where(full)[0]:
+            js = [j for j in tree.query_ball_point(C[i], 2*R) if cid[j] != k or abs(arc[j] - ac[i]) > 3*R]
+            if js: dd = np.linalg.norm(pts[js] - C[i], axis=1); m = int(np.argmin(dd)); jq[i, 0], dq[i, 0], first[i], has[i] = js[m], dd[m], 0, True
+        sel = np.where(has)[0]; jm = jq[sel, first[sel]]; dm = dq[sel, first[sel]]; keep = dm > 1e-12; sel, jm, dm = sel[keep], jm[keep], dm[keep]
+        nv[sel] = (pts[jm] - C[sel])/dm[:, None]; hd[sel] = np.maximum(core, 0.5*dm)
         out.append((nv, hd))
     return out
 
