@@ -252,7 +252,7 @@ def main():
                 Q = getP() + (tn - t)*Dg; Q[near | far] = P0[near | far] + tn*D[near | far]; setP(Q); Ek, ck, sk = solve(g.settle); em = emax(); k += 1
                 ok = em <= g.break_strain and sim.crossings == x0
                 print('clamp flat %.3f -> %.3f: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
-                if ok: t = tn
+                if ok: t = tn; dt = min(2*dt, 1.0/g.clamp_flat)          # review 2026-12-13: grow back after a halved stage
                 else:
                     sim = keep; dt /= 2
                     if dt < 1.0/(16*g.clamp_flat): sys.exit('clamp flat: a stage of %.4f still breaks the yarn or passes yarns through each other; the ends cannot be pressed flat this way' % dt)

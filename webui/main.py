@@ -390,7 +390,10 @@ def stretch(rid: str, b: StretchBody):
     busy = _heavy_job() or (shellsim._running() and "a shell run is running")
     if busy: raise HTTPException(409, busy)
     if not (d / "relaxed_axis.csv").exists(): raise HTTPException(422, "no folded fabric yet: press Simulate first")
-    jr = _read_json(d / "job_request.json") or {}; y = SimBody(**{k: v for k, v in jr.items() if k in SimBody.model_fields and k != "where"})
+    jr = _read_json(d / "job_request.json") or {}
+    if not jr:          # review 2026-12-13: a fold made outside the page (command line, Kaggle push) has no job_request.json: take the yarn values it was folded with
+        fs = (_read_json(d / "fold_summary.json") or {}).get("settings") or {}; jr = {k: fs[k] for k in ("E", "mu", "ref_scale") if fs.get(k) is not None}
+    y = SimBody(**{k: v for k, v in jr.items() if k in SimBody.model_fields and k != "where"})
     dirs = b.directions.split(",")
     done = [dr for dr in dirs if (_read_json(d / "strain" / dr / "stretch_summary.json") or {}).get("finished")]
     if done:

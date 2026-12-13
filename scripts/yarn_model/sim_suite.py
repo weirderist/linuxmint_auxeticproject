@@ -75,7 +75,7 @@ def kaggle_pull(d, out, sargs, gpu, cont):
     os.makedirs(out, exist_ok=True)
     for f in yk.INPUT_FILES:
         if os.path.isfile(os.path.join(d, f)) and not os.path.exists(os.path.join(out, f)) and not f.startswith('stretch_'): shutil.copy2(os.path.join(d, f), os.path.join(out, f))
-    a = (sargs if not gpu else [x for x in sargs if x not in ('--solver',)] + ['--solver', 'fire']) + (['--resume'] if cont else [])
+    a = list(sargs) + (['--solver', 'fire'] if gpu else []) + (['--resume'] if cont else [])          # GPU = FIRE (K 12-12); CPU = stretch_test's L-BFGS
     for k in range(8):          # one Kaggle session is 11.5 h: continue in the next until the pull has finished (8 x 11.5 h cap)
         rc = subprocess.call([sys.executable, '-u', os.path.join(os.path.dirname(HERE), 'kaggle', 'yarn_kaggle.py'), 'run', out, '--stretch'] + ([] if gpu else ['--cpu']) + ['--job', 'pull', ' '.join(a)], cwd=os.path.join(os.path.dirname(HERE), 'kaggle'))
         if pull_state(out) == 'done' or rc: return rc
@@ -129,6 +129,7 @@ def main():
             bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))
+    if g.only and rec['parts'].get(g.only, {}).get('state') == 'done': rec['parts'][g.only] = dict(state='waiting')          # review 2026-12-13: a page button runs its part AGAIN (a half-done pull still continues: pull_state); before, a second press found 'done' and did nothing
     if g.only != 'strain': part('finite', finite)
     if g.only != 'finite': part('strain', strain)
     rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save(d, rec)

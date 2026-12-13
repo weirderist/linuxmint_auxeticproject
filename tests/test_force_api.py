@@ -38,4 +38,17 @@ rc = sim_suite.kaggle_pull(str(d), str(out), ['--direction', 'course'], False, F
 check('kaggle_pull: inputs copied, yarn_kaggle run --stretch --cpu with the pull arguments', rc == 0 and (out / 'fab_axis.csv').exists() and (out / 'relaxed_axis.csv').exists() and 'run' in a and '--stretch' in a and '--cpu' in a and a[-1] == '--direction course', a)
 rc = sim_suite.kaggle_pull(str(d), str(out), ['--direction', 'course'], True, True); a = calls[-1]
 check('kaggle_pull on the GPU lane: no --cpu, FIRE, --resume', '--cpu' not in a and a[-1] == '--direction course --solver fire --resume', a)
+# review 2026-12-13: a SECOND press of 'Induce force to break' must run again (suite.json said strain 'done' and the suite skipped it)
+d2 = tmp / 'm2'; d2.mkdir(); (d2 / 'relaxed_axis.csv').write_text('x'); (d2 / 'suite.json').write_text(json.dumps(dict(parts=dict(finite=dict(state='done'), strain=dict(state='done')))))
+ran = []; sim_suite.run = lambda cmd, log: ran.append(cmd) or 0; sim_suite.pull_state = lambda out: 'new'
+sys.argv = ['sim_suite.py', '--folder', str(d2), '--only', 'strain', '--resume', '--directions', 'course']
+try: sim_suite.main()
+except SystemExit: pass
+check('second press runs the pull again', any('stretch_test.py' in ' '.join(c) and '--direction' in c and c[c.index('--direction') + 1] == 'course' for c in ran), ran)
+check('the finite part is not touched by --only strain', json.load(open(d2 / 'suite.json'))['parts']['finite']['state'] == 'done')
+# a fold made outside the page: the yarn values come from fold_summary.json
+d3 = tmp / 'm3'; d3.mkdir(); (d3 / 'meta.json').write_text(json.dumps(dict(name='m3', R=0.1, structure=dict(units='mm')))); (d3 / 'relaxed_axis.csv').write_text('x')
+(d3 / 'fold_summary.json').write_text(json.dumps(dict(settings=dict(E=999.0, mu=0.3, ref_scale=0.2))))
+r = c.post('/api/results/m3/stretch', json=dict(where='thinkpad')); cmd = got[-1]
+check('no job_request.json: E / mu / ref-scale from fold_summary.json', r.status_code == 200 and cmd[cmd.index('--E') + 1] == '999.0' and cmd[cmd.index('--mu') + 1] == '0.3' and cmd[cmd.index('--ref-scale') + 1] == '0.2', cmd)
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)
