@@ -236,6 +236,8 @@ def main():
         q['nu'] = (-q['eps_trans']/q['eps_long']) if (q.get('eps_long') is not None and q.get('eps_trans') is not None and np.isfinite(q['eps_long']) and abs(q['eps_long']) > 1e-9) else None
     ir = [q['imbalance_ratio'] for q in pts if q.get('imbalance_ratio') is not None and q.get('force_tared_N') is not None and q['force_tared_N'] > 0.05*max(p_.get('force_tared_N') or 0 for p_ in pts)]
     if ir: notes.append('equilibrium: grip-force imbalance / force, median %.2f, largest %.2f over the loaded steps%s' % (float(np.median(ir)), max(ir), (': %d of %d points above 0.5 are NOT equilibrated (the interior lags the grips; more rounds per step needed)' % (sum(x > 0.5 for x in ir), len(ir))) if max(ir) > 0.5 else ''))
+    bl = [r.get('balanced') for r in rows[1:b1] if r.get('balanced') not in (None, '')]          # session 2: runs with the grip-balance test (stretch_test --balance-tol)
+    if bl: notes.append('balance test: %d of %d steps at rest (the two grips pull equally within the tolerance)' % (sum(str(x) == 'True' for x in bl), len(bl)))
     try:          # 2026-12-12: WHY the width changes (width_split.py): the yarn network's own contraction across vs the opening of the folds
         import width_split as WS
         _, wr = WS.split(f); lw = [r for r in wr if r['grip'] <= (pts[-1].get('eps_grip') or wr[-1]['grip']) + 1e-9][-1]
