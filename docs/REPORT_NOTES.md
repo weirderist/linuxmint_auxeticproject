@@ -814,3 +814,16 @@ the classic auxetic body shape: a waist in the centre when relaxed, which pops o
   stretch-LiuHalf-flatw-g1 (cancelled by K) is refused while the laptop Simulate job runs (it carries a copy of that job's job.json): delete later.
 - COLAB: K deleted the Colab folder (not viable for the project). Kaggle CPU is the only remote lane; the Colab course job's results are gone.
   scripts/colab/colab_job.py stays in the code but is not used.
+
+### 6.23 Why the shell guide folds Liu's zigzag one way: mesh resolution and piece size ruled out (2026-12-13 16:20)
+Shell runs of the Liu half-scale pattern (shell_run.py, same settings as the Simulate shell 20261213-001626, scratchpad of session 1):
+| run | plan x / flat x (mm) | plan y / flat y (mm) | fold turn x / y (rad) |
+|---|---|---|---|
+| original, sub 2, tiles 2 | 10.4 / 38.1 | 28.2 / 27.7 | 2.10 / 0.17 |
+| finer mesh, sub 4 | 7.6 / 38.1 | 28.1 / 27.7 | 1.60 / 0.05 |
+| more repeats, tiles 3 | 14.6 / 57.2 | 42.0 / 41.6 | 1.10 / 0.07 |
+A finer mesh folds it MORE one-way, and three repeats do the same: the accordion is not a resolution or size effect. A rigid Miura that folds this
+deep along x must also shorten along y (Liu eq. 3); the shell keeps y at its flat length, so it must be absorbing the zigzag in-plane (membrane
+shear / stretch at the band turns) instead of forming the second fold family. NEXT (session 3): measure the shell's in-plane strain at the band
+turns; test the membrane-to-bending stiffness ratio (thickness h) and the sign rule of the per-cell curvature (kx = -k, ky = +k) against the
+zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
