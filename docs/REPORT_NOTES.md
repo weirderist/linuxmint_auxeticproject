@@ -943,3 +943,9 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   on block size / aspect (Liu's C12-W12: 12 x 12 blocks, wool 2/28 Nm, relaxed 3 + 3 days). The oriented rule has a yarn-level basis (AUTEX 2026) and
   can be tested as an option on Liu FULL scale (12 x 12 blocks), not adopted by default without a Pattern 1 / Anas check (6.23). New benchmark lead:
   Luan, West, DenHartog & McCord 2020, "Auxetic deformation of the weft-knitted Miura-ori fold", TRJ 90(5-6) 617-630 (not yet obtained).
+- THE WAIST IN THE LITERATURE (session 2, 20:10): Luan, West et al. 2023 (Textiles 3(3) 18, open access, p. 2): in a strip test of conventional or
+  NPR knit fabric "the fabric deformation in the lateral direction gradually narrows or expands, reaching a critical value at the middle line", and
+  "the fixture of the clamps/hands limits the deformation on both ends of the fabric specimen": the jaws pin the width at the ends, the body narrows
+  (or, auxetic, widens) most at mid-gauge. This is the waist profile K described and what stretch_report's waist.png now measures; it is also why
+  every benchmark (Liu, Hu, Anas, Luan) reads the transverse strain in the MIDDLE, as the model's tape rectangle does. Luan's own test: clamps on
+  two edges along the wales, 5 mm/min (quasi-static), stopped when the fabric was pulled flat.
