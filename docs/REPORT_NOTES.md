@@ -1053,8 +1053,8 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   it folds both ways. This one number explains (i) the shell baseline of 6.29 (both zigzags fold one way, Pattern 1 both ways), (ii) Niu, Dion &
   Kamien's own report that their knit / purl Miura-Ori folds along axis lines, not along its diagonal interfaces (6.23), and (iii) why the oriented-
   curvature prototype (6.23) folds Liu both ways: turning the saddle to the boundary normal restores the full drive (|cos 2a| = 1 by construction).
-- CONSEQUENCE: the one-way fold comes from the MODEL'S CURVATURE LAW (per-stitch axis-aligned saddle, no boundary term), not from the solver or the
-  start state. The stuck-fold / seed / iteration tests (webui/results/shell-orient-cmp-c1: liu_seed1-5, liu_it5000, liu_fnewton) still close the
+- CONSEQUENCE (wording tightened in the session-2 review): the one-way fold is EXPLAINED by the MODEL'S CURVATURE LAW (per-stitch axis-aligned
+  saddle, no boundary term); boundary_drive is a first-order (linear) estimate, so it does not by itself exclude the solver or the start state. The stuck-fold / seed / iteration tests (webui/results/shell-orient-cmp-c1: liu_seed1-5, liu_it5000, liu_fnewton) still close the
   solver question, but this mechanism predicts they will not change the fold family. A two-family Miura for Liu needs a physically sourced
   BOUNDARY term: the yarn-level transition rule of Sun, Pepper & Breen (AUTEX 2026; 6.27): a crease at every knit / purl transition, with a sign set
   by the transition's direction (course or wale). NEXT (sandbox): build that hinge term from the course and wale transitions, as an option, and
@@ -1086,3 +1086,9 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   ones, and unbalanced patterns folded "skewed diagonally" - the two fold families are NOT equally strong, as the shell's equal curls assume. Niu,
   Dion & Kamien 2025 use an isotropic sheet with kx = -1, ky = +1 (p. 4). The curl ratio |ky|/|kx| for cotton is NOT FOUND in a source: it must
   come from the yarn model (worklog NEXT 0). No twist (D66) data for knits found.
+- SESSION-2 REVIEW of this rework (merged 08050b4): boundary_drive logic checked (crease drive = jump of the natural moment projected on n n; the
+  45 deg blind spot follows for equal, opposite curls with isotropic D); the orthotropic energy is the standard Kirchhoff form (isotropic limit
+  d12 = nu, d66 = (1 - nu)/2 reproduced). GAP FIXED: shell_fold recomputes the shell path for the yarn fold and did not pass kappa_xy_scale /
+  bending_aniso, so a run using them would have guided the yarn along a different path (end_diff check only); it now uses the run's own curvatures
+  and bending law, and refuses init_shell runs (diagnostics, not retraceable from flat). Measurement-based values for D22 / D11 and the curl ratio
+  are still missing (as stated above); the options stay OFF until sourced.

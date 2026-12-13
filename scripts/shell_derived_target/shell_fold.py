@@ -116,10 +116,12 @@ def shell_path(run_dir, sh, out):
     import shell_sim as ss
     rj = _rj(); s = json.load(open(os.path.join(run_dir, 'settings.json'))); W, C = 25.4/s['wpi'], 25.4/s['cpi']
     kappa, h = rj.SHELL_KAPPA_C/C, rj.SHELL_H_C*C*s.get('h_scale', 1.0); kx, ky = s.get('kappa_scale', 1.0)*(-rj.SHELL_KAPPA_C/C), s.get('kappa_scale', 1.0)*(rj.SHELL_KAPPA_C/C)
+    if s.get('init_shell'): raise SystemExit('this shell run started from another sheet (init_shell: a stuck-fold diagnostic): its path cannot be recomputed from flat, so it cannot guide a yarn fold')
+    if s.get('kappa_xy_scale'): kx, ky = kx*float(s['kappa_xy_scale'][0]), ky*float(s['kappa_xy_scale'][1])          # session 2 review of K's rework: the path must use the run's own curvatures (as shell_run.curvatures)
     snaps = []; t0 = time.time(); print('fold path: recomputing the shell growth (%d steps) to record its equilibria' % s['steps'], flush=True)
     X0, X, tri, (nx, ny), log = ss.fold(s['matrix'], W, C, kappa=kappa, h=h, nu=s.get('nu', 0.4), sub=s['sub'], ntile=(s['tiles'], s['tiles']), steps=s['steps'], maxiter=s['iter'], springs=s.get('springs', 0.0),
                                         seed=s.get('seed', 0), verbose=False, kx=kx, ky=ky, bending=s.get('bending', 'hinge'), snapshots=snaps,
-                                        solver=s.get('solver', 'lbfgs'), orient=(dict(s['curvature_orient']) if s.get('curvature_orient') else None))          # 2026-12-12: the run's OWN shell solver (as shell_run.py passes it); before, always L-BFGS: the path differed from a FIRE run by up to 0.016 mm (open since task 52) and a GPU session ran L-BFGS (K: never)
+                                        solver=s.get('solver', 'lbfgs'), orient=(dict(s['curvature_orient']) if s.get('curvature_orient') else None), aniso=(dict(s['bending_aniso']) if s.get('bending_aniso') else None))          # and its own bending law          # 2026-12-12: the run's OWN shell solver (as shell_run.py passes it); before, always L-BFGS: the path differed from a FIRE run by up to 0.016 mm (open since task 52) and a GPU session ran L-BFGS (K: never)
     gy, gx = np.asarray(sh['X']).shape[:2]; sheets = np.stack([flat_grid(sh)] + [np.asarray(x).reshape(gy, gx, 3) for x in snaps]); ts = np.r_[0.0, [r[0] for r in log]]
     end_diff = float(np.abs(sheets[-1] - np.asarray(sh['X'], float)).max())
     if end_diff > 1e-9: print("fold path: the recomputed shell differs from the run by up to %.3g mm (another code version?): the last sheet is replaced by the run's own" % end_diff, flush=True)
