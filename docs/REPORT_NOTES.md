@@ -701,3 +701,13 @@ In loop lengths (yarn per loop); K's visual estimate on the real Pattern 1 sampl
 | 20261212-224636 (Liu half scale, fold 0.8) | 24 x 24 | 6.25 | -0.06 | 0.50 | 0.72 | -0.06 | 0.49 |
 The deeper folds unravel up to 0.7-0.9 loop lengths at the worst side loop, the typical side loop hardly at all: below K's ~1, same order at the maximum.
 Figure of the course pulls against the published curves: docs/img/course_pulls_vs_published.png (benchmark_overlay.py).
+
+### 6.16 Kaggle folds of 12-12 night (fetched 12-13 08:25)
+- All three ended at the 11.5 h job limit without finishing the settle; none has a relaxed fabric yet:
+  - Anas 2022 cotton 'lines' 48 x 48 (GPU FIRE, fold-Anas2022lines-48x48-g1-s1): fold stopped at 0.80 of the shell path (the 0.9 stage stretched a
+    yarn to 7.09 % > 7 % and was undone), 0 pass-throughs; settle reached outer round 1.
+  - Pattern 1 full piece 48 x 60 (GPU FIRE, fold-S000001-k15-s1): all 10 stages to fold 1.0 (largest yarn strain 3.98 %, closest axes 0.68 x 2R),
+    0 pass-throughs; settle not started. Stage times 1700-6300 s on the T4.
+  - Liu C12-W12 48 x 48 (CPU L-BFGS, fold-LiuC12W12-48x48-s1-s1): stage 3 of 10 after a whole session (26.5 ks for one stage). Dropped: ~6 more
+    sessions; the half-scale laptop run (6.14) answers the geometry question.
+- g1 and k15 continue on Kaggle CPU with FIRE kept (the GPU quota left, ~6 h, is less than one session each).
