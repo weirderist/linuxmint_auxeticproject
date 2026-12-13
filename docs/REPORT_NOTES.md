@@ -896,3 +896,8 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   This is Newton's third law at rest (the near and far jaws pull equally), so it is a physical test of equilibrium, not a tuned constant. Every
   row of stretch_curve.csv now records balanced (True / False) and balance_solves; graphs should read only balanced rows, or state the share.
   Cost: up to 11 solves per step instead of 1. Tested: tests/test_stretch_rupture.py (every pre-break step balanced).
+- JAW DEPTH FROM THE BENCHMARKS' OWN TESTS (session 2, 19:00): Liu 2010 p. 860: specimens cut 170 mm (course) x 150 mm (wale), "clamped at its two
+  ends with a gauge length of 150 mm", pulled along the courses, markers in the centre "to reduce the clamp effect" -> ~10 mm in each jaw = 0.059 of
+  the specimen length. Anas 2022 (Sec. 2, test method): samples 100 x 150 mm "cut to size to fit into the jaws", effective 100 x 100 mm, jaws moved
+  in 10 mm steps to 100 mm -> 25 mm in each jaw = 0.167 of the length. Model jaws scaled to the same share of the piece: Liu half (24 columns /
+  rows) --grip 1.4, Anas zigzag (24 rows) --grip 4. (Pieces are smaller than the specimens; the SHARE in the jaws is what is kept.)
