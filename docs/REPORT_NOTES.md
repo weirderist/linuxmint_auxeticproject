@@ -1213,3 +1213,16 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
 - The FOLD does not depend on the point spacing (ratios within 0.02); the cut-side unravelling is somewhat smaller at the finer spacing (beaded
   contact lets loops slip a little more at 1.0 R). Part 2 = the course pulls with folded clamps (stretch-res-anas12-d10-fc running,
   stretch-res-anas12-d05-fc queued): does the cross-contraction change?
+
+### 6.41 Jaws rebuilt as closing PLATES (session 2, 04:00 14 Dec)
+- Liu half WALE pull with the 12-13 jaw rule (stretch-LiuHalf-jaww-c1, 6.8 h on Kaggle CPU): the closing stalled at 0.23 (transient yarn strain
+  126-145 % in the large stages, 5-17 % in the halved ones), the same stall point as the small Anas piece (0.22, 6.38). Two different pieces
+  stalling at the same fraction = a systematic fault of the rule, not numerics: it drove the gripped rows to ONE as-knit layer, i.e. demanded that
+  the folded end unfold completely, which fixed-length yarn cannot do. A real jaw squeezes the pleats into stacked layers.
+- NEW RULE (stretch_test --clamp-flat N): per jaw, two plates parallel to the fabric's mean plane close in N stages from the end's folded height
+  towards one as-knit layer; gripped points beyond a plate are put on it and held there in z, everything else stays free (two passes per stage);
+  a stage that breaks a yarn or passes yarns is undone and halved; when a small stage still fails the jaw STOPS at the fabric's resistance and
+  locks there (recorded: closed_fraction, gap_final_mm, gap_one_layer_mm, layers = stacked-layer count). Then all gripped coordinates are locked
+  (no slip). This is the jaw as a force-limited press, as in a tester, not a prescribed shape. Tested (tests/test_clamp_flat.py); the
+  resistance-stop path is exercised only on real pieces so far.
+- The --jaw-rounds test of the OLD rule (stretch-res-anas12-d10-jaw100, running) is kept: it still tells whether more rounds alone would have helped.

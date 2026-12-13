@@ -243,28 +243,35 @@ def main():
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
     if S is None or S['phase'] == 'settle':
         if S is None and g.clamp_flat > 0:          # JAWS (K 2026-12-13/14: clamp as a person does in a tensile tester; the folds open in a small band at the ends, the body takes a waist)
-            # Real-life sequence (ISO 13934-1 / ASTM D5035 strip test: the specimen end is laid between two flat, parallel jaw faces that close on it): (1) CLOSING: the
-            # faces press the gripped rows to a flat layer. Only the out-of-plane coordinate of the gripped points is driven, to the as-knit thickness profile (built z,
-            # centred on the end's mean height); in-plane they are FREE, as fabric smoothed by hand while the jaw closes, so the fabric itself decides how far the end
-            # spreads and how the rows next to the jaw unfold (no guessed width, no guessed fade). (2) LOCKED: the closed jaw holds by friction (no slip assumed, as the
-            # standards' "no slippage" condition): all three coordinates of the gripped points are fixed from here on. N stages; a stage that breaks a yarn or passes
-            # yarns through each other is undone and halved. Before 2026-12-14 the gripped rows were PLACED in their built in-plane shape (1130 % yarn strain on Liu).
-            P0 = getP(); zt = P0[:, 2].copy(); jaw = near | far
-            for idx in (nearv, farv): zt[idx] = Pb[idx, 2] - Pb[idx, 2].mean() + P0[idx, 2].mean()          # flat jaw faces at the end's mean height
-            fz = np.zeros(3*len(P0), bool); fz[3*np.where(jaw)[0] + 2] = True          # closing: z of the gripped points held, x / y free
-            w0 = [float(np.ptp(P0[idx, tr])) for idx in (nearv, farv)]; t, dt, k = 0.0, 1.0/g.clamp_flat, 0
+            # Real-life sequence (ISO 13934-1 / ASTM D5035 strip test: two flat, parallel jaw faces close on the specimen end, then hold it without slip).
+            # JAW PLATES (session 2, 2026-12-14; replaces the 12-13 rule that drove the gripped rows to the single-layer as-knit profile: on Liu half and on
+            # a small Anas piece it stalled at 22-23 %% with 6-145 %% transient yarn strain, because a folded end cannot unfold completely with fixed yarn
+            # lengths - a real jaw squeezes the pleats into stacked layers and they unfold only as far as they can). Per jaw: two plates parallel to the
+            # fabric's mean plane, centred on the end's mean height, close in N stages from the end's folded height to one as-knit layer. In each stage the
+            # gripped points beyond a plate are put ON it and held there in z (the plate's contact), all other coordinates stay free (no friction while
+            # closing: the hand smooths the end); a second pass re-applies the plates. A stage that breaks a yarn or passes yarns is undone and halved;
+            # when even a small stage fails the jaw has reached the fabric's RESISTANCE and stops there (not an error): the final gap / one layer =
+            # the number of stacked layers in the jaw. Then LOCKED: all coordinates of the gripped points fixed (no slip) for the settle and the pull.
+            P0 = getP(); jaw = near | far; J = [(idx, float(P0[idx, 2].mean()), float(np.ptp(P0[idx, 2])), float(np.ptp(Pb[idx, 2]))) for idx in (nearv, farv)]
+            def press(gaps):          # put gripped points beyond the plates on them; return the z-fixed mask of the points on a plate
+                Q = getP(); fz = np.zeros(3*len(Q), bool)
+                for (idx, zc, _, _), gp in zip(J, gaps):
+                    z = Q[idx, 2]; lo_, hi_ = zc - 0.5*gp, zc + 0.5*gp; on = (z <= lo_) | (z >= hi_); Q[idx, 2] = np.clip(z, lo_, hi_); fz[3*idx[on] + 2] = True
+                setP(Q); return fz
+            w0 = [float(np.ptp(P0[idx, tr])) for idx in (nearv, farv)]; t, dt, k, stopped = 0.0, 1.0/g.clamp_flat, 0, None
             while t < 1.0 - 1e-12:
-                tn = min(1.0, t + dt); keep = copy.deepcopy(sim); x0 = sim.crossings
-                Q = getP(); Q[jaw, 2] = P0[jaw, 2] + tn*(zt[jaw] - P0[jaw, 2]); setP(Q); Ek, ck, sk = solve(g.jaw_rounds or g.settle, fz); em = emax(); k += 1
-                ok = em <= g.break_strain and sim.crossings == x0
-                print('jaw closing %.3f -> %.3f: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
+                tn = min(1.0, t + dt); keep = copy.deepcopy(sim); x0 = sim.crossings; gaps = [g0 + tn*(g1 - g0) for (_, _, g0, g1) in J]
+                for _ in range(2): Ek, ck, sk = solve(g.jaw_rounds or g.settle, press(gaps))
+                em = emax(); k += 1; ok = em <= g.break_strain and sim.crossings == x0
+                print('jaw closing %.3f -> %.3f (gaps %s mm): E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, ['%.2f' % v for v in gaps], Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
                 if ok: t = tn; dt = min(2*dt, 1.0/g.clamp_flat)
                 else:
                     sim = keep; dt /= 2
-                    if dt < 1.0/(16*g.clamp_flat): sys.exit('jaw closing: a stage of %.4f still breaks the yarn or passes yarns through each other; the ends cannot be pressed flat' % dt)
+                    if dt < 1.0/(16*g.clamp_flat): stopped = t; print('jaws stop at %.3f of the way: the pressed end resists (stacked layers); locked there' % t, flush=True); break
+            gf = [g0 + t*(g1 - g0) for (_, _, g0, g1) in J]
             P = getP(); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # jaws locked here: the gauge is measured between the CLOSED jaws
             w1 = [float(np.ptp(P[idx, tr])) for idx in (nearv, farv)]; wb = [float(np.ptp(Pb[idx, tr])) for idx in (nearv, farv)]
-            rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.jaw_rounds or g.settle, rule='jaw press: z of the gripped rows driven to the as-knit thickness profile with x / y free (hand-smoothed closing), then all coordinates locked (no slip)',
+            rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.jaw_rounds or g.settle, rule='jaw plates: close from the folded height towards one as-knit layer, points beyond a plate held on it in z, all else free; stop at resistance; then all coordinates locked (no slip)', closed_fraction=t, stopped_at_resistance=stopped is not None, gap_final_mm=gf, gap_one_layer_mm=[j_[3] for j_ in J], layers=[(a_/b_ if b_ > 0 else None) for a_, b_ in zip(gf, [j_[3] for j_ in J])],
                                      jaw_width_folded_mm=w0, jaw_width_closed_mm=w1, jaw_width_built_mm=wb)
             print('jaws closed: gripped width %s mm (folded %s, as knitted %s); gauge %.3f mm' % (['%.2f' % v for v in w1], ['%.2f' % v for v in w0], ['%.2f' % v for v in wb], hi - lo), flush=True)
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
