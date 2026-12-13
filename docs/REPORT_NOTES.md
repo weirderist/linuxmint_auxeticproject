@@ -18,6 +18,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - MIURA ZIGZAG: Liu's C12-W12 pattern (full and half scale) folds ONE way in the model: its stripes close into standing pleats (fold ratios
   0.15 / 0.99 against Liu's 0.58 / 0.41); the second fold family of a Miura sheet does not form, already in the shell guide. Anas's cotton zigzag
   shell guide does fold both ways (rigid-Miura estimate nu -0.73 at small strain) (6.14). Figures: docs/img/.
+  Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.05 at 38 % (tape), near 0
+  beyond (sign then depends on the width measure) (6.14).
 - CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).
