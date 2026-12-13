@@ -20,6 +20,7 @@ Every number below was measured in this project unless a source is named. UNSOUR
   shell guide does fold both ways (rigid-Miura estimate nu -0.73 at small strain) (6.14). Figures: docs/img/.
   Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
   near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
+  Its COURSE pull (Liu's test direction) is NOT auxetic: nu +0.01 to 48 % with almost no force, as the accordion unfolds (6.14).
 - CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).

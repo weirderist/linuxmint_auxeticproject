@@ -72,7 +72,7 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
   Poisson's ratio. Caveats: the piece's overall width draws in (-20 % at the break) because the free edges neck; a centroid-line width gives
   -0.15 at 5 % and about 0 to slightly positive beyond 35 %; steps are snapshots (round cap), clamp forces balance (median 0.02).
   Liu 2010 found its real fabric auxetic ONLY along the courses, so this wale result disagrees with the paper as stated (Liu's own theory
-  mapping of the Miura directions to wale / course is ambiguous; REPORT_NOTES 6.14). The course pull is running.
+  mapping of the Miura directions to wale / course is ambiguous; REPORT_NOTES 6.14). Its course pull is NOT auxetic (nu +0.01 to 48 %).
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
