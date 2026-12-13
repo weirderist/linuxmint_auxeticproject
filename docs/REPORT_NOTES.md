@@ -795,3 +795,22 @@ the classic auxetic body shape: a waist in the centre when relaxed, which pops o
   courses' TM axes (6.19), the OTHER way from the Liu piece; rigid Miura with these ratios: theta_0 0.80 rad, nu -0.96 at small strain.
   Unravelled at the cut sides: strict median 0.02, max 0.56 loop lengths.
 - Course pull to the first break WITH FLAT CLAMPS pushed to Kaggle CPU (stretch-AnasZigzag-flatc-c1), to compare with Anas Fig. 14 (-0.20 at 10 %).
+
+### 6.22 Page and display changes, model cleanup (2026-12-13 15:00-15:30; K)
+- SOFT LAYER VISIBLE (K: 'the softening from 0.7R to 1.3R isn't visible in any model'): the yarn tube was drawn round at the free radius R, so yarns
+  pressed into each other's soft layer simply overlapped. build_knit.write_obj(..., flatten_core) now flattens each tube cross-section along the
+  contact normal to half the axis distance, never below the stiff core (Neckar builds: 0.683 R), keeping R across it (test tests/test_tube_flatten.py).
+  New folds draw it (shell_fold, relax_job); scripts/tools/retube.py redrew the 41 finished results that have a relaxed fabric (old non-Neckar
+  folds without a core are skipped). Liu half-scale piece: 54 % of the tube sections are flattened, median half-depth 0.93 R. Note: the current runs
+  use a soft layer from the core (0.68 R) to 1.0 R (the Neckar free radius), not to 1.3 R (OUTER_MAX_R, the cap of older runs).
+- STRAIN GRAPH VIEWER (page): a 'Strain graphs' button swaps the 3-D view for four interactive graphs (nu, longitudinal and transverse strain
+  against tared force, nu against longitudinal strain; unconverged steps hollow, first break marked) and a table of every calculated column (CSV
+  download), per pull (wale / course). Needs a web restart for the extra columns (force, imbalance, 3-D / extent widths, height range, stalled).
+- CLEANUP (K allowed deleting unnecessary models created in the last 5 days): deleted through the page API: stretch-P1strip-w1, -w2, -w3, -w3-s1
+  (invalid clamps / false break), stretch-8x8-v1 and -v1-out (invalid), stretch-P1strip-w4, -w4-s1, -c1, -c3 (session inputs; results kept in
+  w4-s2, c1-s1, c3-s1), fold-S000001-k6, -k10 (split set, not production), -k11 (superseded), fold-LiuC12W12-48x48-s1-s1 (dropped Liu full fold),
+  fold-AnasZigzag-24x24-c1-s1, fold-P1strip-48x20-s1 (session intermediates; results in -c1-s2 / -s2), 20261212-225717 (zigzag copy never run).
+  Not listed on the page (no meta.json) and left on disk: k12-k15, g1, LiuC12W12-c1, AnasZigzag-c1, P1strip-c1 input copies, LiuHalf-flat-w1.
+  stretch-LiuHalf-flatw-g1 (cancelled by K) is refused while the laptop Simulate job runs (it carries a copy of that job's job.json): delete later.
+- COLAB: K deleted the Colab folder (not viable for the project). Kaggle CPU is the only remote lane; the Colab course job's results are gone.
+  scripts/colab/colab_job.py stays in the code but is not used.
