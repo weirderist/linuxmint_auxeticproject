@@ -834,3 +834,11 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   stitch cell its own natural curvature (Niu et al. per-cell kx, ky), so the facets are curved and the cheapest isometric fold is a straight
   pleat. CANDIDATE FIX (session 3, to source): natural curvature concentrated at the knit / purl boundaries (hinges) and much smaller inside
   one-type regions (facets), then check that Liu's pattern folds two ways and Pattern 1 / Anas still fold as before.
+- Hinge prototype TESTED and rejected (scratchpad shell_hinge.py, wraps shell_sim.build; 33 % of triangles in boundary cells): curvature kept
+  in full at boundary cells and scaled to 20 % inside: plan 32.2 x 27.8 mm (fold turn 0.38 / 0.04 rad); 0 % inside: 36.8 x 27.7 mm. Shallower,
+  still ONE-WAY (y stays at its flat 27.7 mm). So flat facets alone do not make the Miura.
+- Next hypothesis (session 3): the shell's natural curvature is an AXIS-ALIGNED saddle per cell (kx = -k, ky = +k, Niu et al.); a saddle cannot be
+  met by an isometric sheet (Gaussian curvature 0), so the sheet satisfies kx along straight lines (pleats along y) and drops ky. At Liu's
+  diagonal knit / purl boundaries the crease should lie ALONG the boundary; test a curvature jump oriented by the local boundary direction
+  (normal to the boundary) instead of axis-aligned cell curvature, and check against the zigzag's rigid-Miura y contraction (cos of the leg
+  angle, ~0.59 for the half-scale legs of 6 wales x 6 courses).
