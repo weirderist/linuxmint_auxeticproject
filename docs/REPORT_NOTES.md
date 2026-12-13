@@ -1108,3 +1108,15 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   crease drive along the diagonal boundaries but removes it along the axis-aligned ones; a two-family fold needs BOTH (a boundary term on top of the
   per-stitch saddle, e.g. Sun / Pepper / Breen's transition rule), not a rotated saddle. curvature_orient stays OFF. kappa x 1.5 deepens Anas's
   one-way fold and leaves Pattern 1 almost unchanged. Liu batch (13, incl. the seed / settling tests) still running.
+
+### 6.34 Which rule can drive the zigzag creases: transition rule vs unequal curls (session 2, 21:05)
+- The Sun / Pepper / Breen transition rule as stated (course transitions bend one way, wale transitions the opposite) has the SAME form as the jump
+  of Niu's saddle across a boundary (2k |cos 2a|): adding it on top only rescales the existing drive and keeps the 45-deg blind spot. Not a fix.
+- Unequal curls (6.32): Amanatides et al. 2022 (wool, Table 3 p. 15) measured horizontal knit/purl boundaries needing 1.3-2.8 x the unrolling
+  force of vertical ones = the moment ratio R = |M0y| / |M0x|; with the shell's nu 0.4 that is a curl ratio ky/|kx| = (R + 0.4)/(1 + 0.4 R) =
+  1.12-1.51. boundary_drive (margin 2): Liu 0.31 -> 0.37 / 0.50 (weak share 97 % -> 97 % / 13 %), Anas 0.27 -> 0.29 / 0.44, Pattern 1 0.90 ->
+  0.84 / 0.72. Liu's fabric is wool, so Amanatides' wool ratio is the matching source for the Liu benchmark. Shell batch prepared:
+  webui/results/shell-curlratio-c1 (liu / anas / p1 x ky/|kx| 1.118 / 1.509, kappa_xy_scale [1, r]); judged on the Liu targets 0.41 / 0.62
+  with Pattern 1 kept two-way. For cotton (Anas, Pattern 1) the ratio stays unsourced (yarn-model measurement, 6.32).
+- Singal et al. (arXiv:2302.13467; checked for a fold mechanism or a curl ratio): neither (in-plane stretching of stockinette / garter / rib /
+  seed only).
