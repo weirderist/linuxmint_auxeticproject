@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as d:
     np.savetxt(os.path.join(src, 'relaxed_l0.csv'), np.vstack([np.c_[np.full(n - 1, c), np.arange(n - 1), np.full(n - 1, y[1])] for c in range(2)]), delimiter=',', header='course,seg,l0', comments='')
     json.dump(dict(R=R, W=1.0, C=1.0, structure=dict(W=1.0, C=1.0)), open(os.path.join(src, 'meta.json'), 'w'))
     args = '--contact-outer off --settle 2 --settle-tries 1 --rounds 2 --step 0.01 --max-strain 0.02 --no-corotate'
+    np.savez(os.path.join(src, 'fold_checkpoint.npz'), x=np.zeros(1))          # every stretch input carries its fold's checkpoint: that alone is no resume
     jd = cj.prepare(src, 'toy', args.split(), 'stretch', root, 'test job')
     assert sorted(os.listdir(jd)) == ['code.tar', 'input.tar', 'job.json', 'run.ipynb'], os.listdir(jd)
     nb = json.load(open(os.path.join(jd, 'run.ipynb'))); code = ''.join(nb['cells'][2]['source'])

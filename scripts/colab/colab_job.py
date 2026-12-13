@@ -7,7 +7,7 @@ Kaggle GPU quota is spent until 12-19; K set up Google Drive for desktop with th
     python colab_job.py fetch   NAME --to <new result folder> [--root DIR]
 
 prepare writes <root>/NAME/: code.tar (the whole scripts/ folder, as the Kaggle push), input.tar (the same input files as yarn_kaggle.push), job.json and
-run.ipynb. K opens run.ipynb in Colab (Drive app -> colab_jobs -> NAME -> run.ipynb -> Open with Google Colaboratory), sets Runtime -> Change runtime type
+run.ipynb. K opens run.ipynb in Colab FROM THE LAPTOP BROWSER (drive.google.com -> colab_jobs -> NAME -> run.ipynb -> Open with Google Colaboratory; 2026-12-13: the phone app cancels the run when minimised), sets Runtime -> Change runtime type
 -> T4 GPU and presses Run all. The notebook mounts Drive, runs the job with its output IN the Drive folder (NAME/work: every checkpoint is saved there
 as the job goes, so a session cut off by Colab continues with --resume when Run all is pressed again), writes NAME/status.json every minute and
 NAME/DONE.json at the end. status reads those files; fetch copies NAME/work into a new result folder (never overwrites).
@@ -32,7 +32,7 @@ if spec.get('needs_gpu') and not gpu:
     raise SystemExit('NO GPU: Runtime -> Change runtime type -> T4 GPU -> Save, then Run all again')
 shutil.rmtree(CODE, ignore_errors=True)
 with tarfile.open(os.path.join(JOB, 'code.tar')) as tf: tf.extractall(CODE)
-resume = os.path.isdir(W) and (os.path.exists(os.path.join(W, 'stretch_state.pkl')) or os.path.exists(os.path.join(W, 'fold_checkpoint.npz')))
+resume = os.path.isdir(W) and os.path.exists(os.path.join(W, 'stretch_state.pkl' if spec['script'] == 'stretch' else 'fold_checkpoint.npz'))          # a stretch input always carries the fold's fold_checkpoint.npz: only stretch_state.pkl means a stretch was cut off
 if not os.path.isdir(W):
     os.makedirs(W)
     with tarfile.open(os.path.join(JOB, 'input.tar')) as tf: tf.extractall(W)
