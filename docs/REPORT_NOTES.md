@@ -726,3 +726,14 @@ Figure of the course pulls against the published curves: docs/img/course_pulls_v
   - Liu C12-W12 48 x 48 (CPU L-BFGS, fold-LiuC12W12-48x48-s1-s1): stage 3 of 10 after a whole session (26.5 ks for one stage). Dropped: ~6 more
     sessions; the half-scale laptop run (6.14) answers the geometry question.
 - g1 and k15 continue on Kaggle CPU with FIRE kept (the GPU quota left, ~6 h, is less than one session each).
+
+### 6.17 Three widths, one Poisson's ratio: which one the report quotes (2026-12-13)
+- TAPE (the quoted nu): marker bands at 1/4 and 3/4 of the material width, inside the middle half of the gauge, and at 1/4 and 3/4 of the gauge
+  (stretch_report.tape_sets). It stays clear of the clamps and of the cut sides, as the published protocols do: Liu 2010 p. 860, five marker
+  pairs in a local area at the centre of the sample "to reduce the clamp effect"; Hu 2011 p. 3, two marks. This is the like-for-like number.
+- CENTROID LINE (width_split.py): the plan distance between the ends of a line through bin centroids across the full width (2nd-98th percentile)
+  of the middle half of the gauge. It includes the cut sides, so edge draw-in and unravelling count; it also splits the width change into the
+  network and the folds.
+- EXTENT (eps_trans_extent in graphs_vs_force.csv): the outermost points across; dominated by the free edges.
+- When they disagree in sign (Liu half-scale wale pull: tape -0.02 .. -0.22, centroid line about 0 beyond 35 %, extent clearly positive), the
+  centre of the piece widens while its edges neck in. The report quotes the tape value, with the others beside it.
