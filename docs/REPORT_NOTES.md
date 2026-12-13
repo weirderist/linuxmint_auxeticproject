@@ -842,3 +842,16 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   diagonal knit / purl boundaries the crease should lie ALONG the boundary; test a curvature jump oriented by the local boundary direction
   (normal to the boundary) instead of axis-aligned cell curvature, and check against the zigzag's rigid-Miura y contraction (cos of the leg
   angle, ~0.59 for the half-scale legs of 6 wales x 6 courses).
+- ORIENTED-CURVATURE PROTOTYPE (same afternoon; docs/research/proto_shell_oriented_curvature.py, scratch only, NOT in the model): each cell's
+  Niu saddle (kx = -k, ky = +k) rotated so its x axis is the normal of the nearby knit / purl boundary (gradient of the stitch-type field smoothed
+  over sigma cells); cells away from boundaries unchanged. Liu half-scale pattern, same shell settings:
+  | run | plan x / flat (ratio) | plan y / flat (ratio) | fold turn x / y (rad) | thickness |
+|---|---|---|---|---|
+  | standard (axis-aligned) | 10.4 / 38.1 (0.27) | 28.2 / 27.7 (1.02) | 2.10 / 0.17 | 8.6 mm |
+  | oriented, sigma 1 cell | 35.0 / 38.1 (0.92) | 18.6 / 27.7 (0.67) | 0.72 / 2.40 | 9.2 mm |
+  | oriented, sigma 2 cells | 33.8 / 38.1 (0.89) | 24.8 / 27.7 (0.90) | 0.13 / 0.60 | 6.3 mm |
+  The FIRST TWO-WAY fold of Liu's zigzag in the fold guide: orienting the curvature to the boundaries makes the second fold family appear. NOT
+  ADOPTED: knit loops physically curl along their own wale / course axes (Niu et al.), so a rotated saddle needs a physical justification and a
+  source; and for Pattern 1 (axis-aligned blocks) the rotation SWAPS kx / ky at the horizontal boundaries, which would change Pattern 1's
+  accepted fold. SESSION 3: find the physical basis (literature on knit / purl boundary curl, Liu Fig. 3, Mahadevan's checkerboards), test the
+  rule on Pattern 1 and Anas, then a yarn fold + course pull of Liu half-scale with it.
