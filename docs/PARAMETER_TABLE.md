@@ -53,7 +53,7 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Fold amount (command-line folds: Pattern 1 strip / k15, Anas, Liu) | fold-to 1.0, stopped earlier by the stage strain guard (7 %) | shell (an aid, not a source) | no | n/a |
 | Final relaxation of the Simulate fold | r6c: 40 outer rounds, the first 20 elastic only (settle), maxiter 300, 16 tube sides, soft contact auto (short_fold.R6C; K accepted r6c 2026-12-06). A run that stops at round 40 with the energy still falling is reported 'failed: the last solve stopped at its step or iteration limit' (the 8 x 8 E2E run 12-12: -0.06 %/round at round 40) | none: numerical | no | UNSOURCED (numerical) |
 | Simulate stretch test | wale and course pull of the finite piece to the first yarn break, --settle 20 --settle-tries 1 (sim_suite.TO_BREAK, 2026-12-12) | protocol | no | n/a (protocol) |
-| Shell (kappa, h scales, nu 0.4) | shell2 settings | fitted earlier, not from yarn papers | no | UNSOURCED |
+| Shell (kappa, h scales, nu 0.4) | kappa = 1.2 / C (Niu: 1 for a 1.4 x 1.2 stitch), h = 0.5 / 1.2 x C, sheet nu 0.4, Y 1; kappa_scale = h_scale = 1 in the benchmark folds (k15, Anas zigzag) | Niu, Dion & Kamien, PNAS 2025, Fig. 3 caption and "Tuning Parameters" (h = 0.5 for all their simulations, chosen by comparison with their knitted samples; h 0.1 too small, up to 1.0 no change; 0 < nu < 0.5 from the Poisson effect of knit swatches): their values exactly, scaled per stitch | no | YES (Niu 2025; h is THEIR tuning value, a fabric-scale fit, not a yarn property) |
 | Munden band (yardstick only) | 10 % | Spencer p. 281 (plain WOOL) | no | NO (wool) |
 | Edges | cut (K's sample is cut) | K 2026-12-10 | no | (choice) |
 | Sliding (migration) field: tracking window | a built crossing is followed within +- 0.5 x the pair's median built crossing spacing on both courses (measure_migration.TRACK_WINDOW; default match since 2026-12-11, works on folded fabric) | geometric: beyond half a spacing two crossings cannot be told apart | no (field not on the page) | n/a (numerical) |
@@ -93,7 +93,7 @@ of Xiong's 14.8-36.9 tex range applies directly).
 1. kc_ratio 30 x EA/R (contact penalty: numerical).
 2. Yield strain 0.01 (ON in the default fold; secondary cotton-FIBRE source only) and creep time (off).
 3. Friction smoothing 0.01 R, perturbation 0.02 R, stall rule thresholds (numerical).
-4. Shell settings (fitted, not yarn data).
+4. Shell settings: now traced to Niu et al. 2025 (their exact values, session 2); h remains their fitted tuning value, not yarn data.
 5. Partly sourced, not ring-spun-specific: yarn set 0.4 (cotton, spinning not stated), feeder tension 10 cN, Peirce section radius.
 6. Assumptions inside sourced values: bend_scale count scaling (tex^2), mu fibre-fibre used for yarn-yarn, breaking strain extrapolated 36.9 -> 49.2 tex.
 7. Stretch test: --tear-frac 0.05, grip band 1 row, step sizes.
