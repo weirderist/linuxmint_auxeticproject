@@ -18,8 +18,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - MIURA ZIGZAG: Liu's C12-W12 pattern (full and half scale) folds ONE way in the model: its stripes close into standing pleats (fold ratios
   0.15 / 0.99 against Liu's 0.58 / 0.41); the second fold family of a Miura sheet does not form, already in the shell guide. Anas's cotton zigzag
   shell guide does fold both ways (rigid-Miura estimate nu -0.73 at small strain) (6.14). Figures: docs/img/.
-  Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.05 at 38 % (tape), near 0
-  beyond (sign then depends on the width measure) (6.14).
+  Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
+  near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
 - CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).
@@ -689,6 +689,11 @@ Every number below was measured in this project unless a source is named. UNSOUR
   to the far clamp (0.985 of the gauge); clamp imbalance median 0.02 of the force. So the tape-mark nu stays NEGATIVE (-0.22 .. -0.02) from 5 % to
   the break. CAVEAT: the piece's overall extent across (eps_trans_extent) narrows -20 % at the break: the widening is in the middle (tape) region
   only, while the free edges draw in; and the centroid-line width (width_split) gives -4 % at grip 0.83 (network -45 %, folds +74 %).
+  AGAINST THE PAPER: Liu 2010 (p. 860) tested along the courses only, 'since the fabric only exhibited NPR in this direction'. So a negative
+  ratio along the WALES is NOT what Liu's real fabric does: the model's first auxetic result is in the direction the paper reports as not
+  auxetic (for a rigid Miura sheet both in-plane ratios are negative; Liu's real fabric is not a rigid Miura). Its tape-mark magnitude is
+  small (-0.02 .. -0.22) and the other width measures above are not negative throughout. The course pull (laptop + Kaggle) is the comparison
+  with Liu's measured -0.50 at 33 %.
   Figure: docs/img/wale_pulls.png (the three model wale pulls; same colour = same run, dots = steps whose clamp forces do not balance).
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
