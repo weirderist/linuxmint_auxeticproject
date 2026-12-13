@@ -68,8 +68,9 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
   across the courses, 0.99 along the wales; Liu's fabric 0.58 / 0.41), so the second fold family of a Miura sheet is missing and the
   rigid-Miura limit of that shape is only -0.03 (REPORT_NOTES 6.14). This is a gap in the fold guide.
 - Pulled along those pleats (wale direction), the Liu half-scale piece IS auxetic at small strain: nu -0.21 at 5 %, -0.13 at 21 %, -0.05 at 38 %
-  (tape marks; a centroid-line width gives -0.15 at 5 % and about 0 beyond 35 %). This is the model's first negative Poisson's ratio; the run
-  continues to the first yarn break and its steps are snapshots (round cap), not full equilibria.
+  and -0.02 at the first yarn break (tape +92 %, 100 N), measured on the tape marks in the middle of the piece. This is the model's first negative
+  Poisson's ratio. Caveats: the piece's overall width draws in (-20 % at the break) because the free edges neck; a centroid-line width gives
+  -0.15 at 5 % and about 0 to slightly positive beyond 35 %; steps are snapshots (round cap), clamp forces balance (median 0.02).
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
