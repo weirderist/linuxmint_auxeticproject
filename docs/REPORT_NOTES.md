@@ -1192,3 +1192,15 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   pulled with FOLDED clamps (the cross-contraction question does not need the jaws; stretch-res-anas12-d10-fc); a jaw test with 20 stages x 100
   rounds on the same fold (stretch-res-anas12-d10-jaw100) checks whether the stall is numerical. Liu half jaw wale pull still running (its
   closing log will show the same question on a deep accordion).
+
+### 6.39 Thick sheet (h = Niu's upper value 1.0) does not make the zigzag fold two ways (session 2, fetched 02:00 14 Dec)
+| run | courses | wales | |
+| liu h x 2 | 0.193 | 0.988 | |
+| liu h x 2, 5000 iterations | 0.228 | 0.986 | |
+| anas h x 2 | 0.884 | 0.582 | SADDLE (unstable) |
+| p1 h x 2 | 0.647 | 0.379 | two-way kept |
+- With 6.33-6.37: no setting inside Niu's tuning range or with a sourced change (oriented saddle, unequal curls, compliant boundaries, thick
+  sheet) gives a STABLE two-family fold for the zigzags; the only two-way zigzag states (Liu soft+curl 0.27 / 0.82, Anas thick 0.88 / 0.58) are
+  saddles. The search inside the continuum shell is exhausted for now; per the plan, the fold guide will be frozen at the stop date (16 Dec) and
+  the one-way zigzag fold reported as a measured limitation unless session 3 finds a new mechanism (e.g. the yarn model folding WITHOUT the shell,
+  or loop-level effects at diagonal boundaries).
