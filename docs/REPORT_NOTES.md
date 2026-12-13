@@ -1034,3 +1034,55 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   wales 0.62 with courses 0.41, from parameters inside Niu's tuning range or the boundary-oriented rule (AUTEX 2026), checked on Pattern 1 too.
 - Facet angle: the as-knit facet of the model (boundary 1 wale per course, C/W 0.72) is 36 deg to the course line; Liu's gamma (70 deg) is
   measured on the RELAXED, deformed facets and the text does not state how Fig. 1(b) is oriented on the fabric, so gamma is not used to check the matrix.
+
+### 6.32 Why the zigzag benchmarks fold one way in the shell: the axis-aligned saddle barely drives diagonal creases (claude2 sandbox, 2026-12-13 20:05)
+- MECHANISM: in the shell (shell_sim.py; Niu, Dion & Kamien PNAS 2025) every stitch has the axis-aligned saddle S = s diag(-k, +k) (s = +1 knit, -1 purl).
+  A crease ALONG a knit / purl boundary with in-plane unit normal n is driven by the jump of the normal curvature n.S.n across it: 2k |cos 2a|, with a the
+  angle of n from the course axis, measured in mm. A boundary along a wale or a course gets the full 2k; a boundary at 45 deg in mm gets nothing (there
+  the saddle is a pure twist). Liu's band moves 1 wale per course: its boundary normal lies atan(W/C) from the courses, so |cos 2a| = 0.31 at the
+  model's C/W 0.72, and 0 at C/W 1. Any realistic stitch aspect (C/W ~0.7-0.85) keeps it weak.
+- MEASURED (scripts/tools/boundary_drive.py, test tests/test_boundary_drive.py; boundary-weighted mean of |cos 2a| over cells next to a transition,
+  normal from the stitch field smoothed over 1 cell as in shell_sim.orient_angles; 'weak' = |cos 2a| < 0.5):
+  | pattern (settings of webui/results/shell-orient-cmp-c1) | mean |cos 2a| | weakly driven share | median normal angle |
+  |---|---|---|---|
+  | Liu C12-W12, 48 x 48, CPI 22 / WPI 16 | 0.305 | 96 % | 54 deg |
+  | Anas zigzag, 12 x 12 unit, W 1.00 / C 0.76 mm | 0.297 | 81 % | 48 deg |
+  | Pattern 1, 20 x 48 | 0.913 | 8.5 % | 73 deg |
+- READING: the shell's curvature drives the zigzag benchmarks' boundaries at only ~30 % strength, so the sheet folds by the full-strength axis-aligned
+  corrugation instead: straight pleats along one axis, the accordion of 6.14 / 6.23 / 6.29. Pattern 1's block boundaries are axis-aligned (91 %) and
+  it folds both ways. This one number explains (i) the shell baseline of 6.29 (both zigzags fold one way, Pattern 1 both ways), (ii) Niu, Dion &
+  Kamien's own report that their knit / purl Miura-Ori folds along axis lines, not along its diagonal interfaces (6.23), and (iii) why the oriented-
+  curvature prototype (6.23) folds Liu both ways: turning the saddle to the boundary normal restores the full drive (|cos 2a| = 1 by construction).
+- CONSEQUENCE: the one-way fold comes from the MODEL'S CURVATURE LAW (per-stitch axis-aligned saddle, no boundary term), not from the solver or the
+  start state. The stuck-fold / seed / iteration tests (webui/results/shell-orient-cmp-c1: liu_seed1-5, liu_it5000, liu_fnewton) still close the
+  solver question, but this mechanism predicts they will not change the fold family. A two-family Miura for Liu needs a physically sourced
+  BOUNDARY term: the yarn-level transition rule of Sun, Pepper & Breen (AUTEX 2026; 6.27): a crease at every knit / purl transition, with a sign set
+  by the transition's direction (course or wale). NEXT (sandbox): build that hinge term from the course and wale transitions, as an option, and
+  test it on the Liu, Anas and Pattern 1 shells.
+- CAVEAT: this is a geometric measure of the drive, not a fold simulation; it ignores the isometry constraint that couples the two fold families.
+- ADDENDUM (20:10, K's question "maybe the 45 degree thing is because of yarn stiffness?"): YES, it depends on stiffness. With an ORTHOTROPIC bending
+  stiffness (D11 course, D22 wale, D12) and UNEQUAL natural curvatures (kx, ky), the crease drive at a boundary with normal angle a is
+  |M0x cos^2 a + M0y sin^2 a| with M0 = D kappa0 (M0x = D11 kx + D12 ky, M0y = D12 kx + D22 ky); it vanishes at tan^2 a* = -M0x / M0y, which is 45 deg
+  ONLY for the shell's defaults (isotropic, |kx| = |ky|). Sweep (boundary_drive.py --kx --ky --d22 --d12; relative drive, Liu / Anas / Pattern 1):
+  | assumption | zero-drive angle | Liu | Anas zigzag | Pattern 1 |
+  |---|---|---|---|---|
+  | shell defaults (Niu: kx = -k, ky = +k, isotropic, nu 0.4) | 45.0 deg | 0.31 | 0.30 | 0.91 |
+  | course curl 1.9 x wale curl (|ky/kx| 0.53), isotropic | 67.9 deg | 0.30 | 0.37 | 0.45 |
+  | wale curl 1.9 x course curl (|ky/kx| 1.88), isotropic | 22.1 deg | 0.55 | 0.49 | 0.65 |
+  | equal curl, wale bending 2 x stiffer (D22/D11 2) | 28.7 deg | 0.50 | 0.43 | 0.69 |
+  | equal curl, wale bending 0.5 x (D22/D11 0.5) | 61.1 deg | 0.22 | 0.33 | 0.52 |
+  (the 1.9 ratio is from the yarn model's endless-tile curvature kx +0.32 / ky -0.17 per mm, CLAUDE.md 2026-12-09, older settings; which shell axis it
+  maps to is NOT verified, so both assignments are shown.) READING: realistic anisotropy changes the zigzag boundary drive by a factor ~2.5 either
+  way and also changes Pattern 1's: the shell's generic Niu values (equal curls, isotropic plate) are not a safe basis for a pattern whose fold is
+  unknown. ENGINE CONSEQUENCE (for independent patterns): the shell's per-stitch constants (kx, ky, D11, D22, D12, D66, membrane) should be MEASURED
+  from the yarn-level model of the user's own yarn and stitch (knit and purl unit cells: endless-tile natural curvature + virtual KES bending in both
+  directions, tile_sim --do kes), not taken from Niu's generic values; then the fold guide is calibrated per yarn, not per benchmark. Plan in the
+  sandbox worklog (claude2_work/WORKLOG_CLAUDE2.md).
+- MEASURED ANISOTROPY (sandbox research, 20:15; details claude2_work/research_stiffness_anisotropy.md): Assefa & Govindan 2024 (IJFTR 49:63-71, Fig. 3a,
+  KES-FB2, 16 tex carded ring-spun cotton single jersey, 4 twist levels; values read off the chart, +-0.005): B wale / course 0.03/0.02, 0.08/0.06,
+  0.12/0.10, 0.145/0.12 gf cm^2/cm -> D22/D11 ~1.2-1.5 (mean ~1.3). With D22/D11 1.3 (D12 0.4 sqrt(D11 D22), equal curls): zero-drive angle 38.8 deg;
+  Liu 0.40 (was 0.31), Anas 0.32 (0.30), Pattern 1 0.80 (0.91). Measured stiffness anisotropy alone helps Liu only a little. Amanatides et al. 2022
+  (TRJ, doi:10.1177/00405175221099670, Table 3 p. 15, pp. 16-17; wool): horizontal knit/purl boundaries need 1.3-2.8 x the unrolling force of vertical
+  ones, and unbalanced patterns folded "skewed diagonally" - the two fold families are NOT equally strong, as the shell's equal curls assume. Niu,
+  Dion & Kamien 2025 use an isotropic sheet with kx = -1, ky = +1 (p. 4). The curl ratio |ky|/|kx| for cotton is NOT FOUND in a source: it must
+  come from the yarn model (worklog NEXT 0). No twist (D66) data for knits found.

@@ -96,7 +96,7 @@ of Xiong's 14.8-36.9 tex range applies directly).
 4. Shell settings: now traced to Niu et al. 2025 (their exact values, session 2); h remains their fitted tuning value, not yarn data.
 5. Partly sourced, not ring-spun-specific: yarn set 0.4 (cotton, spinning not stated), feeder tension 10 cN, Peirce section radius.
 6. Assumptions inside sourced values: bend_scale count scaling (tex^2), mu fibre-fibre used for yarn-yarn, breaking strain extrapolated 36.9 -> 49.2 tex.
-7. Stretch test: --tear-frac 0.05, grip band 1 row, step sizes.
+7. Stretch test: --tear-frac 0.05 (unused with --stop-at-break), step sizes, grip-balance tolerances, jaw-closing stage count. The jaw DEPTH is now sourced per benchmark (Liu / Anas specimens; session 2); the default 1 row is not.
 8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
 9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
 10. Simulate fold-to 0.5 and the r6c final relaxation (40 rounds, 20 settle).

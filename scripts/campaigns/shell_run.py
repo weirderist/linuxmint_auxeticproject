@@ -56,6 +56,16 @@ def provenance():
     return out
 
 
+def curvatures(s, C):
+    """Digit-1 natural curvatures (kx, ky) in 1/mm. Default: Niu et al.'s equal magnitudes (-k, +k) x kappa_scale, k = SHELL_KAPPA_C / C (expression
+    order unchanged: bit-identical). Optional settings key 'kappa_xy_scale': [sx, sy] (claude2 sandbox 2026-12-13, REPORT_NOTES 6.32) multiplies kx and
+    ky separately - a knit stitch need not curl equally along the courses and the wales (Amanatides et al. 2022: the two fold families differ 1.3-2.8 x
+    in unrolling force), and with unequal curls the boundary angle the curvature cannot crease moves off 45 deg. Values must come from the yarn model."""
+    kxy = (s['kappa_scale'] * (-SHELL_KAPPA_C / C), s['kappa_scale'] * (SHELL_KAPPA_C / C))      # same expression order as relax_job.main with --shell-kappa guess
+    if s.get('kappa_xy_scale'): sx, sy = (float(v) for v in s['kappa_xy_scale']); kxy = (kxy[0] * sx, kxy[1] * sy)
+    return kxy
+
+
 def stub_fold(s, W, C):
     """Synthetic fold for tests: a sinusoidal sheet of the right grid size. Not physics."""
     M = s['matrix']; nx, ny = len(M[0]) * s['tiles'], len(M) * s['tiles']; sub = s['sub']
@@ -71,7 +81,7 @@ def main():
     a = argparse.ArgumentParser(); a.add_argument('--settings', required=True); a.add_argument('--out', required=True); g = a.parse_args()
     s = json.load(open(g.settings)); t0 = time.time(); os.makedirs(g.out, exist_ok=True)
     W, C = 25.4 / s['wpi'], 25.4 / s['cpi']; kappa, h = SHELL_KAPPA_C / C, SHELL_H_C * C * s['h_scale']
-    kxy = (s['kappa_scale'] * (-SHELL_KAPPA_C / C), s['kappa_scale'] * (SHELL_KAPPA_C / C))      # same expression order as relax_job.main with --shell-kappa guess
+    kxy = curvatures(s, C)
     st = []
     if os.environ.get('SHELL_RUN_STUB') == '1': X, nx, ny, log = stub_fold(s, W, C)
     else:
@@ -79,6 +89,7 @@ def main():
         print('shell stage: %d x %d stitches, sub %d, %d growth steps, h %.4g, digit-1 curvature kx %.4g ky %.4g (1/mm, > 0 toward +z)' % (len(s['matrix'][0]) * s['tiles'], len(s['matrix']) * s['tiles'], s['sub'], s['steps'], h, *kxy), flush=True)
         extra = {k: s[k] for k in ('bending', 'solver', 'check_stability') if k in s}
         if s.get('curvature_orient'): extra['orient'] = dict(s['curvature_orient'])          # opt-in boundary-oriented curvature (2026-12-13, REPORT_NOTES 6.27)          # shell2 keys (2026-11-27); absent for shell1, whose call is unchanged
+        if s.get('bending_aniso'): extra['aniso'] = dict(s['bending_aniso'])          # claude2 sandbox 2026-12-13: orthotropic plate {d11, d22, d12, d66} x D (needs bending 'plate'); absent = unchanged
         if s.get('init_shell'): extra['init'] = np.load(os.path.join(os.path.dirname(os.path.abspath(g.settings)), s['init_shell']))['X']          # session 2: start from another run's folded sheet (stuck-fold test)
         st = []; extra.update(stats=st) if extra.get('check_stability') else None
         X0, X, tri, (nx, ny), log = ss.fold(s['matrix'], W, C, kappa=kappa, h=h, nu=s['nu'], sub=s['sub'], ntile=(s['tiles'], s['tiles']), steps=s['steps'], maxiter=s['iter'], springs=s['springs'], seed=s['seed'], verbose=True, kx=kxy[0], ky=kxy[1], **extra)

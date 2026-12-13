@@ -102,7 +102,16 @@ def plate_data(X0, tri, hin, A0):
         if ok: Ginv[t] = np.linalg.inv(G); wt[t] = 1.0
     return H, Ginv, wt
 
-def make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hinge', return_parts=False):
+def _plate_density(dxx, dyy, dxy, D, nu, aniso):
+    """Plate bending energy density per unit area. aniso None (default, every run before 2026-12-13 bit-identical): isotropic Kirchhoff,
+    D/2 [nu (dxx + dyy)^2 + (1 - nu)(dxx^2 + dyy^2 + 2 dxy^2)]. aniso = dict(d11=, d22=, d12=, d66=) (claude2 sandbox 2026-12-13, REPORT_NOTES 6.32):
+    ORTHOTROPIC plate in the fabric's own axes (x = courses, y = wales), 1/2 [D11 dxx^2 + 2 D12 dxx dyy + D22 dyy^2 + 4 D66 dxy^2] with Dij = D x dij;
+    the isotropic case is d11 = d22 = 1, d12 = nu, d66 = (1 - nu)/2. Knitted fabric bends differently along wales and courses (KES-FB2 B values per
+    direction), which moves the boundary angle that the per-stitch curvature can crease (REPORT_NOTES 6.32 addendum)."""
+    if aniso is None: return 0.5*D*(nu*(dxx + dyy)**2 + (1 - nu)*(dxx**2 + dyy**2 + 2*dxy**2))
+    return 0.5*D*(aniso['d11']*dxx**2 + 2*aniso['d12']*dxx*dyy + aniso['d22']*dyy**2 + 4*aniso['d66']*dxy**2)
+
+def make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hinge', return_parts=False, aniso=None):
     """bending = 'hinge' (default, the energy of every run up to shell1, kept bit-identical): hinge energy kb wbend (theta - theta0)^2. MEASURED 2026-11-26 (tests/test_shell_plate.py, run on the server):
     about 2.9 x the plate energy for a cylinder, 4.9 x for a grid-aligned saddle and 10 x for a 45-degree twist, independent of the mesh size (it behaves as if nu = 0 and depends on the grid direction).
     bending = 'plate': the Kirchhoff plate energy  sum_t A_t D/2 [nu tr(dS)^2 + (1 - nu) tr(dS dS)],  dS = S_t - S0_t, S_t the discrete shape operator of plate_data and S0_t = diag(kx, ky) x the stitch sign,
@@ -111,6 +120,7 @@ def make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hin
     i, j, k, l, ta, tb = hin.T; wbend = 3*ell**2/(A0[ta] + A0[tb])
     c1 = Y*nu/(1 - nu**2); c2 = Y/(1 + nu); x0 = jnp.array(X0)
     if bending not in ('hinge', 'plate'): raise ValueError("bending must be 'hinge' or 'plate'")
+    if aniso is not None and bending != 'plate': raise ValueError("aniso (orthotropic bending) needs bending='plate'")
     if bending == 'plate': H, Ginv, wt = plate_data(X0, tri, hin, A0); Aw = A0*wt
     def parts(x, th0):
         X = x.reshape(-1, 3); p = X[tri]; e1 = p[:, 1] - p[:, 0]; e2 = p[:, 2] - p[:, 0]
@@ -125,7 +135,8 @@ def make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hin
         else:
             kv = jnp.einsum('tij,tj->ti', Ginv, jnp.concatenate([th, jnp.zeros(1)])[H])          # (K_xx, K_yy, K_xy) per triangle
             dxx, dyy, dxy = kv[:, 0] - th0[:, 0, 0], kv[:, 1] - th0[:, 1, 1], kv[:, 2] - th0[:, 0, 1]
-            Eb = jnp.sum(Aw*0.5*D*(nu*(dxx + dyy)**2 + (1 - nu)*(dxx**2 + dyy**2 + 2*dxy**2)))
+            if aniso is None: Eb = jnp.sum(Aw*0.5*D*(nu*(dxx + dyy)**2 + (1 - nu)*(dxx**2 + dyy**2 + 2*dxy**2)))          # unchanged expression (bit-identical)
+            else: Eb = jnp.sum(Aw*_plate_density(dxx, dyy, dxy, D, nu, aniso))
         Esp = 0.5*spring_w*jnp.sum(((X - x0)[bnd]**2).sum(1)) if bnd is not None else 0.0
         return Es, Eb, Esp
     def U(x, th0):
@@ -156,7 +167,7 @@ def _hinge_angle(xi, xj, xk, xl):
     ev = xj - xi; eh = ev/jnp.sqrt(ev @ ev + 1e-30); n1 = jnp.cross(xj - xi, xk - xi); n2 = jnp.cross(xi - xj, xl - xj)
     n1 = n1/jnp.sqrt(n1 @ n1 + 1e-30); n2 = n2/jnp.sqrt(n2 @ n2 + 1e-30); return jnp.arctan2(-(jnp.cross(n1, n2) @ eh), n1 @ n2)
 
-def make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hinge'):
+def make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hinge', aniso=None):
     """Exact sparse Hessian of the energy of make_energy (solver='newton', added 2026-11-27). The energy is a sum of element terms: membrane per triangle (3 vertices), bending per hinge (4 vertices,
     'hinge') or per interior triangle (its 3 vertices + the 3 vertices across its edges, 'plate'), springs per boundary vertex. Each element Hessian is taken by JAX (vmap of jax.hessian) and added into one
     CSR matrix whose pattern is built once. Returns hess(x, th0) -> scipy.sparse.csr_matrix (3n, 3n). Checked against the JAX Hessian-vector product of the full energy in tests/test_shell_newton.py."""
@@ -181,7 +192,9 @@ def make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hi
             V6[r_] = vs; loc[r_] = [[vs.index(v) for v in hin[Hh[t, s_], :4]] for s_ in range(3)]
         def pb(P, lc, Gi, Aw_, t0):
             th = jnp.stack([_hinge_angle(P[lc[s_, 0]], P[lc[s_, 1]], P[lc[s_, 2]], P[lc[s_, 3]]) for s_ in range(3)]); kv = Gi @ th
-            dxx, dyy, dxy = kv[0] - t0[0, 0], kv[1] - t0[1, 1], kv[2] - t0[0, 1]; return Aw_*0.5*D*(nu*(dxx + dyy)**2 + (1 - nu)*(dxx**2 + dyy**2 + 2*dxy**2))
+            dxx, dyy, dxy = kv[0] - t0[0, 0], kv[1] - t0[1, 1], kv[2] - t0[0, 1]
+            if aniso is None: return Aw_*0.5*D*(nu*(dxx + dyy)**2 + (1 - nu)*(dxx**2 + dyy**2 + 2*dxy**2))          # unchanged expression (bit-identical)
+            return Aw_*_plate_density(dxx, dyy, dxy, D, nu, aniso)
         sets.append((V6, jax.jit(jax.vmap(jax.hessian(pb))), (jnp.array(loc), jnp.array(Ginv[it]), jnp.array((A0*wt)[it])), it))
     rows, cols = [], []
     for V, _, _, _ in sets:
@@ -275,7 +288,7 @@ def stability(x, th0, hess, k=10):
     w = eigsh(Hs.tocsc(), k=k, sigma=-1e-6*d, which='LM', return_eigenvectors=False); return np.sort(w), d
 
 def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20, maxiter=400, springs=0.0, seed=0, verbose=True, kx=None, ky=None, bending='hinge', snapshots=None,
-         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False, orient=None, init=None):
+         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False, orient=None, init=None, aniso=None):
     """kx, ky: natural curvatures of a digit-1 stitch (1/length, > 0 bends toward +z); digit 2 gets the negatives. None = the paper's (-kappa, +kappa).
     bending: 'hinge' (default, bit-identical to every earlier run) or 'plate' (see make_energy). log rows: (growth s, U, iterations, z-range, largest |gradient| at the end of the step, L-BFGS status);
     the last two were added 2026-11-26 (task 32: a step that ends at the iteration cap is not converged; the gradient says how far from it).
@@ -297,8 +310,8 @@ def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20
     bnd = None
     if springs > 0:
         gx, gy = nx*sub + 1, ny*sub + 1; idx = np.arange(len(X0)).reshape(gy, gx); bnd = np.unique(np.r_[idx[0], idx[-1], idx[:, 0], idx[:, -1]])
-    vg, U = make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending)
-    hess = make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending) if (solver in ('newton', 'fire+newton') or check_stability) else None; lam = 1e-3
+    vg, U = make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending, aniso=aniso)          # aniso: None (default) or orthotropic plate ratios (claude2 sandbox)
+    hess = make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending, aniso=aniso) if (solver in ('newton', 'fire+newton') or check_stability) else None; lam = 1e-3
     x = X0.copy(); x[:, 2] += 1e-3*np.random.default_rng(seed).standard_normal(len(x)); x = x.ravel(); log = []
     if init is not None:          # session 2 (stuck-fold test): start from a given folded sheet (same grid) instead of the flat one with tiny random bumps
         init = np.asarray(init, float).reshape(-1)
