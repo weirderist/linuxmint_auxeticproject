@@ -88,7 +88,8 @@ def main():
         import shell_sim as ss
         print('shell stage: %d x %d stitches, sub %d, %d growth steps, h %.4g, digit-1 curvature kx %.4g ky %.4g (1/mm, > 0 toward +z)' % (len(s['matrix'][0]) * s['tiles'], len(s['matrix']) * s['tiles'], s['sub'], s['steps'], h, *kxy), flush=True)
         extra = {k: s[k] for k in ('bending', 'solver', 'check_stability') if k in s}
-        if s.get('curvature_orient'): extra['orient'] = dict(s['curvature_orient'])          # opt-in boundary-oriented curvature (2026-12-13, REPORT_NOTES 6.27)          # shell2 keys (2026-11-27); absent for shell1, whose call is unchanged
+        if s.get('curvature_orient'): extra['orient'] = dict(s['curvature_orient'])
+        if s.get('boundary_soft'): extra['soft'] = dict(s['boundary_soft'])          # session 2: compliant knit/purl boundaries (REPORT_NOTES 6.36)          # opt-in boundary-oriented curvature (2026-12-13, REPORT_NOTES 6.27)          # shell2 keys (2026-11-27); absent for shell1, whose call is unchanged
         if s.get('bending_aniso'): extra['aniso'] = dict(s['bending_aniso'])          # claude2 sandbox 2026-12-13: orthotropic plate {d11, d22, d12, d66} x D (needs bending 'plate'); absent = unchanged
         if s.get('init_shell'): extra['init'] = np.load(os.path.join(os.path.dirname(os.path.abspath(g.settings)), s['init_shell']))['X']          # session 2: start from another run's folded sheet (stuck-fold test)
         st = []; extra.update(stats=st) if extra.get('check_stability') else None
