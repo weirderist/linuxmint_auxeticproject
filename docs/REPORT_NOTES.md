@@ -1015,3 +1015,11 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   jaw by eps_grip x the jaw-CENTROID distance. stretch_test now records gauge_jaws_mm and gauge_inner_mm at step 0, and the Hu / Anas protocol curves
   use extension / inner gauge (with --grip 4 on a 24-row piece the centroid distance is ~20 % longer than the inner gauge, so the grip strain would
   otherwise read ~20 % low).
+
+### 6.31 Open check on the Liu C12-W12 matrix (session 2, 19:35)
+- The model's Liu matrix (decoded 12-12 from the PDF image): chevron stripes, 12 face + 12 reverse loops per course, shifted 1 wale per course,
+  reversing every 12 courses; in the as-knit layout (CPI / WPI 22 / 16, Pattern 1's values, UNSOURCED for Liu) a stripe boundary lies at
+  atan(C/W) = 36 deg to the course line. Liu's Table 1 facet angle gamma (angle BAD of the parallelogram facet, constant in the rigid model) is
+  1.23 rad = 70 deg, with sides a = 1.6 cm, b = 1.8 cm. Which knit directions AB and AD follow is shown only in Fig. 1(b) (the text extraction lost
+  the symbols), so it is NOT yet checked whether the decoded slope gives Liu's gamma. Session 3: read Fig. 1(b) / Fig. 2 from the rendered PDF page
+  and check (i) the shift per course, (ii) gamma from the as-knit layout, before trusting any Liu fold. Same check for the Anas zigzag (Fig. 1b).
