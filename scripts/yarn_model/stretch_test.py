@@ -115,6 +115,7 @@ def main():
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
     A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
     A.add_argument('--hold-probe', action='store_true', help='with --hold: first print the energy for UNIFORM shifts of all free points along the pull (a slow mode check, 2026-12-12); the state is not changed by the probe')
+    A.add_argument('--clamp-flat', type=int, default=0, help='K 2026-12-13 ("you have to clamp flat the two ends"): before step 0, move the clamped end rows in N stages from their folded position to their FLAT built (as-knit) shape, rigidly placed at the centroid of each clamp, relaxing after each stage, as a jaw presses the fabric end flat. 0 = off (old runs: clamps held as folded). N and the as-knit jaw width are UNSOURCED choices')
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
@@ -169,7 +170,7 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside))          # a resume must match (checkpoints)
+    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat))          # a resume must match (checkpoints)
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -228,11 +229,21 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
+        sc = dict({'clamp_flat': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded
+        if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
+        g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
         if bad: sys.exit('--resume: the checkpoint was made with other settings (%s: %s vs now %s); start a new test in a new folder' % (', '.join(bad), [sc.get(k) for k in bad], [cfg[k] for k in bad]))          # incl. checkpoints from before the material clamps (2026-12-11)
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
     if S is None or S['phase'] == 'settle':
+        if S is None and g.clamp_flat > 0:          # flat jaws (K 2026-12-13): each clamped row goes to its built (flat) shape, translated to the clamp's current centroid
+            P0 = getP(); T = P0.copy()
+            for idx in (nearv, farv): T[idx] = Pb[idx] - Pb[idx].mean(0) + P0[idx].mean(0)
+            for k in range(1, g.clamp_flat + 1):
+                t = k/g.clamp_flat; Q = getP(); Q[near | far] = (1 - t)*P0[near | far] + t*T[near | far]; setP(Q); Ek, ck, sk = solve(g.settle)
+                print('clamp flat %d/%d: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s' % (k, g.clamp_flat, Ek, 100*emax(), sim.crossings, ck, sk), flush=True)
+            rec['clamp_flat'] = dict(stages=g.clamp_flat, rounds_each=g.settle, rule='clamped rows = built (flat) shape translated to the clamp centroid')
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
         while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
             E0, c0, s0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, s0=s0, E0=E0)
