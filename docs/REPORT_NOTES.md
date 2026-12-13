@@ -685,6 +685,10 @@ Every number below was measured in this project unless a source is named. UNSOUR
   boundary creases across the pull open 72 -> 49 deg (-23), same-type cells 29 -> 22 deg. So the pleats do not open: the stripe zigzag straightens
   (creases across the pull flatten) and the widening comes with it. (crease_angles.py read tiled builds as one repeat until 2026-12-13; fixed;
   the strip and 8 x 8 numbers of 6.13 are untiled and unchanged.)
+  FIRST YARN BREAK (12-13 09:05): grip 0.836, 100.4 N tared, tape +92.0 % long, +1.9 % wide (3-D +2.6 %), nu -0.020; one segment in course 23 next
+  to the far clamp (0.985 of the gauge); clamp imbalance median 0.02 of the force. So the tape-mark nu stays NEGATIVE (-0.22 .. -0.02) from 5 % to
+  the break. CAVEAT: the piece's overall extent across (eps_trans_extent) narrows -20 % at the break: the widening is in the middle (tape) region
+  only, while the free edges draw in; and the centroid-line width (width_split) gives -4 % at grip 0.83 (network -45 %, folds +74 %).
   Figure: docs/img/wale_pulls.png (the three model wale pulls; same colour = same run, dots = steps whose clamp forces do not balance).
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
