@@ -1204,3 +1204,12 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   saddles. The search inside the continuum shell is exhausted for now; per the plan, the fold guide will be frozen at the stop date (16 Dec) and
   the one-way zigzag fold reported as a measured limitation unless session 3 finds a new mechanism (e.g. the yarn model folding WITHOUT the shell,
   or loop-level effects at diagonal boundaries).
+
+### 6.40 Yarn-resolution check, part 1: the fold (session 2, 02:45 14 Dec; advice K relayed 12-13 19:50)
+- Anas zigzag, ONE 12 x 12 repeat, identical settings (lbfgs, 80 outer / 80 settle rounds), yarn point spacing 1.0 R vs 0.5 R:
+  | spacing | fold ratio courses / wales | unravel at the cut sides, max (loop lengths) | run time |
+  | 1.0 R (fold-res-anas12-d10) | 0.956 / 0.581 | 0.48 | 1.8 h |
+  | 0.5 R (fold-res-anas12-d05) | 0.963 / 0.563 | 0.31 | 4.6 h |
+- The FOLD does not depend on the point spacing (ratios within 0.02); the cut-side unravelling is somewhat smaller at the finer spacing (beaded
+  contact lets loops slip a little more at 1.0 R). Part 2 = the course pulls with folded clamps (stretch-res-anas12-d10-fc running,
+  stretch-res-anas12-d05-fc queued): does the cross-contraction change?
