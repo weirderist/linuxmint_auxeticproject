@@ -667,7 +667,12 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - The full-scale Liu build's shell guide (48 x 48, webui/results/fold-LiuC12W12-48x48-s1/shellrun) does the same: plan 76.2 x 55.4 -> 33.3 x 56.1 mm,
   fold turn 1.08 rad against 0.15 rad. The Pattern 1 strip (rectangular blocks) does fold both ways (0.33 / 0.59), so the one-way result is
   specific to the zigzag bands: the face / reverse stripes run up the wales, and only the folds between stripes form.
-  Pulls (wale, then course) are running; results to follow.
+- WALE PULL (laptop, along the pleat walls; first steps, 12-13 05:45): AUXETIC at small strain. Tape eps_long / eps_trans / nu: 0.053 / +0.011 / -0.21,
+  0.106 / +0.023 / -0.22, 0.160 / +0.028 / -0.18, 0.214 / +0.028 / -0.13, 0.268 / +0.026 / -0.10, 0.325 / +0.022 / -0.07, 0.383 / +0.018 / -0.05;
+  force 0.23 -> 1.83 N, height range 9.4 -> 7.6 mm (the pleats flatten), clamp imbalance 0.01-0.02 (equilibrated), but every step ends at its
+  20-round cap (snapshots). The piece widens up to +2.8 % and then narrows back: the first negative Poisson's ratio of any model run, with the
+  trend of the published curves (largest |nu| at small strain, falling toward 0). It comes in the direction ALONG the pleats, where pulling
+  straightens the zigzag stripes and so pushes the pleat walls apart. Still running to the first break; course pull on Kaggle CPU.
 - Contrast, Anas 2022 cotton zigzag (Fig. 1b decoded, 24 x 24, same shell settings, run locally 12-13 04:07, scratchpad shell_zigzag): fold turn
   0.61 rad across the courses' direction and 0.59 rad the other way ('both'), plan 24.0 x 18.3 -> 23.6 x 13.9 mm, 6.8 mm thick. So the shell CAN
   fold a zigzag two ways; Liu's half-scale bands (6-stitch stripes with a 1-wale shift per course) give the accordion, Anas's chevron bands do not.
