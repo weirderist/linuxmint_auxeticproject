@@ -1159,3 +1159,19 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   knit/purl boundaries lets creases localise there (rigid facets + soft creases = Miura kinematics; cf. Jeong 2025, rigid panels needed).
 - Also fetched: stretch-P1strip-c3-s2 (strip course pull, folded clamps, unsettled guide): grip 2.10, nu +0.039, no break; NOT resumed (default:
   old clamping + unsettled guide, superseded).
+
+### 6.37 Compliant boundaries do not make the second fold family either (session 2, fetched 00:20 14 Dec; webui/results/shell-orient-soft_<job>)
+| run (boundary bending x factor) | Liu courses / wales | Anas courses / wales | P1 courses / wales |
+| std | 0.437 / 1.013 | 0.982 / 0.761 | 0.612 / 0.270 |
+| soft 0.3 | 0.119 / 1.002 | 0.976 / 0.788 | 0.558 / 0.235 |
+| soft 0.1 | 0.248 / 0.998 | 0.965 / 0.762 | 0.688 / 0.607 |
+| soft 0.1 + ky/|kx| 1.87 | 0.273 / 0.822 (SADDLE: unstable) | 0.998 / 0.355 | - |
+- Softer boundaries localise the creases but along the SAME family (Liu's accordion deepens to 0.12); the only partial two-way state is unstable.
+- SUMMARY OF THE FOLD-GUIDE SEARCH (6.32-6.37): within Niu's continuum shell, none of (i) Niu's own tuning range (h, kappa), (ii) settling,
+  (iii) a boundary-oriented saddle, (iv) sourced unequal curls (Amanatides wool, Ucar cotton), (v) compliant boundaries (Singal) gives Liu's or
+  Anas's zigzag the two fold families measured on the real fabrics; Pattern 1 (axis-aligned blocks) folds two ways throughout. This is a
+  documented limitation of the per-stitch-curvature shell as a fold guide for DIAGONAL knit/purl boundaries, consistent with Niu's own Miura
+  pattern folding along axis lines (6.23) and Sun/Pepper/Breen's zigzag folding one way (6.27).
+- NEXT (decisive for the headline, data-driven): guide the yarn fold with the MEASURED geometry instead of the shell: a rigid Miura sheet built
+  from Liu's Table 1 (a, b, gamma, theta_0) with its creases on the pattern's knit/purl boundaries; fold the yarn model along it and pull with
+  jaws. That separates the two questions: does the model fold like the fabric (shell: no) and, folded like the fabric, does it give Liu's nu?
