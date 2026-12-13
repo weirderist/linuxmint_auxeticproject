@@ -772,3 +772,15 @@ TM axis is present".
   The run was then stopped by Claude Code for low memory. --clamp-flat is REMOVED from Simulate's defaults again and marked unusable on deep
   folds. A jaw that presses the end flat needs another rule (for example squeezing the height at the current width, or opening several rows
   gradually over many more stages); not built. All pulls so far keep the clamps in their folded shape, and the results stand with that caveat.
+
+### 6.20 Flat clamps rebuilt (2026-12-13 afternoon; K: 'when you flat clamp the top and bottom edges, the folds are unravelled and the body looks like
+the classic auxetic body shape: a waist in the centre when relaxed, which pops out when stretched')
+- stretch_test --clamp-flat N now (1) gives the free points a start guess that fades the clamp displacement linearly to zero over --clamp-flat-decay
+  rows (3, UNSOURCED; a guess only, the relaxation sets the waist) and (2) undoes and halves any stage that breaks a yarn (> 7 %) or passes yarns through
+  each other. Tested (tests/test_clamp_flat.py).
+- Laptop check on the Liu half-scale piece, wale clamps (end courses opened from ~13 mm to the 38 mm as-knit width), 10 stages of 20 rounds:
+  t 0.1 .. 0.5 largest yarn strain 0.08 / 0.16 / 0.24 / 0.33 / 0.43 %, 0 pass-throughs, energy 35 -> 1316; the stage 0.5 -> 0.6 reached 177 % and was
+  undone and halved (as designed); then Claude Code stopped the run for low memory (two solvers on the laptop). So the rebuilt ramp opens the ends
+  half-way without damage; whether it reaches fully flat is decided by the GPU runs below.
+- Runs: Liu half WALE with flat clamps on Kaggle GPU (stretch-LiuHalf-flatw-g2, 2.5 h cap; queued) and Liu half COURSE with flat clamps on Google Colab
+  T4 (colab job liu-half-course-flat, started 14:01 by K, device cuda:0).
