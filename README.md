@@ -77,5 +77,7 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
 
 ## Known gaps
 - No twist drive: Z and S twist curl differently in real yarn (Hasani et al. 2014), not in the model.
+- Clamps: all pulls so far hold the end rows in their FOLDED shape. Real jaws press the ends flat, which opens the folds there and gives the
+  piece a waist (K); `stretch_test --clamp-flat N` does this gradually and is being run on the Liu half-scale piece (REPORT_NOTES 6.19).
 - Many stretch steps end at their round cap. Those points are snapshots, not equilibria, and the graphs say so.
 - Several numerical constants (contact penalty, stall rule, step sizes) and the shell settings are UNSOURCED; see the parameter table.
