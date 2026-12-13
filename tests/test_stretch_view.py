@@ -25,6 +25,7 @@ for n in ('graphs_vs_force.png', 'nu_curve.png', 'map_grip0.500.png', 'other.png
 (d / 'stretch_summary.json').write_text(json.dumps(dict(direction='course')))
 s = c.get('/api/results/stretch-test1/state').json().get('stretch')
 check('stretch view: two rows, numbers parsed, empty nu is None', s and len(s['rows']) == 2 and s['rows'][1]['nu'] == 0.044 and s['rows'][0]['nu'] is None and s['rows'][1]['converged'] is True, s and s['rows'])
+check('stretch view: every calculated column for the page table (force, imbalance, 3-D / extent strain, z range, stalled)', s and s['rows'][1]['force_N'] == 0.2 and s['rows'][1]['force_imbalance_N'] == 0 and s['rows'][1]['eps_trans_3d'] == 0 and s['rows'][1]['z_range'] == 1 and s['rows'][1]['stalled'] is False and s['rows'][1]['imbalance_ratio'] is None, s and s['rows'][1])
 check('stretch view: graphs, maps, notes, direction', s and s['graphs'] == ['graphs_vs_force.png', 'nu_curve.png'] and s['maps'] == ['map_grip0.500.png'] and s['notes'] == ['a note'] and s['direction'] == 'course')
 with open(d / 'graphs_vs_force.csv', 'a') as fh: fh.write('step,0.6,x,0,inf,-0.03,0,0,1,0.0003,False,False,0.25,nan' + chr(10))          # malformed / non-finite cells
 r = c.get('/api/results/stretch-test1/state'); s2 = r.json().get('stretch') if r.status_code == 200 else None

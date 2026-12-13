@@ -5,7 +5,7 @@
 <header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
 <span class="seg"><button id="bBase" class="on">Baseline</button><button id="bRelax" disabled>Relaxed</button></span>
 <span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="no colour">No colour</button><button id="bColLoop" title="loop length migration: rest length of each loop against its own as-built value where the run saved it (relaxed_l0.csv), otherwise geometric arc length / as-built mean (does not show migration)">Loop length</button><button id="bColStrain" title="fabric strain map: area change of each stitch against the build, from the stitch centres (the baseline is the build, so 0)">Strain</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
-<button id="bReset">Reset view</button> <button id="bFull" title="3D view full screen (Esc or again to return)">&#x26F6; Full screen</button></header>
+<button id="bGraphs" title="swap the 3-D view for the stretch-test graphs and the table of every calculated value (again to return)">Strain graphs</button> <button id="bReset">Reset view</button> <button id="bFull" title="3D view full screen (Esc or again to return)">&#x26F6; Full screen</button></header>
 <main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div>
 <div id="cmp" hidden><div class="ch"><b>Comparison</b><span class="grow"></span><span class="seg"><button data-c="none">No colour</button><button data-c="loop" title="loop length migration">Loop length</button><button data-c="strain" title="fabric strain per stitch against the build">Strain</button></span><button id="bCmpClose">Close</button></div><div class="body"><div id="cmpGl"></div><div class="panes">
  <div class="pane" data-v="baseline"><div class="ph"><b>Baseline</b><span class="pc"></span><span class="grow"></span><button class="fs" title="full screen (again to return)">&#x26F6;</button></div><div class="pv"></div><div class="pm" hidden></div><div class="legend" hidden></div></div>
@@ -45,6 +45,7 @@
  <button id="sReset">Reset view settings</button>
 </details>
 </div>
+<div id="gview" hidden><div class="btnrow"><span class="seg" id="gPulls"></span><span class="grow"></span><button id="gCsv" title="the rows of the table below as a CSV file">Download CSV</button></div><div id="gsum" class="note"></div><div id="gcharts" class="charts"></div><div id="gtab" class="tw"></div><div id="gtip" hidden></div></div>
 <details id="mainStretch" open hidden><summary>Stretch test to break: Poisson's ratio and strain graphs</summary><div id="mainStretchBody" class="note"></div></details>
 <pre id="info"></pre></div></main>
 <dialog id="newDlg"><div class="dh"><b>New</b><span class="seg" id="nKind"><button id="nKYarn" class="on">Yarn mesh</button><button id="nKShell" title="one pure-shell run with the shell2 settings (plate bending, FIRE); not part of any campaign">Shell</button></span><button id="nClose">Close</button></div>
@@ -145,6 +146,7 @@ function drawPanes() {          // one canvas, one viewport per pane (no second 
 }
 function resize() {
   const host = renderer.domElement.parentNode || view, w = host.clientWidth, h = host.clientHeight || 1;          // the canvas lives in the comparison window while it is open
+  if (!w) return;          // hidden behind the strain graphs: keep the last size (a 0 px canvas gives a broken camera)
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); invalidate();
 }
 new ResizeObserver(resize).observe(view); new ResizeObserver(resize).observe($('#cmpGl')); resize();
@@ -442,6 +444,7 @@ new ResizeObserver(invalidate).observe($('#cmp')); $('#cmp .panes').addEventList
 document.querySelectorAll('#cmp .ch [data-c]').forEach(b => b.onclick = () => setColour(b.dataset.c)); $('#bCmpClose').onclick = () => setCmp(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && cmpOn && !document.fullscreenElement) setCmp(false); });
 function setCmp(on) {
+  if (on && graphsOn) setGraphs(false);
   cmpOn = on; $('#cmp').hidden = !on; $('#bCmp').classList.toggle('on', on); $('#legend').hidden = true; setColButtons();
   (on ? $('#cmpGl') : view).prepend(renderer.domElement); resize();          // one canvas: it moves into the window while the window is open
   if (on) { refreshPanes(); renderSuite(true); } else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); paint(shown, current, variant, mode); }
@@ -529,6 +532,56 @@ function renderStretch(sx, box = $('#cmpStretch'), body = $('#cmpStretchBody')) 
     r.oninput = show; show(); w.append('Strain maps: ', r, lab, m); body.append(w);
   }
 }
+
+// ---- strain graph viewer (K 2026-12-13): swaps the 3-D view for interactive graphs of the stretch test to break and a table of every calculated value
+let graphsOn = false, gPull = '', gSig = '';
+const G_COLS = [['kind', 'kind', v => v || '-', 'step = a grip step; first yarn break = interpolated to the break'], ['eps_grip', 'grip strain', 'pct', 'grip (jaw) displacement / gauge length'],
+  ['force_N', 'force (N)', 'N', 'mean grip force'], ['force_tared_N', 'tared force (N)', 'N', 'force less the force at zero grip strain'], ['force_imbalance_N', 'imbalance (N)', 'N', 'sum of the two grip reactions (0 at equilibrium)'],
+  ['imbalance_ratio', 'imbalance ratio', v => v == null ? '-' : (+v).toFixed(2), '|imbalance| / force'], ['eps_long', 'long. strain', 'pct', 'longitudinal strain of the tape rectangle'],
+  ['eps_trans', 'trans. strain (plan)', 'pct', 'transverse strain of the tape rectangle, in plan'], ['eps_trans_3d', 'trans. strain (3-D)', 'pct', 'transverse strain measured along the fabric surface'],
+  ['eps_trans_extent', 'trans. strain (extent)', 'pct', 'change of the overall width of the piece'], ['nu', '\u03bd', v => v == null ? '-' : (+v).toFixed(3), 'Poisson\u2019s ratio = \u2212transverse / longitudinal strain; < 0 is auxetic'],
+  ['z_range', 'height range', v => v == null ? '-' : (+v).toPrecision(4), 'thickness range (z) of the piece, model units'], ['max_yarn_strain', 'largest yarn strain', 'pct', 'largest axial strain of any yarn segment'],
+  ['converged', 'converged', v => v == null ? '-' : v ? 'yes' : 'no', 'no = the step stopped at the iteration limit (a snapshot)'], ['stalled', 'stalled', v => v == null ? '-' : v ? 'yes' : 'no', 'the step made no progress']];
+const gFmt = (f, v) => f === 'pct' ? (v == null ? '-' : (100 * v).toFixed(2).replace(/^-(0\.00)$/, '$1') + ' %') : f === 'N' ? (v == null ? '-' : (+v).toPrecision(3)) : f(v);
+const pullName = sx => sx.sub ? sx.sub.split('/').pop() + ' pull' : (sx.direction || '?') + ' pull (this result)';
+function setGraphs(on) {
+  graphsOn = on; $('#view').hidden = on; $('#gview').hidden = !on; $('#bGraphs').textContent = on ? '3-D model' : 'Strain graphs';
+  if (on) $('#gview').append($('#mainStretch')); else $('#gview').after($('#mainStretch'));          // the PNG graphs and strain maps go into the viewer with it, so the viewer keeps the full height
+  if (on) { if (cmpOn) setCmp(false); renderGraphs(true); } else { resize(); invalidate(); }
+}
+$('#bGraphs').onclick = () => setGraphs(!graphsOn);
+new ResizeObserver(() => { if (graphsOn) renderGraphs(); }).observe($('#gview'));
+function renderGraphs(force) {
+  if (!graphsOn) return;
+  const all = [st && st.stretch, ...((st && st.stretch_sub) || [])].filter(Boolean), W = $('#gcharts').clientWidth;
+  if (!all.some(sx => pullName(sx) === gPull)) gPull = all.length ? pullName(all[0]) : '';
+  const sig = current + gPull + W + JSON.stringify(all); if (!force && sig === gSig) return; gSig = sig;
+  const sx = all.find(x => pullName(x) === gPull), seg = $('#gPulls'); seg.textContent = '';
+  all.forEach(x => { const b = document.createElement('button'); b.textContent = pullName(x); b.classList.toggle('on', x === sx); b.onclick = () => { gPull = pullName(x); renderGraphs(true); }; seg.append(b); });
+  $('#gCsv').disabled = !sx; $('#gcharts').textContent = ''; $('#gtab').textContent = '';
+  if (!sx) { $('#gsum').textContent = current ? 'No stretch test in this result yet. Simulate runs the stretch test to break along the wales and the courses; a stretch-test result shows its own pull.' : 'Select a result.'; return; }
+  const rows = sx.rows || [], F = r => r.force_tared_N != null ? r.force_tared_N : r.force_N, brk = rows.find(r => r.kind === 'first yarn break'), steps = rows.filter(r => r.kind !== 'first yarn break'), nus = rows.map(r => r.nu).filter(v => v != null);
+  $('#gsum').textContent = gPull + ': ' + steps.length + ' grip steps, ' + steps.filter(r => r.converged).length + ' converged. ' + (nus.length ? '\u03bd from ' + Math.min(...nus).toFixed(3) + ' to ' + Math.max(...nus).toFixed(3) + '. ' : '') +
+    (brk ? 'First yarn break at grip strain ' + gFmt('pct', brk.eps_grip) + ', force ' + gFmt('N', F(brk)) + ' N.' : 'No yarn break yet.') + ' Filled point = converged step, hollow = not converged (a snapshot), diamond = first yarn break. Hover a point for its values.';
+  const tip = r => G_COLS.map(([k, h, f]) => h + ': ' + gFmt(f, r[k])).join('\n');
+  const chart = (xf, yf, xlabel, ylabel) => { const c = document.createElement('div'); c.className = 'chart'; $('#gcharts').append(c);
+    const pts = rows.filter(r => xf(r) != null && yf(r) != null && isFinite(xf(r)) && isFinite(yf(r))).map(r => r === brk ? { x: xf(r), y: yf(r), cls: 'g2', shape: 'diamond', tip: tip(r) } : { x: xf(r), y: yf(r), cls: r.converged ? 'g0' : 'g0 hol', tip: tip(r) });
+    c.innerHTML = ChartKit.scatter(pts, { xlabel, ylabel, line: true }, ChartKit.size(c));
+    c.querySelectorAll('.mk').forEach(m => { const t = m.querySelector('title'); if (t) { m.dataset.tip = t.textContent; t.remove(); } }); };          // own tooltip instead of the slow native one
+  const pc = k => r => r[k] == null ? null : 100 * r[k], fl = 'tared force (N)';
+  chart(F, r => r.nu, fl, 'Poisson\u2019s ratio \u03bd'); chart(F, pc('eps_long'), fl, 'longitudinal strain (%)'); chart(F, pc('eps_trans'), fl, 'transverse strain (%)'); chart(pc('eps_long'), r => r.nu, 'longitudinal strain (%)', 'Poisson\u2019s ratio \u03bd');
+  const t = document.createElement('table'), hr = t.createTHead().insertRow(), tb = t.createTBody();
+  G_COLS.forEach(([k, h, f, ti]) => { const th = document.createElement('th'); th.textContent = h; th.title = ti; hr.append(th); });
+  rows.forEach(r => { const tr = tb.insertRow(); if (r === brk) tr.className = 'brk'; G_COLS.forEach(([k, h, f]) => { tr.insertCell().textContent = gFmt(f, r[k]); }); });
+  $('#gtab').append(t);
+  $('#gCsv').onclick = () => { const ks = G_COLS.map(c => c[0]), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ks.join(',') + '\n' + rows.map(r => ks.map(k => r[k] == null ? '' : r[k]).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
+    a.download = current + '_' + gPull.split(' ')[0] + '_stretch.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+}
+$('#gcharts').addEventListener('mousemove', e => { const m = e.target.closest && e.target.closest('.mk'), tp = $('#gtip'); if (!m || !m.dataset.tip) { tp.hidden = true; return; }
+  tp.textContent = m.dataset.tip; tp.hidden = false; const w = tp.offsetWidth, h = tp.offsetHeight;
+  tp.style.left = Math.max(4, Math.min(innerWidth - w - 4, e.clientX + 14)) + 'px'; tp.style.top = Math.max(4, Math.min(innerHeight - h - 4, e.clientY + 14)) + 'px'; });
+$('#gcharts').addEventListener('mouseleave', () => { $('#gtip').hidden = true; });
 
 // ---- simulate panel
 document.addEventListener('wheel', e => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'number' && document.activeElement === t) t.blur(); }, { passive: true });   // scrolling over a focused number box scrolls the page instead of changing the value
@@ -677,7 +730,7 @@ async function pollState() {
     if (!r.ok) { if (current === id) { timer = null; tickTimer(); $('#simProg').hidden = true; $('#simState').textContent = 'Simulation: status unavailable (server error ' + r.status + ')'; } return; }      // never leave the last running readout and timer on screen
     const s = await r.json(); if (current !== id) return;
     const was = prevRun; st = s; prevRun = s.running; markSrv(true); timer = { base: s.elapsed, at: performance.now(), running: s.running }; tickTimer(); if (s.running || $('#logBox').open) loadLog();
-    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); refreshPanes();
+    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); renderGraphs(); refreshPanes();
     if (was && !s.running) {                                   // the job that was running a moment ago has ended
       await poll(); loadLog();
       if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });
@@ -702,7 +755,7 @@ $('#bAxis').onclick = () => { mode = 'axis'; if (current) show(current, false); 
 $('#bBase').onclick = () => { variant = 'baseline'; if (current) show(current, true); };
 $('#bRelax').onclick = () => { variant = 'relaxed'; if (current) show(current, true); };
 $('#bReset').onclick = () => { if (shown) fit(shown); };
-$('#bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if ($('#view').requestFullscreen) $('#view').requestFullscreen().catch(e => toast('Full screen not available: ' + e)); };
+$('#bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else { const v = graphsOn ? $('#gview') : $('#view'); if (v.requestFullscreen) v.requestFullscreen().catch(e => toast('Full screen not available: ' + e)); } };
 
 fetch('/api/config').then(r => r.json()).then(c => { CFG = c; setupSim(); }).catch(() => {});
 const fmtDur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };

@@ -522,7 +522,9 @@ def _stretch_view(d):
     try:
         with open(d / "graphs_vs_force.csv", newline="") as fh: rows = list(csv.DictReader(fh))
     except (OSError, csv.Error, UnicodeDecodeError): rows = []
-    keep = [{k: num(r.get(k)) for k in ("eps_grip", "force_tared_N", "eps_long", "eps_trans", "nu", "max_yarn_strain")} | {"converged": r.get("converged") == "True", "kind": r.get("kind")} for r in rows]
+    tf = {"True": True, "False": False}          # an empty cell (the interpolated break row) stays None
+    keep = [{k: num(r.get(k)) for k in ("eps_grip", "force_N", "force_tared_N", "force_imbalance_N", "imbalance_ratio", "eps_long", "eps_trans", "eps_trans_3d", "eps_trans_extent", "nu", "z_range", "max_yarn_strain")}
+            | {"converged": tf.get(r.get("converged")), "stalled": tf.get(r.get("stalled")), "kind": r.get("kind")} for r in rows]
     rs = _read_json(d / "report_summary.json") or {}
     maps = sorted(p.name for p in d.glob("map_grip*.png"))
     graphs = [n for n in ("graphs_vs_force.png", "nu_curve.png") if (d / n).is_file()]
