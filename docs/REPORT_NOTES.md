@@ -855,3 +855,10 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   source; and for Pattern 1 (axis-aligned blocks) the rotation SWAPS kx / ky at the horizontal boundaries, which would change Pattern 1's
   accepted fold. SESSION 3: find the physical basis (literature on knit / purl boundary curl, Liu Fig. 3, Mahadevan's checkerboards), test the
   rule on Pattern 1 and Anas, then a yarn fold + course pull of Liu half-scale with it.
+- EVIDENCE AGAINST the oriented rule (read 12-13 ~16:50, Niu, Dion & Kamien 2024, arXiv:2408.08409, the source of the shell's per-stitch
+  curvature): natural curvature b0 = -diag(kx, ky), axis-aligned and fixed per stitch type; 'interfaces between regions of knit and purl stitches
+  often do not correspond to regions of large fabric curvatures or folds'; for their knit / purl Miura-Ori pattern (Fig. 3a) the fold lines 'run
+  directly horizontally and vertically instead of following the diagonal interfaces' (simulation and knitted nylon sample; comparison only
+  visual). So the standard shell reproduces THAT paper's behaviour, and rotating the curvature is not supported in general. Liu's wool C12-W12
+  (Fig. 3b, parallelogram facets) does fold as a Miura: what differs (scale of the blocks: Liu 12 x 12 stitches vs the Miura-Ori of Niu; yarn;
+  the 3-day relaxation; tightness) is the open question for session 3. The oriented prototype stays a diagnostic, not a model change.
