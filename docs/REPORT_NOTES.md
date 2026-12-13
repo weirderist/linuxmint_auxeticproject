@@ -862,3 +862,5 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   visual). So the standard shell reproduces THAT paper's behaviour, and rotating the curvature is not supported in general. Liu's wool C12-W12
   (Fig. 3b, parallelogram facets) does fold as a Miura: what differs (scale of the blocks: Liu 12 x 12 stitches vs the Miura-Ori of Niu; yarn;
   the 3-day relaxation; tightness) is the open question for session 3. The oriented prototype stays a diagnostic, not a model change.
+- And on Pattern 1 the oriented rule changes the accepted fold drastically: strip shell guide (48 x 20) standard 19.4 x 14.9 mm of a flat 31.8 x
+  55.4 (ratios 0.61 / 0.27, fold turn 0.24 / 0.43 rad) -> oriented 30.9 x 40.3 mm (0.97 / 0.73). Rejected as a model change (12-13 16:50).
