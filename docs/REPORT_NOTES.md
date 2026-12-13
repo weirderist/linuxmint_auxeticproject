@@ -1092,3 +1092,19 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   bending_aniso, so a run using them would have guided the yarn along a different path (end_diff check only); it now uses the run's own curvatures
   and bending law, and refuses init_shell runs (diagnostics, not retraceable from flat). Measurement-based values for D22 / D11 and the curl ratio
   are still missing (as stated above); the options stay OFF until sourced.
+
+### 6.33 Shell calibration batch, Anas zigzag + Pattern 1 (session 2, fetched 20:50; webui/results/shell-orient-<job>; fold ratio = plan / flat)
+| run | Anas courses | Anas wales | P1 courses | P1 wales |
+| std (control) | 0.982 | 0.761 | 0.612 | 0.270 |
+| or1 (curvature_orient sigma 1) | 0.829 | 0.944 | 0.973 | 0.726 |
+| or2 (sigma 2) | 0.877 | 0.958 | 0.846 | 0.645 |
+| h05 (h x 0.5) | 0.991 | 0.811 | 0.659 | 0.873 |
+| k15 (kappa x 1.5) | 0.913 | 0.494 | 0.561 | 0.257 |
+| h05or1 | 0.859 | 0.947 | - | - |
+| k15or1 | 0.579 | 0.907 | - | - |
+- Controls reproduce the earlier shells exactly (Anas 0.982 / 0.761, P1 0.612 / 0.270): the batch is deterministic.
+- The boundary-oriented rule SWITCHES the Anas fold family (folds along the courses instead of the wales) instead of adding the second one, and it
+  destroys Pattern 1's two-way fold (0.97 / 0.73). No variant gives Anas two fold families. Consistent with 6.32: rotating the saddle restores the
+  crease drive along the diagonal boundaries but removes it along the axis-aligned ones; a two-family fold needs BOTH (a boundary term on top of the
+  per-stitch saddle, e.g. Sun / Pepper / Breen's transition rule), not a rotated saddle. curvature_orient stays OFF. kappa x 1.5 deepens Anas's
+  one-way fold and leaves Pattern 1 almost unchanged. Liu batch (13, incl. the seed / settling tests) still running.
