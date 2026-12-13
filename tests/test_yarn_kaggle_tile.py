@@ -26,6 +26,9 @@ with tempfile.TemporaryDirectory() as ws:
     assert got['jobs'][0]['script'] == 'fold' and got['gpu'] is False
     sys.argv = ['yarn_kaggle.py', 'push', 'F', '--job', 'p', '--solver fire']; yk.main(); sys.argv = sv
     assert 'script' not in got['jobs'][0] and got['gpu'] is True
+    sys.argv = ['yarn_kaggle.py', 'push', 'F', '--stretch', '--hours', '5', '--job', 'w', '--solver fire']; yk.main(); sys.argv = sv          # 2026-12-13: --hours caps the session
+    assert yk.HARD_S == 5*3600 and yk.BUDGET_S == 0.7*5*3600 and got['jobs'][0]['args'] == ['--solver', 'fire'], (yk.HARD_S, yk.BUDGET_S, got)
+    yk.HARD_S, yk.BUDGET_S = 11.5*3600, 8*3600
     yk.push = real_push
 
     # 2. real push (CPU) of a tile job and of a fold job

@@ -234,6 +234,8 @@ def main():
             for j in jobs: j['script'] = 'shellfold'
         if '--tile' in a:          # tile_sim.py on the folder's meta.json (endless tile: natural curvature kx, ky into tile_result.json); the arguments are tile_sim's (without --folder)
             for j in jobs: j['script'] = 'tile'
+        if '--hours' in a:          # 2026-12-13: a shorter session cap (e.g. the GPU quota left): jobs are stopped and packed before it, so the output is not lost when the quota ends the session
+            global HARD_S, BUDGET_S; HARD_S = float(a[a.index('--hours') + 1])*3600; BUDGET_S = min(BUDGET_S, 0.7*HARD_S)
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
         if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
