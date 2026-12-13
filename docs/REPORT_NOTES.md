@@ -788,3 +788,10 @@ the classic auxetic body shape: a waist in the centre when relaxed, which pops o
   half-way without damage; whether it reaches fully flat is decided by the GPU runs below.
 - Runs: Liu half WALE with flat clamps on Kaggle GPU (stretch-LiuHalf-flatw-g2, 2.5 h cap; queued) and Liu half COURSE with flat clamps on Google Colab
   T4 (colab job liu-half-course-flat, started 14:01 by K, device cuda:0).
+
+### 6.21 Anas cotton zigzag fold finished (Kaggle CPU, 2 sessions, fetched 12-13 15:00)
+- webui/results/fold-AnasZigzag-24x24-c1-s2: all 10 stages to fold 1.0 (largest yarn strain during the stages 2.1 %), 150 settle rounds, 0 pass-throughs;
+  'failed' only by the settle cap. Fold ratios (width_split --fold) 0.972 along the courses, 0.714 along the wales: it folds mainly across the
+  courses' TM axes (6.19), the OTHER way from the Liu piece; rigid Miura with these ratios: theta_0 0.80 rad, nu -0.96 at small strain.
+  Unravelled at the cut sides: strict median 0.02, max 0.56 loop lengths.
+- Course pull to the first break WITH FLAT CLAMPS pushed to Kaggle CPU (stretch-AnasZigzag-flatc-c1), to compare with Anas Fig. 14 (-0.20 at 10 %).
