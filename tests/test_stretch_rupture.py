@@ -39,4 +39,8 @@ with tempfile.TemporaryDirectory() as d:
     assert r.returncode == 0 and ('STOPPED after the first yarn break' in r.stdout or 'TORN' in r.stdout), r.stdout[-600:] + r.stderr[-800:]          # this fixture tears in its first break step
     rec2 = json.load(open(os.path.join(out2, 'stretch_summary.json'))); r2 = rec2['rows']; k = next(i for i, w in enumerate(r2) if w['breaks'] > 0)
     assert k == len(r2) - 1 and (rec2.get('stopped_at_first_break') or rec2.get('torn_at_grip_strain')) == r2[-1]['eps_grip'] and rec2.get('finished'), (k, len(r2), rec2.get('stopped_at_first_break'))          # nothing after the first break
+    out3 = os.path.join(d, 'st3'); r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out3, '--contact-outer', 'off', '--settle', '2', '--rounds', '4', '--stop-at-break', '--predictor', 'secant'], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-600:] + r.stderr[-800:]
+    r3 = json.load(open(os.path.join(out3, 'stretch_summary.json')))['rows']          # session 2: the secant predictor reaches the same equilibria as the material guess
+    assert len(r3) == len(r2) and all(abs(a_['force_N'] - b_['force_N']) <= 1e-3*max(1.0, abs(b_['force_N'])) for a_, b_ in zip(r3, r2) if not a_['breaks']), [(a_['force_N'], b_['force_N']) for a_, b_ in zip(r3, r2)]
 print('ALL OK')

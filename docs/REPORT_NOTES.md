@@ -953,3 +953,29 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   "curvature_orient": {"sigma": cells, "thresh": share} turns each triangle's saddle to the local knit / purl boundary normal (shell_sim.orient_angles,
   rest_tensor th=; plate bending only), passed by shell_run.py and by shell_fold's path recomputation. Session 3: run Liu full scale (12 x 12 blocks)
   and the Pattern 1 / Anas zigzag shells with and without it on Kaggle CPU before any default changes (6.23: it flattened the Pattern 1 strip guide).
+
+### 6.28 Faster routes to nu, eps_long, eps_trans from zero force to break (session 2, 19:20; K asked for an efficient way, with literature)
+What the literature uses, and what applies here (found by search 2026-12-13; only the parts named were read):
+1. PREDICTOR-CORRECTOR CONTINUATION (the standard way to follow a quasi-static load path; Allgower & Georg, Numerical Continuation Methods, Springer
+   1990 / SIAM 2003, paid, not downloaded): each step starts from a PREDICTION of the next equilibrium (tangent or secant extrapolation of the path)
+   and a corrector (the solver) only removes the small error. The model's steps started from an affine guess (every free point shifted in proportion
+   to its material position), which ignores how the folds actually move, so each step re-solved the whole unfolding. BUILT: stretch_test
+   --predictor secant (the previous step's increment, scaled; the jaws still move exactly); same equilibria on the rupture test fixture
+   (tests/test_stretch_rupture.py); OPT-IN until a benchmark pull shows its round counts and its curve against the default (with friction the
+   start guess could select a different equilibrium in principle). Expected gain: fewer rounds per step, most where the grip-balance loop (6.25)
+   would otherwise take extra solves.
+2. RELAXATION BEFORE LOADING, THEN QUASI-STATIC STEPS (Ding et al., arXiv:2307.12360, explicit yarn-level dynamics of knits: relax as the
+   experiment does, then pull quasi-statically; J-shaped curve from bending- to stretching-dominated): this IS the model's sequence (fold, jaw
+   closing, settle, steps). Explicit dynamics with mass scaling (the Abaqus/Explicit route) only pays on a GPU with many small steps; GPU = FIRE here,
+   and the quota is spent.
+3. HOMOGENISATION / REDUCED-ORDER ENERGIES (Sperl, Narain & Wojtan 2020, "Homogenized yarn-level cloth", ACM TOG 39(4); volumetric homogenisation,
+   arXiv:2405.12484, ~100x faster than yarn level; reduced-order knit energy for FEA, arXiv:2501.07567): a continuum energy fitted to many yarn-level
+   tests. Fast, but it needs the yarn-level tests first and removes the loop-level mechanism (folds opening vs loops contracting, 6.12) that decides
+   the sign of nu here; and K excludes the infinite (periodic) version. Not adopted; worth one paragraph in the report as the route for large pieces.
+4. GEOMETRY ONLY, NO PULL: Liu 2010 eq. 5 (rigid Miura facets: nu(eps) from theta_0 and gamma of the RELAXED fabric; width_split.py --fold already
+   fits them) gives the kinematic upper bound of the auxetic curve instantly; Luan et al. 2023 estimate nu from TWO states only (relaxed and pulled
+   flat, coefficients K1, K2), and report values above the grid method. Both give no force axis and no break, so they cannot replace the pull for
+   K's three graphs; they are cheap CHECKS: the model's pull must lie between 0 and the rigid bound, and its end state can be compared with Luan's
+   two-state estimate.
+5. Already in place and the biggest savings: --stop-at-break (no steps after the first break), the coarse step (5 %) far from the break and the
+   fine step (1 %) near it, the stall rule, and checkpoints so Kaggle sessions continue a pull.

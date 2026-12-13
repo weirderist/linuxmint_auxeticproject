@@ -119,6 +119,7 @@ def main():
     A.add_argument('--balance-tol', type=float, default=0.1, help='EQUILIBRIUM (session 2, 2026-12-13): after each step keep solving at the same grip until the two clamp reactions balance, |imbalance| <= tol x |force| + --balance-floor (Newton: at rest the grips pull equally); 0 = off (runs before 2026-12-13: one solve per step, imbalance often > force, REPORT_NOTES 6.12 / 6.18). Numerical choice (UNSOURCED)')
     A.add_argument('--balance-floor', type=float, default=0.02, help='absolute part of the balance test, N (0.4 %% of an Ne 10 yarn break load; for steps where the force is ~0; UNSOURCED numerical)')
     A.add_argument('--balance-max', type=int, default=10, help='most extra solves per step for the balance test; a step that still is not balanced is recorded balanced=False')
+    A.add_argument('--predictor', choices=('material', 'secant'), default='material', help="start guess of each pull step: 'material' (default, every run so far: the free points shifted in proportion to their material position along the gauge) or 'secant' (session 2: the previous step's increment extrapolated, the predictor of predictor-corrector continuation, Allgower & Georg 1990; fewer solve rounds expected, to be compared before it becomes the default; falls back to 'material' after a yarn cut or a resume)")
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
@@ -180,7 +181,7 @@ def main():
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
+               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -295,9 +296,13 @@ def main():
                     fh.write('%.4f,%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.8g,%s,%s' % (eg, k + 1, F, Fimb, el, et, nu, E, conv, stl) + chr(10)); fh.flush()
                     print('hold %d at grip %.3f: force %.4g N (imbalance %.3g), tape eps_long %.4f eps_trans %+.4f nu %+.4f, E %.8g, converged %s, stalled %s' % (k + 1, eg, F, Fimb, el, et, nu, E, conv, stl), flush=True)
             return          # the run itself is not advanced (no checkpoint written)
+    prev = None          # (positions at the last step, its grip increment): the secant predictor's memory; not checkpointed (a resume starts with the material guess)
     while eg < g.max_strain - 1e-12:
-        d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP()
-        P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
+        d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP(); Pnow = P.copy()
+        if g.predictor == 'secant' and prev is not None and prev[0].shape == P.shape:          # continuation predictor (Allgower & Georg): extrapolate the last increment, scaled to this step
+            P = P + (P - prev[0])*(d/prev[1]); P[near | far] = Pnow[near | far]; P[far, ax] += d*Lg          # the jaws move exactly as before
+        else: P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
+        prev = (Pnow, d)
         setP(P); hi += d*Lg; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
         if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11), saved as positions too (precut_grip*.csv) so stretch_report can recompute it
             Pp = getP(); np.savetxt(os.path.join(g.out, 'precut_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
