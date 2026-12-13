@@ -3,7 +3,7 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-13 afternoon; kept current; details in the sections cited)
+## 0. SUMMARY FOR THE REPORT (state 2026-12-13 evening, session 2; kept current; details in the sections cited)
 - PIPELINE (task 77): stitch matrix + Ne + CPI + WPI (+ TPI) -> yarn mesh -> shell run (fold guide) -> yarn fold of the FINITE cut piece -> stretch
   test to the first yarn break along the wales and the courses -> three graphs (nu, longitudinal and transverse strain against force), strain maps,
   loop-length (migration) map; all from the Simulator page (6.13; end to end on the laptop, browser-checked).
@@ -16,15 +16,22 @@ Every number below was measured in this project unless a source is named. UNSOUR
   of its rigid value, the model ~0 %). Not an equilibrium artefact (hold check, 8 extra solves: nu +0.036 -> +0.048 as the imbalance halves). Open: the Pattern 1 full
   piece (k15), the Anas cotton lines (g1) and zigzag (24 x 24) pulls, and Liu's C12-W12 (slow, CPU) decide whether this holds for real Miura folds.
 - MIURA ZIGZAG: Liu's C12-W12 pattern (full and half scale) folds ONE way in the model: its stripes close into standing pleats (fold ratios
-  0.15 / 0.99 against Liu's 0.58 / 0.41); the second fold family of a Miura sheet does not form, already in the shell guide. Anas's cotton zigzag
-  shell guide does fold both ways (rigid-Miura estimate nu -0.73 at small strain) (6.14). Figures: docs/img/.
+  0.15 / 0.99 against Liu's 0.58 / 0.41); the second fold family of a Miura sheet does not form, already in the shell guide. CORRECTED session 2
+  (6.29, 6.31): Anas's cotton zigzag shell ALSO folds one way (0.98 / 0.76), and Liu's full-scale shell gets the course fold right (0.44 vs Liu
+  eq. 3 target 0.41) but not the wale fold (1.01 vs 0.62). With these folds no clamping can give the published course nu (the rigid bound of the
+  Anas fold is fully open at 2.9 % strain; Anas measured auxetic to ~40 %). THE FOLD GUIDE IS THE HEADLINE BLOCKER: a calibration within Niu's
+  tuning range + a boundary-oriented curvature rule (AUTEX 2026) + stuck-fold and settling tests are running (6.27, 6.29, 6.31); stop date 16 Dec.
+  Figures: docs/img/.
   Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
   near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
   Its COURSE pull (Liu's test direction) is NOT auxetic: nu +0.01 to 48 % with almost no force, as the accordion unfolds (6.14).
-- CLAMPS AND TM AXES (K 12-13; 6.19, 6.20): every pull so far held the clamped end rows in their FOLDED shape. K: real jaws press the ends flat, the
-  folds open there, the body forms a waist that pops out when stretched, and the fabric is auxetic along its TM axes (Liu half: wale lines). The
-  flat-jaw test (stretch_test --clamp-flat, rebuilt with a waist start guess and undo-on-damage) runs on the Liu half-scale piece on the GPU
-  (Colab: course; Kaggle: wale). Until those results land, every nu above is for folded clamps.
+- CLAMPS (K 12-13; 6.19, 6.20, 6.24): pulls before session 2 held the end rows FOLDED (or, briefly, forced them flat, which tore deep folds). Now
+  the jaws close as in a tester (ISO 13934-1): the gripped rows are pressed flat in thickness while the fabric spreads freely, then locked
+  without slip; jaw depth = the benchmark's own share of the specimen in its jaws (Liu 1.4, Anas 4 rows of 24; Hu: KES, wide short gauge). The
+  report draws the WAIST profile (the clamp effect described by Luan et al. 2023). Every nu above is for folded clamps.
+- MEASUREMENT (6.25, 6.30): every pull step is solved until the two jaws pull equally (Newton at rest; 'balanced' recorded per point); strains
+  and nu are computed the way each paper did (Liu: central marks; Hu: grip strain + central marks; Anas: grip strain + mid width; gauge between
+  the inner jaw edges), because for nonlinear fabrics nu depends on the strain definition (Smith, Wootton & Evans 1999).
 - CUT SIDES: unravel median -0.06 .. 0.03, at most 0.7-0.9 loop lengths on the deep folds (K's estimate on the real sample ~1) (6.15).
 - INPUTS: docs/PARAMETER_TABLE.md (source or UNSOURCED for every value); the yarn is cotton ring Ne 10; the published fabrics' yarns differ (sign and
   trend are compared, not values).
