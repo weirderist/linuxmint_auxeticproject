@@ -162,6 +162,14 @@ def break_point(rows, b1, eb):
     out = {k: r.get(k, float('nan')) for k in keys}; out.update(eps_grip=r['eps_grip'], max_yarn_strain=r.get('max_yarn_strain'))
     return out, 'post-cut break step (older run: the force is after the cut)'
 
+def waist_profile(P, Pb, ax, tr, nb=12):
+    """WAIST (session 2, K: the jaws open the ends flat and the body takes a waist that pops out when pulled): the piece cut into nb material bands along
+    the pull (built position); in each band the plan-view width across the pull (2nd to 98th percentile of the across coordinate, so a stray end does
+    not count). Returns (band centre as a fraction 0 .. 1 of the material length, width mm)."""
+    a, b = Pb[:, ax].min(), Pb[:, ax].max(); k = np.clip(((Pb[:, ax] - a)/(b - a)*nb).astype(int), 0, nb - 1)
+    w = np.array([np.subtract(*np.percentile(P[k == i, tr], [98, 2])) if (k == i).sum() > 4 else np.nan for i in range(nb)])
+    return (np.arange(nb) + 0.5)/nb, w
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
     A.add_argument('--measured', default=None, help='own measured curve of K (data/pattern1_npr/data.csv), overlaid only when given: K 2026-12-12 dropped it as a target ("incredibly crude")'); A.add_argument('--benchmark', action='append', default=[], help='published curve to overlay (CSV: eps_long, nu; comment lines start with #; the label is the file name); e.g. data/benchmarks/hu2011_fig2d_course.csv (graph estimates)'); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
@@ -208,6 +216,23 @@ def main():
         chart(d, (90, 70, 960, 400), series_nu, 'longitudinal strain (wale)' if ax == 1 else 'longitudinal strain (course)', 'Poisson\'s ratio', 'Poisson\'s ratio  nu = -eps_trans / eps_long (tape rectangle)')
         chart(d, (90, 520, 960, 850), series_et, 'longitudinal strain', 'transverse strain', 'transverse strain (positive = widens: auxetic)')
     img.save(os.path.join(f, 'nu_curve.png'))
+    mc = os.path.join(f, 'material_coords.csv'); fa = [q for q in (os.path.join(f, 'fab_axis.csv'), os.path.join(rec.get('src') or '', 'fab_axis.csv')) if os.path.exists(q)]
+    if os.path.exists(mc) or fa:          # the waist profile at step 0 and at three later grips (before the first break); Kaggle folders carry no material_coords.csv
+        Pb = np.loadtxt(mc, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mc) else material_coords(np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1), np.loadtxt(fa[0], delimiter=',', skiprows=1)); eb1 = float(eg_all[int(np.argmax(brk > 0))]) if (brk > 0).any() else np.inf; pre = [p for p in files if float(STEP_RE.search(p).group(1)) < eb1]
+        pick = [pre[0]] + [pre[int(round(q*(len(pre) - 1)))] for q in (1/3, 2/3, 1.0)] if len(pre) > 1 else pre[:1]
+        wl, ws = [], []
+        for p in dict.fromkeys(pick):
+            Pk = axis(p)
+            if len(Pk) != len(Pb): continue          # yarn cut: the point set changed
+            sx, wy = waist_profile(Pk, Pb, ax, tr); e = float(STEP_RE.search(p).group(1)); wl.append((e, sx, wy))
+        if wl:
+            with open(os.path.join(f, 'waist.csv'), 'w', newline='') as fh:
+                fh.write('eps_grip,band_frac,width_mm' + chr(10)); [fh.write('%.3f,%.4f,%.5f' % (e, a_, b_) + chr(10)) for e, sx, wy in wl for a_, b_ in zip(sx, wy)]
+            img2 = Image.new('RGB', (1000, 520), 'white'); d2 = ImageDraw.Draw(img2); pal = [(33, 102, 172), (33, 160, 44), (230, 120, 0), (178, 24, 43)]
+            chart(d2, (90, 60, 960, 400), [(sx, wy, pal[i % 4], 'line', 'grip strain %.2f' % e) for i, (e, sx, wy) in enumerate(wl)], 'material position along the pull (0 = near jaw, 1 = far jaw)', 'width (mm)', 'width across the pull (plan view): the waist')
+            img2.save(os.path.join(f, 'waist.png'))
+            e0, sx0, w0 = wl[0]; mid = np.nanmin(w0[len(w0)//4: 3*len(w0)//4]); ends = np.nanmean([w0[0], w0[-1]])
+            notes.append('waist at step 0 (jaws closed, no pull): narrowest middle width %.2f mm vs %.2f mm at the jaws (ratio %.2f; < 1 = a waist)' % (mid, ends, mid/ends))
     # K 2026-12-10 (task 77, point 6) and 2026-12-11: THREE graphs from zero external force to the force AT the first yarn break: nu, longitudinal and transverse
     # strain against the grip force. Force tared at step 0 (grips on, no pull: a tensile tester zeroes its load cell with the specimen mounted); the last point is
     # the state at the break (break_point); before it, every step with no yarn broken.
