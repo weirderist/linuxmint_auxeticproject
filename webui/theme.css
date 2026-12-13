@@ -299,3 +299,5 @@ tbody tr.w-thinkpad td:first-child { box-shadow: inset 5px 0 0 var(--w-thinkpad)
 .b-thinkpad { background: var(--w-thinkpad); }
 
 /* Simulator comparison window (K 2026-12-08): baseline, finite cut piece and endless repeat side by side over the 3D view, each with full screen; strain values and graphs below */
+.runon { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--mut); margin-right: 6px; }          /* 2026-12-13: global Run on (Simulate and Induce force to break) */
+.runon select { height: 34px; }

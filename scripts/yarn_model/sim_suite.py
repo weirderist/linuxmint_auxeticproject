@@ -7,7 +7,7 @@ The endless-repeat part (tile_sim.py, 'infinite') is NOT run any more: K 2026-12
 tile_sim.py and infinite_view stay in the code so older results with an infinite/ folder still show.
 A part that fails is recorded and the next one still runs. Progress: <folder>/suite.json.  Resume: --resume skips the parts already done and resumes the finite command.
 Usage: python sim_suite.py --folder <result> --finite '<json list: the finite command>' [--ref-scale 0] [--E 1122.5] [--resume]"""
-import argparse, json, os, subprocess, sys, time
+import argparse, shutil, json, os, subprocess, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import fabric_strain as fs
@@ -68,10 +68,27 @@ def infinite_view(folder, out):
     import build_knit as bk
     bk.write_obj(os.path.join(out, 'relaxed_tube.obj'), rows_X, R, 8, 'infinite repeat (periodic tile)')
 
+def kaggle_pull(d, out, sargs, gpu, cont):
+    """A pull on Kaggle (K 2026-12-13): the fold's input files are copied into strain/<dir> (yarn_kaggle INPUT_FILES), yarn_kaggle run pushes that folder as a
+    stretch job (CPU: L-BFGS; GPU: FIRE), waits and fetches the results back into it; a pull cut off at the Kaggle session end continues with --resume."""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'kaggle')); import yarn_kaggle as yk
+    os.makedirs(out, exist_ok=True)
+    for f in yk.INPUT_FILES:
+        if os.path.isfile(os.path.join(d, f)) and not os.path.exists(os.path.join(out, f)) and not f.startswith('stretch_'): shutil.copy2(os.path.join(d, f), os.path.join(out, f))
+    a = (sargs if not gpu else [x for x in sargs if x not in ('--solver',)] + ['--solver', 'fire']) + (['--resume'] if cont else [])
+    for k in range(8):          # one Kaggle session is 11.5 h: continue in the next until the pull has finished (8 x 11.5 h cap)
+        rc = subprocess.call([sys.executable, '-u', os.path.join(os.path.dirname(HERE), 'kaggle', 'yarn_kaggle.py'), 'run', out, '--stretch'] + ([] if gpu else ['--cpu']) + ['--job', 'pull', ' '.join(a)], cwd=os.path.join(os.path.dirname(HERE), 'kaggle'))
+        if pull_state(out) == 'done' or rc: return rc
+        a = [x for x in a if x != '--resume'] + ['--resume']
+    return 1
+
 def main():
-    a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', required=True, help='JSON list: the finite command')
+    a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', default='', help='JSON list: the finite command (not needed with --only strain)')
     a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=YD.STANDARD['E']); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
-    g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite); py = sys.executable
+    a.add_argument('--only', choices=PARTS, default=None, help='2026-12-13 (K): run one part only (the page: Simulate = finite, Induce force to break = strain)')
+    a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='local', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
+    a.add_argument('--directions', default='wale,course'); a.add_argument('--clamp-flat', type=int, default=0, help='stretch_test --clamp-flat N (flat jaws, K 2026-12-13); 0 = clamps held as folded')
+    g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite) if g.finite else None; py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
     rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, stretch_args=TO_BREAK)
     def part(name, fn):
@@ -98,21 +115,24 @@ def main():
     def strain():
         if not os.path.exists(os.path.join(d, 'relaxed_axis.csv')): raise RuntimeError('no relaxed finite fabric to stretch')
         bad = []
-        for dr in ('wale', 'course'):
+        for dr in [x for x in g.directions.split(',') if x in ('wale', 'course')]:
             out = os.path.join(d, 'strain', dr)
             if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             st = pull_state(out)
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out, '--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else [])
+            if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
+            else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))
-    part('finite', finite); part('strain', strain)
+    if g.only != 'strain': part('finite', finite)
+    if g.only != 'finite': part('strain', strain)
     rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save(d, rec)
-    sys.exit(0 if all(rec['parts'].get(p, {}).get('state') == 'done' for p in PARTS) else 1)          # an older record may still list 'infinite'
+    sys.exit(0 if all(rec['parts'].get(p, {}).get('state') == 'done' for p in PARTS if g.only in (None, p)) else 1)          # an older record may still list 'infinite'
 
 if __name__ == '__main__':
     main()

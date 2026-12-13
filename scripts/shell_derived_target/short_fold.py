@@ -16,8 +16,10 @@ def main():
     a.add_argument('--settings', required=True); a.add_argument('--shell-out', required=True); a.add_argument('--out', required=True); a.add_argument('--ne', type=float, required=True); a.add_argument('--in-model', action='store_true', help='--out is the model folder (passed to shell_fold)')
     a.add_argument('--fold-args', default='', help="the Simulate form's yarn values as shell_fold arguments (after R6C, so they win)")
     a.add_argument('--kaggle', action='store_true', help='run the yarn fold on a Kaggle GPU (FIRE) via scripts/kaggle/yarn_kaggle.py: build here, fold there, fetch back')
+    a.add_argument('--kaggle-cpu', action='store_true', help='2026-12-13 (K): the same on a Kaggle CPU session (L-BFGS, as this PC)')
     a.add_argument('--resume', action='store_true', help='skip a finished shell run and resume the fold from its checkpoint')
     g = a.parse_args(); fold = R6C + g.fold_args.split()
+    cpu = g.kaggle_cpu; g.kaggle = g.kaggle or cpu
     if g.resume and os.path.isfile(os.path.join(g.shell_out, 'metrics.json')): print('simulate: shell run already finished (%s)' % g.shell_out, flush=True)
     else:
         print('simulate: step 1 of 2, shell run into %s' % g.shell_out, flush=True)
@@ -30,9 +32,9 @@ def main():
     if not g.resume:
         rc = subprocess.call(base + fold + ['--build-only'], cwd=HERE)          # shell.npz and fold_source.json into the model folder: what the Kaggle kernel needs
         if rc: sys.exit('simulate: preparing the Kaggle fold failed (exit %s)' % rc)
-    args = [x for x in fold if x != '--macro'] + ['--solver', 'fire'] + (['--resume'] if g.resume else [])          # GPU = FIRE; the macro modes are L-BFGS only
+    args = (fold if cpu else [x for x in fold if x != '--macro'] + ['--solver', 'fire']) + (['--resume'] if g.resume else [])          # GPU = FIRE (the macro modes are L-BFGS only); Kaggle CPU = L-BFGS as this PC
     print('simulate: step 2 of 2, yarn fold on Kaggle: %s' % ' '.join(args), flush=True)
-    sys.exit(subprocess.call([sys.executable, '-u', os.path.join(SCRIPTS, 'kaggle', 'yarn_kaggle.py'), 'run', g.out, '--fold', '--job', 'sim', ' '.join(args)], cwd=os.path.join(SCRIPTS, 'kaggle')))
+    sys.exit(subprocess.call([sys.executable, '-u', os.path.join(SCRIPTS, 'kaggle', 'yarn_kaggle.py'), 'run', g.out, '--fold'] + (['--cpu'] if cpu else []) + ['--job', 'sim', ' '.join(args)], cwd=os.path.join(SCRIPTS, 'kaggle')))
 
 if __name__ == '__main__':
     main()

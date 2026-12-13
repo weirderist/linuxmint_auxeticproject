@@ -263,16 +263,17 @@ class SimBody(BaseModel):
     tension_cN: float = Field(YD.STANDARD['tension_cN'], ge=0, le=200, description="feeder tension during knitting, cN")
     ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="yarn set: share of the knitted loop shape the yarn keeps as its stress-free shape (0 = straight yarn)")
     fold_to: float = Field(0.5, gt=0, le=1, description="how far along the shell's fold path the yarn is taken (UNSOURCED; r3, K 2026-12-05)")
-    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle)$", description="where the yarn fold runs: thinkpad (this PC, L-BFGS) or kaggle (GPU, FIRE)")
+    ref_smooth: float = Field(0.0, ge=0, le=10, description="smoothing of the remembered loop curvature along the yarn, x R (0 = off; shell_fold --ref-smooth; UNSOURCED)")
+    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$", description="where it runs: thinkpad (this PC, L-BFGS), kaggle_cpu (Kaggle CPU, L-BFGS) or kaggle_gpu (Kaggle GPU, FIRE)")
 
     @field_validator("where", mode="before")
     @classmethod
     def _old_where(cls, v):          # saved presets and job_request.json from before 2026-12-05 say server / workstation: both mean "the machine running this page"
-        return "thinkpad" if v in ("server", "workstation") else v
+        return "thinkpad" if v in ("server", "workstation") else "kaggle_gpu" if v == "kaggle" else v          # 'kaggle' (before 2026-12-13) was the GPU
 
     def fold_args(self):
         """shell_fold arguments for these values (short_fold puts them after its fixed settings, so they win)."""
-        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)]
+        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)] + (["--ref-smooth", repr(self.ref_smooth)] if self.ref_smooth else [])
 
 class TileBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
@@ -301,13 +302,13 @@ def _fold_cmd(d, b, sd, ne):
     """The finite piece: a shell run of the model's pattern into sd, then the yarn fold into the model folder d (scripts/shell_derived_target/short_fold.py)."""
     cmd = [sys.executable, "-u", str(SCRIPTS / "shell_derived_target" / "short_fold.py"), "--settings", str(sd / "settings.json"), "--shell-out", str(sd), "--out", str(d), "--ne", repr(float(ne)),
            "--in-model", "--fold-args", " ".join(b.fold_args())]
-    return cmd + (["--kaggle"] if b.where == "kaggle" else [])
+    return cmd + {"kaggle_gpu": ["--kaggle"], "kaggle_cpu": ["--kaggle-cpu"]}.get(b.where, [])
 
 SUITE = SCRIPTS / "yarn_model" / "sim_suite.py"
 def _suite_cmd(d, finite_cmd, b):
     """Every Simulate press runs the suite (K 2026-12-08; endless repeat dropped 2026-12-12, task 77): the finite piece (finite_cmd), then the stretch test to break, wale and course (sim_suite.py),
     all three with the same yarn values."""
-    return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(b.ref_scale), "--E", repr(b.E), "--mu", repr(b.mu), "--bend-scale", repr(b.bend_scale)]
+    return [sys.executable, "-u", str(SUITE), "--folder", str(d), "--finite", json.dumps(finite_cmd), "--ref-scale", repr(b.ref_scale), "--E", repr(b.E), "--mu", repr(b.mu), "--bend-scale", repr(b.bend_scale), "--only", "finite"]          # K 2026-12-13: Simulate = the fold; the pulls are the 'Induce force to break' button
 
 RUN_OUTPUTS = ("relaxed_*", "state.json", "job.json", "job.log", STAGE_FILE, "shell.npz", "shell_path.npz", "diagnostics.csv", "kaggle.json", "fold_*", "suite.json", "infinite", "strain") + CKPT_FILES
 def _archive_previous(d):
@@ -372,6 +373,36 @@ def simulate(rid: str, b: SimBody):
     hist.append({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "settings": b.model_dump()}); sl.write_text(json.dumps(hist, indent=1))
     _launch(rid, d, _suite_cmd(d, _fold_cmd(d, b, sd, ne), b))
     return {"started": rid, "shell": sid, "stitches": n}
+
+class StretchBody(BaseModel):
+    """Induce force to break (K 2026-12-13): the stretch test of the relaxed fold to the first yarn break, per direction, where the user chooses."""
+    model_config = ConfigDict(allow_inf_nan=False, extra="ignore")
+    where: str = Field("thinkpad", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$")
+    directions: str = Field("wale,course", pattern="^(wale|course)(,(wale|course))?$")
+    clamp_flat: int = Field(10, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")
+
+@app.post("/api/results/{rid}/stretch")
+@_one_start
+def stretch(rid: str, b: StretchBody):
+    """The pulls of a finished fold, to the first yarn break (sim_suite.py --only strain): a finished earlier test is moved to history/ first, an unfinished one continues."""
+    d = _folder(rid)
+    if _any_running(): raise HTTPException(409, "a simulation is already running")
+    busy = _heavy_job() or (shellsim._running() and "a shell run is running")
+    if busy: raise HTTPException(409, busy)
+    if not (d / "relaxed_axis.csv").exists(): raise HTTPException(422, "no folded fabric yet: press Simulate first")
+    jr = _read_json(d / "job_request.json") or {}; y = SimBody(**{k: v for k, v in jr.items() if k in SimBody.model_fields and k != "where"})
+    dirs = b.directions.split(",")
+    done = [dr for dr in dirs if (_read_json(d / "strain" / dr / "stretch_summary.json") or {}).get("finished")]
+    if done:
+        h = d / "history" / time.strftime("%Y%m%d-%H%M%S") / "strain"; h.mkdir(parents=True, exist_ok=True)
+        for dr in done:
+            for p in [d / "strain" / dr, d / "strain" / (dr + ".log")]:
+                if p.exists(): shutil.move(str(p), str(h / p.name))
+    (d / "stretch_request.json").write_text(json.dumps(b.model_dump()))
+    cmd = [sys.executable, "-u", str(SUITE), "--folder", str(d), "--only", "strain", "--resume", "--ref-scale", repr(y.ref_scale), "--E", repr(y.E), "--mu", repr(y.mu), "--bend-scale", repr(y.bend_scale),
+           "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)]
+    _launch(rid, d, cmd)
+    return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -561,7 +592,7 @@ def _suite_view(d):
 def _kaggle_state(d, alive):
     """What the last Simulate press is doing on Kaggle (None = it was not a Kaggle run). state: uploading (no kaggle.json yet), then what yarn_kaggle.py last saw
     (pushed, queued, running, complete, fetched, error, cancelled, push failed). watching = the local process that polls and fetches is alive."""
-    if (_read_json(d / "job_request.json") or {}).get("where") != "kaggle": return None
+    if not str((_read_json(d / "job_request.json") or {}).get("where", "")).startswith("kaggle"): return None
     k = _read_json(d / "kaggle.json")
     if not k: return {"state": "uploading" if alive else "not pushed", "watching": alive}
     return {"state": k.get("state"), "watching": alive, "pushed": k.get("pushed"), "checked": k.get("checked"), "slug": k.get("slug"), "user": k.get("user")}
@@ -668,10 +699,11 @@ def cancel(rid: str):
     except Exception:
         try: _kill_group(p.pid, hard=True)
         except Exception: pass
-    if (d / "kaggle.json").exists():          # the local process only watched a Kaggle session: delete the kernel too, or it keeps its GPU slot (task 74)
-        try:
-            sys.path.insert(0, str(SCRIPTS / "kaggle")); import yarn_kaggle; yarn_kaggle.cancel(str(d), log=lambda *a: None)
-        except BaseException as e: print("cancel: Kaggle kernel not deleted: %s" % e, flush=True)
+    for kd in [d] + [d / "strain" / dr for dr in ("wale", "course")]:          # the fold's and the pulls' Kaggle sessions (2026-12-13): delete the kernel too, or it keeps its slot (task 74)
+        if (kd / "kaggle.json").exists() and (_read_json(kd / "kaggle.json") or {}).get("state") not in ("fetched", "complete", "cancelled"):
+            try:
+                sys.path.insert(0, str(SCRIPTS / "kaggle")); import yarn_kaggle; yarn_kaggle.cancel(str(kd), log=lambda *a: None)
+            except BaseException as e: print("cancel: Kaggle kernel not deleted: %s" % e, flush=True)
     mp = d / "meta.json"; m = _read_json(mp) or {}
     if m.get("simulations") and m["simulations"][-1].get("status") not in ("settled", "failed", "cancelled"):
         m["simulations"][-1].update(status="cancelled", finished=time.strftime("%Y-%m-%dT%H:%M:%S")); tmpm = d / "meta.json.tmp"; tmpm.write_text(json.dumps(m, indent=1)); os.replace(tmpm, mp)
