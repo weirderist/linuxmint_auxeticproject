@@ -1226,3 +1226,19 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   (no slip). This is the jaw as a force-limited press, as in a tester, not a prescribed shape. Tested (tests/test_clamp_flat.py); the
   resistance-stop path is exercised only on real pieces so far.
 - The --jaw-rounds test of the OLD rule (stretch-res-anas12-d10-jaw100, running) is kept: it still tells whether more rounds alone would have helped.
+
+### 6.42 FIRST SIGN-AND-TREND MATCH: Anas cotton zigzag course pull, centre of the piece auxetic to ~40 % (session 2, fetched 04:40 14 Dec)
+- Run: webui/results/stretch-res-anas12-d10-fc (Anas 2022 zigzag, ONE 12 x 12 repeat, yarn spacing 1.0 R, folded clamps --grip 2, course pull,
+  L-BFGS, grip-balance test: 40 of 42 steps at rest; first yarn break at grip 1.47, 23 segments, mid-gauge; 2.5 h on Kaggle CPU).
+- Central marks (tape rectangle; Liu's / Hu's way): nu -0.050 / -0.056 / -0.055 / -0.047 / -0.033 / -0.012 at tape strain 0.06 / 0.12 / 0.18 /
+  0.25 / 0.31 / 0.37, ZERO near 0.40, then +0.02 .. +0.40 to the break. Anas Fig. 14 (cotton zigzag, course): -0.20 / -0.15 / -0.08 / 0 at
+  0.10 / 0.20 / 0.30 / 0.40, positive beyond. SIGN, TREND and the ZERO CROSSING (~40 %) match; the magnitude is ~1/4 of Anas's at small strain.
+- Whole mid-gauge width (Anas's assumed protocol, grip strain): nu +0.01 .. +0.07 over the same range: the FULL width narrows while the centre
+  widens. On a 12-wale (~12 mm) piece the curling cut sides are a large share of the width; Anas's specimen was 100 mm wide. So the whole-width
+  number of this piece is edge-dominated; a wider piece (several repeats across) is needed before comparing by Anas's protocol.
+- Width split at the break: folds across open 0.52 -> 0.66 (+27.7 %) but the network contracts -68 % (6.12's mechanism at large strain). Waist at
+  step 0 (folded clamps): middle 0.89 x the jaw width.
+- Caveats: folded clamps (the plate-jaw version is queued); one repeat only; unsettled shell guide (6.35); the fold is the shell's one-way fold
+  (wales folded 0.58, courses 0.96), so the auxetic centre comes from the wale-direction folds opening across a course pull.
+- Next: the same pull at 0.5 R (running: resolution part 2), with plate jaws (queued), and a WIDER Anas piece (2-3 repeats across) to test
+  the whole-width protocol.
