@@ -79,6 +79,7 @@ def main():
         print('shell stage: %d x %d stitches, sub %d, %d growth steps, h %.4g, digit-1 curvature kx %.4g ky %.4g (1/mm, > 0 toward +z)' % (len(s['matrix'][0]) * s['tiles'], len(s['matrix']) * s['tiles'], s['sub'], s['steps'], h, *kxy), flush=True)
         extra = {k: s[k] for k in ('bending', 'solver', 'check_stability') if k in s}
         if s.get('curvature_orient'): extra['orient'] = dict(s['curvature_orient'])          # opt-in boundary-oriented curvature (2026-12-13, REPORT_NOTES 6.27)          # shell2 keys (2026-11-27); absent for shell1, whose call is unchanged
+        if s.get('init_shell'): extra['init'] = np.load(os.path.join(os.path.dirname(os.path.abspath(g.settings)), s['init_shell']))['X']          # session 2: start from another run's folded sheet (stuck-fold test)
         st = []; extra.update(stats=st) if extra.get('check_stability') else None
         X0, X, tri, (nx, ny), log = ss.fold(s['matrix'], W, C, kappa=kappa, h=h, nu=s['nu'], sub=s['sub'], ntile=(s['tiles'], s['tiles']), steps=s['steps'], maxiter=s['iter'], springs=s['springs'], seed=s['seed'], verbose=True, kx=kxy[0], ky=kxy[1], **extra)
     Xg = np.asarray(X).reshape(ny * s['sub'] + 1, nx * s['sub'] + 1, 3)

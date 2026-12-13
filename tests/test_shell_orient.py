@@ -32,4 +32,8 @@ except ValueError: pass
 kw = dict(kappa=0.3, steps=2, maxiter=10, bending='plate', verbose=False, seed=0)
 a = ss.fold([[1, 2], [2, 1]], W, C, **kw)[1]; b = ss.fold([[1, 2], [2, 1]], W, C, orient=None, **kw)[1]
 assert np.array_equal(np.asarray(a), np.asarray(b))
+Xa = np.asarray(ss.fold([[1, 2], [2, 1]], W, C, **dict(kw, steps=3, maxiter=200))[1])          # init (session 2, stuck-fold test): a fold restarted from its own end state stays there
+Xi = np.asarray(ss.fold([[1, 2], [2, 1]], W, C, init=Xa, **dict(kw, steps=1, maxiter=200))[1]); assert np.abs(Xi - Xa).max() < 0.05*np.ptp(Xa[..., 2]) + 1e-6, np.abs(Xi - Xa).max()
+try: ss.fold([[1, 2], [2, 1]], W, C, init=np.zeros((3, 3)), **kw); raise SystemExit('FAIL: wrong init shape accepted')
+except ValueError: pass
 print('ALL OK')

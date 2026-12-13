@@ -139,8 +139,8 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
     if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
     for j in jobs:          # session 2: shell-only jobs carry their settings file (shell_run.py format) from the folder
         if j.get('script') == 'shell':
-            if not j['args'] or not os.path.isfile(os.path.join(folder, j['args'][0])): raise SystemExit('a --shell job needs the name of a settings file in the folder as its argument')
-            items.append((j['args'][0], os.path.join(folder, j['args'][0])))
+            if not j['args'] or not all(os.path.isfile(os.path.join(folder, a_)) for a_ in j['args']): raise SystemExit('a --shell job needs the name of a settings file in the folder as its argument (further arguments: extra input files, e.g. an init_shell npz)')
+            items += [(a_, os.path.join(folder, a_)) for a_ in j['args'] if (a_, os.path.join(folder, a_)) not in items]
     if any(j.get('script') == 'shellfold' for j in jobs):
         if os.path.isfile(os.path.join(folder, 'fold_checkpoint.npz')) or any('--resume' in j['args'] for j in jobs if j.get('script') == 'shellfold'): raise SystemExit('this folder holds a fold checkpoint (or --resume was given): push the next session with --fold ... --resume, not --shellfold (it would rebuild and overwrite the fold)')
         if not os.path.isfile(os.path.join(folder, 'shell_settings.json')): raise SystemExit('a shellfold push needs <folder>/shell_settings.json (shell_run.py settings: matrix, tiles, cpi, wpi, ne, ...)')

@@ -275,7 +275,7 @@ def stability(x, th0, hess, k=10):
     w = eigsh(Hs.tocsc(), k=k, sigma=-1e-6*d, which='LM', return_eigenvectors=False); return np.sort(w), d
 
 def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20, maxiter=400, springs=0.0, seed=0, verbose=True, kx=None, ky=None, bending='hinge', snapshots=None,
-         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False, orient=None):
+         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False, orient=None, init=None):
     """kx, ky: natural curvatures of a digit-1 stitch (1/length, > 0 bends toward +z); digit 2 gets the negatives. None = the paper's (-kappa, +kappa).
     bending: 'hinge' (default, bit-identical to every earlier run) or 'plate' (see make_energy). log rows: (growth s, U, iterations, z-range, largest |gradient| at the end of the step, L-BFGS status);
     the last two were added 2026-11-26 (task 32: a step that ends at the iteration cap is not converged; the gradient says how far from it).
@@ -300,6 +300,10 @@ def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20
     vg, U = make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending)
     hess = make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending) if (solver in ('newton', 'fire+newton') or check_stability) else None; lam = 1e-3
     x = X0.copy(); x[:, 2] += 1e-3*np.random.default_rng(seed).standard_normal(len(x)); x = x.ravel(); log = []
+    if init is not None:          # session 2 (stuck-fold test): start from a given folded sheet (same grid) instead of the flat one with tiny random bumps
+        init = np.asarray(init, float).reshape(-1)
+        if init.shape != x.shape: raise ValueError('init shape %s does not match the grid %s' % (init.shape, x.shape))
+        x = init.copy()
     if solver.startswith('fire'):
         _FIRE_DT_SCALE[0] = 1.0; frun = make_fire(vg, len(x)); th1 = rest_angles(X0, hin, sg, kx0, ky0, 1.0) if bending == 'hinge' else rest_tensor(tri, sg, kx0, ky0, 1.0, oth)
         gfun = jax.jit(lambda z, t: vg(z, t)[1]); hvp = jax.jit(lambda z, t, w: jax.jvp(lambda q: gfun(q, t), (z,), (w,))[1])
