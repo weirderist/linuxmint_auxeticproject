@@ -29,10 +29,17 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
 
 ## Running it
 - Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
-- Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1`, then open
-  http://127.0.0.1:8080/sim. **New** builds a model from a matrix, Ne, CPI and WPI. **Simulate** runs the shell, the fold of the
-  finite piece, and the wale and course pulls to break. Under the 3-D view, the panel "Stretch test to break" shows the three graphs
-  and the strain maps. The colour buttons show **Loop length** (migration) and **Strain** on the relaxed fabric.
+- Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1`, then open http://127.0.0.1:8080/sim.
+  1. **+ New**: build a model from a stitch matrix (1 = face, 2 = reverse; rows separated by `/`, first row = bottom course), Ne, CPI, WPI, TPI.
+  2. **Run on** (top bar): *This PC (CPU)*, *Kaggle CPU* or *Kaggle GPU* (weekly quota); it applies to both buttons below. Kaggle needs the
+     Kaggle token on this PC (`%USERPROFILE%\.auxetic_kaggle.env`); a Kaggle session lasts 11.5 h and is continued automatically.
+  3. **Simulate**: the shell run (fold guide) and the yarn fold of the finite cut piece. The fields (yarn modulus, bending, friction, feeder tension,
+     yarn set, fold amount, curvature smoothing) have hover notes with their sources; **Defaults** restores the sourced values.
+  4. **Induce force to break** (after a fold): the pulls along the wales and / or the courses to the first yarn break, with the ends pressed flat
+     in *Flat-jaw stages* (0 = clamped as folded). **Cancel** stops either job (and its Kaggle session).
+  5. **Strain graphs** (top bar) swaps the 3-D view for Poisson's ratio, longitudinal and transverse strain against force, nu against strain and a
+     table of every value (CSV download); the strain maps are at the bottom. **Relaxed** / **Baseline** and the colour buttons (**Loop length**,
+     **Strain**) show the fabric; the yarn tubes are drawn flattened where they press into each other (the soft layer, down to the stiff core).
 - Large pieces run on Kaggle: `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py push|status|fetch ...`
   (`--fold`, `--shellfold`, `--stretch`, `--cpu`). On the GPU use `--solver fire` only.
 - Tests: every `tests/test_*.py` runs on its own, e.g. `venv\Scripts\python.exe tests\test_width_split.py`.
