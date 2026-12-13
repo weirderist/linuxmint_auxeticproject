@@ -380,6 +380,7 @@ class StretchBody(BaseModel):
     where: str = Field("thinkpad", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$")
     directions: str = Field("wale,course", pattern="^(wale|course)(,(wale|course))?$")
     clamp_flat: int = Field(10, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")
+    grip: float = Field(1.0, ge=0.5, le=30.0, description="rows (wale pull) or columns (course pull) held in each jaw (stretch_test --grip); Liu 2010 1.4, Anas 2022 4 on a 24-row piece (REPORT_NOTES 6.24)")
 
 @app.post("/api/results/{rid}/stretch")
 @_one_start
@@ -403,9 +404,9 @@ def stretch(rid: str, b: StretchBody):
                 if p.exists(): shutil.move(str(p), str(h / p.name))
     (d / "stretch_request.json").write_text(json.dumps(b.model_dump()))
     cmd = [sys.executable, "-u", str(SUITE), "--folder", str(d), "--only", "strain", "--resume", "--ref-scale", repr(y.ref_scale), "--E", repr(y.E), "--mu", repr(y.mu), "--bend-scale", repr(y.bend_scale),
-           "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)]
+           "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)]
     _launch(rid, d, cmd)
-    return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat}
+    return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
