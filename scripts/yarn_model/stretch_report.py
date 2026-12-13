@@ -213,13 +213,16 @@ def main():
     # session 2 (K: 'perfect strain, NPR values'): each paper measured differently; the model is also drawn with THAT paper's definitions (Smith, Wootton & Evans
     # 1999: for nonlinear materials nu depends on how strain is defined). tape = central marks both ways (Liu eq. 6-7); grip_marks = axial from the grips, transverse
     # from central marks (Hu, KES); grip_width = axial from the grips, the whole width at mid-gauge (Anas, scale behind the specimen). All engineering, secant vs step 0.
+    gj, gi = rec.get('gauge_jaws_mm'), rec.get('gauge_inner_mm'); gsc = (gj/gi) if (gj and gi and gi > 0) else 1.0          # tester gauge = between the jaws' inner edges (runs before session 2: centroid distance, gsc 1)
+    egg = eg_all*gsc          # grip strain against the tester gauge (protocol curves only; the force chart and file names keep eps_grip)
     etx_all = np.array([r.get('eps_trans_extent', np.nan) if r.get('eps_trans_extent') is not None else np.nan for r in rows], float); gk = np.abs(eg_all) > 1e-9
-    alt = dict(grip_marks=(eg_all[gk], -et_all[gk]/eg_all[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
-               grip_width=(eg_all[gk], -etx_all[gk]/eg_all[gk], (140, 80, 20), 'line', 'model, Anas protocol (grip strain, mid width)'))
+    alt = dict(grip_marks=(egg[gk], -et_all[gk]/egg[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
+               grip_width=(egg[gk], -etx_all[gk]/egg[gk], (140, 80, 20), 'line', 'model, Anas protocol (grip strain, mid width)'))
     series_nu += [alt[k] for k in sorted(protos) if k in alt]
     with open(os.path.join(f, 'nu_protocols.csv'), 'w', newline='') as fh:
+        fh.write('# eps_grip = jaw extension / gauge between the inner jaw edges (scale %.4f vs the centroid gauge)' % gsc + chr(10))
         fh.write('eps_grip,eps_long_tape,eps_trans_tape,eps_trans_midwidth,nu_tape,nu_grip_marks,nu_grip_width' + chr(10))
-        for e_, l_, t_, x_ in zip(eg_all, el_all, et_all, etx_all):
+        for e_, l_, t_, x_ in zip(egg, el_all, et_all, etx_all):
             q = lambda num, den: (-num/den) if abs(den) > 1e-9 and np.isfinite(num) else float('nan')
             fh.write('%.4f,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g' % (e_, l_, t_, x_, q(t_, l_), q(t_, e_), q(x_, e_)) + chr(10))
     img = Image.new('RGB', (1000, 1380), 'white'); d = ImageDraw.Draw(img)

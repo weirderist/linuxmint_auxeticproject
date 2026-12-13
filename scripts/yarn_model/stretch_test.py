@@ -272,7 +272,8 @@ def main():
         if E0 is None: E0 = sv.energy_parts(sim, kc, g.E)['total']          # old checkpoints (no E0 stored): the energy of the restored state
         if not (c0 or s0): print('WARNING: step 0 did not settle in %d x %d rounds: the curve includes settling' % (tries, g.settle), flush=True)
         rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0, stalled=s0)
-        P = getP(); m0 = tape_measure(P, ax, M); lo0, Lg = lo, hi - lo; save_axis(0.0)          # step 0 = the reference of the tape strains and of stretch_report's maps
+        P = getP(); m0 = tape_measure(P, ax, M); lo0, Lg = lo, hi - lo; save_axis(0.0)
+        rec['gauge_jaws_mm'] = float(Lg); rec['gauge_inner_mm'] = float(P[far, ax].min() - P[near, ax].max())          # session 2: a tester's gauge length = between the jaws' INNER edges; the steps move the far jaw by eps_grip x gauge_jaws_mm (centroid distance)          # step 0 = the reference of the tape strains and of stretch_report's maps
         F0, I0 = force(); rows = [dict(eps_grip=0.0, **tape_strains(m0, m0), nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, stalled=s0, crossings=sim.crossings)]
         rec['tape_step0'] = m0
         print('step 0 (clamps on, no pull, %d settle tries): E %.6g, converged %s, stalled %s, force %.4g N (imbalance %.3g), tape rectangle %.3f x %.3f mm (plan), height range %.3f mm' % (tries, E0, c0, s0, F0, I0, m0['L'], m0['W'], m0['z']), flush=True)

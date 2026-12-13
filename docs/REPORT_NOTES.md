@@ -1011,3 +1011,7 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
 - WHY IT MATTERS (measured on stretch-LiuHalf-c1, folded clamps): at grip strain 0.05 the central tape strain was 0.084 (the middle stretches more
   than the gauge because the clamped ends stay folded); nu by the three definitions +0.010 / +0.017 / -0.004 at that step. With jaws the ends are
   pinned flat, so grip and tape strains differ further: the x-axis and nu of a model point depend on the protocol by tens of percent.
+- GAUGE LENGTH (same session): a tester's gauge is the distance between the jaws' INNER edges (Liu 150 mm, Anas 100 mm); the model's steps move the far
+  jaw by eps_grip x the jaw-CENTROID distance. stretch_test now records gauge_jaws_mm and gauge_inner_mm at step 0, and the Hu / Anas protocol curves
+  use extension / inner gauge (with --grip 4 on a 24-row piece the centroid distance is ~20 % longer than the inner gauge, so the grip strain would
+  otherwise read ~20 % low).
