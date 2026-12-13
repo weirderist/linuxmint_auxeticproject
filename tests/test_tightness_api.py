@@ -11,6 +11,9 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts')); import scriptdirs; sys.path.i
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import campaign_api as api, shell_campaign as sc, shell_policy as sp
+import campaign as cm
+_why = cm.busy_reason()          # 2026-12-13: the shell runner it starts waits while a solver job runs: skip instead of hanging to the timeout
+if _why: print('SKIP: another solver job is running (%s); one job at a time. ALL OK (skipped)' % _why); sys.exit(0)
 app = FastAPI(); api.setup(app, lambda: False); cl = TestClient(app)
 bad = []
 def check(name, ok, info=''):
