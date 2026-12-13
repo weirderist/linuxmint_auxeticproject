@@ -901,3 +901,13 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   the specimen length. Anas 2022 (Sec. 2, test method): samples 100 x 150 mm "cut to size to fit into the jaws", effective 100 x 100 mm, jaws moved
   in 10 mm steps to 100 mm -> 25 mm in each jaw = 0.167 of the length. Model jaws scaled to the same share of the piece: Liu half (24 columns /
   rows) --grip 1.4, Anas zigzag (24 rows) --grip 4. (Pieces are smaller than the specimens; the SHARE in the jaws is what is kept.)
+
+### 6.26 Data point for session 3 (the network contraction across, 6.12): how hard the crossings are pressed during a pull (session 2, 19:10)
+- Strip wale pull w4 (stretch-P1strip-w4-s2), per-vertex closest other-yarn axis distance / 2R (R = Neckar free radius 0.182 mm; stiff core 0.69 R),
+  over the vertices in contact: step 0 p10 / median / p90 0.87 / 0.93 / 0.98; grip 1.35 (1.0 N) 0.82 / 0.88 / 0.96; grip 2.42 (36.5 N, first
+  break) 0.68 / 0.68 / 0.87: at the break HALF the contacts are pressed to the core (packing 0.37 / 0.68^2 = 0.80 = Neckar's maximum 0.8). The minimum
+  in stretch_curve.csv (closest_over_2R) reaches the core already at grip ~1.3 on c1 / c3 / w4.
+- Reading (not yet a conclusion): at high load the yarn network contracts across partly by flattening the yarn at the crossings to the core. Real
+  yarns do flatten (El Messiry 2023 transverse compression, already the soft-layer source), so this is physical in kind; whether the soft layer is too
+  soft at the forces of the auxetic range (< 1-2 N) is the session-3 question (compare the soft-layer law with El Messiry's measured pressure-
+  thickness curve at the contact forces of the pull).
