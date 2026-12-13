@@ -119,6 +119,7 @@ def main():
     A.add_argument('--balance-tol', type=float, default=0.1, help='EQUILIBRIUM (session 2, 2026-12-13): after each step keep solving at the same grip until the two clamp reactions balance, |imbalance| <= tol x |force| + --balance-floor (Newton: at rest the grips pull equally); 0 = off (runs before 2026-12-13: one solve per step, imbalance often > force, REPORT_NOTES 6.12 / 6.18). Numerical choice (UNSOURCED)')
     A.add_argument('--balance-floor', type=float, default=0.02, help='absolute part of the balance test, N (0.4 %% of an Ne 10 yarn break load; for steps where the force is ~0; UNSOURCED numerical)')
     A.add_argument('--balance-max', type=int, default=10, help='most extra solves per step for the balance test; a step that still is not balanced is recorded balanced=False')
+    A.add_argument('--jaw-rounds', type=int, default=0, help='rounds per jaw-closing stage (0 = --settle). Session 2: on a small curled Anas piece 20 rounds per stage left 6-20 %% transient yarn strain and the closing stalled at 22 %%; the neighbours need longer to follow (numerical)')
     A.add_argument('--predictor', choices=('material', 'secant'), default='material', help="start guess of each pull step: 'material' (default, every run so far: the free points shifted in proportion to their material position along the gauge) or 'secant' (session 2: the previous step's increment extrapolated, the predictor of predictor-corrector continuation, Allgower & Georg 1990; fewer solve rounds expected, to be compared before it becomes the default; falls back to 'material' after a yarn cut or a resume)")
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
@@ -254,7 +255,7 @@ def main():
             w0 = [float(np.ptp(P0[idx, tr])) for idx in (nearv, farv)]; t, dt, k = 0.0, 1.0/g.clamp_flat, 0
             while t < 1.0 - 1e-12:
                 tn = min(1.0, t + dt); keep = copy.deepcopy(sim); x0 = sim.crossings
-                Q = getP(); Q[jaw, 2] = P0[jaw, 2] + tn*(zt[jaw] - P0[jaw, 2]); setP(Q); Ek, ck, sk = solve(g.settle, fz); em = emax(); k += 1
+                Q = getP(); Q[jaw, 2] = P0[jaw, 2] + tn*(zt[jaw] - P0[jaw, 2]); setP(Q); Ek, ck, sk = solve(g.jaw_rounds or g.settle, fz); em = emax(); k += 1
                 ok = em <= g.break_strain and sim.crossings == x0
                 print('jaw closing %.3f -> %.3f: E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
                 if ok: t = tn; dt = min(2*dt, 1.0/g.clamp_flat)
@@ -263,7 +264,7 @@ def main():
                     if dt < 1.0/(16*g.clamp_flat): sys.exit('jaw closing: a stage of %.4f still breaks the yarn or passes yarns through each other; the ends cannot be pressed flat' % dt)
             P = getP(); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # jaws locked here: the gauge is measured between the CLOSED jaws
             w1 = [float(np.ptp(P[idx, tr])) for idx in (nearv, farv)]; wb = [float(np.ptp(Pb[idx, tr])) for idx in (nearv, farv)]
-            rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.settle, rule='jaw press: z of the gripped rows driven to the as-knit thickness profile with x / y free (hand-smoothed closing), then all coordinates locked (no slip)',
+            rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.jaw_rounds or g.settle, rule='jaw press: z of the gripped rows driven to the as-knit thickness profile with x / y free (hand-smoothed closing), then all coordinates locked (no slip)',
                                      jaw_width_folded_mm=w0, jaw_width_closed_mm=w1, jaw_width_built_mm=wb)
             print('jaws closed: gripped width %s mm (folded %s, as knitted %s); gauge %.3f mm' % (['%.2f' % v for v in w1], ['%.2f' % v for v in w0], ['%.2f' % v for v in wb], hi - lo), flush=True)
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
