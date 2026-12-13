@@ -949,3 +949,7 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   (or, auxetic, widens) most at mid-gauge. This is the waist profile K described and what stretch_report's waist.png now measures; it is also why
   every benchmark (Liu, Hu, Anas, Luan) reads the transverse strain in the MIDDLE, as the model's tape rectangle does. Luan's own test: clamps on
   two edges along the wales, 5 mm/min (quasi-static), stopped when the fabric was pulled flat.
+- BUILT (session 2, 20:20) as an OPTION, default OFF (every existing run bit-identical; test tests/test_shell_orient.py): shell settings key
+  "curvature_orient": {"sigma": cells, "thresh": share} turns each triangle's saddle to the local knit / purl boundary normal (shell_sim.orient_angles,
+  rest_tensor th=; plate bending only), passed by shell_run.py and by shell_fold's path recomputation. Session 3: run Liu full scale (12 x 12 blocks)
+  and the Pattern 1 / Anas zigzag shells with and without it on Kaggle CPU before any default changes (6.23: it flattened the Pattern 1 strip guide).

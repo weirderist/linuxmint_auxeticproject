@@ -133,9 +133,23 @@ def make_energy(X0, tri, hin, A0, a0, ell, h, Y, nu, spring_w, bnd, bending='hin
     vg, Uj = jax.jit(jax.value_and_grad(U)), jax.jit(U)
     return (vg, Uj, jax.jit(parts)) if return_parts else (vg, Uj)          # parts = (stretch, bend, springs), for the tests
 
-def rest_tensor(tri, sg, kx, ky, scale=1.0):
-    """Rest curvature tensor S0 per triangle for bending='plate': diag(kx, ky) x scale for digit 1, the negative for digit 2 (no averaging needed at a knit/purl interface: each triangle has its own)."""
-    return np.einsum('t,ab->tab', scale*np.asarray(sg, float), np.diag([kx, ky]))
+def rest_tensor(tri, sg, kx, ky, scale=1.0, th=None):
+    """Rest curvature tensor S0 per triangle for bending='plate': diag(kx, ky) x scale for digit 1, the negative for digit 2 (no averaging needed at a knit/purl interface: each triangle has its own).
+    th (optional, per triangle, radians): the saddle is turned by th (R diag R^T) - the boundary-oriented rule of orient_angles; None = unchanged (every run before 2026-12-13)."""
+    if th is None: return np.einsum('t,ab->tab', scale*np.asarray(sg, float), np.diag([kx, ky]))
+    c, s_ = np.cos(th), np.sin(th); Rm = np.stack([np.stack([c, -s_], -1), np.stack([s_, c], -1)], -2)
+    return scale*np.asarray(sg, float)[:, None, None]*np.einsum('tab,bc,tdc->tad', Rm, np.diag([kx, ky]), Rm)
+
+def orient_angles(M, W, C, ntile, X0, tri, sigma=1.0, thresh=0.15):
+    """OPTION (session 2, 2026-12-13; REPORT_NOTES 6.23 / 6.27): per triangle, the angle of the local knit / purl boundary NORMAL (gradient of the stitch-type field
+    +1 knit / -1 purl, Gaussian-smoothed over sigma cells), 0 away from boundaries (gradient below thresh x its largest value). Basis: the yarn-level simulation of
+    Sun, Pepper & Breen (AUTEX 2026): folds arise at the transitions with a sign set by the transition's direction (course vs wale). sigma, thresh UNSOURCED (prototype values)."""
+    from scipy.ndimage import gaussian_filter
+    T = np.tile(np.array(M), (ntile[1], ntile[0])).astype(float); F = gaussian_filter(np.where(T == 1, 1.0, -1.0), sigma, mode='nearest')
+    gy, gx = np.gradient(F); gx = gx/W; gy = gy/C; mag = np.hypot(gx, gy)
+    c = X0[tri].mean(1); ci = np.clip((c[:, 0]/W).astype(int), 0, T.shape[1] - 1); cj = np.clip((c[:, 1]/C).astype(int), 0, T.shape[0] - 1)
+    th = np.arctan2(gy[cj, ci], gx[cj, ci]); th[~(mag[cj, ci] > thresh*mag.max())] = 0.0
+    return th
 
 def _hinge_angle(xi, xj, xk, xl):
     """Dihedral angle of one hinge, the same expression as in make_energy (for the element Hessians of make_hessian)."""
@@ -261,7 +275,7 @@ def stability(x, th0, hess, k=10):
     w = eigsh(Hs.tocsc(), k=k, sigma=-1e-6*d, which='LM', return_eigenvectors=False); return np.sort(w), d
 
 def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20, maxiter=400, springs=0.0, seed=0, verbose=True, kx=None, ky=None, bending='hinge', snapshots=None,
-         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False):
+         solver='lbfgs', xtol=1e-4, stats=None, warmup=200, newton_its=3, check_stability=False, orient=None):
     """kx, ky: natural curvatures of a digit-1 stitch (1/length, > 0 bends toward +z); digit 2 gets the negatives. None = the paper's (-kappa, +kappa).
     bending: 'hinge' (default, bit-identical to every earlier run) or 'plate' (see make_energy). log rows: (growth s, U, iterations, z-range, largest |gradient| at the end of the step, L-BFGS status);
     the last two were added 2026-11-26 (task 32: a step that ends at the iteration cap is not converged; the gradient says how far from it).
@@ -277,6 +291,8 @@ def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20
     if solver not in ('lbfgs', 'newton', 'fire', 'fire+newton'): raise ValueError("solver must be 'lbfgs', 'newton', 'fire' or 'fire+newton'")
     kx0, ky0 = (-kappa, +kappa) if kx is None else (kx, ky)
     X0, tri, hin, sg, (nx, ny) = build(M, W, C, sub, ntile)
+    if orient and bending != 'plate': raise ValueError("orient (boundary-oriented curvature) needs bending='plate'")
+    oth = orient_angles(M, W, C, ntile, X0, tri, **orient) if orient else None          # orient = dict(sigma=, thresh=) or None (default: unchanged)
     A0, a0, ell = rest_data(X0, tri, hin, sg)
     bnd = None
     if springs > 0:
@@ -285,13 +301,13 @@ def fold(M, W, C, kappa=1.0, h=0.5, nu=0.4, Y=1.0, sub=1, ntile=(1, 1), steps=20
     hess = make_hessian(X0, tri, hin, A0, a0, ell, h, Y, nu, springs, bnd, bending) if (solver in ('newton', 'fire+newton') or check_stability) else None; lam = 1e-3
     x = X0.copy(); x[:, 2] += 1e-3*np.random.default_rng(seed).standard_normal(len(x)); x = x.ravel(); log = []
     if solver.startswith('fire'):
-        _FIRE_DT_SCALE[0] = 1.0; frun = make_fire(vg, len(x)); th1 = rest_angles(X0, hin, sg, kx0, ky0, 1.0) if bending == 'hinge' else rest_tensor(tri, sg, kx0, ky0, 1.0)
+        _FIRE_DT_SCALE[0] = 1.0; frun = make_fire(vg, len(x)); th1 = rest_angles(X0, hin, sg, kx0, ky0, 1.0) if bending == 'hinge' else rest_tensor(tri, sg, kx0, ky0, 1.0, oth)
         gfun = jax.jit(lambda z, t: vg(z, t)[1]); hvp = jax.jit(lambda z, t, w: jax.jvp(lambda q: gfun(q, t), (z,), (w,))[1])
         w = jnp.asarray(np.random.default_rng(1).standard_normal(len(x))); xj = jnp.asarray(x)
         for _ in range(30): w = hvp(xj, th1, w); lmax = float(jnp.sqrt(w @ w)); w = w/lmax
         dtmax = 1.5/np.sqrt(lmax)
     for s in np.linspace(1.0/steps, 1.0, steps):
-        th0 = rest_angles(X0, hin, sg, kx0, ky0, s) if bending == 'hinge' else rest_tensor(tri, sg, kx0, ky0, s)
+        th0 = rest_angles(X0, hin, sg, kx0, ky0, s) if bending == 'hinge' else rest_tensor(tri, sg, kx0, ky0, s, oth)
         if solver.startswith('fire'):
             x, fv, gv, nit = fire_min(x, th0, vg, frun, dtmax, maxiter); status = 1 if float(np.abs(gv).max()) >= 1e-9 else 0
             if solver == 'fire+newton':
