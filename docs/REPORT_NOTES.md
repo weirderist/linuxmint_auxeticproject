@@ -697,6 +697,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
   with Liu's measured -0.50 at 33 %.
   COURSE PULL (laptop, from 09:07; first steps): tape eps_long / nu 0.084 / +0.010, 0.158 / +0.012, 0.227 / +0.013, 0.353 / +0.013, 0.475 / +0.011;
   force 0.00-0.03 N (the accordion unfolds freely), height range 8.9-9.0 mm. NOT auxetic along the courses, where Liu measured -0.50 at 33 %.
+  (Its 'NOT equilibrated' flags in the figures come from dividing a tiny clamp imbalance, ~0.006 N, by a near-zero force; the absolute
+  imbalance is 10x smaller than in c1 / c3.) Figure docs/img/course_pulls_vs_published.png now shows c3 and this pull.
   ORIENTATION CHECK (Liu PDF read 12-13 ~09:30): Fig. 2 (p. 858) shows the face / reverse zigzag stripes running UP THE WALES (wale vertical,
   course horizontal), as in the model build, so the model's wale is Liu's wale. In Fig. 1 the zigzag crease columns run along AF, i.e. along
   the stripes = the WALE direction by this geometry; yet Liu's own dashed theory curve in Fig. 6 (course pull) follows nu_AF (-cot^2 theta_0;
