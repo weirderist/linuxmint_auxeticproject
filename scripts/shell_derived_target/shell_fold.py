@@ -594,7 +594,7 @@ def run_fold(g, out, sh, meta):
         print('end: unravelled at the cut sides (loop lengths of %.2f mm): strict (persistent interlooping) median %.2f, mean %.2f, 90th %.2f, max %.2f; loose (touches any course) max %.2f'
               % (_u['loop_mm'], _u['strict']['median'], _u['strict']['mean'], _u['strict']['p90'], _u['strict']['max'], _u['loose']['max']), flush=True)
     except Exception as ex: print('end: unravel measure not computed: %r' % (ex,), flush=True)
-    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)))
+    from build_knit import write_obj; write_obj(os.path.join(out, 'relaxed_tube.obj'), [y.X for y in sim.yarns], R, g.sides, 'progressive fold of %s' % os.path.basename(os.path.abspath(out)), flatten_core=(YD.core_ratio(meta) or 0.0)*R or None)          # 2026-12-13 (K): the soft layer shown pressed at contacts
     sd = json.load(open(os.path.join(out, 'state.json'))); sd['summary'] = dict(start=e0, end=e1, method='shell_fold', fold_summary='fold_summary.json', checks=dict(ok=not failures, failures=failures)); sd['state'] = 'failed' if failures or status not in ('settled', 'stages only') else 'settled'; json.dump(sd, open(os.path.join(out, 'state.json.tmp'), 'w'), indent=1); os.replace(os.path.join(out, 'state.json.tmp'), os.path.join(out, 'state.json'))
     if not g.stages_only: save_checkpoint(ck_path, sim, ctx, state, 'done', g.outer)
     print('fold done (%s): %d of %d cells frozen, minimum fraction %.2f, %d cells still blocked at the end; checks in fold_check.json' % (status, state.frozen.sum(), ctx.nc, state.frac.min(), int((dmin_f < thresh).sum())), flush=True)

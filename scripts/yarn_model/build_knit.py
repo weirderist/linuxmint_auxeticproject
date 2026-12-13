@@ -301,14 +301,21 @@ def rmf_frames(P):
     S = np.cross(T, Rr)
     return T, Rr, S
 
-def sweep_tube(curve, R, sides):
-    """Circular tube of radius R about curve. Returns vertices, normals, triangles (0-based) with end caps."""
+def sweep_tube(curve, R, sides, flat=None):
+    """Circular tube of radius R about curve. Returns vertices, normals, triangles (0-based) with end caps.
+    flat (2026-12-13, K: the soft layer must be visible): (normal n x 3, half-depth n) per curve point: the cross-section is squeezed to that half-depth along
+    the contact normal (both sides) and keeps R across it, as soft fibre bulk flattens at a contact; 0 normal = round."""
     keep = np.r_[True, np.linalg.norm(np.diff(curve, axis=0), axis=1) > 1e-9]
     P = curve[keep]; n = len(P)
     T, Rr, S = rmf_frames(P)
     phi = 2*np.pi*np.arange(sides)/sides
     ring = np.cos(phi)[None, :, None]*Rr[:, None, :] + np.sin(phi)[None, :, None]*S[:, None, :]     # n x sides x 3 (unit normals)
-    V = (P[:, None, :] + R*ring).reshape(-1, 3); N = ring.reshape(-1, 3)
+    off = R*ring
+    if flat is not None:
+        nv, hd = flat[0][keep], flat[1][keep]; nv = nv - (nv*T).sum(1)[:, None]*T; nn = np.linalg.norm(nv, axis=1); ok = nn > 1e-9
+        nv[ok] /= nn[ok, None]; nv[~ok] = 0.0; comp = (ring*nv[:, None, :]).sum(2)          # n x sides: share of each ring point along the contact normal
+        off = off + ((np.where(ok, hd, R) - R)[:, None]*comp)[:, :, None]*nv[:, None, :]
+    V = (P[:, None, :] + off).reshape(-1, 3); N = ring.reshape(-1, 3)
     i = np.arange(n-1)[:, None]; j = np.arange(sides)[None, :]
     a = (i*sides + j).ravel(); b = (i*sides + (j+1) % sides).ravel(); c = a + sides; d = b + sides
     F = np.vstack([np.c_[a, b, d], np.c_[a, d, c]])
@@ -332,15 +339,34 @@ def decimate_curve(P, R, max_step=0.8, max_turn_deg=6.0):
     keep.append(len(P) - 1)
     return P[keep]
 
-def write_obj(path, curves_tube, R, sides, header, vn_max=200000, obj_max=300000, decimate=True):
+def contact_flattening(curves, Cs, R, core):
+    """Per point of each tube curve in Cs: (unit normal toward the nearest axis point of ANOTHER yarn piece, or of the same one more than 3 R away along it, and the
+    half-depth max(core, d/2) when d < 2R, else R). Searched among the dense axis curves (curves) so the distance is not overestimated by the decimation."""
+    from scipy.spatial import cKDTree
+    pts = np.vstack(curves); cid = np.concatenate([np.full(len(c), k) for k, c in enumerate(curves)])
+    arc = np.concatenate([np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))] for c in curves]); tree = cKDTree(pts); out = []
+    for k, C in enumerate(Cs):
+        ac = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))] if len(C) > 1 else np.zeros(1)
+        nv = np.zeros((len(C), 3)); hd = np.full(len(C), float(R))
+        for i, js in enumerate(tree.query_ball_point(C, 2*R)):
+            js = [j for j in js if cid[j] != k or abs(arc[j] - ac[i]) > 3*R]
+            if not js: continue
+            dv = pts[js] - C[i]; dd = np.linalg.norm(dv, axis=1); m = int(np.argmin(dd))
+            if dd[m] > 1e-12: nv[i] = dv[m]/dd[m]; hd[i] = max(core, 0.5*dd[m])
+        out.append((nv, hd))
+    return out
+
+def write_obj(path, curves_tube, R, sides, header, vn_max=200000, obj_max=300000, decimate=True, flatten_core=None):
     """curves_tube: list of axis polylines. Always writes the binary mesh (path with .bin, read by the web viewer). The text OBJ is written only if the mesh has at most
     obj_max vertices (otherwise a stale OBJ of the same name is removed): for large meshes it is the slowest and largest file and nothing in the UI needs it.
+    flatten_core: the stiff core radius (absolute units): cross-sections are flattened at contacts down to it (contact_flattening). None = round tubes.
     Returns (vertices, triangles)."""
     Vs, Fs, off = [], [], 0
     Ns = []
-    for k, cv in enumerate(curves_tube):
-        if decimate: cv = decimate_curve(cv, R)
-        V, N, F = sweep_tube(cv, R, sides)
+    Cs = [decimate_curve(cv, R) if decimate else np.asarray(cv, float) for cv in curves_tube]
+    flats = contact_flattening([np.asarray(c, float) for c in curves_tube], Cs, R, flatten_core) if flatten_core else [None]*len(Cs)          # flatten_core (x R absolute: the stiff core radius) = show the soft layer pressed at contacts
+    for k, cv in enumerate(Cs):
+        V, N, F = sweep_tube(cv, R, sides, flats[k])
         Vs.append(V); Ns.append(N); Fs.append(F + off); off += len(V)
     V = np.vstack(Vs); N = np.vstack(Ns); F = np.vstack(Fs) + 1
     base = os.path.splitext(path)[0]
