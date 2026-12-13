@@ -9,6 +9,8 @@ TMP = tempfile.mkdtemp(prefix='leasetest_')
 os.environ['SHELL_RUNS_DIR'] = os.path.join(TMP, 'shell_runs'); os.environ['SHELL_RUN_STUB'] = '1'; os.environ['CAMPAIGN_LOG_DIR'] = os.path.join(TMP, 'logs')
 sys.path.insert(0, os.path.join(ROOT, 'scripts')); import scriptdirs
 import shell_campaign as sc, campaign as cm
+_why = cm.busy_reason()          # 2026-12-13: like test_shell_campaign, the runner it starts waits while a solver job (fold / stretch_test) runs: skip instead of hanging
+if _why: print('SKIP: another solver job is running (%s); one job at a time. ALL OK (skipped)' % _why); sys.exit(0)
 bad = []
 def check(name, ok, info=''):
     print('%s  %s %s' % ('PASS' if ok else 'FAIL', name, info)); ok or bad.append(name)
