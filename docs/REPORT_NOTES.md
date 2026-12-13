@@ -1016,10 +1016,14 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   use extension / inner gauge (with --grip 4 on a 24-row piece the centroid distance is ~20 % longer than the inner gauge, so the grip strain would
   otherwise read ~20 % low).
 
-### 6.31 Open check on the Liu C12-W12 matrix (session 2, 19:35)
-- The model's Liu matrix (decoded 12-12 from the PDF image): chevron stripes, 12 face + 12 reverse loops per course, shifted 1 wale per course,
-  reversing every 12 courses; in the as-knit layout (CPI / WPI 22 / 16, Pattern 1's values, UNSOURCED for Liu) a stripe boundary lies at
-  atan(C/W) = 36 deg to the course line. Liu's Table 1 facet angle gamma (angle BAD of the parallelogram facet, constant in the rigid model) is
-  1.23 rad = 70 deg, with sides a = 1.6 cm, b = 1.8 cm. Which knit directions AB and AD follow is shown only in Fig. 1(b) (the text extraction lost
-  the symbols), so it is NOT yet checked whether the decoded slope gives Liu's gamma. Session 3: read Fig. 1(b) / Fig. 2 from the rendered PDF page
-  and check (i) the shift per course, (ii) gamma from the as-knit layout, before trusting any Liu fold. Same check for the Anas zigzag (Fig. 1b).
+### 6.31 Liu C12-W12: matrix checked, calibration targets for the fold (session 2, 19:45; Liu 2010 Table 1 and Fig. 1-2 read from the rendered PDF)
+- MATRIX OK: Table 1's C12-W12 unit cell is a chevron pointing along the COURSES (reverse-loop band moving 1 wale per course, reversing every 12
+  courses); the model's decoded matrix is the same. The relaxed photo shows zigzag ridges running along the WALES.
+- TARGETS from Liu's own eq. 3 with the measured relaxed values (gamma 1.23, theta_0 0.62 rad), AF = course direction (the pull direction, nu_AF):
+  fold ratio along the COURSES AF/AF_open = cos(gamma)/cos(theta_0) = 0.41; along the WALES BE/BE_open = sin(theta_0)/sin(gamma) = 0.62.
+- MODEL SHELL (Liu full, fold-LiuC12W12-48x48-s1): courses 0.44 (target 0.41: GOOD), wales 1.01 (target 0.62: MISSING). The shell makes Liu's
+  accordion to the right depth but not the second (zigzag) fold family that shortens the wales; in a rigid Miura the two are coupled (one degree of
+  freedom), so the shell's folds are not following the zigzag boundaries. This is the quantitative calibration target for session 3's fold work:
+  wales 0.62 with courses 0.41, from parameters inside Niu's tuning range or the boundary-oriented rule (AUTEX 2026), checked on Pattern 1 too.
+- Facet angle: the as-knit facet of the model (boundary 1 wale per course, C/W 0.72) is 36 deg to the course line; Liu's gamma (70 deg) is
+  measured on the RELAXED, deformed facets and the text does not state how Fig. 1(b) is oriented on the fabric, so gamma is not used to check the matrix.
