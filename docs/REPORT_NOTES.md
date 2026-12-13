@@ -1183,3 +1183,12 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   2025: 'smaller values of h energetically disfavor regions of nonzero Gaussian curvature'). A guide built from the rigid measured geometry is
   therefore NOT consistent with the as-knit yarn mesh (facet angle 36 vs 70 deg) and is not built. NEXT TEST: a thicker sheet, h x 2 = Niu's
   stated upper value 1.0 (webui/results/shell-thick-c1: liu / anas / p1 h20, liu h20 settled at 5000 iterations).
+
+### 6.38 The jaw press stalls on a small curled piece (session 2, 01:35; webui/results/stretch-res-anas12-d10-c, Anas zigzag 12 x 12 at ds 1.0)
+- Course pull with jaws (--clamp-flat 10, --grip 2): closing stages 0.1 / 0.2 fine (yarn 0.09 / 1.75 %), then every step past 0.21-0.22 strained
+  the yarn 6-20 % within its 20 rounds and was undone; the closing stopped ('the ends cannot be pressed flat'). The gripped COLUMNS of a course pull
+  hold the curled cut edges of the small piece; pressing them flat means unrolling the curl, with rest lengths fixed (no slip during a pull).
+- Built --jaw-rounds (6c5328d): rounds per closing stage separate from --settle. DEFAULT choices (K away): the resolution comparison d10 / d05 is
+  pulled with FOLDED clamps (the cross-contraction question does not need the jaws; stretch-res-anas12-d10-fc); a jaw test with 20 stages x 100
+  rounds on the same fold (stretch-res-anas12-d10-jaw100) checks whether the stall is numerical. Liu half jaw wale pull still running (its
+  closing log will show the same question on a deep accordion).
