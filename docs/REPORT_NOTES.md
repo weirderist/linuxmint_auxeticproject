@@ -918,3 +918,11 @@ zigzag; Liu Fig. 3 shows the real fabric's second folds at the band turns.
   0.51) = 0.64 of 2R, below the model's stiff core (0.69). So the core does NOT let the yarn flatten further than measured: this source gives no
   ground for a stiffer core, and the crossings pressed to the core at the break (above) are within real cotton behaviour. The contraction question
   (6.12) stays open for session 3 with the yarn compression ruled out as the obvious culprit (the soft-layer modulus at light load is this paper's).
+- HU 2011 (the Pattern 1 family; session 2, 19:45): Hu, Wang & Liu 2011 (TRJ 81(14), p. 1494, Fig. 1) measured nu on a KES tensile tester with a
+  microscope reading two marks (transverse) and the KES axial strain; no specimen size given. The KES-FB1 specimen is 20 x 20 cm (Assefa 2024,
+  KES-FB1-AUTO-A, 2.2.5), held across its full 20 cm width; the chuck gap is NOT confirmed by a source read (commonly quoted 5 cm; one patent lists a
+  2.5 cm effective tensile length; the Kawabata manual was not reachable): UNSOURCED. Either way Hu's specimens were very WIDE and SHORT between the
+  jaws (L/W 0.125-0.25) with 37-44 % of the length in each chuck: the jaws constrain the whole gauge far more than in Liu's (150 x 150 mm gauge) or
+  Anas's (100 x 100 mm) tests. For a Hu-like pull of the full Pattern 1 piece (k15, 60 wales along the courses) the jaw share 0.375 gives --grip 22
+  columns at each end (gauge 16 columns); flagged with the chuck-gap caveat. NOTE: K's gap (c) (the model piece's aspect vs the test's) matters
+  most here: a wide short gauge suppresses the lateral contraction near the jaws, the transverse marks of Hu sit in the middle of a 5 cm gauge.
