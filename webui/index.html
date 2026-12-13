@@ -414,7 +414,7 @@ const PART = { finite: 'finite piece', strain: 'stretch to break' };
 let suiteSig = '';
 function renderSuite() {          // the parts of the Simulate run (the endless repeat of older runs is not shown: K 2026-12-13, finite piece only)
   const su = st && st.suite, el = $('#suiteState');
-  el.textContent = su && su.parts ? 'Parts: ' + Object.entries(su.parts).filter(([k]) => k !== 'infinite').map(([k, q]) => PART[k] + ' ' + (q.state === 'done' ? 'done' : q.state) + (q.t0 && q.t1 ? ' (' + fmtDur(q.t1 - q.t0) + ')' : '')).join(' · ') : '';
+  el.textContent = su && su.parts ? 'Parts: ' + Object.entries(su.parts).filter(([k]) => k !== 'infinite').map(([k, q]) => PART[k] + ' ' + (q.state === 'done' ? 'done' : q.state === 'running' && !(st && st.running) ? 'stopped (press the button again to continue)' : q.state) + (q.t0 && q.t1 ? ' (' + fmtDur(q.t1 - q.t0) + ')' : '')).join(' · ') : '';
 }
 
 let mainStretchSig = '';
