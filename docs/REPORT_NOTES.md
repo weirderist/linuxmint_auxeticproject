@@ -1381,3 +1381,10 @@ because of the folds unfolding flat at the connection with the bar")
   tangent probe is a mechanism at zero load (6.49). Consequence for every later comparison: in the toe, report nu only from BALANCED steps and at
   two resolutions; the probe becomes valid only once the force leaves the toe. (Real fabrics have the same toe: the initial low-modulus region of
   knit tensile curves; the model's toe is a property to compare with the papers' force curves, not a defect by itself.)
+- (17:20) EQUILIBRIUM IN THE TOE (problem 3): the grip-balance rule accepts |imbalance| <= 0.1 |F| + 0.02 N (floor UNSOURCED numerical, 6.25), but
+  toe forces are 0.001-0.1 N, so the FLOOR alone accepts toe steps. New column toe_strictly_balanced (|imbalance| < 0.1 |F|, no floor):
+  stretch-res-anas12-d10-fc 7/8, stretch-res-anas12-d05-fc only 4/9 (5 % grip: imbalance 0.0018 N vs force 0.0012 N).
+  CORRECTION TO 6.44 (its strength, not its data): the 0.5 R small-strain values (nu ~0) are the LESS equilibrated ones, so "the centre NPR
+  disappears at 0.5 R" is NOT established: it may be equilibrium error, not resolution. The question is OPEN again. To settle it: rerun both
+  resolutions with --balance-floor 0.001 (numerical tolerance, UNSOURCED like the 0.02 it replaces for this test; slower) and compare only
+  strictly balanced toe steps. Same rule for every benchmark comparison in the toe (Anas Fig. 14's auxetic range lies inside it, 6.50).

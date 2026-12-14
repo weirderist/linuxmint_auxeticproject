@@ -38,6 +38,8 @@ def row(folder):
     F = np.array([float(r['force_N']) if r.get('force_N') not in (None, '') else np.nan for r in rows], float); eg = np.array([float(r['eps_grip']) for r in rows], float)
     pk = np.nanmax(F) if np.isfinite(F).any() else np.nan; on = np.where(F >= 0.05*pk)[0] if np.isfinite(pk) and pk > 0 else []
     toe = round(float(eg[on[0]]), 4) if len(on) else ''          # session 2 (problem 3): grip strain where the force first reaches 5 % of its peak = how long the folds open at ~0 force (5 % UNSOURCED)
+    Im = np.array([abs(float(r['force_imbalance_N'])) if r.get('force_imbalance_N') not in (None, '') else np.nan for r in rows], float)
+    tk = (eg > 0) & (eg < (float(toe) if toe != '' else np.inf)); strict = '%d/%d' % (int(np.sum(Im[tk] < 0.1*np.abs(F[tk]))), int(tk.sum())) if tk.any() else ''          # session 2: toe steps with |imbalance| < 10 % of |force| and NO absolute floor
     pf = os.path.join(folder, 'stretch_probe.csv'); pv = {}
     if os.path.exists(pf):
         for q in csv.DictReader(open(pf)):
@@ -52,7 +54,7 @@ def row(folder):
                 steps=max(0, len(rows) - 1), last_grip=rows[-1]['eps_grip'] if rows else '', first_break_grip=br[0]['eps_grip'] if br else '',
                 first_break_force_N=round(float(br[0].get('force_N_precut', br[0].get('force_N'))), 3) if br else '',
                 balanced_share=('%d/%d' % (sum(str(b) == 'True' for b in bal), len(bal))) if bal else '', waist_ratio_step0=waist,
-                finished=bool(rec.get('finished')), toe_grip_strain=toe, peak_force_N=(round(float(pk), 3) if np.isfinite(pk) else ''),
+                finished=bool(rec.get('finished')), toe_grip_strain=toe, toe_strictly_balanced=strict, peak_force_N=(round(float(pk), 3) if np.isfinite(pk) else ''),
                 probe_nu_t_stick=' '.join(pv.get('stick', [])), probe_nu_t_free=' '.join(pv.get('free', [])), **at)
 
 
