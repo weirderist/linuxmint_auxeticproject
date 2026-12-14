@@ -1493,3 +1493,19 @@ because of the folds unfolding flat at the connection with the bar")
   Two families KEPT (both < 0.9) but E is HIGHER than A0 by 0.032 = ~23x A0's spread (~12x its own): by the fixed criteria B0+ does NOT pass.
   It is still descending (0.0027 per 10 rounds), but closing 0.032 at that rate needs > 100 more rounds; not counted (the round budget was fixed).
   Verdict on STEP 1 waits for B0- (opposite fold sign, running); if B0- is also higher, STEP 1 fails -> STEP 2 (sourced boundary ingredient).
+
+### 6.55 Knittel et al. 2015: a measured zero of the boundary fold drive at a diagonal transition angle (session 3, 23:50 14 Dec; side work for STEP 2)
+- Knittel, Nicholas, Street, Schauer & Dion 2015, Fibers 3(4) 575-587 (doi:10.3390/fib3040575; read via the web-fetch agent, HTML), knit/purl
+  transition lines knitted at every angle 0-90 deg (N = 3 per angle; polyester, merino, modal/nylon; Shima Seiki), Section 3.1: 0-45 deg "purl
+  stitches are dominant" (strong fold), weakening toward 57 deg; 57-59 deg "the self-folding mechanisms are in equilibrium and a flat fabric is
+  produced"; 59-75 deg knit-dominant, strengthening; 75-90 deg strong knit-dominant fold. Angles are in STITCH counts (45 deg = one stitch over,
+  one up; stitches drawn square in their program). No fold angles or curvatures measured; no two-direction fold reported for any sample.
+- MEANING FOR PROBLEM 1: a diagonal knit/purl boundary has a transition angle where it drives NO fold. That is what the shell's boundary jump
+  2 |M0x cos^2 a + M0y sin^2 a| (scripts/tools/boundary_drive.py) predicts: a zero at tan^2 a = -M0x / M0y (45 deg physical for equal moments).
+  So the "45-degree blind spot" (PROBLEM1_FOLD_BRIEF section 4) is a MEASURED property of real knit, not a model defect. Their zero at 57-59 deg
+  in stitch counts is ~40-45 deg physical for typical stitch aspect (C/W 0.56-0.65), consistent, but their C/W is not given: not a quantitative check.
+  Anas's band boundary (1.25 rows per column, 51 deg in stitch counts) lies in Knittel's weak purl-dominant range. So the second fold family of a
+  zigzag cannot come from the boundary drive alone; together with B0+ (6.52: the yarn model holds a two-family fold but at higher energy) and
+  Sun, Pepper & Breen 2026 (their yarn-level zigzag also folds one way, SOURCES), the evidence points to the two-way fold of the real zigzag fabrics
+  being set by something outside the elastic ground state (knitting / relaxation history, friction-held states: Crassous et al. 2024), not a
+  missing elastic boundary term. Inference, not proven; recorded for the STEP 2 decision after B0-.
