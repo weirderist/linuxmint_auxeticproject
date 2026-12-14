@@ -35,6 +35,15 @@ def row(folder):
         W = np.loadtxt(w, delimiter=',', skiprows=1, ndmin=2); W0 = W[W[:, 0] == W[:, 0].min()][:, 2]
         if len(W0) > 2: waist = round(float(np.nanmin(W0[len(W0)//4: 3*len(W0)//4]) / np.nanmean([W0[0], W0[-1]])), 3)
     bal = [r.get('balanced') for r in rows[1:] if r.get('balanced') not in (None, '')]
+    F = np.array([float(r['force_N']) if r.get('force_N') not in (None, '') else np.nan for r in rows], float); eg = np.array([float(r['eps_grip']) for r in rows], float)
+    pk = np.nanmax(F) if np.isfinite(F).any() else np.nan; on = np.where(F >= 0.05*pk)[0] if np.isfinite(pk) and pk > 0 else []
+    toe = round(float(eg[on[0]]), 4) if len(on) else ''          # session 2 (problem 3): grip strain where the force first reaches 5 % of its peak = how long the folds open at ~0 force (5 % UNSOURCED)
+    pf = os.path.join(folder, 'stretch_probe.csv'); pv = {}
+    if os.path.exists(pf):
+        for q in csv.DictReader(open(pf)):
+            kt, kn = float(q['k_t_N_per_mm']), float(q['near_reaction_N_per_mm'])
+            ok = (q['valid'] == 'True') if 'valid' in q else (kt > 0 and abs(kt + kn) < 0.1*kt)          # files from before the flag: the same jaw-balance rule
+            if ok and q.get('nu_t') not in (None, '', 'nan'): pv.setdefault(q['friction'], []).append('%s@%s' % (round(float(q['nu_t']), 3), q['eps_grip']))
     name = os.path.basename(folder) if os.path.basename(os.path.dirname(folder)) != 'strain' else '%s/strain/%s' % (os.path.basename(os.path.dirname(os.path.dirname(folder))), os.path.basename(folder))
     if not meta and os.path.basename(os.path.dirname(folder)) == 'strain':
         mp = os.path.join(os.path.dirname(os.path.dirname(folder)), 'meta.json'); meta = json.load(open(mp)) if os.path.exists(mp) else {}
@@ -43,7 +52,8 @@ def row(folder):
                 steps=max(0, len(rows) - 1), last_grip=rows[-1]['eps_grip'] if rows else '', first_break_grip=br[0]['eps_grip'] if br else '',
                 first_break_force_N=round(float(br[0].get('force_N_precut', br[0].get('force_N'))), 3) if br else '',
                 balanced_share=('%d/%d' % (sum(str(b) == 'True' for b in bal), len(bal))) if bal else '', waist_ratio_step0=waist,
-                finished=bool(rec.get('finished')), **at)
+                finished=bool(rec.get('finished')), toe_grip_strain=toe, peak_force_N=(round(float(pk), 3) if np.isfinite(pk) else ''),
+                probe_nu_t_stick=' '.join(pv.get('stick', [])), probe_nu_t_free=' '.join(pv.get('free', [])), **at)
 
 
 if __name__ == '__main__':
@@ -56,5 +66,5 @@ if __name__ == '__main__':
     dest = os.path.join(base, 'docs', 'RESULTS_SUMMARY.csv')
     if out:
         with open(dest, 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(out[0])); w.writeheader(); w.writerows(out)
-    for r in out: print(r['run'], '|', r['clamping'], '|', r['direction'], '| ds', r['spacing_R'], '| nu@0.1', r['nu@0.10'], '@0.4', r['nu@0.40'], '@1.0', r['nu@1.00'], '| break', r['first_break_grip'], '| waist', r['waist_ratio_step0'])
+    for r in out: print(r['run'], '|', r['clamping'], '|', r['direction'], '| ds', r['spacing_R'], '| nu@0.1', r['nu@0.10'], '@0.4', r['nu@0.40'], '@1.0', r['nu@1.00'], '| break', r['first_break_grip'], '| waist', r['waist_ratio_step0'], '| toe', r['toe_grip_strain'], '| probe', r['probe_nu_t_stick'] or '-')
     print('%d runs -> %s' % (len(out), dest))

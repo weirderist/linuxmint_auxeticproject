@@ -1371,3 +1371,13 @@ because of the folds unfolding flat at the connection with the bar")
 - (16:40) LIU BAR FOLD done (fold-bar-liuhalf-c, 24 x 24, 1216 + 1220 bar points): fold 0.80 of the path; ratios courses 0.234 / wales 0.994
   (the one-way accordion, 6.14); extent across the pull per slice, end to end: 12.7 28.4 28.3 28.9 29.0 29.2 29.2 28.8 28.8 28.5 28.1 10.4 mm (end
   slices = bar slices). Course pull stretch-bar-liuhalf-c (--grip 1.4, --probe-every 5) waits for a Kaggle slot (background pusher).
+
+### 6.50 Problem 3 measured: the "toe" (folds opening at ~0 force) covers the benchmarks' auxetic range (session 2, 17:10 14 Dec)
+- collect_results.py now reports toe_grip_strain = grip strain where the force first reaches 5 % of its peak (5 % UNSOURCED), peak force and the
+  VALID probe nu_t values (docs/RESULTS_SUMMARY.csv). Toe of the Anas 12 x 12 course pulls: 0.45 (1.0 R) and 0.50 (0.5 R); Liu half course 0.15;
+  P1 strip course 0.05-0.15; 8 x 8 / Liu half wale 0.5; P1 strip wale 1.65.
+- Anas Fig. 14 is auxetic from 0.10 to ~0.40 grip strain: ENTIRELY inside the model's toe. There the jaw force is a few % of the peak, so the
+  shape is set by tiny force differences: this is why the small-strain sign is resolution-sensitive (6.44), why steps balance slowly, and why the
+  tangent probe is a mechanism at zero load (6.49). Consequence for every later comparison: in the toe, report nu only from BALANCED steps and at
+  two resolutions; the probe becomes valid only once the force leaves the toe. (Real fabrics have the same toe: the initial low-modulus region of
+  knit tensile curves; the model's toe is a property to compare with the papers' force curves, not a defect by itself.)
