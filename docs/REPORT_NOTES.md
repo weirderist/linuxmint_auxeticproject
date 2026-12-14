@@ -1345,3 +1345,16 @@ because of the folds unfolding flat at the connection with the bar")
 - (15:45) CHECKED the open risk: Hessian-vector products through the corotation polar (_polar, custom_vjp): FORWARD-over-reverse
   (jax.jvp(jax.grad(E))) works and equals the central difference of the gradient to all printed digits (3 x 3 test); reverse-over-reverse FAILS
   (lax.while_loop in _polar_f). So the probe must use jvp-of-grad, as FORCE_METHOD.md plans; never jax.hessian / grad-of-grad.
+
+### 6.49 The strain / NPR tester, built (session 2, 16:00-16:40 14 Dec; K: "build the fabric strain and npr tester properly")
+- LOADING (unchanged, as every benchmark and ISO 13934-1): the far jaw moves in steps, each step relaxed until the jaw forces balance; force = jaw
+  reaction; strains from the central tape rectangle; nu read per paper protocol (6.30). Clamping: rigid bars at the fold (6.43, Liu Fig. 5).
+- NEW: TANGENT PROBE (a156aa4): `stretch_test --probe` (with --resume) or `--probe-every N` (during a pull, step 0 included). At an equilibrium the
+  interior's linear response to a far-jaw move is solved (MINRES, Hessian-vector products by jvp-of-grad through the corotation, Pearlmutter 1994):
+  incremental stiffness dF/du and incremental Poisson's ratio nu_t = -d eps_trans / d eps_long of the same tape rectangle, once with friction
+  (stuck crossings = springs) and once without; the real small-move response lies between (expected, FORCE_METHOD.md). Output stretch_probe.csv;
+  stretch_report draws nu_t as separate dots beside the secant curves (Smith 1999: tangent and secant nu differ for nonlinear materials).
+  Page: 'Tangent probe every N steps' (464eca3). VERIFIED on a fixture (tests/test_stretch_probe.py): probe dF/du 22.348 N/mm = a real 0.1 % pull
+  step 22.348 N/mm; near-jaw reaction balances it; the saved state is untouched; 31 MINRES products, 0.5 s. NOT YET VERIFIED: nu_t on a real fold
+  against a tiny real step (fixture too narrow for transverse marks); cost on a 12 x 12 fold. Kaggle jobs probe-bar-anas12-d05 / -c,
+  probe-res-anas12-d05 / -d10 (settle + probe at step 0) push as slots free: they answer the 6.44 question (small-strain sign vs resolution).
