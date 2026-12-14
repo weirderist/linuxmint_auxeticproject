@@ -264,6 +264,8 @@ class SimBody(BaseModel):
     ref_scale: float = Field(YD.STANDARD['ref_scale'], ge=0, le=1, description="yarn set: share of the knitted loop shape the yarn keeps as its stress-free shape (0 = straight yarn)")
     fold_to: float = Field(0.5, gt=0, le=1, description="how far along the shell's fold path the yarn is taken (UNSOURCED; r3, K 2026-12-05)")
     ref_smooth: float = Field(0.0, ge=0, le=10, description="smoothing of the remembered loop curvature along the yarn, x R (0 = off; shell_fold --ref-smooth; UNSOURCED)")
+    bar_ends: str = Field("off", pattern="^(off|wale|course)$", description="rigid bars (K 2026-12-14, Liu 2010 Fig. 5): the end rows across the future pull are held flat at their as-knit width through the fold (shell_fold --bar-ends); course = bars on the course ends for a course pull, as Liu")
+    bar_rows: float = Field(1.4, gt=0, le=30, description="rows / columns in each bar (shell_fold --bar-rows; Liu share 1.4 of 24, Anas 4); pull with the same Rows in each jaw and Flat-jaw stages 0")
     where: str = Field("thinkpad", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$", description="where it runs: thinkpad (this PC, L-BFGS), kaggle_cpu (Kaggle CPU, L-BFGS) or kaggle_gpu (Kaggle GPU, FIRE)")
 
     @field_validator("where", mode="before")
@@ -273,7 +275,7 @@ class SimBody(BaseModel):
 
     def fold_args(self):
         """shell_fold arguments for these values (short_fold puts them after its fixed settings, so they win)."""
-        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)] + (["--ref-smooth", repr(self.ref_smooth)] if self.ref_smooth else [])
+        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)] + (["--ref-smooth", repr(self.ref_smooth)] if self.ref_smooth else []) + (["--bar-ends", self.bar_ends, "--bar-rows", repr(self.bar_rows)] if self.bar_ends != "off" else [])
 
 class TileBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)

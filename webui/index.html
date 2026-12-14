@@ -20,6 +20,8 @@
   <label title="How much of its knitted loop shape the yarn keeps as its stress-free shape. Cotton relaxes 30-50 % of its stress within a day (J. Text. Inst. 1954), so a dry-relaxed knit keeps about 0.4; yarn unravelled from washed fabric is fully crimped (Nasir 2013), so nearer 1 after washing. 0 = straight yarn"><span>Yarn set 0&ndash;1</span><input id="fRef" type="number" step="any" min="0" max="1"></label>
   <label title="How far along the shell's fold path the yarn is taken. 0.5 = the half fold K accepted (r3, 2026-12-05); not from a source"><span>Fold amount 0&ndash;1</span><input id="fFoldTo" type="number" step="any" min="0.01" max="1"></label>
   <label title="Curvature smoothing: the remembered loop shape is smoothed along the yarn over this length x R (0 = off, the default; shell_fold --ref-smooth). No source gives a value: UNSOURCED"><span>Curvature smoothing (&times;R)</span><input id="fSmooth" type="number" step="any" min="0" max="10"></label>
+  <label title="Rigid bars (K 2026-12-14; as the T-bar clamps of Liu et al. 2010, Fig. 5): the end rows across the future pull are held FLAT at their as-knit width while the fabric folds, so the body forms a waist. Course = bars on the course ends for a course pull (Liu). Then press Induce force to break with Rows in each jaw = Bar rows and Flat-jaw stages 0."><span>Rigid bars</span><select id="fBars"><option value="off">off</option><option value="course">course ends</option><option value="wale">wale ends</option></select></label>
+  <label title="Rows (or columns) held by each bar: Liu 2010 specimen share 1.4 of a 24-row piece, Anas 2022 4"><span>Bar rows</span><input id="fBarRows" type="number" step="0.1" min="0.5" max="30"></label>
  </div>
  <div><button id="bSim" disabled>Simulate</button> <button id="bDefaults" type="button">Defaults</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
  <p class="note">Induce force to break: the stretch test of the folded piece, clamped at both ends and pulled step by step to the first yarn break (Poisson's ratio, longitudinal and transverse strain against force; graphs under <b>Strain graphs</b>). Runs where <b>Run on</b> says.</p>
@@ -517,7 +519,7 @@ function setupSim() {
   }
   updateSimButtons();
 }
-function simDefaults() { $('#fE').value = CFG.yarn_E_MPa; $('#fBend').value = CFG.bend_scale; $('#fMu').value = CFG.mu; $('#fTen').value = CFG.tension_cN; $('#fRef').value = CFG.ref_scale; $('#fFoldTo').value = 0.5; $('#fSmooth').value = 0; $('#fClamp').value = 10; $('#fGrip').value = 1; $('#fDirs').value = 'wale,course'; }
+function simDefaults() { $('#fE').value = CFG.yarn_E_MPa; $('#fBend').value = CFG.bend_scale; $('#fMu').value = CFG.mu; $('#fTen').value = CFG.tension_cN; $('#fRef').value = CFG.ref_scale; $('#fFoldTo').value = 0.5; $('#fSmooth').value = 0; $('#fBars').value = 'off'; $('#fBarRows').value = 1.4; $('#fClamp').value = 10; $('#fGrip').value = 1; $('#fDirs').value = 'wale,course'; }
 $('#bDefaults').onclick = () => { if (CFG) simDefaults(); updateSimButtons(); };
 let kagWas = '';
 function showKaggle(k) {
@@ -547,11 +549,12 @@ function updateSimButtons() {
   $('#bRename').disabled = !current || !!mine;
   pr.hidden = !(st.running && st.outer && st.stage === 'relax'); if (!pr.hidden) { pr.max = st.outer; pr.value = st.iter; }
 }
-const FLD = { E: '#fE', bend_scale: '#fBend', mu: '#fMu', tension_cN: '#fTen', ref_scale: '#fRef', fold_to: '#fFoldTo', ref_smooth: '#fSmooth', where: '#fWhere' };
-function getBody() { const o = {}; for (const [k, id] of Object.entries(FLD)) o[k] = k === 'where' ? $(id).value : +$(id).value; return o; }
+const FLD = { E: '#fE', bend_scale: '#fBend', mu: '#fMu', tension_cN: '#fTen', ref_scale: '#fRef', fold_to: '#fFoldTo', ref_smooth: '#fSmooth', bar_ends: '#fBars', bar_rows: '#fBarRows', where: '#fWhere' };
+const STRF = new Set(['where', 'bar_ends']);          // text fields (the rest are numbers)
+function getBody() { const o = {}; for (const [k, id] of Object.entries(FLD)) o[k] = STRF.has(k) ? $(id).value : +$(id).value; return o; }
 function applyBody(b) {          // the last Simulate press of this browser's server (presets "_last"); keys of the old form are ignored
   if (!b) return;
-  for (const [k, id] of Object.entries(FLD)) if (k in b) $(id).value = k === 'where' ? ({ kaggle: 'kaggle_gpu', kaggle_cpu: 'kaggle_cpu', kaggle_gpu: 'kaggle_gpu' }[b[k]] || 'thinkpad') : b[k];
+  for (const [k, id] of Object.entries(FLD)) if (k in b) $(id).value = k === 'bar_ends' ? b[k] : k === 'where' ? ({ kaggle: 'kaggle_gpu', kaggle_cpu: 'kaggle_cpu', kaggle_gpu: 'kaggle_gpu' }[b[k]] || 'thinkpad') : b[k];
   updateSimButtons();
 }
 // ---- last used settings (server presets "_last")

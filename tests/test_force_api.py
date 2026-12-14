@@ -14,6 +14,8 @@ def check(name, ok, info=''):
     print('%s  %s %s' % ('PASS' if ok else 'FAIL', name, info)); ok or bad.append(name)
 
 tmp = Path(tempfile.mkdtemp(prefix='forceapi_')); main.RESULTS = tmp
+fa = main.SimBody(bar_ends='course', bar_rows=2.0).fold_args(); fo = main.SimBody().fold_args()          # session 2: K's rigid bars reach shell_fold; off adds nothing
+assert fa[fa.index('--bar-ends') + 1] == 'course' and fa[fa.index('--bar-rows') + 1] == '2.0' and '--bar-ends' not in fo, (fa, fo)
 d = tmp / 'm1'; d.mkdir(); (d / 'meta.json').write_text(json.dumps(dict(name='m', R=0.1, structure=dict(units='mm'))))
 got = []; main._launch = lambda rid, dd, cmd, resume=False: got.append(cmd); main._any_running = lambda: False; main._heavy_job = lambda: ''
 c = TestClient(main.app)
