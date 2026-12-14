@@ -1456,3 +1456,8 @@ because of the folds unfolding flat at the connection with the bar")
   The gain-1 runs (miura-anas12-d10-p on the laptop) are kept as a secondary observation only. Also seen: beyond fold 0.5 the yarn stops
   following the sharp rigid creases (stage rms 0.27 -> 1.33 R with yarn strain <= 0.1 %): the guide's hold (STAGE_SHELL_W 0.005 EA/R) is too
   weak to force them, which is the intended behaviour (the shell is only a start).
+- (21:30) SECONDARY RESULT (miura-anas12-d10-p, gain 1, laptop; NOT the clean test): after the guided stages and 80 FREE outer rounds (no shell
+  hold) the yarn fabric is still folded TWO ways: fold ratio courses 0.739 / wales 0.823 (width_split --fold; the accordion A: 0.956 / 0.581),
+  0 yarns through each other, yarn strain 0.02 %. First two-family zigzag fold held by the yarn model itself. BUT end energy 0.3962 vs A 0.3549
+  (+12 %; E still falling 0.0026 per 10 rounds vs A 0.0016), and its rest lengths differ from A's by p95 12.6 % (guide rule, above), so neither
+  stability nor the energy ranking is decided by this run. Criteria (i) and (ii) met, (iii) not met here. Decision waits for A0 / B0 (gain 0).
