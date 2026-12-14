@@ -1420,3 +1420,22 @@ because of the folds unfolding flat at the connection with the bar")
   -0.049 / -0.053 / -0.051 / -0.042 / -0.027 / -0.005 / +0.016 at grip 0.05-0.35 vs the old run -0.050 / -0.056 / -0.055 / -0.047 / -0.033 /
   -0.012 / +0.010: the same within 0.007; |imbalance| / F 0.02-0.09 from 10 % (0.16 at 5 %). So the 1.0 R small-strain NPR (6.42) is NOT an
   artefact of the balance floor. The 0.5 R toe rerun (toe-res-anas12-d05, running) decides whether 0.5 R truly differs (6.44 / 6.50).
+
+### 6.52 Problem 1 (fold family), session 3 STEP 1: energy test accordion vs Miura, PASS CRITERIA FIXED BEFORE THE RUNS (session 3, 20:00 14 Dec)
+- QUESTION: under the UNCHANGED yarn model (no shell hold in the final relaxation, FINAL_SHELL_W = 0), is a two-family (Miura) fold of the Anas
+  12 x 12 zigzag a stable state, and is its energy lower than the one-way accordion's? If yes, the yarn physics already prefers the Miura and the
+  fault is only in the shell GUIDE (fix: guide the fold into the Miura, justified by the energy). If no (the Miura unfolds into the accordion, or
+  keeps a higher energy), a physical ingredient is missing (STEP 2).
+- STATE A (reference): fold-res-anas12-d10 (shell-guided accordion, ds 1.0 R, L-BFGS, 80 outer rounds): end energy 0.35487 (bend 0.35059,
+  contact 0.00428, stretch 6e-6), same units as below.
+- STATE B: the same build, the same yarn settings and the same final relaxation, but the fold path is a RIGID Miura-ori (Schenk & Guest 2013,
+  PNAS 110, 3276; docs/research/miura_seed.py, self-checked: facet isometry, no tearing). Crease lines = the centre lines of the knit / purl
+  chevron bands of the pattern (boundary slope 1.25 rows per column from the matrix, apex at column 6.5, band height 6 rows); fold angle to
+  cos psi = 0.75 (the accordion's pleat compression). Both crease signs: miura-anas12-d10-p (laptop) and -m (Kaggle CPU). Rigid facets keep the
+  rest lengths (lambda = 1), so B differs from A only in the path the yarn is led along.
+- PASS / FAIL (fixed now): B PASSES STEP 1 when, after the same 80 outer rounds, (i) it keeps two fold families: width_split / plan ratios below
+  0.9 in BOTH directions and crease_angles showing creases along the chevrons, (ii) no yarn passes through another (crossings 0), and (iii) its end
+  energy is LOWER than A's (0.35487) by more than the run-to-run spread (the change of E over the last 10 rounds of each run). B equal within the
+  spread = both states are minima, the guide decides (report as such, no claim). B higher or unfolding = STEP 2.
+- Then (only if B passes): the same at 0.5 R (A = fold-res-anas12-d05, E 0.36282), the Liu half piece, and Pattern 1 unchanged (criteria of
+  PROBLEM1_FOLD_BRIEF section 6).
