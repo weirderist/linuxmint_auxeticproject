@@ -1591,3 +1591,13 @@ because of the folds unfolding flat at the connection with the bar")
   "Close to Anas Fig. 14" in the 6.58 title overstates it: read it as "auxetic over Anas's range with the right order of magnitude, curve shape
   shifted to larger strain". width_split at the last step: plan width -4.2 % = loop network across -17.0 % x folds opening +15.4 % (fold ratio
   across 0.70 -> 0.81), i.e. the NPR is the accordion's wale pleats opening faster than the network contracts (Poincloux 2018 condition).
+
+### 6.59 Liu half piece, course bar pull at 1.0 R: NOT auxetic (fetched 04:40 15 Dec; stretch_report with the Liu Fig. 6 overlay)
+- stretch-bar-liuhalf-c (Liu C12-W12 at half scale, the bar fold = accordion with fold ratios courses 0.234 / wales 0.994, --grip 1.4 steps to
+  1.35; 27 steps, all balanced, none converged, 0 breaks, largest yarn strain 1.0 %): nu by Liu's protocol (central marks) +0.010 at 9 % falling to
+  +0.003 at 213 %; grip/width +0.024 -> +0.007. Liu 2010 Fig. 6: -0.50 at 33 % -> -0.27 at 233 %. The tape length grows +292 % at 0.02 N: the
+  course pleats simply OPEN (folded length -> flat); across the pull the fold ratio stays 0.99 -> 0.98 (there is no wale fold to open). One
+  free-probe check at grip 1.25 reported a mechanism (jaw reactions unbalanced): the opening accordion carries almost no load.
+- Meaning: an accordion with its pleats ACROSS the pull has no route to NPR; this is exactly the missing second family of problem 1 (6.56). For
+  Liu the fold family IS the limit, unlike Anas (6.58), whose accordion pleats lie the other way (wale fold 0.70) and open sideways under a course
+  pull. Consistent with PROBLEM1_FOLD_BRIEF section 3 (rigid-Miura nu allowed by our Liu-half fold ~ -0.03).
