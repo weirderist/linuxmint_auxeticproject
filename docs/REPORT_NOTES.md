@@ -1342,3 +1342,6 @@ because of the folds unfolding flat at the connection with the bar")
   without a pull: the cheap test of the 6.44 resolution question (1.0 / 0.5 / 0.25 R). Tests and validation plan in FORCE_METHOD.md section 3.
 - Read-only check by the same study: bar points stay within +-0.1-0.2 mm of a line during the bar folds, so making bars fully rigid is low priority.
 - Unverified: Hessian products through the corotation custom gradient (fallback: central difference of the gradient); probe cost.
+- (15:45) CHECKED the open risk: Hessian-vector products through the corotation polar (_polar, custom_vjp): FORWARD-over-reverse
+  (jax.jvp(jax.grad(E))) works and equals the central difference of the gradient to all printed digits (3 x 3 test); reverse-over-reverse FAILS
+  (lax.while_loop in _polar_f). So the probe must use jvp-of-grad, as FORCE_METHOD.md plans; never jax.hessian / grad-of-grad.

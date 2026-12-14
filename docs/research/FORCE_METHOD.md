@@ -319,3 +319,6 @@ axis) is delivered by B3.
 - Crisfield M.A. (1981) A fast incremental/iterative solution procedure that handles snap-through. Comput. Struct. 13 (SECONDARY: cited in NASA NTRS 20060020675 and the Abaqus / PTC documentation; not read).
 - Day A.S. (1965) An introduction to dynamic relaxation. The Engineer 219, 218-221 (SECONDARY: Wikipedia and IStructE history, 2019).
 - Already in the project: Liu 2010, Anas 2022, Hu 2011, Luan 2023, Smith-Wootton-Evans 1999, Allgower & Georg 1990, Schenk & Guest 2013, Poincloux 2018 PRX, Bitzek 2006.
+
+**Checked 14 Dec 15:45 (session 2):** forward-over-reverse `jax.jvp(jax.grad(E), (x,), (v,))` works through `relax_solver._polar` and matches a
+central difference; reverse-over-reverse fails (`lax.while_loop` in `_polar_f`). Use jvp-of-grad for `hessian_vp`.
