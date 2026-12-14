@@ -1447,3 +1447,12 @@ because of the folds unfolding flat at the connection with the bar")
 - (20:30) miura-anas12-d10-p, guided stages: the yarn follows the rigid Miura closely to fold 0.5 (shell rms 0.01 R, strain <= 0.7 %), then
   departs from it (fold 0.6: rms 0.27 R, strain 3.3 %; fold 0.7: rms 0.66 R): the knit cannot take the sharp rigid creases at that depth. The
   free final relaxation decides (below).
+- (21:00) PROTOCOL CORRECTION, made BEFORE any end result (criteria unchanged otherwise): the guide's rest-length rule (shell_fold.stage_factors,
+  f = 1 + sign gain (e - e_bar), gain 1 = UNSOURCED default) reads the shell's strain per grid triangle; grid triangles that straddle a SHARP rigid
+  crease see the chord shortening (rigid Miura sheet: strain p95 7 % at cos psi 0.9, 18 % at 0.75; the accordion shell 3 %), so the guided Miura
+  fold redistributed loop length: rest lengths of miura-anas12-d10-p vs the accordion differ by p95 12.6 %, max 49 % at stage 9. That is a
+  different yarn, not the same physics. The clean pair therefore runs BOTH states with --gain 0 (rest lengths stay as knitted; the guide only
+  moves the yarn): acc-anas12-d10-g0 (accordion path, A0) vs miura-anas12-d10-p-g0 / -m-g0 (B0, both crease signs), Kaggle CPU as slots free.
+  The gain-1 runs (miura-anas12-d10-p on the laptop) are kept as a secondary observation only. Also seen: beyond fold 0.5 the yarn stops
+  following the sharp rigid creases (stage rms 0.27 -> 1.33 R with yarn strain <= 0.1 %): the guide's hold (STAGE_SHELL_W 0.005 EA/R) is too
+  weak to force them, which is the intended behaviour (the shell is only a start).
