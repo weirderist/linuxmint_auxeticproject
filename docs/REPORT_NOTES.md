@@ -1393,3 +1393,20 @@ because of the folds unfolding flat at the connection with the bar")
   equilibrium; on a singular (mechanism) H_ff, MINRES converges to a LEAST-SQUARES answer with info 0 but a large residual, and the unbalanced
   force stays on the free points. Probes now also record rel_residual = |H_ff dx_f + H_fb e| / |H_fb e| and are valid only if it is < 1e-3
   (UNSOURCED numerical) as well as the jaw balance. Both zero-load probes (6.49) confirm: a folded piece at rest is a mechanism along the pull.
+
+### 6.51 FIRST BAR PULL: auxetic with the sign and trend of Anas Fig. 14, equilibrated (session 2, 17:55 14 Dec; webui/results/stretch-bar-anas12-c)
+- Anas zigzag 12 x 12, yarn spacing 1.0 R, folded WITH K's rigid bars (6.43; waist 0.58 x jaw width at rest), course pull, --grip 2, 1 % steps,
+  59 steps to grip 0.59 (Kaggle session limit; no break yet, not finished). Equilibrium: from grip 0.08 every step STRICTLY balanced
+  (|imbalance| <= 0.11 |F|, mostly <= 0.03; no floor needed); grip 0.04 not (0.63). No step reaches the solver's strict convergence (round cap).
+- nu, tape (central marks): -0.44 (4 %), -0.48 (8-12 %), -0.46 (16 %), -0.41 (20 %), -0.34 (24 %), -0.27 (28 %), -0.19 (32 %), -0.11 (36 %),
+  -0.04 (40 %), +0.02 (44 %), +0.05 .. +0.10 (48-56 %): zero at grip ~0.43. Force 0.014 -> 0.35 N, smooth.
+  Anas protocol (grip strain on the inner-jaw gauge, whole width at mid-gauge): -0.48 (0.15), -0.41 (0.23), -0.35 (0.30), -0.28 (0.38),
+  -0.19 (0.45), -0.10 (0.53), -0.04 (0.61), zero at 0.71. Anas Fig. 14: -0.20 at 0.10, zero at ~0.40. stretch_report: RMS 0.23 over 7 points.
+- READING: FIRST equilibrated model curve with the SIGN and TREND of a published auxetic knit in the measured direction (course): largest |nu| at
+  small strain, falling to zero, then positive. Magnitude ~2 x Anas's; zero crossing at Anas's 0.40 with the tape marks, later (0.71) read
+  Anas's way.
+- CAVEATS (must be cleared before any claim): (1) yarn spacing 1.0 R; the 0.5 R bar pull (stretch-bar-anas12-d05) is running, and the
+  resolution question is open (6.50). (2) The widening plausibly comes from the bar-made WAIST popping out (K's mechanism; Liu Fig. 5 shows
+  the same waist on the real specimen) on a SMALL 12 x 12 piece, where the end zones are a large share of the gauge; the fold itself is still the
+  one-way family (problem 1). A larger piece (24 x 24, Anas aspect) is needed to separate the specimen effect from the material response.
+  (3) Unfinished: resume to the first break (--resume, same folder).
