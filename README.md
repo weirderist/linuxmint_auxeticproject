@@ -38,8 +38,11 @@ Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model 
      Kaggle token on this PC (`%USERPROFILE%\.auxetic_kaggle.env`); a Kaggle session lasts 11.5 h and is continued automatically.
   3. **Simulate**: the shell run (fold guide) and the yarn fold of the finite cut piece. The fields (yarn modulus, bending, friction, feeder tension,
      yarn set, fold amount, curvature smoothing) have hover notes with their sources; **Defaults** restores the sourced values.
-  4. **Induce force to break** (after a fold): the pulls along the wales and / or the courses to the first yarn break, with the ends pressed flat
-     in *Flat-jaw stages* (0 = clamped as folded). **Cancel** stops either job (and its Kaggle session).
+     *Rigid bars* (course ends / wale ends) hold the end rows flat at their knitted width while the fabric folds, as the T-bar clamps of
+     Liu et al. 2010 (Fig. 5): the body forms a waist. *Bar rows* = rows in each bar (Liu 1.4, Anas 4 on a 24-row piece).
+  4. **Induce force to break** (after a fold): the pulls along the wales and / or the courses to the first yarn break. *Rows in each jaw* sets the
+     grip depth; *Flat-jaw stages* closes jaw plates on a folded end (0 = clamped as it lies). After a rigid-bar fold use Rows in each jaw = Bar
+     rows and Flat-jaw stages 0 (the bars already hold the ends flat). **Cancel** stops either job (and its Kaggle session).
   5. **Strain graphs** (top bar) swaps the 3-D view for Poisson's ratio, longitudinal and transverse strain against force, nu against strain and a
      table of every value (CSV download); the strain maps are at the bottom. **Relaxed** / **Baseline** and the colour buttons (**Loop length**,
      **Strain**) show the fabric; the yarn tubes are drawn flattened where they press into each other (the soft layer, down to the stiff core).
