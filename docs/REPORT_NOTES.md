@@ -25,6 +25,8 @@ Every number below was measured in this project unless a source is named. UNSOUR
   Pulled ALONG its pleats (wales), the Liu half-scale piece is the first AUXETIC model result: nu -0.21 at 5 %, -0.02 at the first break (tape),
   near 0 by other width measures; but Liu's real fabric is auxetic only along the COURSES, so this disagrees with the paper (6.14).
   Its COURSE pull (Liu's test direction) is NOT auxetic: nu +0.01 to 48 % with almost no force, as the accordion unfolds (6.14).
+- CORRECTED 6.44 (09:45 14 Dec): the small-strain negative nu below is RESOLUTION-SENSITIVE: at yarn spacing 0.5 R the same pull gives nu >= 0
+  at small strain (trend and large-strain values hold). The sign match is NOT established.
 - FIRST SIGN-AND-TREND MATCH (session 2, 6.42): Anas 2022 cotton zigzag, course pull of one 12 x 12 repeat (folded clamps): the CENTRE of the
   piece is auxetic, nu -0.05 at 6-25 % strain, crossing zero near 40 % and positive after, as Anas Fig. 14 (-0.20 / -0.15 / -0.08 / 0 at
   10 / 20 / 30 / 40 %); magnitude ~1/4. The whole-width measure of this 12-wale piece is not auxetic (edge-dominated); a 24 x 24 pull and the
@@ -1284,3 +1286,16 @@ because of the folds unfolding flat at the connection with the bar")
   at EXACTLY the same fraction, 0.22 (last stages 'stalled': the solver had converged as far as it could). The stall is geometric, not numerical:
   an already folded end cannot be forced into one flat layer with fixed yarn lengths. Confirms the switch to closing plates (6.41) and to K's bars
   (6.43, the end is flat from the start).
+
+### 6.44 Yarn-resolution check, part 2: the small-strain NPR of 6.42 is RESOLUTION-SENSITIVE (session 2, 09:45 14 Dec)
+- Same Anas 12 x 12 course pull at yarn point spacing 0.5 R (stretch-res-anas12-d05-fc; 50 of 53 steps balanced; first break at grip 1.54):
+  | tape strain | 0.1 | 0.2 | 0.3 | 0.4 | 0.6 | 0.8 | 1.0 | 1.4 |
+  | nu at 1.0 R (6.42) | -0.054 | -0.053 | -0.035 | -0.002 | +0.042 | +0.114 | +0.198 | +0.340 |
+  | nu at 0.5 R | +0.003 | +0.007 | +0.011 | +0.021 | +0.038 | +0.082 | +0.141 | +0.268 |
+  At 0.5 R the folds across open MORE at the break (+42.6 % vs +27.7 %) and the step-0 waist is deeper (0.81 vs 0.89), but the centre no longer
+  widens at small strain: nu stays >= 0. The fold itself was resolution-independent (6.40); the PULL is not.
+- CONSEQUENCE (honest): the sign match of 6.42 (centre nu -0.05) is NOT robust to the yarn discretisation; the finer, less beaded contact (0.5 R)
+  is the more accurate one, so the 1.0 R negative values may be partly a discretisation effect. What holds at both resolutions: the trend from
+  ~0 to positive nu with strain, values within ~0.06 of Anas at 0.6-1.0, the waist, and the folds opening across. The headline claim
+  (sign at small strain) is NOT met yet. The external advice K relayed (12-13 19:50) predicted exactly this risk.
+- Next (session 3): a 0.25 R spot check on the same piece to see which way the small-strain nu converges, and the bar pulls (6.43) at 0.5 R.
