@@ -1527,3 +1527,14 @@ because of the folds unfolding flat at the connection with the bar")
 - (00:50) The first push of B0+-mu0 (00:30) stopped at once: shell_fold refuses a resume whose --outer differs from the run's marker (guard
   against mixed runs). The continuation is deliberate, so each *-mu0 copy's fold_source.json now records outer 160, mu 0 and a
   continuation_note; repushed 00:33 (auxetic-yarn-1215003306-k), running. A0-mu0 and B0--mu0 queued (scratchpad push_mu0.sh).
+
+### 6.57 Bar pull of the Anas 12 x 12 at 1.0 R, to 119 % grip strain (stretch-bar-anas12-c + resume -s1, fetched 01:40 15 Dec)
+- stretch-bar-anas12-c-s1 (course direction, rigid bars, 2 grip rows, L-BFGS, mu 0.5, 1.0 R, OLD Anas inputs 33.4 / 25.4 cpi/wpi, see 6.53):
+  120 steps, all grip-balanced, none converged (iteration limit, as every pull), 0 crossings, no yarn break. nu (mid-gauge width vs grip strain):
+  -0.49 at 10 %, -0.41 at 20 %, -0.23 at 30 %, -0.04 at 40 %, zero at ~42 %, then positive: +0.13 at 60 %, +0.39 at 100 %, +0.42 at 119 %.
+  Force rises to ~0.75 N at 90 %, then dips (0.63 N at 110 %). max_yarn_strain reads 0.067 at EVERY step including step 0 (break 0.07): a
+  segment strained from the start (likely at a bar), not followed here. The job ended at step 1.19 with a JAX/XLA internal error on Kaggle
+  ("Failed to materialize symbols"), not a model failure.
+- Against Anas 2022 Fig. 14 (-0.20 at 10 %, 0 at ~40 %): the zero crossing matches; the magnitude is ~2.4x too large. NOT A CLAIM: at 1.0 R the
+  small-strain NPR is resolution-made (6.44, 6.54), the inputs are the uncorrected ones (6.53) and the fold is the one-way accordion (6.56). The
+  0.5 R bar pull (stretch-bar-anas12-d05, running) decides whether any of this survives.
