@@ -1538,3 +1538,8 @@ because of the folds unfolding flat at the connection with the bar")
 - Against Anas 2022 Fig. 14 (-0.20 at 10 %, 0 at ~40 %): the zero crossing matches; the magnitude is ~2.4x too large. NOT A CLAIM: at 1.0 R the
   small-strain NPR is resolution-made (6.44, 6.54), the inputs are the uncorrected ones (6.53) and the fold is the one-way accordion (6.56). The
   0.5 R bar pull (stretch-bar-anas12-d05, running) decides whether any of this survives.
+- (02:25) B0+-mu0 (auxetic-yarn-1215003306-k, rounds 81-160 at friction 0): E 0.38555 (round 81) -> 0.35732 (round 160; spread over the last
+  10 rounds 0.00196, still falling), fold ratios courses 0.758 / wales 0.773 (from 0.742 / 0.807: BOTH families kept, the wale fold deeper),
+  crossings 0. So friction was holding the Miura ABOVE its elastic minimum, and without friction it does not unfold into the accordion. Its
+  energy now equals A0's friction-0.5 value (0.35717), but the fair comparison is A0-mu0 (accordion with the same continuation; pushed 01:46,
+  auxetic-yarn-1215014454-k). Verdict by the 6.56 read-out only when A0-mu0 and B0--mu0 are in.
