@@ -1271,3 +1271,12 @@ because of the folds unfolding flat at the connection with the bar")
   summaries only): a rectangular sheet clamped at its ends and stretched wrinkles beyond a critical strain. That clamped ends stop the sheet
   narrowing (and so stress the middle crosswise) is standard sheet mechanics, not confirmed for that paper from the summaries. The bar rows are such
   clamped ends; the knitted case adds the folds, which open where the bar holds the end flat (K's waist) - Luan et al. 2023 (6.24) for knits.
+- CHECKED AGAINST LIU'S OWN TEST PICTURES (Liu 2010 Fig. 3-5, rendered pp. 860-861; K: "make sure it replicates the Liu et al. testing"):
+  Fig. 5(a) relaxed specimen MOUNTED between two rigid T-shaped bars clamping the full wale height at the two course ends; the folded body is
+  slightly NARROWER in the middle (a waist). Fig. 5(b) pulled along the courses: the body bulges far wider than at the bars (auxetic), the
+  ends pinned at the bar width; 5 x 5 marker grid in the centre. Fig. 4: clamps at the course ends, gauge 150 mm, markers x_k (wale) / y_k
+  (course), eq. 6-8 engineering strains vs the start, nu_yx = -eps_x / eps_y. So the rigid bar IS Liu's clamp. Model match: bars on the course
+  ends (--bar-ends course), pull along the courses, bar share 10 / 170 -> --bar-rows / --grip 1.4 on 24 columns, central tape rectangle (tape
+  protocol), strain to the first break (Liu to ~1.67). Difference: Liu relaxed the fabric free, cut it, then clamped; the model relaxes it with
+  the bar ends attached (same end state as Fig. 5a: ends pinned at the bar width, waist in the body). Liu-faithful run prepared:
+  fold-bar-liuhalf-c (Liu half 24 x 24, bars on the course ends, 1.4 columns) then its course pull.
