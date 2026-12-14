@@ -1416,3 +1416,7 @@ because of the folds unfolding flat at the connection with the bar")
   clamps: the Anas fold is folded across the width (wales ratio 0.71) and the pull runs along its pleats, the same configuration as the Liu half
   wale pull (6.14, also auxetic). What the bars add is the folded-narrow body between flat ends (the waist). Open: does a body far from the bars
   (24 x 24 or longer gauge) widen the same way? That separates specimen geometry from material response (session 3).
+- (18:10) TOE RERUN 1.0 R (toe-res-anas12-d10: folded clamps, --balance-floor 0.001, --balance-max 20, --settle-tries 3, to grip 0.5): nu
+  -0.049 / -0.053 / -0.051 / -0.042 / -0.027 / -0.005 / +0.016 at grip 0.05-0.35 vs the old run -0.050 / -0.056 / -0.055 / -0.047 / -0.033 /
+  -0.012 / +0.010: the same within 0.007; |imbalance| / F 0.02-0.09 from 10 % (0.16 at 5 %). So the 1.0 R small-strain NPR (6.42) is NOT an
+  artefact of the balance floor. The 0.5 R toe rerun (toe-res-anas12-d05, running) decides whether 0.5 R truly differs (6.44 / 6.50).
