@@ -1323,3 +1323,7 @@ because of the folds unfolding flat at the connection with the bar")
   contracts. With the fold guide unable to make the zigzag's second fold family (6.33-6.39) and the folds bending rather than rotating rigidly
   (6.45), the remaining gap is in the fold, not in the network. For session 3: do not tune the contraction; the levers are the fold depth / family
   (bars 6.43 make deeper waists) and the measurement protocol (6.30).
+- (15:10 14 Dec) BAR FOLD AT THE REFERENCE RESOLUTION 0.5 R (fold-bar-anas12-d05; 1972 + 1978 bar points): fold reached 0.80 of the guide's path
+  (the bars stop the rest), ratios courses 0.987 / wales 0.730. Width, bar to bar: 9.6 9.6 9.1 8.5 7.5 6.2 6.5 6.1 8.0 9.0 9.6 9.6 mm: the WAIST
+  again (middle ~0.65 x bar width). Its course pull pushed (stretch-bar-anas12-d05, --grip 2, auxetic-yarn-1214150648-k): the decisive run for
+  the small-strain sign with bars at 0.5 R (6.44).
