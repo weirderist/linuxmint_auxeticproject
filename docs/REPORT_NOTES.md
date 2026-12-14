@@ -1439,3 +1439,11 @@ because of the folds unfolding flat at the connection with the bar")
   spread = both states are minima, the guide decides (report as such, no claim). B higher or unfolding = STEP 2.
 - Then (only if B passes): the same at 0.5 R (A = fold-res-anas12-d05, E 0.36282), the Liu half piece, and Pattern 1 unchanged (criteria of
   PROBLEM1_FOLD_BRIEF section 6).
+- LITERATURE (20:00-20:30, for STEP 2 if needed): Niu, Dion & Kamien 2024 confirm their own knitted Miura pattern folds along horizontal /
+  vertical lines (already 6.23). Mahadevan, ..., Bertoldi 2026 (arXiv:2607.07713): rib / garter CHECKERBOARDS corrugate in two directions because
+  neighbouring patches carry perpendicular ridges, and are auxetic by unfolding (spring network with fitted rest angles 0.68-0.87 rad). Both
+  support the Pattern 1 (block) family; neither gives a mechanism for diagonal zigzag boundaries. No published yarn-level model of a knitted
+  zigzag Miura found (search 14 Dec).
+- (20:30) miura-anas12-d10-p, guided stages: the yarn follows the rigid Miura closely to fold 0.5 (shell rms 0.01 R, strain <= 0.7 %), then
+  departs from it (fold 0.6: rms 0.27 R, strain 3.3 %; fold 0.7: rms 0.66 R): the knit cannot take the sharp rigid creases at that depth. The
+  free final relaxation decides (below).

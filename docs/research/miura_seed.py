@@ -51,15 +51,24 @@ def main():
     a = argparse.ArgumentParser(); A = a.add_argument
     A('folder', nargs='?'); A('--rows-per-col', type=float, default=1.25); A('--apex-x', type=float, default=6.5); A('--band', type=float, default=6.0)
     A('--centre-row', type=float, default=3.0); A('--cos-end', type=float, default=0.75); A('--steps', type=int, default=15); A('--flip', action='store_true'); A('--check', action='store_true')
+    A('--axis', choices=('course', 'wale'), default='course', help='course: the creases zigzag along the courses (x; Anas); wale: along the wales (y; Liu C12-W12). '
+      'For wale give --kink (row of a kink where the band boundary is at its smallest column), --half (rows between kinks), --amp (columns the boundary moves '
+      'between kinks); --band and --centre-row are then in COLUMNS')
+    A('--kink', type=float, default=None); A('--half', type=float, default=None); A('--amp', type=float, default=None)          # wale axis: kink row, half period (rows), amplitude (columns)
     g = a.parse_args()
     if g.check or not g.folder: return self_check()
     sh = np.load(os.path.join(g.folder, 'shell.npz')); W, C, sub = float(sh['W']), float(sh['C']), int(sh['sub']); gy, gx = sh['X'].shape[:2]
     ii, jj = np.meshgrid(np.arange(gx), np.arange(gy)); U, V = ii*W/sub, jj*C/sub          # = shell_fold.flat_grid
-    La = (g.apex_x - 0.5)*W; Ha = g.rows_per_col*(La/W)*C; u0 = 0.5*W; b = g.band*C; v0 = g.centre_row*C
-    psis = np.arccos(np.linspace(1.0, g.cos_end, g.steps + 1)); sheets = np.stack([fold_map(U, V, La, Ha, u0, b, v0, p, g.flip) for p in psis])
+    if g.axis == 'course':
+        La = (g.apex_x - 0.5)*W; Ha = g.rows_per_col*(La/W)*C; u0 = 0.5*W; b = g.band*C; v0 = g.centre_row*C
+        fm = lambda p: fold_map(U, V, La, Ha, u0, b, v0, p, g.flip)
+    else:          # zig along y: run the same map with the axes swapped (y <-> x), then swap the result back (a mirror, still an isometry)
+        La = g.half*C; Ha = g.amp*W; u0 = g.kink*C; b = g.band*W; v0 = g.centre_row*W
+        fm = lambda p: fold_map(V, U, La, Ha, u0, b, v0, p, g.flip)[..., [1, 0, 2]]
+    psis = np.arccos(np.linspace(1.0, g.cos_end, g.steps + 1)); sheets = np.stack([fm(p) for p in psis])
     ts = np.linspace(0, 1, g.steps + 1); end = sheets[-1]; rx, ry = np.ptp(end[..., 0])/np.ptp(U), np.ptp(end[..., 1])/np.ptp(V)
     with open(os.path.join(g.folder, 'shell_path.npz'), 'wb') as fh: np.savez(fh, t=ts, X=sheets, end_diff=0.0)
-    json.dump(dict(seed='rigid Miura (Schenk & Guest 2013)', La=La, Ha=Ha, u0=u0, b=b, v0=v0, cos_end=g.cos_end, flip=g.flip, plan_ratio_x=rx, plan_ratio_y=ry,
+    json.dump(dict(seed='rigid Miura (Schenk & Guest 2013)', axis=g.axis, La=La, Ha=Ha, u0=u0, b=b, v0=v0, cos_end=g.cos_end, flip=g.flip, plan_ratio_x=rx, plan_ratio_y=ry,
                    note='crease lines = knit/purl band centre lines (chevron); seed only, the final relaxation is free'), open(os.path.join(g.folder, 'miura_seed.json'), 'w'), indent=1)
     print('Miura path written: %d sheets, end plan ratios x %.3f / y %.3f, depth %.3f' % (len(ts), rx, ry, np.ptp(end[..., 2])))
 
