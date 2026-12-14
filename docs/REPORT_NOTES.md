@@ -1358,3 +1358,6 @@ because of the folds unfolding flat at the connection with the bar")
   step 22.348 N/mm; near-jaw reaction balances it; the saved state is untouched; 31 MINRES products, 0.5 s. NOT YET VERIFIED: nu_t on a real fold
   against a tiny real step (fixture too narrow for transverse marks); cost on a 12 x 12 fold. Kaggle jobs probe-bar-anas12-d05 / -c,
   probe-res-anas12-d05 / -d10 (settle + probe at step 0) push as slots free: they answer the 6.44 question (small-strain sign vs resolution).
+- (16:10) stretch-LiuHalf-jawp-w1 (plate jaws, Liu half wale, pushed 04:34 with code from BEFORE the jaw-closing checkpoint) hit the 11.5 h Kaggle
+  limit with NO stretch output: it never left the jaw closing. Not re-pushed: plate jaws stall on deep folds (6.41) and the rigid bars (6.43)
+  replace them; the freed slot goes to the tangent-probe jobs (6.49).
