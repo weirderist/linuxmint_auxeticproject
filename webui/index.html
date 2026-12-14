@@ -29,6 +29,7 @@
   <label title="pull along the wales, the courses, or both one after the other"><span>Pull along</span><select id="fDirs"><option value="wale,course">wales and courses</option><option value="wale">wales</option><option value="course">courses</option></select></label>
   <label title="Flat jaws (K 2026-12-13): the jaw faces close on the end rows in this many stages before the pull, as a person clamps a strip: they press the rows to the flat knitted thickness while the fabric spreads freely (hand-smoothed), then lock (no slip); the ends unfold a little and the body keeps a waist (stretch_test --clamp-flat; a stage that would break a yarn is undone and halved). 0 = clamp the ends as they lie folded (the runs before 2026-12-13). Stage count UNSOURCED"><span>Flat-jaw stages (0 = folded)</span><input id="fClamp" type="number" step="1" min="0" max="40"></label>
   <label title="Rows (wale pull) or columns (course pull) held in each jaw, as the share of the specimen that sits in a real tester's jaws: Liu 2010 170 mm specimen, 150 mm gauge -> 1.4 on a 24-row piece; Anas 2022 150 mm specimen, 100 mm gauge -> 4 (REPORT_NOTES 6.24)."><span>Rows in each jaw</span><input id="fGrip" type="number" step="0.1" min="0.5" max="30"></label>
+  <label title="Tangent probe: at step 0 and every N-th pull step, the incremental Poisson ratio nu_t = -d eps_trans / d eps_long and the incremental stiffness dF/du from one linear solve of the equilibrium (Hessian products), once with yarn friction (stick) and once without (free): the true small-move response lies between them. Drawn as separate dots on the Poisson graph. 0 = off. docs/research/FORCE_METHOD.md"><span>Tangent probe every N steps</span><input id="fProbe" type="number" step="1" min="0" max="50" value="0"></label>
  </div>
  <div><button id="bForce" disabled title="needs a folded piece (Simulate first)">Induce force to break</button></div>
  <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
@@ -646,7 +647,7 @@ $('#bSim').onclick = async () => {
   prevRun = true; pollState();
 };
 $('#bForce').onclick = async () => {
-  const body = { where: $('#fWhere').value, directions: $('#fDirs').value, clamp_flat: Math.max(0, Math.round(+$('#fClamp').value || 0)), grip: Math.min(30, Math.max(0.5, +$('#fGrip').value || 1)) };
+  const body = { where: $('#fWhere').value, directions: $('#fDirs').value, clamp_flat: Math.max(0, Math.round(+$('#fClamp').value || 0)), grip: Math.min(30, Math.max(0.5, +$('#fGrip').value || 1)), probe_every: Math.min(50, Math.max(0, Math.round(+$('#fProbe').value || 0))) };
   const lane = { thinkpad: 'this PC', kaggle_cpu: 'a Kaggle CPU session', kaggle_gpu: 'a Kaggle GPU session' }[body.where];
   if (!confirm('Induce force to break on "' + ((recOf(current) || {}).name || current) + '"? Pull along the ' + body.directions.replace(',', ' and ') + ' on ' + lane + (body.clamp_flat ? ', ends pressed flat in ' + body.clamp_flat + ' stages' : ', ends clamped as folded') + ', ' + body.grip + ' row(s) in each jaw' + '. A finished earlier pull moves to history/, an unfinished one continues. Hours for a large model.')) return;
   $('#bForce').disabled = true;

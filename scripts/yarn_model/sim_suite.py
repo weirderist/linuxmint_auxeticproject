@@ -88,6 +88,7 @@ def main():
     a.add_argument('--only', choices=PARTS, default=None, help='2026-12-13 (K): run one part only (the page: Simulate = finite, Induce force to break = strain)')
     a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='local', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
     a.add_argument('--directions', default='wale,course'); a.add_argument('--clamp-flat', type=int, default=0, help='stretch_test --clamp-flat N (flat jaws, K 2026-12-13); 0 = clamps held as folded')
+    a.add_argument('--probe-every', type=int, default=0, help='stretch_test --probe-every: tangent probe (nu_t, dF/du, stick / free) at step 0 and every N-th step (session 2, 14 Dec; 0 = off)')
     a.add_argument('--grip', type=float, default=1.0, help='stretch_test --grip: rows / columns in each jaw (session 2: the share of the benchmark specimen held in its jaws, REPORT_NOTES 6.24)')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite) if g.finite else None; py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
@@ -123,7 +124,7 @@ def main():
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + (['--grip', repr(g.grip)] if g.grip != 1.0 else [])
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + (['--grip', repr(g.grip)] if g.grip != 1.0 else []) + (['--probe-every', str(g.probe_every)] if g.probe_every else [])
             if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue

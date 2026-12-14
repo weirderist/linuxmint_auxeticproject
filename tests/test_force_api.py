@@ -23,9 +23,10 @@ r = c.post('/api/results/m1/stretch', json=dict(where='kaggle_cpu'))
 check('no fold yet: 422', r.status_code == 422, r.text)
 (d / 'relaxed_axis.csv').write_text('course,x,y,z\n0,0,0,0\n'); (d / 'job_request.json').write_text(json.dumps(dict(E=1122.5, mu=0.5, ref_scale=0.4, bend_scale=0.0267, where='thinkpad')))
 w = d / 'strain' / 'wale'; w.mkdir(parents=True); (w / 'stretch_summary.json').write_text(json.dumps(dict(finished='x')))
-r = c.post('/api/results/m1/stretch', json=dict(where='kaggle_cpu', directions='wale', clamp_flat=10, grip=1.4))
+r = c.post('/api/results/m1/stretch', json=dict(where='kaggle_cpu', directions='wale', clamp_flat=10, grip=1.4, probe_every=2))
 cmd = got[-1] if got else []
 check('the jaw depth reaches sim_suite (--grip)', '--grip' in cmd and cmd[cmd.index('--grip') + 1] == '1.4', cmd)
+check('the tangent probe reaches sim_suite (--probe-every)', '--probe-every' in cmd and cmd[cmd.index('--probe-every') + 1] == '2', cmd)
 check('stretch starts sim_suite --only strain on the chosen lane, directions, flat jaws', r.status_code == 200 and '--only' in cmd and cmd[cmd.index('--only') + 1] == 'strain' and cmd[cmd.index('--pull-where') + 1] == 'kaggle_cpu' and cmd[cmd.index('--directions') + 1] == 'wale' and cmd[cmd.index('--clamp-flat') + 1] == '10' and cmd[cmd.index('--E') + 1] == '1122.5', (r.text, cmd))
 check('a finished earlier pull moved to history/, not deleted', not w.exists() and any((h / 'strain' / 'wale' / 'stretch_summary.json').exists() for h in (d / 'history').iterdir()))
 r = c.post('/api/results/m1/stretch', json=dict(where='thinkpad')); cmd = got[-1]
