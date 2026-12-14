@@ -29,4 +29,14 @@ with tempfile.TemporaryDirectory() as d:
         check('old --twist-dir accepted and NOT recorded (removed 12-11); yarn count Ne 10 in the build', 'twist_dir' not in (sm.get('material') or {}) and abs(float((m.get('structure') or {}).get('ne') or m.get('ne') or 0) - 10.0) < 1e-9, ((sm.get('material') or {}).get('twist_dir'), (m.get('structure') or {}).get('ne'), m.get('ne')))
         uv = sm.get('unravel') or {}
         check('unravelled side length recorded in the summary (K target, 2026-12-11), both rules, in loop lengths', all(k in uv and all(q in uv[k] for q in ('median', 'mean', 'p90', 'max')) for k in ('loose', 'strict')) and uv.get('loop_mm', 0) > 0, uv)
+    # session 2 (K's rigid bars): a fold with --bar-ends wale keeps the end courses flat (their x / z as built) while the rest may fold
+    import numpy as np
+    d2 = os.path.join(d, 'bars'); os.makedirs(d2)
+    r4 = subprocess.run([sys.executable, FS, '--run', sr, '--out', d2, '--build-only'] + args, cwd=d2, capture_output=True, text=True)
+    r5 = subprocess.run([sys.executable, FS, '--run', sr, '--out', d2, '--bar-ends', 'wale', '--bar-rows', '1'] + args, cwd=d2, capture_output=True, text=True)
+    check('fold with --bar-ends runs and records the bars', r5.returncode in (0, 2) and 'bars:' in r5.stdout and (json.load(open(os.path.join(d2, 'fold_summary.json'))).get('bars') or {}).get('ends') == 'wale', (r5.returncode, r5.stdout[-300:], r5.stderr[-400:]))
+    if r5.returncode in (0, 2):
+        A = np.loadtxt(os.path.join(d2, 'relaxed_axis.csv'), delimiter=',', skiprows=1); B = np.loadtxt(os.path.join(d2, 'fab_axis.csv'), delimiter=',', skiprows=1)
+        c0 = A[:, 0] == A[:, 0].min(); b0 = B[:, 0] == B[:, 0].min()
+        check('the first course stays within its built height band (held by the bar)', np.ptp(A[c0, 3]) <= np.ptp(B[b0, 3]) + 1e-6 and abs(A[c0, 3].mean() - B[b0, 3].mean()) < 0.05, (np.ptp(A[c0, 3]), np.ptp(B[b0, 3])))
 print('ALL OK' if ok else 'FAILURES')

@@ -1255,3 +1255,15 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   FLATTER (0.15 short at 10 %, 0.04-0.07 in the middle); RMS difference over the ten points 0.06. Different yarn (Anas 16 tex cotton, TPI 18; model
   sourced cotton ring Ne 36.9 at that count) but the same pattern; the remaining gap is the small-strain magnitude, i.e. the fold depth across
   (6.29: the model's fold is shallow along the courses) and the network contraction (6.12).
+
+### 6.43 K's rigid bars (session 2, 08:15 14 Dec; K: "extend our sample ... stiff and straight as a steel bar ... hold the bar and pull ... the waist forms
+because of the folds unfolding flat at the connection with the bar")
+- Both jaw rules forced an already FOLDED end open and stalled at 22-23 % (6.38, 6.41). K's bar instead joins the end rows to a stiff straight bar for
+  the WHOLE fold and settle: built as shell_fold --bar-ends wale|course --bar-rows N (relax_solver.BAR_FIXED: every relax of the fold holds the bar
+  rows' across-coordinate and height at their FLAT as-knit values; free along the pull so the piece can still shorten as it folds). The waist then
+  forms as the fabric folds against the flat ends, with no forced opening. The pull grips the same rows (stretch_test --grip N, no --clamp-flat).
+  Tested on a tiny fold (tests/test_shellfold_chain.py: the end course stays in its as-knit height band while the rest folds).
+- Assumptions: the bar is held fixed across and in height (a bar is rigid and the two bars stay in one plane); the bar rows can still move
+  along the pull independently (they slide on the bar), a simplification of a rigid bar's single translation.
+- Next: re-fold the Anas 12 x 12 repeat with bars (--bar-ends course --bar-rows 2) and pull it (course, --grip 2): does the centre nu change, does
+  the whole width go auxetic?

@@ -196,6 +196,7 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     if tq is None: return Es + Eb + Ec + Esh          # twist drive off: exactly the energy used before 2026-11-27
     return Es + Eb + Ec + Esh + 0.5*GJ*_torsion(X, tri, kb, tq, tau0)[0]
 _vg = jax.jit(jax.value_and_grad(_energy))
+BAR_FIXED = None   # session 2 (K's bar idea): coordinate mask held in EVERY relax call that passes no mask of its own (shell_fold --bar-ends: the end rows held flat by rigid bars)
 MACRO = False   # relax_job --macro: give the optimiser the three soft large-scale bending modes as variables of their own (see _warp and relax)
 def _warp(k3, X, c):
     """Smooth large-scale map of the fabric, parametrised by three numbers k3 = (kx, ky, t): bend into a cylinder along x (curvature kx, 1/length), then along y (ky), then add a twist z += t*(x-cx)*(y-cy).
@@ -706,6 +707,7 @@ CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geome
 
 def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=None):
     """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move). fixed: boolean mask over the 3N coordinates held where they are (grips); both solvers."""
+    if fixed is None and BAR_FIXED is not None: fixed = BAR_FIXED
     if fixed is not None and MACRO: raise ValueError('fixed coordinates are not supported with MACRO')
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False
     for r in range(rounds):
