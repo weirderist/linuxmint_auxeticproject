@@ -1543,3 +1543,22 @@ because of the folds unfolding flat at the connection with the bar")
   crossings 0. So friction was holding the Miura ABOVE its elastic minimum, and without friction it does not unfold into the accordion. Its
   energy now equals A0's friction-0.5 value (0.35717), but the fair comparison is A0-mu0 (accordion with the same continuation; pushed 01:46,
   auxetic-yarn-1215014454-k). Verdict by the 6.56 read-out only when A0-mu0 and B0--mu0 are in.
+
+### 6.58 DECISIVE BAR PULL AT 0.5 R: the Anas 12 x 12 course pull with rigid bars is auxetic to ~45 %, close to Anas Fig. 14 (fetched 02:45 15 Dec)
+- stretch-bar-anas12-d05 (fold-bar-anas12-d05, ds 0.5 R; course direction, rigid bars over 2 grip rows, L-BFGS, mu 0.5; OLD inputs 33.4 / 25.4
+  cpi/wpi, 6.53): 46 steps to grip strain 0.46 (stopped by the Kaggle time cap, no error), every step grip-balanced, none converged (stalled at
+  the iteration limit, as every pull), 0 breaks; largest yarn strain 6.42 % at EVERY step from step 0 (as 6.57's 6.7 %: a pre-strained segment).
+- nu against grip strain (Anas's method: grip strain, width) by three width measures:
+  | grip | tape (middle-half marks) | 3-D width | full-width extent | Anas 2022 Fig. 14 |
+  | 0.10 | -0.18 | -0.13 | -0.14 | -0.20 |
+  | 0.20 | -0.21 | -0.13 | -0.17 | -0.15 |
+  | 0.30 | -0.18 | -0.09 | -0.13 | -0.08 |
+  | 0.40 | -0.08 |  0.00 | -0.07 |  0    |
+  | 0.46 | -0.01 | +0.07 | -0.02 |  -    |
+  Already at 1 % grip: tape nu -0.12. Sign, size and the zero crossing (40-46 %) agree with Anas; the model's minimum sits ~10 % strain later.
+- This is the 0.5 R check that 6.44 demanded: with the folded clamps (toe-res-anas12-d05) the small-strain NPR vanished at 0.5 R; with RIGID
+  BARS (Anas: 100 x 150 mm samples in jaws, 6.30) it survives at 0.5 R and is smaller than at 1.0 R (6.57: -0.49 at 10 %), i.e. 1.0 R overstated it.
+- CAVEATS (why this is a candidate, not yet the claim): (1) inputs are the uncorrected cpi / wpi (fold-bar-anas12-t6-d05 with Table 6 values is
+  running; the pull on it decides); (2) the fold is the one-way accordion (6.56): the NPR here comes from the accordion + bars, not from the
+  Miura mechanism Anas describes; (3) steps are unconverged (stalled); (4) a 6.4 % strained segment exists from step 0 (not followed up);
+  (5) one 12 x 12 repeat, Anas tested ~100 x 100 mm.
