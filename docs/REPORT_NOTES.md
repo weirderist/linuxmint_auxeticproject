@@ -1361,3 +1361,13 @@ because of the folds unfolding flat at the connection with the bar")
 - (16:10) stretch-LiuHalf-jawp-w1 (plate jaws, Liu half wale, pushed 04:34 with code from BEFORE the jaw-closing checkpoint) hit the 11.5 h Kaggle
   limit with NO stretch output: it never left the jaw closing. Not re-pushed: plate jaws stall on deep folds (6.41) and the rigid bars (6.43)
   replace them; the freed slot goes to the tangent-probe jobs (6.49).
+- (16:40) FIRST FOLD PROBE (probe-bar-anas12-d05: Anas 12 x 12 bar fold, 0.5 R, step 0; 48 s stick / 37 s free, 267 / 216 MINRES products):
+  INVALID. Far-jaw stiffness 2.99 N/mm (stick) / 1.53 (free) but near-jaw reaction ~1e-21 and tape d eps_long/du ~1e-6 per mm: the far jaw's
+  pull never reaches the near jaw. At zero load a folded piece is a MECHANISM (folds open at ~0 force: the toe of every pull), its Hessian has
+  near-zero modes and the linear response is undefined; step 0 had also not settled (20 rounds). nu_t (+0.03 stick, -0.16 free) MEANS NOTHING.
+  CONSEQUENCE: the probe cannot give the zero-load nu of a fold; it is a measurement for LOADED states (inside a pull, --probe-every). Probes now
+  carry a 'valid' flag (jaw reactions balance within 10 %, UNSOURCED) and the report draws only valid ones (7f16737). The two step-0 probes not
+  yet pushed (probe-bar-anas12-c, probe-res-anas12-d10) were dropped; probe-res-anas12-d05 (pushed 16:25) will most likely show the same.
+- (16:40) LIU BAR FOLD done (fold-bar-liuhalf-c, 24 x 24, 1216 + 1220 bar points): fold 0.80 of the path; ratios courses 0.234 / wales 0.994
+  (the one-way accordion, 6.14); extent across the pull per slice, end to end: 12.7 28.4 28.3 28.9 29.0 29.2 29.2 28.8 28.8 28.5 28.1 10.4 mm (end
+  slices = bar slices). Course pull stretch-bar-liuhalf-c (--grip 1.4, --probe-every 5) waits for a Kaggle slot (background pusher).
