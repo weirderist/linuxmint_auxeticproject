@@ -1509,3 +1509,18 @@ because of the folds unfolding flat at the connection with the bar")
   Sun, Pepper & Breen 2026 (their yarn-level zigzag also folds one way, SOURCES), the evidence points to the two-way fold of the real zigzag fabrics
   being set by something outside the elastic ground state (knitting / relaxation history, friction-held states: Crassous et al. 2024), not a
   missing elastic boundary term. Inference, not proven; recorded for the STEP 2 decision after B0-.
+
+### 6.56 STEP 1 VERDICT: FAIL (B0- fetched 00:30 15 Dec); STEP 2 diagnostic fixed before its runs
+- B0- (miura-anas12-d10-m-g0, Miura path with the opposite crease sign, --gain 0): E_end 0.38178 (spread 0.00288), fold ratios courses 0.704 /
+  wales 0.918, crossings 0. Higher than A0 (0.35717) by 0.025 = ~17x A0's spread, and the wale family has mostly opened (0.918 > 0.9).
+- VERDICT by the criteria of 6.52: neither Miura sign passes. Under the unchanged yarn model (friction 0.5, the run's own settings) the two-family
+  zigzag fold is a HIGHER-energy state than the accordion (+7 % / +9 %): the yarn physics does not prefer the Miura; fixing only the guide would be
+  a hand-placed result. -> STEP 2.
+- STEP 2, part a (diagnostic, no new physics; protocol fixed now, 00:40, before any result): is the two-family state a friction-held state
+  (Crassous et al. 2024; 6.31-era k30: friction-held one-axis rolls became a saddle with friction 0)? Continue A0, B0+ and B0- from their end
+  states for 80 more outer rounds with friction 0 (shell_fold --resume --mu 0 --outer 160; folders *-mu0, checkpoint phase set from 'done' to
+  'final' at round 80, nothing else changed). Read-out: (1) does each keep its fold family/families (ratios < 0.9), (2) end-energy ranking A vs B
+  with the same spread rule. Outcomes: Miura keeps two families and stays higher -> elastic ground state is the accordion, friction not the
+  reason; Miura falls to the accordion -> two-family state exists only as a friction-held state, energy ranking unchanged; Miura ends LOWER
+  than A at friction 0 -> friction was hiding the ranking (then the 0.5 R and Liu checks of 6.52 follow). A sourced elastic boundary term
+  (STEP 2 part b) is not available: 6.55 (Knittel 2015, Sun-Pepper-Breen 2026, Niu-Dion-Kamien) gives none for diagonal boundaries.
