@@ -1486,3 +1486,6 @@ because of the folds unfolding flat at the connection with the bar")
   can carry a resolution-made NPR of this size. Not a claim; the larger piece at 0.5 R is needed.
 - So the headline candidates stand on: the BAR pull at 0.5 R (stretch-bar-anas12-d05, running), and the fold-family test (6.52). With the
   corrected Anas inputs (6.53) all Anas pulls are rerun in session 4 anyway.
+- (22:20) A0 (acc-anas12-d10-g0, accordion path, --gain 0, Kaggle CPU): E_end 0.35717 (spread over the last 10 rounds 0.00141), fold ratios
+  courses 0.955 / wales 0.580, crossings 0. Practically the same as the gain-1 accordion A (0.35487; 0.956 / 0.581): the rest-length rule barely
+  acts on the smooth shell path (its strains are ~3 %); the bias found above is specific to sharp-crease paths. A0 is the reference for B0.
