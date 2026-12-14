@@ -1524,3 +1524,6 @@ because of the folds unfolding flat at the connection with the bar")
   reason; Miura falls to the accordion -> two-family state exists only as a friction-held state, energy ranking unchanged; Miura ends LOWER
   than A at friction 0 -> friction was hiding the ranking (then the 0.5 R and Liu checks of 6.52 follow). A sourced elastic boundary term
   (STEP 2 part b) is not available: 6.55 (Knittel 2015, Sun-Pepper-Breen 2026, Niu-Dion-Kamien) gives none for diagonal boundaries.
+- (00:50) The first push of B0+-mu0 (00:30) stopped at once: shell_fold refuses a resume whose --outer differs from the run's marker (guard
+  against mixed runs). The continuation is deliberate, so each *-mu0 copy's fold_source.json now records outer 160, mu 0 and a
+  continuation_note; repushed 00:33 (auxetic-yarn-1215003306-k), running. A0-mu0 and B0--mu0 queued (scratchpad push_mu0.sh).
