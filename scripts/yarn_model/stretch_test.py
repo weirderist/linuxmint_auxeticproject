@@ -233,7 +233,7 @@ def main():
         X0 = getP(); n3 = X0.size; eb = np.zeros(n3); eb[3*farv + ax] = 1.0; en = np.zeros(n3); en[3*nearv + ax] = 1.0
         fr_ = np.repeat(~(near | far), 3); pp = os.path.join(g.out, 'stretch_probe.csv'); new = not os.path.exists(pp); s_ = 1e-3
         with open(pp, 'a') as fh:
-            if new: fh.write('eps_grip,friction,valid,k_t_N_per_mm,near_reaction_N_per_mm,dF_deps_grip_N,deps_long_du,deps_trans_du,nu_t,minres_info,minres_iters,seconds' + chr(10))
+            if new: fh.write('eps_grip,friction,valid,k_t_N_per_mm,near_reaction_N_per_mm,dF_deps_grip_N,deps_long_du,deps_trans_du,nu_t,minres_info,minres_iters,seconds,rel_residual' + chr(10))
             for mode in ('stick', 'free'):
                 t0 = time.time(); hvp, _ = sv.energy_hvp(sim, kc, g.E, friction=(mode == 'stick')); Hb = hvp(eb); it = [0]
                 def mv(v):
@@ -242,8 +242,9 @@ def main():
                 dx = eb.copy(); dx[fr_] = dxf; Hd = hvp(dx); kt = float(eb @ Hd); kn = float(en @ Hd)
                 D = dx.reshape(-1, 3); tp = tape_strains(tape_measure(X0 + s_*D, ax, M), m0); tm = tape_strains(tape_measure(X0 - s_*D, ax, M), m0)
                 dl, dt = (tp['eps_long'] - tm['eps_long'])/(2*s_), (tp['eps_trans'] - tm['eps_trans'])/(2*s_); nut = -dt/dl if abs(dl) > 1e-12 else float('nan')
-                ok = bool(info == 0 and kt > 0 and abs(kt + kn) < 0.1*kt)          # session 2 (first fold probe, 14 Dec): at zero load a folded piece is a MECHANISM (folds open at ~0 force): the far jaw's pull never reaches the near jaw (near reaction ~0) and nu_t is meaningless; valid only when the jaw reactions balance (10 %, UNSOURCED)
-                fh.write('%.4f,%s,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d,%d,%.1f' % (eg, mode, ok, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0) + chr(10)); fh.flush()
+                rr = float(np.linalg.norm(Hd[fr_])/max(np.linalg.norm(Hb[fr_]), 1e-300))          # |H_ff dx_f + H_fb e| / |H_fb e|: on a singular (mechanism) H_ff MINRES returns a least-squares answer with info 0 but a large residual
+                ok = bool(info == 0 and kt > 0 and abs(kt + kn) < 0.1*kt and rr < 1e-3)          # 1e-3 UNSOURCED numerical          # session 2 (first fold probe, 14 Dec): at zero load a folded piece is a MECHANISM (folds open at ~0 force): the far jaw's pull never reaches the near jaw (near reaction ~0) and nu_t is meaningless; valid only when the jaw reactions balance (10 %, UNSOURCED)
+                fh.write('%.4f,%s,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d,%d,%.1f' % (eg, mode, ok, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0) + ',%.3g' % rr + chr(10)); fh.flush()
                 print(('' if ok else 'INVALID (jaw reactions do not balance: a mechanism at this load) ') + 'probe (%s) at grip %.3f: dF/du %.4g N/mm (near %.4g), dF/d eps_grip %.4g N, tape d eps_long/du %.4g /mm, d eps_trans/du %+.4g /mm, nu_t %+.4f, MINRES info %d after %d products, %.0f s'
                       % (mode, eg, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0), flush=True)
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)

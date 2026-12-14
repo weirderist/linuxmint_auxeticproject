@@ -1388,3 +1388,8 @@ because of the folds unfolding flat at the connection with the bar")
   disappears at 0.5 R" is NOT established: it may be equilibrium error, not resolution. The question is OPEN again. To settle it: rerun both
   resolutions with --balance-floor 0.001 (numerical tolerance, UNSOURCED like the 0.02 it replaces for this test; slower) and compare only
   strictly balanced toe steps. Same rule for every benchmark comparison in the toe (Anas Fig. 14's auxetic range lies inside it, 6.50).
+- (17:35) SECOND FOLD PROBE (probe-res-anas12-d05, folded clamps, 0.5 R, step 0): the same, near reaction ~1e-28, nu_t -0.009 stick / -0.19
+  free = INVALID. Why exactly zero: the energy is translation-invariant, so the two jaw reactions must cancel UNLESS the free points are not in
+  equilibrium; on a singular (mechanism) H_ff, MINRES converges to a LEAST-SQUARES answer with info 0 but a large residual, and the unbalanced
+  force stays on the free points. Probes now also record rel_residual = |H_ff dx_f + H_fb e| / |H_fb e| and are valid only if it is < 1e-3
+  (UNSOURCED numerical) as well as the jaw balance. Both zero-load probes (6.49) confirm: a folded piece at rest is a mechanism along the pull.
