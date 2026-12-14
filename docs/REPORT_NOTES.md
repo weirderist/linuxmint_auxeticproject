@@ -1312,3 +1312,14 @@ because of the folds unfolding flat at the connection with the bar")
   the auxetic fold kinematics (rigid-facet opening) with the deformation of facets that BEND and loops that contract (Liu p. 862); when facets
   bend instead of rotating rigidly the positive-sign mode enters. That is consistent with the model's small-strain nu near 0 / slightly positive
   at 0.5 R (6.44) and with Jeong et al. 2025 needing RIGID panels for a clean knitted Miura (6.27). Not a fix; a frame for the report's discussion.
+
+### 6.46 The network contraction is physical: knits conserve area (session 2, 13:20 14 Dec; Poincloux et al. 2018, PRX, already in the claude folder)
+- Poincloux, Adda-Bedia & Lechenault 2018 ("Geometry and elasticity of a knitted fabric", Phys. Rev. X 8, 021075; p. 4): a plain knit (model
+  elastic yarn) has a geometric Poisson's ratio of 0.46 ("close to 0.5"); "even though the knitted fabric is very hollow, it behaves like an
+  incompressible elastic bulk material with a conserved effective area". The model's own plain / knit-purl pulls gave +0.2 .. +0.65 (6.11, 6.13):
+  the same order.
+- So the network contraction that cancels the fold opening in the model (6.12, 6.42: network -68 % vs folds +28 %) is the knit's real
+  area-conserving behaviour, not a model defect to remove. An auxetic knit must open its folds FASTER than its area-conserving network
+  contracts. With the fold guide unable to make the zigzag's second fold family (6.33-6.39) and the folds bending rather than rotating rigidly
+  (6.45), the remaining gap is in the fold, not in the network. For session 3: do not tune the contraction; the levers are the fold depth / family
+  (bars 6.43 make deeper waists) and the measurement protocol (6.30).
