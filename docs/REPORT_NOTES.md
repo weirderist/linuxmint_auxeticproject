@@ -1475,3 +1475,14 @@ because of the folds unfolding flat at the connection with the bar")
 - CONSEQUENCE: every Anas fold and pull so far (6.11 onward, including the first bar-pull match 6.51) used a fabric ~25 % too narrow per loop.
   Session 4 reruns of the Anas benchmark use the measured Table 6 values (PARAMETER_TABLE row updated). The running accordion-vs-Miura test
   (6.52) keeps the old values: it compares two fold states of the SAME build, which this does not affect.
+
+### 6.54 Resolution question decided for the folded-clamp pull; 24 x 24 Anas pull (session 3, fetched 21:30 14 Dec)
+- toe-res-anas12-d05 (0.5 R, folded clamps, strict balance floor 0.001 N, 3 settle tries; the 0.5 R twin of toe-res-anas12-d10): nu +0.001 /
+  +0.005 / +0.010 / +0.021 at grip 0.10 / 0.20 / 0.30 / 0.40, against -0.052 / -0.049 / -0.029 / +0.005 at 1.0 R with the same protocol. So 6.44
+  is CONFIRMED with the strict floor: the small-strain NPR of the 12 x 12 Anas piece pulled by folded clamps is a 1.0 R resolution effect, gone at
+  the reference resolution 0.5 R. It is not a balance-floor artefact (6.50 reopened -> closed).
+- stretch-AnasZigzag-fc-c1 (24 x 24, folded clamps --grip 4, 1.0 R, Kaggle CPU, stopped at the 11.5 h limit at grip 0.75, no break): nu -0.017 /
+  -0.020 / -0.023 / -0.024 at grip 0.10-0.40, i.e. mildly auxetic over Anas's range on the larger piece, BUT at 1.0 R, which the line above shows
+  can carry a resolution-made NPR of this size. Not a claim; the larger piece at 0.5 R is needed.
+- So the headline candidates stand on: the BAR pull at 0.5 R (stretch-bar-anas12-d05, running), and the fold-family test (6.52). With the
+  corrected Anas inputs (6.53) all Anas pulls are rerun in session 4 anyway.
