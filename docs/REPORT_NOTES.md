@@ -1577,3 +1577,8 @@ because of the folds unfolding flat at the connection with the bar")
 - (04:15) fold-bar-anas12-t6-d05 (Anas Table 6 inputs cpi 34 / wpi 19, 6.53; 0.5 R, bar ends): E 0.59802, ratios 0.967 / 0.695 (old inputs
   fold-bar-anas12-d05: 0.987 / 0.730), crossings 0: again the accordion, slightly deeper. Its bar pull, same arguments as 6.58
   (stretch-bar-anas12-t6-d05, auxetic-yarn-1215041421-k), decides whether 6.58 survives the corrected inputs.
+- (04:35) CAVEAT (4) CHECKED (side work, analysis of the saved axes; no solver): the 6.42 % segment is course 4, segment 26 at x = 0.2 mm (inside
+  the LEFT bar); the next ones (6.1 %, 5.4 %, 3.0 %, courses 5-7) sit at x = 11.6-11.8 mm (inside the RIGHT bar; they move rigidly with it, +4.56 mm
+  at grip 0.46). Their strain is identical at the fold end, at step 0 and at grip 0.46: segments held inside the rigid bars, strained while the
+  fold was built with bar ends, never loaded by the pull. Not in the gauge, so not a break risk for the measurement; a defect of the bar-end fold
+  (clamped edge loops), to note when the pull reaches the break check (--stop-at-break counts yarn strain beyond 7 %: these are below).
