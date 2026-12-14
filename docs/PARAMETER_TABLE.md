@@ -68,7 +68,7 @@ Values from scripts/yarn_model/yarn_defaults.py unless stated. UNSOURCED = no pa
 | Yarn count | 16 tex = Ne 36.91 | Anas 2022 Table 5 | cotton, spun (ring not stated) |
 | Twist | TPI 18 | Anas 2022 Table 5 | as above |
 | Stitch length | 0.38 cm | Anas 2022 Table 6 (text p. 3: 0.42 cm; the table is used) | as above |
-| CPI / WPI (as knit) | 33.4 / 25.4 | Munden dry-relaxed plain knit kc 5.0, kw 3.8 (Spencer p. 281) at l = 0.38 cm: worsted WOOL constants, UNSOURCED for cotton | NO (wool constants) |
+| CPI / WPI (as knit) | 33.4 / 25.4 in all runs up to 14 Dec (Munden dry-relaxed WOOL constants kc 5.0, kw 3.8, Spencer p. 281, at l = 0.38 cm: UNSOURCED for cotton). FROM THE SESSION-4 RERUNS: Anas Table 6 MEASURED values, zigzag CPI 34 / WPI 19, lines CPI 38 / WPI 24 (stitch length 0.38 cm, 16 tex cotton; pick glass, ASTM D8007 / D3776; counts of the relaxed, folded fabric, so the flat as-knit counts are at most these) | Anas et al. 2022, Table 6 (claude folder full text) | yes (cotton, spun; ring/OE not stated) |
 | Compare with | course pull, nu vs extension/100 mm | Anas 2022 Fig. 18 cotton (data/benchmarks/anas2022_fig18_cotton_lines_course.csv) | YES (cotton) |
 Yarn modulus, tenacity, breaking strain, bending and friction: the project defaults above (they are for Ne 10/12 carded ring yarn; at 16 tex the breaking strain
 of Xiong's 14.8-36.9 tex range applies directly).
@@ -100,5 +100,5 @@ of Xiong's 14.8-36.9 tex range applies directly).
 8. Sliding-field end-trim cut-off 0.25 x crossing spacing.
 9. Pattern 1 CPI / WPI 22 / 16: simulation values, the sample's are unknown.
 10. Simulate fold-to 0.5 and the r6c final relaxation (40 rounds, 20 settle).
-11. Benchmarks: Munden's WOOL constants for the Anas cotton CPI / WPI; the project cotton yarn in place of Liu's wool.
+11. Benchmarks: the Anas cotton CPI / WPI are now SOURCED from Anas Table 6 (measured; 14 Dec, session 3) - the runs up to 14 Dec used Munden WOOL constants (WPI 25.4 vs measured 19); the project cotton yarn in place of Liu's wool.
 12. Stretch report screening values: equilibrium flag 0.5, 'no yarn break' note 0.8 x peak.

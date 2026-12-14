@@ -1461,3 +1461,17 @@ because of the folds unfolding flat at the connection with the bar")
   0 yarns through each other, yarn strain 0.02 %. First two-family zigzag fold held by the yarn model itself. BUT end energy 0.3962 vs A 0.3549
   (+12 %; E still falling 0.0026 per 10 rounds vs A 0.0016), and its rest lengths differ from A's by p95 12.6 % (guide rule, above), so neither
   stability nor the energy ranking is decided by this run. Criteria (i) and (ii) met, (iii) not met here. Decision waits for A0 / B0 (gain 0).
+
+### 6.53 The Anas benchmark's CPI / WPI were not taken from the paper; its Table 6 gives them (session 3, 22:00 14 Dec; side work)
+- Anas et al. 2022, Table 6 ("Physical parameters of samples"; pick glass, ASTM D8007 / D3776, mean of 5 places), 16 tex cotton, stitch length
+  0.38 cm in every sample: cotton ZIGZAG WPI 19 / CPI 34 (stitch density 646 /in^2, 410 g/m^2); cotton LINES WPI 24 / CPI 38 (912, 530 g/m^2).
+- The model has used CPI 33.4 / WPI 25.4 for both Anas structures since 12-12 (Munden dry-relaxed WORSTED-WOOL constants kc 5.0 / kw 3.8 at
+  l = 0.38 cm, an UNSOURCED transfer; 6.11). CPI agrees (34 vs 33.4); WPI does NOT: 19 measured vs 25.4 (zigzag), i.e. the model's wales are
+  ~34 % denser and its loops ~25 % narrower across than the real fabric. The measured counts are of the relaxed, FOLDED fabric; folding can only
+  raise plan counts, so the flat as-knit counts are at most 34 / 19.
+- Cross-check: Anas's cotton zigzag gives kc = 34/2.54 x 0.38 = 5.09, kw = 19/2.54 x 0.38 = 2.84; plain jersey of ring-spun cotton (relaxed):
+  KC 5.77, KW 4.15-4.29 (NPTEL / IIT Delhi Knitting Technology, Module 5 FAQ Q4, from its appendix table). So the knit/purl structure is far
+  wider per loop than plain jersey: the transfers between beds spread the wales; a plain-jersey constant (wool or cotton) cannot give it.
+- CONSEQUENCE: every Anas fold and pull so far (6.11 onward, including the first bar-pull match 6.51) used a fabric ~25 % too narrow per loop.
+  Session 4 reruns of the Anas benchmark use the measured Table 6 values (PARAMETER_TABLE row updated). The running accordion-vs-Miura test
+  (6.52) keeps the old values: it compares two fold states of the SAME build, which this does not affect.
