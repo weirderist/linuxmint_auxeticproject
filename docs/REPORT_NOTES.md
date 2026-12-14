@@ -1249,3 +1249,9 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   docs/img/anas12_course_waist.png (width profile).
 - Next: the same pull at 0.5 R (running: resolution part 2), with plate jaws (queued), and a WIDER Anas piece (2-3 repeats across) to test
   the whole-width protocol.
+- FULL-RANGE COMPARISON (06:00, central marks, interpolated at Anas's strains): eps 0.1 / 0.2 / 0.3 / 0.4 / 0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0:
+  model -0.054 / -0.053 / -0.035 / -0.002 / +0.022 / +0.042 / +0.073 / +0.114 / +0.156 / +0.198; Anas -0.199 / -0.150 / -0.081 / 0.000 / +0.059 /
+  +0.108 / +0.139 / +0.159 / +0.170 / +0.190. Zero crossing exact (0.40), large-strain values within 0.02 at 0.9-1.0; the model's curve is
+  FLATTER (0.15 short at 10 %, 0.04-0.07 in the middle); RMS difference over the ten points 0.06. Different yarn (Anas 16 tex cotton, TPI 18; model
+  sourced cotton ring Ne 36.9 at that count) but the same pattern; the remaining gap is the small-strain magnitude, i.e. the fold depth across
+  (6.29: the model's fold is shallow along the courses) and the network contraction (6.12).
