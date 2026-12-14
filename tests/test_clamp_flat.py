@@ -30,4 +30,10 @@ with tempfile.TemporaryDirectory() as d:
     r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', os.path.join(d, 'held'), '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
                         '--step', '0.01', '--max-strain', '0.02', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--resume'], capture_output=True, text=True)
     assert r.returncode == 0 and 'made with clamp-flat 0: kept that way' in r.stdout, r.stdout[-800:] + r.stderr[-800:]          # a resume keeps the run's own clamping
+    # session 2 review: a run stopped inside the jaw closing resumes from its last good stage (not from the folded start)
+    env = dict(os.environ, STRETCH_TEST_STOP_JAW='1'); out = os.path.join(d, 'jr')
+    base = [sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out, '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
+            '--step', '0.01', '--max-strain', '0.01', '--direction', 'wale', '--no-corotate', '--clamp-flat', '4']
+    r = subprocess.run(base, capture_output=True, text=True, env=env); assert r.returncode != 0 and 'test hook' in (r.stdout + r.stderr), r.stdout[-600:] + r.stderr[-600:]
+    r = subprocess.run(base + ['--resume'], capture_output=True, text=True); assert r.returncode == 0 and 'phase jaw' in r.stdout and 'jaw closing 0.000' not in r.stdout and 'jaws closed' in r.stdout, r.stdout[-1200:] + r.stderr[-800:]
 print('ALL OK')

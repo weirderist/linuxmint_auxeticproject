@@ -241,8 +241,8 @@ def main():
         if bad: sys.exit('--resume: the checkpoint was made with other settings (%s: %s vs now %s); start a new test in a new folder' % (', '.join(bad), [sc.get(k) for k in bad], [cfg[k] for k in bad]))          # incl. checkpoints from before the material clamps (2026-12-11)
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
-    if S is None or S['phase'] == 'settle':
-        if S is None and g.clamp_flat > 0:          # JAWS (K 2026-12-13/14: clamp as a person does in a tensile tester; the folds open in a small band at the ends, the body takes a waist)
+    if S is None or S['phase'] in ('settle', 'jaw'):
+        if g.clamp_flat > 0 and (S is None or S['phase'] == 'jaw'):          # JAWS (K 2026-12-13/14: clamp as a person does in a tensile tester; the folds open in a small band at the ends, the body takes a waist)
             # Real-life sequence (ISO 13934-1 / ASTM D5035 strip test: two flat, parallel jaw faces close on the specimen end, then hold it without slip).
             # JAW PLATES (session 2, 2026-12-14; replaces the 12-13 rule that drove the gripped rows to the single-layer as-knit profile: on Liu half and on
             # a small Anas piece it stalled at 22-23 %% with 6-145 %% transient yarn strain, because a folded end cannot unfold completely with fixed yarn
@@ -253,18 +253,22 @@ def main():
             # when even a small stage fails the jaw has reached the fabric's RESISTANCE and stops there (not an error): the final gap / one layer =
             # the number of stacked layers in the jaw. Then LOCKED: all coordinates of the gripped points fixed (no slip) for the settle and the pull.
             P0 = getP(); jaw = near | far; J = [(idx, float(P0[idx, 2].mean()), float(np.ptp(P0[idx, 2])), float(np.ptp(Pb[idx, 2]))) for idx in (nearv, farv)]
+            if S is not None:          # resume inside the closing (session 2 review: a large piece's closing can outlast a Kaggle session; it is checkpointed after every good stage)
+                J = [(idx, *S['jaw_J'][n]) for n, idx in enumerate((nearv, farv))]; P0 = None
             def press(gaps):          # put gripped points beyond the plates on them; return the z-fixed mask of the points on a plate
                 Q = getP(); fz = np.zeros(3*len(Q), bool)
                 for (idx, zc, _, _), gp in zip(J, gaps):
                     z = Q[idx, 2]; lo_, hi_ = zc - 0.5*gp, zc + 0.5*gp; on = (z <= lo_) | (z >= hi_); Q[idx, 2] = np.clip(z, lo_, hi_); fz[3*idx[on] + 2] = True
                 setP(Q); return fz
-            w0 = [float(np.ptp(P0[idx, tr])) for idx in (nearv, farv)]; t, dt, k, stopped = 0.0, 1.0/g.clamp_flat, 0, None
+            w0, t, dt, k = (S['jaw_w0'], S['jaw_t'], S['jaw_dt'], S['jaw_k']) if S is not None else ([float(np.ptp(P0[idx, tr])) for idx in (nearv, farv)], 0.0, 1.0/g.clamp_flat, 0); stopped = None
             while t < 1.0 - 1e-12:
                 tn = min(1.0, t + dt); keep = copy.deepcopy(sim); x0 = sim.crossings; gaps = [g0 + tn*(g1 - g0) for (_, _, g0, g1) in J]
                 for _ in range(2): Ek, ck, sk = solve(g.jaw_rounds or g.settle, press(gaps))
                 em = emax(); k += 1; ok = em <= g.break_strain and sim.crossings == x0
                 print('jaw closing %.3f -> %.3f (gaps %s mm): E %.6g, largest yarn strain %.2f %%, pass-throughs %d, converged %s, stalled %s%s' % (t, tn, ['%.2f' % v for v in gaps], Ek, 100*em, sim.crossings, ck, sk, '' if ok else ': UNDONE, half the stage'), flush=True)
-                if ok: t = tn; dt = min(2*dt, 1.0/g.clamp_flat)
+                if ok:
+                    t = tn; dt = min(2*dt, 1.0/g.clamp_flat); checkpoint('jaw', jaw_t=t, jaw_dt=dt, jaw_k=k, jaw_w0=w0, jaw_J=[j_[1:] for j_ in J])
+                    if os.environ.get('STRETCH_TEST_STOP_JAW') == '1': sys.exit('test hook: stopped after a jaw stage')          # tests only (as SHELL_RUN_STUB): exercises the jaw resume
                 else:
                     sim = keep; dt /= 2
                     if dt < 1.0/(16*g.clamp_flat): stopped = t; print('jaws stop at %.3f of the way: the pressed end resists (stacked layers); locked there' % t, flush=True); break
@@ -274,7 +278,7 @@ def main():
             rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.jaw_rounds or g.settle, rule='jaw plates: close from the folded height towards one as-knit layer, points beyond a plate held on it in z, all else free; stop at resistance; then all coordinates locked (no slip)', closed_fraction=t, stopped_at_resistance=stopped is not None, gap_final_mm=gf, gap_one_layer_mm=[j_[3] for j_ in J], layers=[(a_/b_ if b_ > 0 else None) for a_, b_ in zip(gf, [j_[3] for j_ in J])],
                                      jaw_width_folded_mm=w0, jaw_width_closed_mm=w1, jaw_width_built_mm=wb)
             print('jaws closed: gripped width %s mm (folded %s, as knitted %s); gauge %.3f mm' % (['%.2f' % v for v in w1], ['%.2f' % v for v in w0], ['%.2f' % v for v in wb], hi - lo), flush=True)
-        tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if S else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
+        tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if (S and S['phase'] == 'settle') else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
         while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
             E0, c0, s0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, s0=s0, E0=E0)
         if E0 is None: E0 = sv.energy_parts(sim, kc, g.E)['total']          # old checkpoints (no E0 stored): the energy of the restored state
