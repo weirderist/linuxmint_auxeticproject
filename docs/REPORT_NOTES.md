@@ -1489,3 +1489,7 @@ because of the folds unfolding flat at the connection with the bar")
 - (22:20) A0 (acc-anas12-d10-g0, accordion path, --gain 0, Kaggle CPU): E_end 0.35717 (spread over the last 10 rounds 0.00141), fold ratios
   courses 0.955 / wales 0.580, crossings 0. Practically the same as the gain-1 accordion A (0.35487; 0.956 / 0.581): the rest-length rule barely
   acts on the smooth shell path (its strains are ~3 %); the bias found above is specific to sharp-crease paths. A0 is the reference for B0.
+- (23:20) B0+ (miura-anas12-d10-p-g0, Miura path, --gain 0): E_end 0.38890 (spread 0.00273), fold ratios courses 0.742 / wales 0.807, crossings 0.
+  Two families KEPT (both < 0.9) but E is HIGHER than A0 by 0.032 = ~23x A0's spread (~12x its own): by the fixed criteria B0+ does NOT pass.
+  It is still descending (0.0027 per 10 rounds), but closing 0.032 at that rate needs > 100 more rounds; not counted (the round budget was fixed).
+  Verdict on STEP 1 waits for B0- (opposite fold sign, running); if B0- is also higher, STEP 1 fails -> STEP 2 (sourced boundary ingredient).
