@@ -1304,3 +1304,11 @@ because of the folds unfolding flat at the connection with the bar")
   WIDTH ACROSS (wales), bar to bar in 12 bands: 9.6 9.6 8.9 8.3 7.6 5.6 6.1 5.8 7.8 9.0 9.6 9.6 mm: a clear WAIST, the middle ~0.6 x the
   bar width, as in Liu Fig. 5(a). K's prediction holds: the waist forms because the ends are held flat while the body folds. Course pull pushed
   (stretch-bar-anas12-c, --grip 2, auxetic-yarn-1214102714-k). The 0.5 R bar fold (the reference resolution, 6.44) is running.
+
+### 6.45 Origami mechanics for the magnitude gap (session 2, 12:20 14 Dec; literature from another field, K's rule)
+- Schenk & Guest 2013 (PNAS 110, 3276, doi:10.1073/pnas.1217998110; abstract read): the Miura-ori sheet has a NEGATIVE in-plane Poisson's ratio
+  but a POSITIVE Poisson's ratio in out-of-plane bending; Wei, Guo, Dudte, Liang & Mahadevan 2013 (PRL 110, 215501; arXiv:1211.6396): equal in
+  magnitude, opposite in sign. Reading for the knits (an inference, not shown in those papers for fabrics): the measured nu of a folded knit mixes
+  the auxetic fold kinematics (rigid-facet opening) with the deformation of facets that BEND and loops that contract (Liu p. 862); when facets
+  bend instead of rotating rigidly the positive-sign mode enters. That is consistent with the model's small-strain nu near 0 / slightly positive
+  at 0.5 R (6.44) and with Jeong et al. 2025 needing RIGID panels for a clean knitted Miura (6.27). Not a fix; a frame for the report's discussion.
