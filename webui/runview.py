@@ -120,10 +120,10 @@ def _gen(src, out, R, sides, prog):
     curves = [A[A[:, 0] == c][:, 1:] for c in np.unique(A[:, 0])]
     total, cnt = len(curves), [0]
     orig = bk.sweep_tube
-    def counted(curve, R_, sides_):
+    def counted(curve, R_, sides_, *rest, **kw):          # session 2: write_obj passes the contact flattening as a 4th argument since 12-13 (the 3-argument wrapper broke tube generation)
         cnt[0] += 1
         if cnt[0] % 4 == 0 or cnt[0] == total: note("sweeping tubes", cnt[0], total)
-        return orig(curve, R_, sides_)
+        return orig(curve, R_, sides_, *rest, **kw)
     bk.sweep_tube = counted
     tmp_obj = out.with_name(".gen_" + out.stem + ".obj")
     nv, nf = bk.write_obj(str(tmp_obj), curves, float(R), int(sides), "tube from %s" % Path(src).name, obj_max=0)      # obj_max=0: binary mesh only
