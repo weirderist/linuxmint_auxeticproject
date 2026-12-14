@@ -1332,3 +1332,13 @@ because of the folds unfolding flat at the connection with the bar")
 - scripts/tools/collect_results.py scans every stretch run (webui/results/*/ and the page's <model>/strain/<dir>/) and writes docs/RESULTS_SUMMARY.csv:
   piece, yarn spacing, clamping, direction, grip, steps, first break (grip, force), nu (central marks) at tape strain 0.05-1.0, step-0 waist
   ratio, balanced share, finished. 12 runs at 15:50. Rerun after every fetch (the bar pulls and the 24 x 24 pull are still running).
+
+### 6.48 How to apply force: keep displacement control, add a tangent probe (session 2, 14 Dec; design in docs/research/FORCE_METHOD.md)
+- Survey (ISO 13934-1 CRE only; Liu / Anas / Hu all displacement-loaded; Singal 2024, Ding-Rycroft simulations read force as a reaction): the
+  current stretch_test loading is the standard one. Dead-load force control rejected: it jumps across the near-zero-force toe where the folds
+  open, cannot pass a force maximum, and lets a sheet break symmetry (Wang-Jin-Fu 2021).
+- NEW (not yet coded, ~120 lines): `stretch_test --resume --probe`: one MINRES solve with Hessian-vector products (Pearlmutter 1994) at any
+  equilibrium gives the incremental nu_t and dF/du, stick and free friction as a bracket. `--max-strain 0` + probe = small-strain sign of a fold
+  without a pull: the cheap test of the 6.44 resolution question (1.0 / 0.5 / 0.25 R). Tests and validation plan in FORCE_METHOD.md section 3.
+- Read-only check by the same study: bar points stay within +-0.1-0.2 mm of a line during the bar folds, so making bars fully rigid is low priority.
+- Unverified: Hessian products through the corotation custom gradient (fallback: central difference of the gradient); probe cost.
