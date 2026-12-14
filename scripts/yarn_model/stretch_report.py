@@ -219,6 +219,23 @@ def main():
     alt = dict(grip_marks=(egg[gk], -et_all[gk]/egg[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
                grip_width=(egg[gk], -etx_all[gk]/egg[gk], (140, 80, 20), 'line', 'model, Anas protocol (grip strain, mid width)'))
     series_nu += [alt[k] for k in sorted(protos) if k in alt]
+    def zero_cross(x, y):          # first strain where nu goes from < 0 to >= 0 (linear interpolation), None if it never does
+        for i in range(1, len(x)):
+            if np.isfinite(y[i - 1]) and np.isfinite(y[i]) and y[i - 1] < 0 <= y[i]: return float(x[i - 1] + (x[i] - x[i - 1])*(-y[i - 1])/(y[i] - y[i - 1]))
+        return None
+    curves = dict(tape=(el_all[ok], -et_all[ok]/el_all[ok]), grip_marks=alt['grip_marks'][:2], grip_width=alt['grip_width'][:2])
+    for bf in g.benchmark:          # session 2: score each paper against the model measured THE PAPER'S way (RMS over the paper's points inside the model's range, zero crossings)
+        if 'theory' in bf: continue
+        B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
+        pl = [ln.split(':', 1)[1].split()[0] for ln in open(bf) if ln.startswith('# protocol:')]; pk = pl[0] if pl else 'tape'
+        mx, my = (np.asarray(c, float) for c in curves[pk]); kk = np.isfinite(mx) & np.isfinite(my)
+        if kk.sum() < 2 or not len(B): continue
+        o = np.argsort(mx[kk]); xs, ys = mx[kk][o], my[kk][o]; inr = (B[:, 0] >= xs[0]) & (B[:, 0] <= xs[-1]) & (B[:, 0] > 0)
+        if not inr.any(): continue
+        d = np.interp(B[inr, 0], xs, ys) - B[inr, 1]; zb, zm = zero_cross(B[:, 0], B[:, 1]), zero_cross(xs, ys)
+        notes.append('vs %s (%s protocol): RMS nu difference %.3f over %d points (strain %.2f-%.2f); zero crossing model %s, paper %s' % (
+            os.path.splitext(os.path.basename(bf))[0], pk, float(np.sqrt(np.mean(d**2))), int(inr.sum()), B[inr, 0].min(), B[inr, 0].max(),
+            'none' if zm is None else '%.2f' % zm, 'none' if zb is None else '%.2f' % zb))
     with open(os.path.join(f, 'nu_protocols.csv'), 'w', newline='') as fh:
         fh.write('# eps_grip = jaw extension / gauge between the inner jaw edges (scale %.4f vs the centroid gauge)' % gsc + chr(10))
         fh.write('eps_grip,eps_long_tape,eps_trans_tape,eps_trans_midwidth,nu_tape,nu_grip_marks,nu_grip_width' + chr(10))
