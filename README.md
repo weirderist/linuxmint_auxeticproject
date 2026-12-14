@@ -86,6 +86,11 @@ Figure: [docs/img/course_pulls_vs_published.png](docs/img/course_pulls_vs_publis
 - The cut sides unravel 0.03 loop lengths (median) and at most about 0.9 on the strip. K's estimate on the real sample is about one loop.
 
 ## Known gaps
+- Fold guide (the thin shell after Niu, Dion & Kamien 2025): knit/purl patterns with DIAGONAL boundaries (Liu 2010, Anas 2022 zigzags) fold
+  one way in the shell, while the real fabrics form a two-way Miura; no sourced change tried (tuning range, oriented curvature, unequal curls,
+  compliant boundaries, thick sheet) fixes it (REPORT_NOTES 6.33-6.39). Patterns with axis-aligned blocks (Pattern 1) fold two ways.
+- Even so, the Anas cotton zigzag course pull reproduces the SIGN and TREND of Anas Fig. 14 at the centre of a 12 x 12 piece (zero crossing at
+  40 % strain, RMS 0.06) but with ~1/4 of the small-strain magnitude; the whole-width measure of that narrow piece is not auxetic (6.42).
 - No twist drive: Z and S twist curl differently in real yarn (Hasani et al. 2014), not in the model.
 - Clamps: pulls before 2026-12-13 held the end rows in their FOLDED shape (or, briefly, forced them to the flat as-knit width, which tore
   deep folds). The jaw press (REPORT_NOTES 6.24) replaces both; its benchmark pulls are queued on Kaggle CPU. The report's waist profile
