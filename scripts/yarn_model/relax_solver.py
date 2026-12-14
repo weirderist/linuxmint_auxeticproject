@@ -642,6 +642,24 @@ def energy_function(sim, kc, E, friction=True):
     def f(xx): return float(_energy(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr, cr=cr))
     return f, x
 
+def energy_hvp(sim, kc, E, friction=True):
+    """(hvp, x): hvp(w) = H(x) w, the Hessian of the same total energy as energy_function (lagged friction included when friction=True, i.e. every
+    stuck crossing acts as a spring; friction=False drops it) at the current positions x, times a flat vector w. Forward-over-reverse
+    (jax.jvp of jax.grad, Pearlmutter 1994): checked 2026-12-14 to equal a central difference of the gradient through the corotation polar; reverse-over-
+    reverse fails there (lax.while_loop in _polar_f). The friction memory is snapshotted and restored. For stretch_test --probe (docs/research/FORCE_METHOD.md)."""
+    import copy
+    EA, EI = bend_stiffness(sim, E); off, seg, tri, l0, lbar = pack(sim); pairs, pm, _ = near_pairs(sim, off)
+    x = np.vstack([y.X for y in sim.yarns]).ravel(); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim); ta = twist_args(sim, tri, E)
+    fr = None
+    if friction:
+        keep = copy.deepcopy(getattr(sim, 'fric_anchor', None))
+        try: fr = friction_args(sim, x, pairs, pm, kc)
+        finally: sim.fric_anchor = keep
+    cr = corot_args(sim)
+    g = jax.grad(lambda xx: _energy(xx, l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr, cr=cr))
+    hv = jax.jit(lambda xx, w: jax.jvp(g, (xx,), (w,))[1]); xj = jnp.asarray(x)
+    return (lambda w: np.asarray(hv(xj, jnp.asarray(w, xj.dtype)))), x
+
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
 # The same minimiser as shell_sim.make_fire, applied to the yarn energy _energy. The whole loop runs inside JAX (lax.scan, jitted once per array shape), so it runs on a GPU without a host
 # round trip per iteration; SciPy L-BFGS-B runs on the CPU and needs one host call per iteration. Used when SOLVER == 'fire' (relax_job --solver fire); L-BFGS stays the default and is unchanged.

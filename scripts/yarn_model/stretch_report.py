@@ -219,6 +219,14 @@ def main():
     alt = dict(grip_marks=(egg[gk], -et_all[gk]/egg[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
                grip_width=(egg[gk], -etx_all[gk]/egg[gk], (140, 80, 20), 'line', 'model, Anas protocol (grip strain, mid width)'))
     series_nu += [alt[k] for k in sorted(protos) if k in alt]
+    pf = os.path.join(f, 'stretch_probe.csv')          # session 2, 14 Dec: tangent probe (stretch_test --probe / --probe-every); TANGENT nu_t, drawn apart from the secant curves (Smith 1999)
+    if os.path.exists(pf):
+        Pq = list(csv.DictReader(open(pf))); kk = np.isfinite(el_all) & np.isfinite(eg_all); o = np.argsort(eg_all[kk])
+        for mode, colr in (('stick', (200, 30, 30)), ('free', (240, 150, 150))):
+            Z = np.array([[float(q['eps_grip']), float(q['nu_t'])] for q in Pq if q['friction'] == mode and q['nu_t'] not in ('', 'nan')], float).reshape(-1, 2)
+            if len(Z) and kk.sum() > 1:
+                series_nu.append((np.interp(Z[:, 0], eg_all[kk][o], el_all[kk][o]), Z[:, 1], colr, 'dot', 'model TANGENT nu_t (%s friction, probe)' % mode))
+                notes.append('tangent probe (%s): nu_t %s at grip %s' % (mode, ' '.join('%+.3f' % v for v in Z[:, 1]), ' '.join('%.3f' % v for v in Z[:, 0])))
     def zero_cross(x, y):          # first strain where nu goes from < 0 to >= 0 (linear interpolation), None if it never does
         for i in range(1, len(x)):
             if np.isfinite(y[i - 1]) and np.isfinite(y[i]) and y[i - 1] < 0 <= y[i]: return float(x[i - 1] + (x[i] - x[i - 1])*(-y[i - 1])/(y[i] - y[i - 1]))

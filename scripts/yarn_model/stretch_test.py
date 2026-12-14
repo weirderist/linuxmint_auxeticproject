@@ -114,6 +114,10 @@ def main():
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
     A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
+    A.add_argument('--probe', action='store_true', help='with --resume: TANGENT probe at the saved equilibrium (no step, state unchanged): the far jaw moved by du, the interior follows by the linear response H_ff dx = -H_fb e (MINRES on Hessian-vector products), giving the incremental force dF/du and the incremental Poisson ratio nu_t = -d eps_trans / d eps_long of the tape rectangle, with friction (stick) and without (free). Writes stretch_probe.csv (docs/research/FORCE_METHOD.md). Use --max-strain 0 to settle a fold without pulling first')
+    A.add_argument('--probe-every', type=int, default=0, help='during the pull: run the tangent probe (see --probe) at step 0 and after every N-th step, so the measured (secant) curve gets the incremental nu_t and dF/du beside it, with the stick / free friction bracket (0 = off)')
+    A.add_argument('--probe-tol', type=float, default=1e-6, help='MINRES relative tolerance of the probe (UNSOURCED numerical)')
+    A.add_argument('--probe-maxiter', type=int, default=5000, help='MINRES iteration cap of the probe (UNSOURCED numerical)')
     A.add_argument('--hold-probe', action='store_true', help='with --hold: first print the energy for UNIFORM shifts of all free points along the pull (a slow mode check, 2026-12-12); the state is not changed by the probe')
     A.add_argument('--clamp-flat', type=int, default=0, help='JAWS (K 2026-12-13/14: clamp the ends as a person does): before step 0 the jaw faces close on the gripped rows in N stages, pressing them to the flat as-knit thickness profile with the fabric free to spread in-plane (hand-smoothed), then the jaws lock (no slip). The folds open in a small band at the ends and the body keeps its fold (waist). 0 = clamps held as folded (old runs). N is a numerical choice')
     A.add_argument('--balance-tol', type=float, default=0.1, help='EQUILIBRIUM (session 2, 2026-12-13): after each step keep solving at the same grip until the two clamp reactions balance, |imbalance| <= tol x |force| + --balance-floor (Newton: at rest the grips pull equally); 0 = off (runs before 2026-12-13: one solve per step, imbalance often > force, REPORT_NOTES 6.12 / 6.18). Numerical choice (UNSOURCED)')
@@ -124,6 +128,7 @@ def main():
     A.add_argument('--hold', type=int, default=0, help='with --resume: N more solves at the CURRENT grip (no step), recording force, imbalance and tape strains after each in <out>/hold.csv; the run is not advanced (convergence check, 2026-12-12)')
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
+    if g.probe and not g.resume: sys.exit('--probe needs --resume (it probes a saved equilibrium; settle first with --max-strain 0)')
     CK = os.path.join(g.out, 'stretch_state.pkl')
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
@@ -219,6 +224,27 @@ def main():
             keys = list(dict.fromkeys(k for r in rows for k in r))          # every column of any row (the break row adds the *_precut ones)
             w = csv.DictWriter(f, fieldnames=keys, restval=''); w.writeheader(); w.writerows(rows)
         rec['rows'] = rows; json.dump(rec, open(os.path.join(g.out, 'stretch_summary.json'), 'w'), indent=1)
+    def run_probe(eg, m0, Lg):
+        """Tangent probe (session 2, 14 Dec; K: "build the fabric strain and npr tester properly"; docs/research/FORCE_METHOD.md): linear response of the
+        current equilibrium to a far-jaw move du: H_ff dx = -H_fb e (MINRES on Hessian-vector products), giving dF/du and nu_t = -d eps_trans / d eps_long of
+        the tape rectangle, with friction (stick) and without (free); one row per mode appended to stretch_probe.csv. Positions and friction memory unchanged."""
+        from scipy.sparse.linalg import LinearOperator, minres
+        if cref is not None: corot_apply(sim, cref)
+        X0 = getP(); n3 = X0.size; eb = np.zeros(n3); eb[3*farv + ax] = 1.0; en = np.zeros(n3); en[3*nearv + ax] = 1.0
+        fr_ = np.repeat(~(near | far), 3); pp = os.path.join(g.out, 'stretch_probe.csv'); new = not os.path.exists(pp); s_ = 1e-3
+        with open(pp, 'a') as fh:
+            if new: fh.write('eps_grip,friction,k_t_N_per_mm,near_reaction_N_per_mm,dF_deps_grip_N,deps_long_du,deps_trans_du,nu_t,minres_info,minres_iters,seconds' + chr(10))
+            for mode in ('stick', 'free'):
+                t0 = time.time(); hvp, _ = sv.energy_hvp(sim, kc, g.E, friction=(mode == 'stick')); Hb = hvp(eb); it = [0]
+                def mv(v):
+                    it[0] += 1; w = np.zeros(n3); w[fr_] = v; return hvp(w)[fr_]
+                dxf, info = minres(LinearOperator((int(fr_.sum()),) * 2, matvec=mv, dtype=float), -Hb[fr_], rtol=g.probe_tol, maxiter=g.probe_maxiter)
+                dx = eb.copy(); dx[fr_] = dxf; Hd = hvp(dx); kt = float(eb @ Hd); kn = float(en @ Hd)
+                D = dx.reshape(-1, 3); tp = tape_strains(tape_measure(X0 + s_*D, ax, M), m0); tm = tape_strains(tape_measure(X0 - s_*D, ax, M), m0)
+                dl, dt = (tp['eps_long'] - tm['eps_long'])/(2*s_), (tp['eps_trans'] - tm['eps_trans'])/(2*s_); nut = -dt/dl if abs(dl) > 1e-12 else float('nan')
+                fh.write('%.4f,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d,%d,%.1f' % (eg, mode, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0) + chr(10)); fh.flush()
+                print('probe (%s) at grip %.3f: dF/du %.4g N/mm (near %.4g), dF/d eps_grip %.4g N, tape d eps_long/du %.4g /mm, d eps_trans/du %+.4g /mm, nu_t %+.4f, MINRES info %d after %d products, %.0f s'
+                      % (mode, eg, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0), flush=True)
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
     def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
         tmp = CK + '.tmp'
@@ -290,11 +316,13 @@ def main():
         rec['tape_step0'] = m0
         print('step 0 (clamps on, no pull, %d settle tries): E %.6g, converged %s, stalled %s, force %.4g N (imbalance %.3g), tape rectangle %.3f x %.3f mm (plan), height range %.3f mm' % (tries, E0, c0, s0, F0, I0, m0['L'], m0['W'], m0['z']), flush=True)
         save(); eg, nb, Fmax = 0.0, 0, 0.0
+        if g.probe_every: run_probe(0.0, m0, Lg)
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
     else:
         rows, lo0, Lg, m0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'm0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
+        if g.probe: run_probe(eg, m0, Lg); return          # positions, friction memory and the checkpoint are untouched
         if g.hold:          # convergence check at a fixed grip (2026-12-12): does the state still change, and does the imbalance fall?
             if g.hold_probe:          # 2026-12-12: is the unbalanced residual a uniform shift of the interior along the pull? E(d) with friction, d in units of R
                 fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3); free = ~(near | far); E0p = fE(x)
@@ -342,6 +370,7 @@ def main():
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings), flush=True)
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
+        if g.probe_every and (len(rows) - 1) % g.probe_every == 0: run_probe(eg, m0, Lg)          # after the checkpoint: a probe never changes the state
         if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
         if g.stop_at_break and nb and rec.get('torn_at_grip_strain') is None: rec['stopped_at_first_break'] = eg; print('STOPPED after the first yarn break (grip strain %.3f, --stop-at-break)' % eg, flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
