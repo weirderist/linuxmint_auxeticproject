@@ -1327,3 +1327,8 @@ because of the folds unfolding flat at the connection with the bar")
   (the bars stop the rest), ratios courses 0.987 / wales 0.730. Width, bar to bar: 9.6 9.6 9.1 8.5 7.5 6.2 6.5 6.1 8.0 9.0 9.6 9.6 mm: the WAIST
   again (middle ~0.65 x bar width). Its course pull pushed (stretch-bar-anas12-d05, --grip 2, auxetic-yarn-1214150648-k): the decisive run for
   the small-strain sign with bars at 0.5 R (6.44).
+
+### 6.47 All pull values in one table (session 2, 15:50 14 Dec; K: "get lots of information ... we need to get the values")
+- scripts/tools/collect_results.py scans every stretch run (webui/results/*/ and the page's <model>/strain/<dir>/) and writes docs/RESULTS_SUMMARY.csv:
+  piece, yarn spacing, clamping, direction, grip, steps, first break (grip, force), nu (central marks) at tape strain 0.05-1.0, step-0 waist
+  ratio, balanced share, finished. 12 runs at 15:50. Rerun after every fetch (the bar pulls and the 24 x 24 pull are still running).
