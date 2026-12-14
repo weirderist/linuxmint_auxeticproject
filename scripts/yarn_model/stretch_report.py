@@ -223,7 +223,7 @@ def main():
     if os.path.exists(pf):
         Pq = list(csv.DictReader(open(pf))); kk = np.isfinite(el_all) & np.isfinite(eg_all); o = np.argsort(eg_all[kk])
         for mode, colr in (('stick', (200, 30, 30)), ('free', (240, 150, 150))):
-            Z = np.array([[float(q['eps_grip']), float(q['nu_t'])] for q in Pq if q['friction'] == mode and q['nu_t'] not in ('', 'nan')], float).reshape(-1, 2)
+            Z = np.array([[float(q['eps_grip']), float(q['nu_t'])] for q in Pq if q['friction'] == mode and q['nu_t'] not in ('', 'nan') and q.get('valid', 'True') != 'False'], float).reshape(-1, 2)
             if len(Z) and kk.sum() > 1:
                 series_nu.append((np.interp(Z[:, 0], eg_all[kk][o], el_all[kk][o]), Z[:, 1], colr, 'dot', 'model TANGENT nu_t (%s friction, probe)' % mode))
                 notes.append('tangent probe (%s): nu_t %s at grip %s' % (mode, ' '.join('%+.3f' % v for v in Z[:, 1]), ' '.join('%.3f' % v for v in Z[:, 0])))

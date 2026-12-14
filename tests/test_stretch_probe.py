@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as d:
     P = {q['friction']: q for q in csv.DictReader(open(os.path.join(pr, 'stretch_probe.csv')))}
     st, fr = P['stick'], P['free']; kt = float(st['k_t_N_per_mm'])
     assert kt > 0 and abs(kt - k_sec) < 0.05*abs(k_sec), (kt, k_sec)
-    assert abs(float(st['near_reaction_N_per_mm']) + kt) < 0.02*kt, st
+    assert abs(float(st['near_reaction_N_per_mm']) + kt) < 0.02*kt and st['valid'] == 'True', st
     assert float(st['deps_long_du']) > 0 and (st['nu_t'] == 'nan' or abs(float(st['nu_t'])) < 0.05), st          # 3 yarns: too narrow for transverse tape marks (nan), else ~0
     assert kt >= float(fr['k_t_N_per_mm'])*(1 - 1e-6), (st, fr)
     assert all(hashlib.sha1(open(os.path.join(pr, f), 'rb').read()).hexdigest() == h for f, h in h0.items()), 'the probe changed the saved state'
