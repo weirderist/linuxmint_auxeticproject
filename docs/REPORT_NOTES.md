@@ -1299,3 +1299,8 @@ because of the folds unfolding flat at the connection with the bar")
   ~0 to positive nu with strain, values within ~0.06 of Anas at 0.6-1.0, the waist, and the folds opening across. The headline claim
   (sign at small strain) is NOT met yet. The external advice K relayed (12-13 19:50) predicted exactly this risk.
 - Next (session 3): a 0.25 R spot check on the same piece to see which way the small-strain nu converges, and the bar pulls (6.43) at 0.5 R.
+- (10:30 14 Dec) FIRST BAR FOLD: fold-bar-anas12-c (Anas 12 x 12, yarn 1.0 R, bars on the course ends, 2 columns each; 989 + 992 points held):
+  the fold reached 0.90 of the guide's path (all 144 cells frozen; the bars stop the last 10 %), fold ratios courses 0.990 / wales 0.687.
+  WIDTH ACROSS (wales), bar to bar in 12 bands: 9.6 9.6 8.9 8.3 7.6 5.6 6.1 5.8 7.8 9.0 9.6 9.6 mm: a clear WAIST, the middle ~0.6 x the
+  bar width, as in Liu Fig. 5(a). K's prediction holds: the waist forms because the ends are held flat while the body folds. Course pull pushed
+  (stretch-bar-anas12-c, --grip 2, auxetic-yarn-1214102714-k). The 0.5 R bar fold (the reference resolution, 6.44) is running.
