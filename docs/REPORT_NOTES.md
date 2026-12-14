@@ -1562,3 +1562,13 @@ because of the folds unfolding flat at the connection with the bar")
   running; the pull on it decides); (2) the fold is the one-way accordion (6.56): the NPR here comes from the accordion + bars, not from the
   Miura mechanism Anas describes; (3) steps are unconverged (stalled); (4) a 6.4 % strained segment exists from step 0 (not followed up);
   (5) one 12 x 12 repeat, Anas tested ~100 x 100 mm.
+- (03:45) A0-mu0 (accordion, rounds 81-160 at friction 0): E 0.35486 -> 0.32823 (spread 0.00148, still falling), ratios 0.946 / 0.658 (the wale
+  fold opens partly without friction, 0.580 -> 0.658), crossings 0. Against B0+-mu0 (0.35732): the accordion is LOWER by 0.029 = ~15-20x either
+  spread, the same gap as at friction 0.5 (0.032). READ-OUT (6.56, fixed beforehand): "Miura keeps two families and stays higher -> the elastic
+  ground state is the accordion; friction is not the reason". Both states lose ~8 % of their energy without friction, so friction held both
+  above their minima by similar amounts. B0--mu0 (running) completes the set; it cannot change the + sign result.
+- CONCLUSION FOR PROBLEM 1 (session 3): under the present yarn model the two-family Miura of the Anas zigzag is a stable (or very slow) state, but
+  NOT the lowest one, with or without friction. No sourced elastic boundary term exists to change that (6.55). What remains open as physics:
+  the knitting / relaxation history (a fabric relaxes off the machine from its knitted, flat, tensioned state; which fold it reaches is a path
+  question, not a ground-state question) - that is a guide question that needs a source for the path, not an energy term. The 0.5 R bar pull
+  (6.58) shows the accordion + bars already reproduces Anas's NPR curve closely, so the fold family may not be what limits the benchmark.
