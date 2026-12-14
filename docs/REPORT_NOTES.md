@@ -1267,3 +1267,7 @@ because of the folds unfolding flat at the connection with the bar")
   along the pull independently (they slide on the bar), a simplification of a rigid bar's single translation.
 - Next: re-fold the Anas 12 x 12 repeat with bars (--bar-ends course --bar-rows 2) and pull it (course, --grip 2): does the centre nu change, does
   the whole width go auxetic?
+- Literature (K: any field that helps): a stretched sheet with CLAMPED ends is the setting of Cerda & Mahadevan 2003 (PRL 90, 074302; read from
+  summaries only): a rectangular sheet clamped at its ends and stretched wrinkles beyond a critical strain. That clamped ends stop the sheet
+  narrowing (and so stress the middle crosswise) is standard sheet mechanics, not confirmed for that paper from the summaries. The bar rows are such
+  clamped ends; the knitted case adds the folds, which open where the bar holds the end flat (K's waist) - Luan et al. 2023 (6.24) for knits.
