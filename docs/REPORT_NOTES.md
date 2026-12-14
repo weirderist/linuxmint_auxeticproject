@@ -1280,3 +1280,7 @@ because of the folds unfolding flat at the connection with the bar")
   protocol), strain to the first break (Liu to ~1.67). Difference: Liu relaxed the fabric free, cut it, then clamped; the model relaxes it with
   the bar ends attached (same end state as Fig. 5a: ends pinned at the bar width, waist in the body). Liu-faithful run prepared:
   fold-bar-liuhalf-c (Liu half 24 x 24, bars on the course ends, 1.4 columns) then its course pull.
+- (09:20 14 Dec) stretch-res-anas12-d10-jaw100 (the 12-13 single-layer jaw rule with 20 stages x 100 rounds, 5 x the rounds): the closing stalls
+  at EXACTLY the same fraction, 0.22 (last stages 'stalled': the solver had converged as far as it could). The stall is geometric, not numerical:
+  an already folded end cannot be forced into one flat layer with fixed yarn lengths. Confirms the switch to closing plates (6.41) and to K's bars
+  (6.43, the end is flat from the start).
