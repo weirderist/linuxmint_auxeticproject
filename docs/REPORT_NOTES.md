@@ -1572,3 +1572,8 @@ because of the folds unfolding flat at the connection with the bar")
   the knitting / relaxation history (a fabric relaxes off the machine from its knitted, flat, tensioned state; which fold it reaches is a path
   question, not a ground-state question) - that is a guide question that needs a source for the path, not an energy term. The 0.5 R bar pull
   (6.58) shows the accordion + bars already reproduces Anas's NPR curve closely, so the fold family may not be what limits the benchmark.
+- (04:15) B0--mu0: E_end 0.34646 (spread 0.00249), ratios 0.693 / 0.905 (wale family mostly gone), crossings 0: higher than
+  A0-mu0 (0.32823) by 0.018 = ~12x spread. The set is complete: both Miura signs stay above the accordion with and without friction.
+- (04:15) fold-bar-anas12-t6-d05 (Anas Table 6 inputs cpi 34 / wpi 19, 6.53; 0.5 R, bar ends): E 0.59802, ratios 0.967 / 0.695 (old inputs
+  fold-bar-anas12-d05: 0.987 / 0.730), crossings 0: again the accordion, slightly deeper. Its bar pull, same arguments as 6.58
+  (stretch-bar-anas12-t6-d05, auxetic-yarn-1215041421-k), decides whether 6.58 survives the corrected inputs.
