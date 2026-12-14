@@ -1582,3 +1582,12 @@ because of the folds unfolding flat at the connection with the bar")
   at grip 0.46). Their strain is identical at the fold end, at step 0 and at grip 0.46: segments held inside the rigid bars, strained while the
   fold was built with bar ends, never loaded by the pull. Not in the gauge, so not a break risk for the measurement; a defect of the bar-end fold
   (clamped edge loops), to note when the pull reaches the break check (--stop-at-break counts yarn strain beyond 7 %: these are below).
+- (04:50) CORRECTION TO 6.58 (stretch_report.py, nu_protocols.csv, nu_curve.png with the Anas Fig. 14 overlay): the table above used the
+  stretch step variable (grip strain on the centroid gauge). ANAS'S OWN PROTOCOL as stretch_report computes it (jaw extension / gauge between the
+  INNER jaw edges, 1.269 x the step variable; whole width at mid-gauge): nu -0.01 at 2.5 %, -0.09 at 9 %, -0.12 at 15 %, -0.13 at 22 %, -0.13 at
+  28 %, -0.12 at 34 %, -0.10 at 41 %, -0.07 at 47 %, -0.04 at 53 %, ~0 at ~58 % (last step). Anas: -0.20 / -0.15 / -0.08 / 0 at 10 / 20 / 30 / 40 %.
+  So by the paper's method: SIGN right over the whole range Anas found auxetic, magnitude about half at 10 % and about right at 20 %, but the
+  minimum is later (~25 % vs <= 10 %) and the zero crossing later (~58 % vs 40 %). The tape (middle marks) curve is stronger (-0.19 at 20 %).
+  "Close to Anas Fig. 14" in the 6.58 title overstates it: read it as "auxetic over Anas's range with the right order of magnitude, curve shape
+  shifted to larger strain". width_split at the last step: plan width -4.2 % = loop network across -17.0 % x folds opening +15.4 % (fold ratio
+  across 0.70 -> 0.81), i.e. the NPR is the accordion's wale pleats opening faster than the network contracts (Poincloux 2018 condition).
