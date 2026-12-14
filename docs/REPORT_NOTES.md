@@ -1410,3 +1410,9 @@ because of the folds unfolding flat at the connection with the bar")
   the same waist on the real specimen) on a SMALL 12 x 12 piece, where the end zones are a large share of the gauge; the fold itself is still the
   one-way family (problem 1). A larger piece (24 x 24, Anas aspect) is needed to separate the specimen effect from the material response.
   (3) Unfinished: resume to the first break (--resume, same folder).
+- (17:20) WHERE the bar pull widens (caveat 2 of 6.51; from axis_grip*.csv, extent across the pull in 12 slices, 2nd-98th percentile):
+  ends (bars) 9.2 mm at every step; middle (slices 5-8) 5.69 -> 5.95 (0.12) -> 6.24 (0.30) -> 6.02 (0.42) -> 5.73 mm (0.59): +9.7 % at most,
+  then narrowing; shoulders (slices 3-4, 9-10) narrow throughout (8.0 / 7.7 -> 6.8 / 6.5 mm). So the widening is in the FOLDED BODY, not at the
+  clamps: the Anas fold is folded across the width (wales ratio 0.71) and the pull runs along its pleats, the same configuration as the Liu half
+  wale pull (6.14, also auxetic). What the bars add is the folded-narrow body between flat ends (the waist). Open: does a body far from the bars
+  (24 x 24 or longer gauge) widen the same way? That separates specimen geometry from material response (session 3).
