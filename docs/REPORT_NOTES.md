@@ -1245,5 +1245,7 @@ What the literature uses, and what applies here (found by search 2026-12-13; onl
   step 0 (folded clamps): middle 0.89 x the jaw width.
 - Caveats: folded clamps (the plate-jaw version is queued); one repeat only; unsettled shell guide (6.35); the fold is the shell's one-way fold
   (wales folded 0.58, courses 0.96), so the auxetic centre comes from the wale-direction folds opening across a course pull.
+- Figures: docs/img/anas12_course_nu_vs_anas2022.png (nu, transverse strain, force; red = central marks, brown = Anas protocol, green = Anas Fig. 14),
+  docs/img/anas12_course_waist.png (width profile).
 - Next: the same pull at 0.5 R (running: resolution part 2), with plate jaws (queued), and a WIDER Anas piece (2-3 repeats across) to test
   the whole-width protocol.
