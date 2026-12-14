@@ -36,4 +36,10 @@ with tempfile.TemporaryDirectory() as d:
             '--step', '0.01', '--max-strain', '0.01', '--direction', 'wale', '--no-corotate', '--clamp-flat', '4']
     r = subprocess.run(base, capture_output=True, text=True, env=env); assert r.returncode != 0 and 'test hook' in (r.stdout + r.stderr), r.stdout[-600:] + r.stderr[-600:]
     r = subprocess.run(base + ['--resume'], capture_output=True, text=True); assert r.returncode == 0 and 'phase jaw' in r.stdout and 'jaw closing 0.000' not in r.stdout and 'jaws closed' in r.stdout, r.stdout[-1200:] + r.stderr[-800:]
+    # session 2: the plate jaw STOPS at the fabric's resistance (here forced by a tiny break strain: no closing stage passes) and the run goes on
+    out = os.path.join(d, 'resist')
+    r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out, '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
+                        '--step', '0.01', '--max-strain', '0.01', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--break-strain', '0.00002', '--yarn-tenacity', '0'], capture_output=True, text=True)
+    cf = (json.load(open(os.path.join(out, 'stretch_summary.json'))).get('clamp_flat') or {}) if r.returncode == 0 else {}
+    assert r.returncode == 0 and 'jaws stop at' in r.stdout and cf.get('stopped_at_resistance') is True and cf.get('closed_fraction', 1.0) < 1.0, r.stdout[-900:] + r.stderr[-600:]
 print('ALL OK')
