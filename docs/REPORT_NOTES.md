@@ -1619,3 +1619,26 @@ because of the folds unfolding flat at the connection with the bar")
 - Meaning: an accordion with its pleats ACROSS the pull has no route to NPR; this is exactly the missing second family of problem 1 (6.56). For
   Liu the fold family IS the limit, unlike Anas (6.58), whose accordion pleats lie the other way (wale fold 0.70) and open sideways under a course
   pull. Consistent with PROBLEM1_FOLD_BRIEF section 3 (rigid-Miura nu allowed by our Liu-half fold ~ -0.03).
+
+### 6.60 Scope of 6.56, and a sheared-Miura energy test for the Liu half piece (session 3, 06:40 15 Dec; protocol fixed BEFORE the runs)
+- SCOPE OF 6.56 (prompted by an independent theory note K had made on an older commit, D:\suggestions\claude2_problem1, read-only; its shell
+  code and shell jobs are NOT used): the STEP 1 / 2a Miura seeds were RIGID (facets isometric to the as-knit sheet). In a rigid Miura the
+  plan ratio along the crease-spacing direction cannot fall below cos(leg angle to that direction) (Liu 2010 eq. 3: AF / AF_open =
+  cos gamma / cos theta >= cos gamma). Liu's C12-W12 legs are at ~36 deg to the courses as knitted (model C / W), so a rigid Miura keeps the
+  courses >= 0.81, while Liu's relaxed fabric is at 0.41 with facet angle gamma = 70.5 deg (Table 1). Mapping the as-knit leg onto Liu's
+  relaxed facet gives an in-plane, area-keeping simple shear of ~42-46 deg alternating between legs (a compatible laminate; knit area
+  conservation, Poincloux 2018; "the rectangles can be easily changed to the parallelograms", Hu, Wang & Liu 2011, p. 5). So 6.56 says:
+  the accordion is lower than a RIGID-facet Miura. It does not test the sheared Miura Liu's own numbers describe.
+- TEST (Liu half C12-W12, 24 x 24 stitches, the fold-bar-liuhalf-c build without bars, Ne 10, 1.0 R, L-BFGS, --gain 0, 80 + 80 rounds, free
+  final relaxation FINAL_SHELL_W = 0; Kaggle CPU 06:37-06:39):
+  A_L acc-liuhalf-d10-g0 (shell-guided accordion, -1215063617-k); B_L+ / B_L- miura-liuhalf-d10-s70p-g0 / -s70m-g0 (-1215063731-k /
+  -1215063843-k): docs/research/miura_seed.py --axis wale --kink 6.5 --half 6 --amp 6 --band 6 --centre-row 3.0 --cos-end 0.41
+  --shear-to-deg 70.5 [--flip]: the flat sheet is sheared (dv/du 1.02, wale-line edges +43 %, area exactly kept; self-check extended) while a
+  rigid Miura folds it to Liu's relaxed state (per-facet course ratio 0.41 = Liu eq. 3 with Table 1 values; seed end plan x 0.465 / y 0.616).
+  Every number of the seed is Liu's measurement or the pattern; nothing is fitted. Rest lengths stay as knitted (gain 0): the yarn has to
+  find the shear by sliding / reshaping loops, or the guide stalls (stage strain guard) - both are results.
+- PASS (fixed now, as 6.52): B_L PASSES when after the same rounds (i) both plan ratios < 0.9 (two families kept), (ii) crossings 0, (iii) its
+  end energy is LOWER than A_L's by more than the run-to-run spread (change of E over the last 10 rounds). Equal within the spread = both
+  minima, report only. Higher, or the fold collapses to one family = the sheared Miura is not preferred either: 6.56 then holds for
+  sheared facets too, and problem 1 stays a path question. A pass would be the first physics-based route to Liu's fold; it would then need
+  the Anas twin and Pattern 1 unchanged before any guide change.
