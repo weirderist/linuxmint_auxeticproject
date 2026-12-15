@@ -1674,3 +1674,5 @@ because of the folds unfolding flat at the connection with the bar")
 - IF NOT PASS: one sensitivity set at ref_scale 0 (the elastica standard) and 0.2 / 0.6 (R4b range) on the same four patterns; ref_scale
   would then be CALIBRATED on these measured plain patterns (independent of every auxetic benchmark), and Liu / Anas / Pattern 1 rerun with it
   as a PREDICTION. Never tuned on the benchmarks.
+- (07:10) K cancelled the 6.60 Liu trio to give the slots to this validation (6.60 stays ready: folders built, seed paths written). Pushed:
+  val-garter16-d10 (-1215070805-k), val-rib16-d10 (-1215070911-k), val-jersey16-d10 (-1215071014-k); val-seed16-d10 when a slot frees.
