@@ -527,7 +527,7 @@ def main():
     def on_round(k, E, dmax):
         pr = sv.energy_parts(sim, g.k_contact, g.E)
         rec = dict(round=k+1, t=round(time.time()-t_start, 2), E=pr['total'], stretch=pr['stretch'], bend=pr['bend'], contact=pr['contact'], shell=pr['shell'], max_dl0=dmax, min_dist_over_2R=sv.min_axis_distance(sim)/(2*sim.R),
-                   max_strain=YD.max_strain(sim.yarns)[0])          # largest |l/l0 - 1| of any segment (K 2026-11-28: stretch must stay invisible)
+                   max_strain=YD.max_strain(sim.yarns)[0], passes=getattr(sim, 'last_its', None))          # largest |l/l0 - 1| of any segment (K 2026-11-28: stretch must stay invisible); passes: (iterations, hit maxiter, on the step bound) per solver pass (2026-12-15)
         meta_update(lambda m: m['simulations'][-1]['rounds'].append(rec))
         if diag: rd.RoundDiag.append(os.path.join(g.folder, 'diagnostics.csv'), diag.row(sim, k, E, dmax, getattr(sim, 'slip_stats', None), sim.slip_ext.strength(k) if getattr(sim, 'slip_ext', None) else 0.0))
         if not g.seed_only: save_checkpoint(k + 1)

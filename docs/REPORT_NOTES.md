@@ -1725,3 +1725,38 @@ because of the folds unfolding flat at the connection with the bar")
   In the model the wale folds open 0.70 -> 0.81 over 55 % strain (+15 %), just short of the network's -17 %. What limits that is the fold:
   its family (6.56 / 6.60) and its depth and stiffness, i.e. how far and how stiffly the fabric relaxed into the fold (6.61). Item 2 of
   the session-3 row is therefore CLOSED as "no separate defect"; it is folded into 6.61.
+
+### 6.63 K's end goal: "a random pattern as natural as possible, no seeds", done by session 3 or 4 (session 3, 11:35 15 Dec; protocol and pass criteria fixed BEFORE any run)
+- K (11:10): the 6.61 jersey match (built 0.0488 -> relaxed 0.0521) started INSIDE the real band, so it counts as seeded, not natural.
+  Any pattern must start from the same yarn-level inputs with no per-pattern starting shape; geometry and Poisson's ratio from relaxation alone.
+- WHERE PER-PATTERN OR ANSWER INFORMATION ENTERS TODAY (audit): (1) the shell guide (shell_fold): a continuum-shell solve OF THAT PATTERN gives the
+  fold path the yarn follows = a per-pattern starting shape; (2) Miura seeds (miura_seed.py) = hand-made per-pattern shapes; (3) the build
+  spacing CPI / WPI: for the benchmarks these are the MEASURED relaxed counts of the real fabric = the answer's density (for 6.61 one shared
+  22 / 16, near the jersey answer); (4) the yarn set ref_scale 0.4 = 40 % of the BUILT loop curvature kept as the rest shape, so the yarn
+  remembers the start. (5) The rest length per stitch = the built length (gain 0): the yarn length is an input of the fabric (dissected yarn
+  per stitch does not change in relaxation), not a seed.
+- NATURAL PROTOCOL N1 (the same for every pattern, nothing per pattern but the knit/purl matrix):
+  yarn Ne 10 cotton, every yarn constant at its standard (E, EI, mu 0.5, Neckar contact core, yield); ONE shared build (cpi 22 / wpi 16, flat,
+  loop length 6.13 mm; it is only a start, see T1); rest yarn STRAIGHT (ref_scale 0, as Singal 2024 and Poincloux: no memory of the start);
+  KNITTED edges (selvedges, cast-on, bind-off: what stops cut ends spraying, the reason 0.4 was chosen with cut edges); NO shell guide, NO fold
+  path, NO seed: relax_job straight from the flat build with the standard numerical symmetry breaking (perturb 0.02 R, random seed 0, same for
+  all); L-BFGS; run to relax_job's stall rule (energy change < 1e-6 per round, moves < 0.01 R, 3 rounds; outer cap 200), continued if capped.
+  Piece 12 x 12 stitches (time). Read-out: surface A/L^2 (measure_relaxation.py), curl, fold amplitude; then the rigid-bar pull
+  (stretch_test.py) for Poisson's ratio.
+- NATURALNESS TESTS (pass criteria fixed now; tolerances UNSOURCED, judgements):
+  T1 START INDEPENDENCE: jersey and garter also from two other flat starts with the SAME yarn per stitch (a tall and a wide build, loop
+  length within 1 % of 6.13 mm): converged surface A/L^2 within +-5 % of the shared start, same curl direction. Fail = the result
+  remembers its start = seeded; reported as such, nothing is tuned to pass it.
+  T2 NOISE INDEPENDENCE: jersey with random seed 1: within +-2 %.
+- VALIDATION (fixed now): V1 garter / rib / seed A/L^2 over the model's own jersey vs Singal cotton 0.55 / 0.55 / 0.79 (+-0.10) and the
+  8-yarn range (6.61). V2 Poisson's ratio pulled along the course vs Singal Supp. Table 12 cotton (jersey 0.42, garter 0.56, rib 0.21,
+  seed 0.44): each within +-0.15 and the order (rib lowest). If V1 / V2 fail, the only knobs allowed are the yarn constants with a measured
+  RANGE (contact core 0.54-0.69 R: Singal fit vs Neckar; mu 0.36-0.52), chosen on these plain patterns only, never on a benchmark.
+- PREDICTIONS (no change after V1 / V2): Anas 2022 cotton zigzag (auxetic at small strain), Liu C12-W12, and one RANDOM knit/purl matrix
+  (numpy default_rng(2026), 12 x 12, 50 % purl), all through N1 unchanged.
+- SCHEDULE. Session 3 (to 19:00): this protocol; relax_job records each solver pass per round (time diagnosis, no effect on results);
+  build the N1 folders (jersey, garter, rib, seed; T1 tall / wide jersey and garter; T2 jersey seed 1); push as Kaggle slots free (all 5
+  slots hold OLD-protocol runs: K decides whether to cancel them). Session 4: fetch / continue to the stall rule; T1, T2, V1; bar pulls
+  for V2 and the predictions; report. If T1 fails, the report says the model is seeded by its start and why.
+- The 6.61 continuations (garter-c, rib-c; shell-guided, ref_scale 0.4) become diagnostics of the OLD pipeline, not of this goal; the jersey
+  continuation was not pushed (folder renamed val-jersey16-d10-c-hold).
