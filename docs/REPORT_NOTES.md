@@ -1774,3 +1774,6 @@ because of the folds unfolding flat at the connection with the bar")
   matrix, 12 x 12), n1-random-12 (default_rng(2026).integers(1, 3), 12 x 12, 47 % purl), n1-liu-24 (Liu C12-W12 half, 2 tiles = 24 x 24,
   ~4 x the cost: may need continuations). Pushed as slots free, in this order after the plain patterns: seed, anas, random, jersey-s1
   (T2), T1 starts, liu. If V1 / V2 force a change of an allowed yarn constant, the predictions are rerun with it.
+- (11:42, before any T1 run) T1 MATCH WIDENED 1 % -> 2 %: the builder's loop length is not smooth in the spacing (cpi 26: wpi 13 / 13.4 /
+  13.9 / 14 give L 6.214 / 5.981 / 5.899 / 6.015 mm, the unit-cell solves converge differently), so 1 % is luck. Wide start: cpi 26 / wpi 13
+  (L +1.4 %, aspect W/C 2.0, area 0.0493, no overlap 0.996 x 2R).
