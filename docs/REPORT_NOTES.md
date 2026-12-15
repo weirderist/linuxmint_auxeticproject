@@ -1698,6 +1698,20 @@ because of the folds unfolding flat at the connection with the bar")
   b = on the step bound) (1ad6721, no effect on results). garter-c was pushed before it (10:10); rib-c and later pushes log it. If the passes
   are capped, the slow drift is the SOLVER (more iterations per round reach the same end state sooner); if they converge, it is the slow
   physical path (soft folding modes) and only more rounds help.
+- (11:00) val-jersey16-d10 FINISHED (energy -0.128 % over the last 10 rounds: just short of the 0.1 % rule). It ROLLED into a near tube
+  (each course's ends 25.4 mm -> 2.7 mm apart, depth 8.8 mm: the side curl of single jersey), so the plan measure (PCA plane) gave a
+  meaningless 0.0347. MEASURE FIXED (before any judgement): measure_relaxation.py now judges on the SURFACE measure = loop centres (mean of
+  each stitch's yarn window), w and c from neighbours over TWO stitches / TWO courses, halved: unchanged when the piece rolls without
+  stretching, and free of the knit / purl zigzag through the thickness in rib (wales), garter (courses) and seed (both); costs <= ~2 % on
+  a tight roll (the over-1 value is printed beside it). Tested (tests/test_measure_relaxation.py: flat, back-and-forth courses, half tube,
+  rib zigzag). The plan values above are superseded by (built -> relaxed, surface):
+  jersey 16 x 16: 0.0488 -> 0.0521 (Munden band 0.048-0.053; Singal cotton 0.0497), nearly converged;
+  garter: 0.0507 -> 0.0525 = 1.01 x jersey (cotton 0.55), NOT converged;
+  rib: 0.0372 -> 0.0420 = 0.81 x jersey (cotton 0.55), NOT converged;
+  8 x 8 jersey mu 0.5 cut / knitted: 0.0528 -> 0.0572 / 0.0572, converged.
+  So far every pattern's stitch area GROWS from the build, while real garter and rib shrink to ~0.55 of jersey. If the converged garter / rib
+  stay there, the model UNDER-relaxes the alternating-face patterns (the knit / purl crossings do not close up). Interim, NOT judged.
+  Continuation val-jersey16-d10-c (same recipe) queued (scratchpad watch_queue.sh).
 
 ### 6.62 Session-3 item 2 ("the loop contraction across the pull that cancels the fold opening", 6.12): the network's own Poisson's ratio is NORMAL (session 3, 08:15 15 Dec; side work, analysis of existing output only)
 - width_split on stretch-bar-anas12-d05 (0.5 R bar pull, 6.58; plan-extent width, so its nu differs from the Anas-protocol values of 6.58):

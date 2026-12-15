@@ -22,6 +22,26 @@ def area_ratio(X, crs, nc, ns, L):
     w = float(np.mean(ws)); return w, c, w*c/L**2
 
 
+def loop_centres(Y, ns):
+    """(ns, 3) mean point of each stitch window (equal arc-length shares of the course yarn); independent of the yarn's direction and loop phase."""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]; j = np.minimum((s/s[-1]*ns).astype(int), ns - 1)
+    return np.array([Y[j == i].mean(0) for i in range(ns)])
+
+
+def area_ratio_surface(X, crs, nc, ns, L, per=2):
+    """(w, c, A/L^2) from neighbouring loop centres in the middle half (medians), measured along the fabric: unchanged when the piece rolls or
+    curls without stretching (15 Dec: the 16 x 16 jersey rolled into a near tube, where the plan measure area_ratio is meaningless).
+    per = 2 measures over two stitches / two courses and halves: knit and purl loop centres sit on opposite faces in rib (wales), garter
+    (courses) and seed (both), and that zigzag through the thickness is not fabric area; the cost is a chord error on a tight roll (per 1 vs 2 shows it)."""
+    lo, hi = nc//4, nc - nc//4; a, b = ns//4, ns - ns//4
+    C = [loop_centres(X[crs == k], ns) for k in range(lo, min(hi + per, nc))]
+    for i in range(1, len(C)):          # courses are knitted back and forth: put every course in the first one's column order
+        if np.linalg.norm(C[i][0] - C[i - 1][0]) > np.linalg.norm(C[i][-1] - C[i - 1][0]): C[i] = C[i][::-1]
+    w = np.median([np.linalg.norm(Ck[a + per:b] - Ck[a:b - per], axis=1) for Ck in C[:hi - lo]])/per
+    c = np.median([np.linalg.norm(C[i + per][a:b] - C[i][a:b], axis=1) for i in range(len(C) - per)])/per
+    return float(w), float(c), float(w*c/L**2)
+
+
 def measure(d, built=False):
     m = json.load(open(os.path.join(d, 'meta.json'))); nc, ns = int(m['courses']), int(m['stitches_per_course'])
     P = np.genfromtxt(os.path.join(d, 'fab_axis.csv' if built else 'relaxed_axis.csv'), delimiter=',', names=True)
@@ -31,11 +51,11 @@ def measure(d, built=False):
     else:
         l0 = np.genfromtxt(os.path.join(d, 'relaxed_l0.csv'), delimiter=',', names=True); Ls = [l0['l0'][l0['course'] == k].sum() for k in range(lo, hi)]
     L = float(np.mean(Ls))/ns
-    return (L,) + area_ratio(X, crs, nc, ns, L) + (lo, hi - 1, nc)
+    return (L,) + area_ratio(X, crs, nc, ns, L) + area_ratio_surface(X, crs, nc, ns, L) + area_ratio_surface(X, crs, nc, ns, L, 1)[2:] + (lo, hi - 1, nc)
 
 
 if __name__ == '__main__':
     built = '--built' in sys.argv
     for d in (a for a in sys.argv[1:] if a != '--built'):
-        L, w, c, r, lo, hi, nc = measure(d, built)
-        print('%s%s: L %.3f mm, w %.3f, c %.3f, A %.3f mm2, A/L^2 %.4f (courses %d-%d of %d)' % (os.path.basename(os.path.normpath(d)), ' BUILT' if built else '', L, w, c, w*c, r, lo, hi, nc))
+        L, w, c, r, ws, cs, rs, r1, lo, hi, nc = measure(d, built)
+        print('%s%s: L %.3f mm | SURFACE (judged, over 2) w %.3f, c %.3f, A/L^2 %.4f | over 1 %.4f | plan w %.3f, c %.3f, A/L^2 %.4f (courses %d-%d of %d)' % (os.path.basename(os.path.normpath(d)), ' BUILT' if built else '', L, ws, cs, rs, r1, w, c, r, lo, hi, nc))
