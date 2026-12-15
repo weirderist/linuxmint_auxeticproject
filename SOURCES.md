@@ -190,3 +190,133 @@ Merge of docs/research notes (2026-12-10 03:30): Müller 2005 read and entered, 
 | Not copied: US 5,427,156 and US 7,070,847 (scanned images, no number used); the UPV rib/jersey/interlock file (an HTML error page, not the paper); knitogami2024 pattern files (BSD-3 code, kept in D:\suggestions\claude2_problem1\docs\settings) | - | - |
 | Spencer, D. J. (2001), *Knitting Technology*, 3rd ed. [folder] - NEW pages (already listed for p. 281) | p. 68 (relaxed 1x1 rib "half the width" of plain), p. 78 (relaxed garter: face courses cover reverse courses), pp. 279-280 (dry relaxation ends in a friction-restrained state) | REPORT_NOTES 6.63 (session 4 note) |
 | Knapton, Ahrens, Ingenthron, Fong (1968), "The dimensional properties of knitted wool fabrics, Part II: 1x1, 2x2 rib, and half-cardigan structures", *Textile Res. J.* (NOT ACCESSED, pointer only) | Would show whether rib dimensions follow loop-length-independent constants (V1 caveat) | REPORT_NOTES 6.63 (session 4 note) |
+
+## BIBLIOGRAPHY FOR THE REPORT (clean, deduplicated list; session 4, 15 Dec 2026)
+One line per distinct source, compiled from every table above (117 entries). Left out: rows marked NOT ACCESSED / not obtained / pointer
+only, and the UNVERIFIED Sha 2021 / Petrulyte & Petrulis 2021 entry (probably do not exist). Keep this list in step with the tables:
+add a line here whenever a new row is added above. Items marked CHECK were completed from memory or file names, not from the source page.
+
+### Papers, books and theses
+1. Wadekar, Perumal, Dion, Kontsos, Breen (2020), "An Optimized Yarn-Level Geometric Model for Finite Element Analysis of Weft-Knitted Fabrics", Computer Aided Geometric Design
+2. Breen, House, Wozny (1994), "A particle-based model for simulating the draping behavior of woven cloth", Textile Res. J. 64(11), 663-685
+3. Niu, Dion, Kamien (2025), "Geometric modeling of knitted fabrics", PNAS 122(7), e2416536122
+4. Niu, Dion, Kamien (2024), "You Have to Grow Wefts to Fold Them", arXiv:2408.08409
+5. Tajiri, Murakami, Kobayashi, Tarumi, Sano (2025), "Curling morphology of knitted fabrics: structure and mechanics", Extreme Mech. Lett. 76, 102300
+6. Cirio, Lopez-Moreno, Otaduy (2015), "Efficient Simulation of Knitted Cloth Using Persistent Contacts", SCA 2015, doi:10.1145/2786784.2786801
+7. Munden (1959), plain-knit loop geometry (via Spencer)
+8. Kurbak and Ekmen, loop geometry (cited qualitatively)
+9. Peirce (1937/1947), loop geometry
+10. Bueno et al., "The Influence of Fibre Morphology on the 3D Loop"
+11. Amanatides (2022), "Characterizing and predicting the self-folding behaviour of weft-knit fabrics"
+12. Basiri (2010)
+13. Cotton Incorporated TRI (2002), "Knit Fabrics and the Reduction of Torque"
+14. Mahadevan, Yuen, Farrell, Walsh, Sanchez, Wood, Bertoldi (2026), "Knitting Multistability", arXiv:2410.14810
+15. Mahadevan, Read, Zhang, Tallot, Yuen, Bertoldi (2026), "Folding-driven auxetic weft knit textiles with integrated capacitive sensing", arXiv:2607.07713
+16. Faulconnier, Michel, Adda-Bedia, Crassous, Steinberger (2026), "Laddering of a Knitted Fabric: a Topology-Induced Failure", arXiv:2604.20580
+17. Crassous, Poincloux, Steinberger (2024), "Metastability of a Periodic Network of Threads: What Are the Shapes of a Knitted Fabric?", arXiv:2404.07811
+18. Michel, Faulconnier, Steinberger, Poincloux, Crassous (2026), "Mechanics of a Model Frictional Knitted Fabric", arXiv:2610.07372
+19. Kaldor, James, Marschner (2008), "Simulating Knitted Cloth at the Yarn Level", ACM SIGGRAPH 2008
+20. Dresselhaus, Mahmoudi, Niu, Poincloux, Sanchez, Dimitriyev (2026), "Textiles: from twisted yarn to topology and mechanics", arXiv:2604.09005
+21. Hu, Wang, Liu (2011), "Development of auxetic fabrics using flat knitting technology", Text. Res. J. 81(14), 1493-1502
+22. Liu, Hu, Lam, Liu (2010), "Negative Poisson's Ratio Weft-knitted Fabrics", Text. Res. J. 80(9), 856-863
+23. Anas, Awais et al. (2022), "Investigating the Thermo-Physiological Comfort Properties of Weft-Knitted Smart Structures Having a Negative Poisson's Ratio", Adv. Mater. Sci. Eng. 2022, 1896634
+24. Luan et al. (2023), "Efficient Poisson's Ratio Evaluation of Weft-Knitted Auxetic Metamaterials", Textiles 3(3), 275-286
+25. Allgower & Georg (1990), Numerical Continuation Methods: An Introduction, Springer
+26. Ding, Sanchez, Bertoldi, Rycroft (2023), "Unravelling the Mechanics of Knitted Fabrics Through Hierarchical Geometric Representation", arXiv:2307.12360
+27. Rant, D. (2017), "Razvoj večfunkcionalnih 3D-pletenih struktur z oksetičnim potencialom", PhD thesis, University of Ljubljana
+28. Cerda, Mahadevan (2003), "Geometry and Physics of Wrinkling", Phys. Rev. Lett. 90, 074302
+29. Poincloux, Adda-Bedia, Lechenault (2018), "Geometry and elasticity of a knitted fabric", Phys. Rev. X 8, 021075
+30. Poincloux, Adda-Bedia, Lechenault (2018), "Crackling dynamics in the mechanical response of knitted fabrics", Phys. Rev. Lett. 121, 058002
+31. Pearlmutter (1994), "Fast exact multiplication by the Hessian", Neural Computation 6(1), 147-160
+32. Wang, Jin, Fu (2021), "Axisymmetric necking versus Treloar-Kearsley instability in a hyperelastic sheet under equibiaxial stretching", arXiv:2112.10466
+33. Goncalves, Magalhaes, Rana, Fangueiro, Nunes, Dias (2018), "Novel high performance auxetic fibrous structures for composite reinforcement", IOP Conf. Ser.: Mater. Sci. Eng. 406, 012046
+34. du Pasquier, Jeong, Liu, Williams, Mnejja, Okamura, Tibbits, Chen (2025), "Multi-level mechanical modeling and computational design framework for weft knitted fabrics", arXiv:2501.07567
+35. Chang, Hu (2022), "3D Fabrics with Negative Poisson's Ratio: A Review", Appl. Compos. Mater.
+36. Inui, Wakamatsu, Morinaga, Arai, Yagi, Mori, Matsumoto (2017), "Prediction of Wale Skew of a Plain Knitted Fabric Based on Estimation of Untwisting Torque", J. Textile Eng. 63(3), 71-80
+37. Breen, Wadekar, Amanatides, Dion, Kamien, "Geometric and mechanical modeling of weft-knitted fabrics using helicoid scaffolds"
+38. Xiong et al. (2026), "An Experiment and Simulation Study on the Tensile Behavior of cotton ring-spun yarns", Materials 19, 560
+39. Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), "Elastic properties of cotton fabric based polymer composites", Engineering for Rural Development, Jelgava
+40. Baser (2021), "Determination of yarn diameter and relevant applications in various theoretical and practical problems", Tekstil ve Mühendis 28(122)
+41. El Messiry & Eltahan (2023), "Analysis of the transverse compressive behavior of cotton yarns and fabrics", J. Industrial Textiles 53
+42. Nagarajan & Ramachandran (2018), "Influence of Yarn quality of Ring and Rotor spinning systems for the development of 100% bamboo and bamboo/cotton blended denim fabrics", IJCRT, 396-404
+43. "Relaxation of stress in stretched cellulose fibres" (1954), J. Textile Institute Transactions 45(6), doi:10.1080/19447027.1954.10807250
+44. Nasir, Dias, Tulos, Musa, Baharudin, Ruznan (2013), "Dimensional stability of cotton/acrylic plain knitted structure produced with flat-bed knitting", Journal of Academia 3, 20-33
+45. Hasani, Ajeli, Kheirkhah, Pasandidehpour (2014), J. Fashion Technol. Textile Eng. 2:1
+46. Ucar (2000), "Prediction of curling distance of dry relaxed cotton plain knitted fabrics", Parts 1 and 2, J. Textile Eng. 46(4), 109-122
+47. Efrati, Sharon, Kupferman (2009), "Buckling transition and boundary layer in non-Euclidean plates", Phys. Rev. E 80, 016602
+48. Guo, Mehta, Grover, Chen, Lynn, Chen (2013), "Shape selection and multi-stability in helical ribbons", arXiv:1312.3571
+49. Behera, Sardana, Verma (2001), "Studies on polypropylene-cotton spun yarns and their fabrics", Indian J. Fibre Text. Res. 26(3), 280-286
+50. Brackenbury, T. (1992), Knitted Clothing Technology, Blackwell Scientific
+51. Neckář & Das (2018), Theory of Structure and Mechanics of Yarns; and Das, "Theory of Yarn Structure", NPTEL / IIT Delhi, lectures 6-8
+52. Tyagi, Bhattacharyya, Bhowmick, Narang (2010), "Study of cotton ring- and compact-spun yarn fabrics: Part II", Indian J. Fibre Text. Res. 35, 128-133
+53. Rao, R., "Guidelines for selection of yarn, part 2" (slide deck)
+54. Demir (2023), "Exploring the relationship between yarn type and packing density", Tekstil ve Mühendis 30(130), 124-130
+55. Moučková, Mertová, Hajská, Vysanská (2018), "Behavior of two and three-fold twisted multifilament yarns", Vlákna a textil 25(4)
+56. Alshukur, Macintyre (2020), "Bending rigidity of yarns using beam method on a two-support configuration", Indian J. Fibre Text. Res. 45(1), 40-48
+57. Haile et al. (2024), "Elastic recovery of elastomeric-polyester-based staple yarns and filaments", Indian J. Fibre Text. Res. 49(4), 426-433
+58. Cotton elastic recovery table, "Physical properties of fiber" (slide deck, secondary)
+59. Assefa, Govindan (2024), "Effect of twist factor of yarn on sensorial comfort of single jersey knitted fabrics", Indian J. Fibre Text. Res. 49, 63-71
+60. Ramaiah, Radhalakshmi, Nachane, "Comparative Analysis of Low-Stress Mechanical Properties of Woven and Knitted Apparel Fabrics", fibre2fashion.com
+61. Ute (2016), "A Comparative Study Between the Dynamic Friction Characteristics of Compact and Siro Yarns", Tekstil ve Konfeksiyon 26(1), 55-63
+62. Uster Technologies, Physical properties of spun yarns, Application Report SE 586
+63. Bergou, Wardetzky, Robinson, Audoly, Grinspun (2008), "Discrete Elastic Rods", ACM TOG 27(3)
+64. Grinspun, Hirani, Desbrun, Schröder (2003), "Discrete Shells"
+65. Grinspun et al. (2006), "Computing discrete shape operators on general meshes"
+66. Wang, Jüttler, Zheng, Liu (2008), "Computation of Rotation Minimizing Frames", ACM TOG 27(1)
+67. Bitzek, Koskinen, Gähler, Moseler, Gumbsch (2006), "Structural Relaxation Made Simple", Phys. Rev. Lett. 97, 170201 (title from the folder PDF)
+68. Guénolé et al. (2020), "Assessment and optimization of the fast inertial relaxation engine (FIRE) for energy minimization in atomistic simulations and its implementation in LAMMPS", Comput. Mater. Sci. 175, 109584 (title from the folder PDF)
+69. Nocedal and Wright (2006), Numerical Optimization, 2nd ed., Springer
+70. Meinshausen and Bühlmann (2010), "Stability Selection", J. R. Stat. Soc. B 72(4), 417-473
+71. Taubin (1991), "Estimation of planar curves, surfaces, and nonplanar space curves defined by implicit equations", IEEE TPAMI 13(11), 1115-1138
+72. Chernov, Lesort (2005), "Least squares fitting of circles", J. Math. Imaging Vision 23, 239-252
+73. Kabsch (1976), "A solution for the best rotation to relate two sets of vectors", Acta Cryst. A32(5), 922-923
+74. Müller, Heidelberger, Teschner, Gross (2005), "Meshless deformations based on shape matching", ACM TOG 24(3), 471-478
+75. Higham (1986), "Computing the polar decomposition - with applications", SIAM J. Sci. Stat. Comput. 7(4), 1160-1174
+76. Ravandi, Moradi, Ahlquist, Banu (2022), "Numerical Simulation of the Weft Knitted Fabric under load", Polymers 14(3), 451
+77. Glazzard, Breedon (2013), "Weft-knitted auxetic textile design", Phys. Status Solidi B, doi:10.1002/pssb.201384240 (volume / pages CHECK)
+78. Liu, Du (2023), "Study on the tensile behavior of helical auxetic yarns with finite element method", Materials 16(1), 122
+79. Mohmmed, Ahmed, Duru, Navidfar, Trabzon (2025), "Negative Poisson ratio based on textiles knitting fabric manufacturing process and mechanical properties: a review", J. Ind. Text. 55, 1-31
+80. Zhao, Endo, Kanamori, Mitani (2018), "Approximating 3D surfaces using generalized waterbomb tessellations", J. Comput. Des. Eng. 5(4), 442-448
+81. Masoumi, Ravandi, Salehi, "A modified bond-based peridynamics model without limitations on elastic properties" (preprint)
+82. Ravandi, Noorian, Banu, "Uncertainty analysis of mechanical behavior of natural fiber composites" (preprint)
+83. Knittel, Nicholas, Street, Schauer, Dion (2015), "Self-Folding Textiles through Manipulation of Knit Stitch Architecture", Fibers 3(4), 575-587
+84. Wang, Y. (2016), "Discrimination of fabric mechanical properties and buckling deformations in a novel fabric handle evaluation system", PhD thesis, University of Leeds
+85. Baek, Sageman-Furnas, Jawed, Reis (2018), "Form finding in elastic gridshells", PNAS 115(1), 75-80
+86. Papadopoulos (2016), "Euler and Chebyshev: from the sphere to the plane and backwards", arXiv:1608.02724
+87. Jeong, Aviles, Naylor, Sung, Okamura (2025), "Design and Fabrication of Origami-Inspired Knitted Fabrics for Soft Robotics", arXiv:2511.01272
+88. Sperl, Narain, Wojtan (2021), "Mechanics-Aware Deformation of Yarn Pattern Geometry", ACM TOG
+89. Sperl, Sanchez-Banderas, Li, Wojtan, Otaduy (2022), "Estimation of Yarn-Level Simulation Models for Production Fabrics", ACM TOG 41(4), 65
+90. Sperl, Narain, Wojtan (2020), "Homogenized yarn-level cloth", ACM TOG 39(4)
+91. "Volumetric Homogenization for Knitwear Simulation" (2024), arXiv:2405.12484 (SIGGRAPH Asia 2024) (authors CHECK)
+92. Spencer, D. J. (2001), Knitting Technology, 3rd ed., Woodhead Publishing
+93. Sun, Pepper, Breen (2026), "Yarn-Level Simulation of the Mesoscale Self-Folding Behavior of Weft-Knitted Textiles", AUTEX 2026
+94. Smith, Wootton, Evans (1999), "Interpretation of experimental data for Poisson's ratio of highly nonlinear materials", Exp. Mech. 39, 356-362
+95. Schenk, Guest (2013), "Geometry of Miura-folded metamaterials", PNAS 110, 3276-3281
+96. Wei, Guo, Dudte, Liang, Mahadevan (2013), "Geometric mechanics of periodic pleated origami", Phys. Rev. Lett. 110, 215501 (journal reference CHECK)
+97. Singal et al. (2024), "Programming Mechanics in Knitted Materials, Stitch by Stitch", Nat. Commun. (arXiv:2302.13467)
+98. Shiryaev, Neusius, Orlik (2018), "Extension of one-dimensional models", Lubricants 6, 33 (title CHECK: taken from the folder file name)
+99. Sitotaw, Subramanian (2016), "Effect of twist multiplier on single jersey and 1x1 rib knitted fabrics loop length, loop shape and tightness factors", Adv. Mater. Sci. Eng. 2016, 5628387
+100. Čiukas, elliptical loop-head form (reference CHECK)
+
+### Standards and patents
+101. ISO 13934-1:2013, "Textiles - Tensile properties of fabrics - Part 1: Determination of maximum force and elongation at maximum force using the strip method"
+102. ASTM D2256, "Standard Test Method for Tensile Properties of Yarns by the Single-Strand Method"
+103. ASTM D76/D76M-21, "Standard Specification for Tensile Testing Machines for Textiles"
+104. KES-FB1-A specification (ICAR-CIRCOT page)
+105. Instron, ISO 13934-1 application page (instron.com)
+106. US 9,475,264 B2 (SCA Hygiene Products), "Underwear article comprising an elastic laminate"
+107. US 11,859,321 B2, Dion, Amanatides, Kamien (2024), "Modular tool for design of self-folding knit fabrics"
+
+### Online course material
+108. NPTEL (IIT Delhi), "Knitting Technology", Module 5 FAQ (2012)
+
+### Software and data
+109. TexGen v3.13.1 (Brown, Long, Matveev, Spackman et al.), Zenodo, doi:10.5281/zenodo.8221491
+110. JAX
+111. NumPy
+112. SciPy
+113. three.js 0.160.0
+114. FastAPI
+115. Kaggle (batch notebooks)
+116. knitogami2024 code (van Rees / Niu et al.), github.com/jeffersontide/knitogami2024, BSD-3 licence
+117. K's project report, data/ten_patterns_pure_shell/chapters.docx
