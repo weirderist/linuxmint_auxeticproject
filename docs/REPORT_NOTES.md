@@ -1585,7 +1585,7 @@ because of the folds unfolding flat at the connection with the bar")
   spread, the same gap as at friction 0.5 (0.032). READ-OUT (6.56, fixed beforehand): "Miura keeps two families and stays higher -> the elastic
   ground state is the accordion; friction is not the reason". Both states lose ~8 % of their energy without friction, so friction held both
   above their minima by similar amounts. B0--mu0 (running) completes the set; it cannot change the + sign result.
-- CONCLUSION FOR PROBLEM 1 (session 3): under the present yarn model the two-family Miura of the Anas zigzag is a stable (or very slow) state, but
+- CONCLUSION FOR PROBLEM 1 (session 3; SCOPE: rigid-facet Miura seeds only, see 6.60): under the present yarn model the two-family Miura of the Anas zigzag is a stable (or very slow) state, but
   NOT the lowest one, with or without friction. No sourced elastic boundary term exists to change that (6.55). What remains open as physics:
   the knitting / relaxation history (a fabric relaxes off the machine from its knitted, flat, tensioned state; which fold it reaches is a path
   question, not a ground-state question) - that is a guide question that needs a source for the path, not an energy term. The 0.5 R bar pull
