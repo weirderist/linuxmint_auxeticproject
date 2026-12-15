@@ -1760,3 +1760,6 @@ because of the folds unfolding flat at the connection with the bar")
   for V2 and the predictions; report. If T1 fails, the report says the model is seeded by its start and why.
 - The 6.61 continuations (garter-c, rib-c; shell-guided, ref_scale 0.4) become diagnostics of the OLD pipeline, not of this goal; the jersey
   continuation was not pushed (folder renamed val-jersey16-d10-c-hold).
+- (11:36) K approved freeing slots: val-garter16-d10-c, val-rib16-d10-c and val-seed16-d10 CANCELLED (kernels deleted; garter and rib keep their
+  round-80 states locally, seed has no result); the two Anas bar pulls (old pipeline) continue as the seeded comparison. N1 jersey, garter,
+  rib pushed by scratchpad watch_n1.sh at its next check; seed and the T2 jersey (seed 1) when the Anas pulls end.
