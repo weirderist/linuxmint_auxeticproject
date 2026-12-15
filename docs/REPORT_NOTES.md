@@ -3,7 +3,20 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-13 evening, session 2; kept current; details in the sections cited)
+## 0. SUMMARY FOR THE REPORT (state 2026-12-15 morning, session 3; kept current; details in the sections cited)
+- SESSION 3 STATE (15 Dec; supersedes the older points below where they differ):
+  * FOLD (problem 1) CONCLUDED FOR NOW (6.52, 6.56): under the same yarn model, a two-family Miura start STAYS a Miura when relaxed freely, but
+    the one-way accordion has the LOWER energy, with friction (E 0.357 vs 0.389 / 0.382) and without (0.328 vs 0.357 / 0.346). Pass criteria
+    were fixed before the runs; the test failed and nothing was tuned. No sourced boundary term exists that could tip it (Knittel 2015 measures a
+    ZERO of the diagonal boundary drive, 6.55). Open: whether the real fabric reaches the Miura by its knitting / relaxation path, which an
+    energy minimum from a flat start cannot show.
+  * ANAS COTTON ZIGZAG, course pull with RIGID BARS (the tester's jaws), 0.5 R (6.58): AUXETIC by Anas's own protocol (grip strain, whole width
+    at mid-gauge): nu -0.10 / -0.13 / -0.13 / -0.10 at 10 / 20 / 30 / 40 %, zero near 58 % (Anas -0.20 / -0.15 / -0.08 / 0). Sign and order
+    of magnitude match; the curve sits at larger strain. Mechanism: the accordion's pleats open across the pull and offset the loop
+    network's contraction (at the last step, where nu ~0: folds +15.4 %, network -17.0 %, width -4.2 %). It uses the OLD wool-transfer CPI / WPI; the rerun with Anas's measured Table 6 counts (6.53) is running and decides it.
+    The earlier folded-clamp small-strain NPR (6.42) was resolution-made (6.44, 6.54).
+  * LIU HALF ZIGZAG, course bar pull (6.59): NOT auxetic (nu +0.01 to 213 %; Liu -0.50): its accordion pleats lie across the pull and just open.
+    For Liu the missing second fold family IS the limit; for Anas the accordion lies the other way and opens sideways.
 - PIPELINE (task 77): stitch matrix + Ne + CPI + WPI (+ TPI) -> yarn mesh -> shell run (fold guide) -> yarn fold of the FINITE cut piece -> stretch
   test to the first yarn break along the wales and the courses -> three graphs (nu, longitudinal and transverse strain against force), strain maps,
   loop-length (migration) map; all from the Simulator page (6.13; end to end on the laptop, browser-checked).
