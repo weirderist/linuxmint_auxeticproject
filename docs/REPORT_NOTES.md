@@ -1780,3 +1780,17 @@ because of the folds unfolding flat at the connection with the bar")
 - (11:50) T1 TALL START DROPPED: at the same loop length a taller start overlaps (cpi/wpi 20/17.6: L +2.1 %, 0.91 x 2R; 19/18.4: +2.4 %,
   0.85 x 2R; 18/19: +4.5 %, 0.79 x 2R). T1 = the WIDE start only (jersey cpi 26 / wpi 13, L +1.4 %; garter same spacing, L 5.899 vs
   6.011 = -1.9 %): folders n1-jersey-12-wide, n1-garter-12-wide.
+
+### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
+- Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
+  Anas 2022 Fig. 14 cotton zigzag (course):            -0.199 / -0.150 / -0.081 / -0.000 / +0.059 (zero at ~0.40)
+  stretch-bar-anas12-t6-d05 (Table 6 CPI 34 / WPI 19): -0.056 / -0.077 / -0.049 / +0.001 / +0.052 (zero at 0.40, max 54 %)
+  stretch-bar-anas12-d05(-s1) (old CPI 33.4 / WPI 25.4): -0.105 / -0.129 / -0.126 / -0.099 / -0.056 (zero at 0.68, pulled to 117 %)
+- With the corrected inputs the zero crossing (0.40) and the large-strain values match Anas; the small-strain auxeticity is 1/4-1/2 of
+  Anas's. Width split at 42 %: network across -15.1 % x folds opening +7.0 % (fold ratio 0.67 -> 0.72): the folds open too little (6.62).
+- Both runs are SEEDED by K's 6.63 standard (shell guide; measured relaxed CPI / WPI as the build). They are the baseline: N1 (n1-anas-12,
+  pushed 16:04) must reach this without any seed.
+- (16:05) The stalled watch_n1.sh woke at 15:59 when these pulls ended and pushed DUPLICATES of n1-jersey-12 / n1-garter-12; K approved
+  cancelling them (-1215155758-k, -1215155921-k); the 13:02 runs continue and their records were restored. n1-seed-12 (-1215160243-k) and
+  n1-anas-12 (-1215160412-k) pushed into the freed slots. Still queued for session 4: n1-random-12, n1-jersey-12-s1 (T2), n1-jersey-12-wide,
+  n1-garter-12-wide (T1), n1-liu-24.
