@@ -1790,6 +1790,17 @@ because of the folds unfolding flat at the connection with the bar")
 - (11:50) T1 TALL START DROPPED: at the same loop length a taller start overlaps (cpi/wpi 20/17.6: L +2.1 %, 0.91 x 2R; 19/18.4: +2.4 %,
   0.85 x 2R; 18/19: +4.5 %, 0.79 x 2R). T1 = the WIDE start only (jersey cpi 26 / wpi 13, L +1.4 %; garter same spacing, L 5.899 vs
   6.011 = -1.9 %): folders n1-jersey-12-wide, n1-garter-12-wide.
+- (session 4, 18:50 15 Dec, BEFORE any N1 result was fetched) OUTSIDE PREDICTIONS REGISTERED (a separate theory-only review of the
+  code, D:\suggestions\claude2_problem1; nothing simulated there): (P1) the bending drive of the flat build enters linearly with
+  (1 - ref_scale) (kb0 = ref_scale x kb_built), so N1 (ref 0) drives every fold 1.67 x harder than the ref-0.4 runs; the review predicts
+  that the zigzags (n1-anas-12, n1-liu-24) then fold in ONE family or roll at the edges, not in the two-family Miura. Read-out fixed:
+  width_split --fold >= 0.9 in one direction = one family (supports P1); < 0.9 both ways with creases along the chevrons = two families
+  (refutes it). (V1') N1 garter / rib close further than the ref-0.4 interim (1.01 / 0.81 x jersey A/L^2). Caveat on V1: in Singal's
+  cotton samples garter / rib used 1.31 / 1.46 x the yarn per stitch of jersey, so the 0.55 targets transfer to the one-loop-length N1
+  builds only if A/L^2 does not depend on L for these structures (shown for jersey by Munden; not found for rib / garter: Knapton et al.
+  1968, Textile Res. J., would show it; not accessed). Background (Spencer 2001, Knitting Technology, pp. 279-280): dry relaxation ends
+  in a FRICTION-restrained state, so a dry-relaxed benchmark (Liu: three days dry) need not be an elastic minimum; Jeong et al. 2025
+  (arXiv:2511.01272) could knit a clean Miura-ori only with stiff panels around soft creases.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
