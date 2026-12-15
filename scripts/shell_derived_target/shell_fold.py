@@ -399,6 +399,7 @@ def parse(argv):
     A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
     A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
+    A('--no-guide', action='store_true', help='REPORT_NOTES 6.63 (natural protocol, K 15 Dec: no per-pattern starting shape): no fold path, no fold stages; the free final relaxation starts from the flat build (the shell run is still read for the cell bookkeeping; nothing of it moves the yarn)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
     A('--capstan-slip', action=argparse.BooleanOptionalAction, default=False, help='capstan rest-length transfer after every final round (relax_state.migrate, Shiryaev 2018). Default OFF since 2026-12-09: the Coulomb friction of the solver already lets the yarn slide through the crossings, so both would count the same slip twice (docs/research/R5_migration.md); --capstan-slip = the runs before')
@@ -485,7 +486,7 @@ def run_fold(g, out, sh, meta):
         off_ = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; ix_ = np.concatenate([np.arange(o + 1, o + len(y.X) - 1) for y, o in zip(sim.yarns, off_)])
         sim.bf_frame = (ctx.P0, sv.corotation_neighbours(ctx.P0, ix_)); sv.set_bend_friction(g.bend_friction)
         print('bending friction: couple %.3g (N mm in an mm build) per radian of bending change at every yarn vertex, anchors in the fabric frame' % g.bend_friction, flush=True)
-    guide = None; t_max = g.fold_to
+    guide = None; t_max = 0.0 if g.no_guide else g.fold_to          # 6.63: t 0 = the flat sheet: rest lengths as built (gain 0), kb0 = ref_scale x the flat build's curvature, no hold
     if g.rules:
         import shell_rules_model as srm
         s0 = json.load(open(os.path.join(g.run, 'settings.json'))); pred = srm.predict(srm.load(g.rules), s0['matrix'], s0['tiles'], s0['cpi'], s0['wpi'])
@@ -541,7 +542,7 @@ def run_fold(g, out, sh, meta):
         print('   loop spacing: largest change %.1f %%, %.2f %% of pairs beyond the limit; yarns through each other so far: %d' % (100*sv.spacing_state(sim)[1], 100*sv.spacing_state(sim)[2], sim.crossings), flush=True)
         save_checkpoint(ck_path, sim, ctx, state, 'stage', s)
     stages = []
-    if phase == 'stage': stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max, strain_max=g.stage_strain_max)
+    if phase == 'stage' and not g.no_guide: stages = run_stages(ctx, state, g.stages, ks_stage, relax_stage, thresh, on_stage=on_stage, move=g.stage_move*R, t_max=t_max, strain_max=g.stage_strain_max)
     # ---- final relaxation
     sv.FIRE_MAXIT = 20000
     if g.macro and ks_final == 0: sv.MACRO = True; print('final relaxation: large-scale bending modes on (curl is a slow mode; relax_job --macro)', flush=True)          # the hold is released here (shell_w 0); L-BFGS only
@@ -624,6 +625,7 @@ def main():
     if g.stages < 1: sys.exit('--stages must be >= 1')
     if g.creep_tau and g.hours <= 0: sys.exit('creep needs --hours > 0')
     if not 0.0 < g.fold_to <= 1.0: sys.exit('--fold-to must be in (0, 1]')
+    if g.no_guide and g.rules: sys.exit('--no-guide and --rules exclude each other (the rules choose a fold fraction)')
     s = json.load(open(os.path.join(g.run, 'settings.json'))); shp = os.path.join(g.run, 'shell.npz')
     if not os.path.isfile(os.path.join(g.run, 'metrics.json')) or not os.path.isfile(shp): sys.exit('%s is not a finished shell run (metrics.json and shell.npz needed)' % g.run)
     marker = os.path.join(g.out, 'fold_source.json')
@@ -638,14 +640,14 @@ def main():
         if 'outer_k' not in old: g.outer_k = 'tension'          # folds before 2026-12-09 used the tension rule
         if 'capstan_slip' not in old: g.capstan_slip = True          # runs before 2026-12-09 had the capstan transfer on
         if 'friction_frame' not in old: old['friction_frame'] = False          # runs before 2026-12-10 09:00 had global friction anchors: kept (never switched mid-run); an explicit --friction-frame then refuses
-        keys = ('contact_law', 'tpi', 'outer_k', 'stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame', 'E')          # E: 2026-12-11 (default 500 -> 1122.5 MPa)
+        keys = ('contact_law', 'tpi', 'outer_k', 'stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame', 'E', 'no_guide')          # E: 2026-12-11 (default 500 -> 1122.5 MPa)
         took = [k for k in keys if k in old and k not in GIVEN and old[k] != getattr(g, k, None)]          # caveat 22: not on the command line -> the run's own value (no refusal)
         if old.get('rules') and 'rules' not in GIVEN and not g.rules:          # review 2026-12-10: rules_weight was adopted but the rules file was not
             if os.path.isfile(old['rules']): took.append('rules')
             else: sys.exit('--resume: the run used --rules %s, which is not found here; give --rules with that model' % old['rules'])
         for k in took: setattr(g, k, old[k])
         if took: print('resume: settings taken from the run (not given on the command line): %s' % ', '.join('%s=%r' % (k, old[k]) for k in took), flush=True)
-        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'E') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'E', 'no_guide') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if 'bend_friction' not in old: old['bend_friction'] = 0.0          # runs before 2026-12-10 had none
         diff += [k for k in ('ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame') if old.get(k) != getattr(g, k)]          # 2026-12-09: absent in older runs = None = off
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
@@ -662,7 +664,7 @@ def main():
                 '%s exists and is not empty; never overwritten' % g.out)          # job.log / job.json: written by the web page before the job starts (this exit was a bare name before 2026-12-08, so it never ran)
             st.build(g.run, g.out, s, g.ne, g.tpi)          # build_knit: Neckar free diameter at this twist (0 = placeholder TWIST_MULT)
     sh = st.load_shell(shp); meta = json.load(open(os.path.join(g.out, 'meta.json'))); st.check_match(meta, sh)
-    if not g.build_only and not g.linear_path:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)
+    if not g.build_only and not g.linear_path and not g.no_guide:          # task 52: the shell's own equilibria as the fold path (one extra shell solve, cached in the output folder)
         pth = shell_path(g.run, sh, g.out); sh['path'] = (pth['fractions'], pth['sheets'])
     if not os.path.exists(os.path.join(g.out, 'shell.npz')): shutil.copy2(shp, os.path.join(g.out, 'shell.npz'))
     if g.rules and not os.path.exists(os.path.join(g.out, 'rules_model.json')): shutil.copy2(g.rules, os.path.join(g.out, 'rules_model.json'))          # travels to Kaggle with the folder
