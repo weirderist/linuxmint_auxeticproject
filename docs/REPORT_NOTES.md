@@ -137,6 +137,11 @@ Every number below was measured in this project unless a source is named. UNSOUR
 - Combed and rotor Q not readable in the lecture transcript; carded Q used for all cotton.
 - Flattening assumption, calibration of the soft stiffness, stage strain limit 1 %, creep times, bend_scale 0.02: UNSOURCED or estimates.
 - Sha 2021 and Petrulyte & Petrulis 2021 (cited in old code) could not be found: possibly invented citations, flagged in SOURCES.md.
+- (session 3) The model's zigzags relax to a one-way accordion, not Liu's two-family Miura: the Miura is a stable state but not the lowest
+  energy (6.56). The knitting / relaxation path that may select the Miura in real fabric is not modelled.
+- (session 3) The shell guide's rest-length rule (--gain) is UNSOURCED; the decisive fold comparison used --gain 0 (6.52).
+- (session 3) Most pulls stop on steps that are grip-balanced but not converged (6.58 caveats): values are read from balanced steps only.
+- (session 3) Anas's CPI / WPI were a wool-constant transfer until 6.53; results before the Table 6 rerun carry that input error.
 
 ## 6. Sourcing the yarn model (2026-12-08 evening, K: "source anything", "most authentic fabric")
 
