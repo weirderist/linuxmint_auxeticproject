@@ -1777,3 +1777,6 @@ because of the folds unfolding flat at the connection with the bar")
 - (11:42, before any T1 run) T1 MATCH WIDENED 1 % -> 2 %: the builder's loop length is not smooth in the spacing (cpi 26: wpi 13 / 13.4 /
   13.9 / 14 give L 6.214 / 5.981 / 5.899 / 6.015 mm, the unit-cell solves converge differently), so 1 % is luck. Wide start: cpi 26 / wpi 13
   (L +1.4 %, aspect W/C 2.0, area 0.0493, no overlap 0.996 x 2R).
+- (11:50) T1 TALL START DROPPED: at the same loop length a taller start overlaps (cpi/wpi 20/17.6: L +2.1 %, 0.91 x 2R; 19/18.4: +2.4 %,
+  0.85 x 2R; 18/19: +4.5 %, 0.79 x 2R). T1 = the WIDE start only (jersey cpi 26 / wpi 13, L +1.4 %; garter same spacing, L 5.899 vs
+  6.011 = -1.9 %): folders n1-jersey-12-wide, n1-garter-12-wide.
