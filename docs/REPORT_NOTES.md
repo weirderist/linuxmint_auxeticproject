@@ -1823,6 +1823,12 @@ because of the folds unfolding flat at the connection with the bar")
   (100) -> 5.764 (200) -> 5.610 (300) -> 5.518 (400), -1.7 % in the last 100 rounds; iteration-bound). Interim surface A/L^2 0.0419 (over
   1: 0.0428; plan 0.0405; L 7.383 mm), interim ratio to the interim jersey 0.81 (Singal cotton 0.79 +-0.10: inside so far). NOT judged.
   INTERIM V1 (all unconverged): garter 0.84 (out), rib 0.56 (in), seed 0.81 (in). n1-seed-12-c prepared (outer 900), next slot.
+- (04:45 16 Dec, session 4) n1-seed-12-c PUSHED 04:29 (-1216042929-k). n1-garter-12-c FETCHED (900 rounds): STILL NOT CONVERGED (E 6.406
+  (401) -> 6.059 (800) -> 5.995 (900), -1.0 % in the last 100 rounds; every pass at maxiter). Surface A/L^2 0.0435 (400) -> 0.0425 (900),
+  -2.3 % over 500 rounds: the OBSERVABLE is nearly flat while the energy creeps. Ratio to the interim jersey 0.82: Singal 0.55 +-0.10 needs
+  -33 %, so garter V1 FAILS unless the slow creep changes direction (judgement, recorded before jersey-c lands). Run's own check FAILED:
+  interior course spacing -21.8 % (Munden band 10 %, a JERSEY band). Unravel median 1.52 loop lengths (was 0.97). No fold cells.
+  SOLVER NOTE: at ~1 %/100 rounds the 1e-6 stall rule is thousands of rounds away; more rounds of the same pass are not a plan.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
