@@ -727,7 +727,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
     """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move). fixed: boolean mask over the 3N coordinates held where they are (grips); both solvers."""
     if fixed is None and BAR_FIXED is not None: fixed = BAR_FIXED
     if fixed is not None and MACRO: raise ValueError('fixed coordinates are not supported with MACRO')
-    EA, EI = bend_stiffness(sim, E); sim.last_converged = False
+    EA, EI = bend_stiffness(sim, E); sim.last_converged = False; sim.last_its = []          # 2026-12-15: per pass (iterations, hit maxiter, a vertex on the step bound), logged by shell_fold; no effect
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
         ta = twist_args(sim, tri, E); x0 = np.vstack([y.X for y in sim.yarns]).ravel(); bfr = bend_friction_args(sim, x0, tri); args = (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *(ta or (None, 0.0, 0.0)), friction_args(sim, x0, pairs, pm, kc), bfr, corot_args(sim))
@@ -755,6 +755,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
                     lo = np.full_like(x0, -np.inf) if box is None else box.lb.copy(); hi = np.full_like(x0, np.inf) if box is None else box.ub.copy(); lo[fixed] = hi[fixed] = x0[fixed]; box = Bounds(lo, hi)
                 res = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=box, options=dict(maxiter=maxiter, maxcor=30, ftol=1e-13, gtol=FIRE_GTOL_REL*max(EA, 1e-30))); X = res.x.reshape(-1, 3)          # same stop as FIRE (max |grad| < 1e-6 EA); the old absolute 1e-9 was never reached, so every solve ran to its cap
         if SOLVER != 'fire' or MACRO: watch(sim, x0.reshape(-1, 3), X, seg, off)
+        sim.last_its.append((int(res.nit), (not res.conv) if (SOLVER == 'fire' and not MACRO) else int(res.nit) >= maxiter, step is not None and bool(np.abs(X.ravel() - x0).max() >= 0.999*step*sim.R)))
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)
         if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
