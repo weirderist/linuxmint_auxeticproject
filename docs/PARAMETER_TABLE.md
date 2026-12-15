@@ -77,7 +77,7 @@ of Xiong's 14.8-36.9 tex range applies directly).
 | Input | Value | Source | Cotton ring-spun? |
 |---|---|---|---|
 | Stitch matrix | 12 x 12 unit cell (6 front + 6 back courses per wale, band shifted 0 1 3 4 5 7 8 7 5 4 3 1 courses over 12 wales), 2 x 2 = 24 x 24 | Anas 2022 Fig. 1b decoded (data/benchmarks/anas2022_fig1b_zigzag_matrix.txt); band repeat every 12 courses ASSUMED (the figure shows one band pair) | (structure) |
-| Yarn, CPI / WPI, TPI | as the 'line' build: 16 tex (Ne 36.91), TPI 18, CPI 33.4 / WPI 25.4 (Munden, wool constants) | Anas 2022 Table 5 / 6; Spencer p. 281 | cotton spun; constants NO (wool) |
+| Yarn, CPI / WPI, TPI | as the 'line' build: 16 tex (Ne 36.91), TPI 18, CPI 33.4 / WPI 25.4 (Munden, wool constants) up to 14 Dec; from fold-bar-anas12-t6-d05 on: Anas Table 6 MEASURED zigzag CPI 34 / WPI 19 (REPORT_NOTES 6.53) | Anas 2022 Table 5 / 6; Spencer p. 281 | cotton spun; constants NO (wool) |
 | Piece size | 24 x 24 stitches (about 18 x 24 mm) vs Anas's 100 x 100 mm sample: compare sign and trend | laptop budget | (choice) |
 | Compare with | course pull | Anas 2022 Fig. 14 cotton (data/benchmarks/anas2022_fig14_cotton_zigzag_course.csv) | YES (cotton) |
 
