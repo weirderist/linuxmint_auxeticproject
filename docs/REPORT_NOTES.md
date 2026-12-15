@@ -1691,6 +1691,13 @@ because of the folds unfolding flat at the connection with the bar")
 - Convergence of the 8 x 8 jersey values quoted above (same condition, existing logs): mu 0.5 cut 0.0557 converged (-0.096 % over 10
   rounds); knitted edges 0.0561 converged (energy flat, +0.08 %); mu 0 0.0491 NOT converged (-0.75 %). The jersey band check stands on the
   two mu 0.5 values. Plain jersey settles in 80 rounds; the garter and rib (alternating faces) do not: they relax far more slowly.
+- WHY SO SLOW: solver or physics? (10:30, code reading + existing logs) Each outer round is up to 4 L-BFGS passes of <= 300 iterations, each
+  pass boxed to CONTACT_STEP = 0.29 R per coordinate (the contact-list validity bound). Garter rounds 2-6 moved exactly 0.2102 mm = 4 x 0.29 R:
+  STEP-BOUND limited; later rounds ~0.09 mm, under the bound, so then either the 300-iteration cap or the round-to-round update of the
+  corotation frame limits progress. The log did not say which, so shell_fold now prints per round each pass (iterations, c = maxiter hit,
+  b = on the step bound) (1ad6721, no effect on results). garter-c was pushed before it (10:10); rib-c and later pushes log it. If the passes
+  are capped, the slow drift is the SOLVER (more iterations per round reach the same end state sooner); if they converge, it is the slow
+  physical path (soft folding modes) and only more rounds help.
 
 ### 6.62 Session-3 item 2 ("the loop contraction across the pull that cancels the fold opening", 6.12): the network's own Poisson's ratio is NORMAL (session 3, 08:15 15 Dec; side work, analysis of existing output only)
 - width_split on stretch-bar-anas12-d05 (0.5 R bar pull, 6.58; plan-extent width, so its nu differs from the Anas-protocol values of 6.58):
