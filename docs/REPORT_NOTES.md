@@ -1685,7 +1685,7 @@ because of the folds unfolding flat at the connection with the bar")
   state (same settings; only --outer raised), and A/L^2 is recorded at every fetch so the trend is visible. The same applies to the other
   three patterns. Continuation: val-garter16-d10-c (copy; checkpoint phase done -> final, outer 80 -> 320, continuation_note; creep 0 and
   strain 0.02 % << yield 1 %, so nothing else changes), pushed when a slot frees (all 5 busy at 10:10).
-- (10:20) val-rib16-d10 FINISHED, also NOT CONVERGED (energy -0.43 % over the last 10 rounds; stopped at its limit; interior wale spacing
+- (10:10) val-rib16-d10 FINISHED, also NOT CONVERGED (energy -0.43 % over the last 10 rounds; stopped at its limit; interior wale spacing
   changed 21.3 %, the 1 x 1 rib's alternate wales pairing up across the faces). Interim A/L^2 0.0393 (built 0.0372): the area per stitch has
   not shrunk yet (w -2 %, c +5 %). NOT judged. Continuation val-rib16-d10-c (same recipe, outer 80 -> 320), queued behind garter-c.
 - Convergence of the 8 x 8 jersey values quoted above (same condition, existing logs): mu 0.5 cut 0.0557 converged (-0.096 % over 10
