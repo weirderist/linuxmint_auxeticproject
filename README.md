@@ -8,6 +8,12 @@ break. Outputs: the folded fabric (3-D), the strain map and the loop-length (yar
 and transverse strain against force for pulls along the wales and the courses. Knit / purl block fabrics can be auxetic (negative
 Poisson's ratio) along the courses (Liu et al. 2010; Hu et al. 2011); the model is compared with published curves.
 
+**Headline claim (since 15 Dec 2026):** the model reproduces ANY knit / purl pattern naturally. Every pattern goes through one protocol
+(`docs/REPORT_NOTES.md` 6.63, "N1"): the same yarn inputs, one shared flat start, no shell guide, no hand-made seed, a straight rest yarn,
+and `shell_fold.py --no-guide`. The relaxed shape and the Poisson's ratio come from relaxation and the pull alone. It is tested on plain
+patterns against Singal et al. 2024, with the Anas 2022 and Liu auxetic knits and a random pattern as predictions. Results made with the
+shell guide (pipeline step 2 below) are kept as a baseline only.
+
 ## Pipeline
 1. **Stitch matrix**: 1 = face (knit) loop, 2 = reverse (purl) loop; rows separated by `/`, the first row is the bottom course.
 2. **Shell run** (`scripts/campaigns/shell_run.py`): a continuum shell with the pattern's knit / purl curvature gives the fold path.
