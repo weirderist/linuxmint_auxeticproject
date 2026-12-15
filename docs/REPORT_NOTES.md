@@ -1676,3 +1676,16 @@ because of the folds unfolding flat at the connection with the bar")
   as a PREDICTION. Never tuned on the benchmarks.
 - (07:10) K cancelled the 6.60 Liu trio to give the slots to this validation (6.60 stays ready: folders built, seed paths written). Pushed:
   val-garter16-d10 (-1215070805-k), val-rib16-d10 (-1215070911-k), val-jersey16-d10 (-1215071014-k); val-seed16-d10 when a slot frees.
+
+### 6.62 Session-3 item 2 ("the loop contraction across the pull that cancels the fold opening", 6.12): the network's own Poisson's ratio is NORMAL (session 3, 08:15 15 Dec; side work, analysis of existing output only)
+- width_split on stretch-bar-anas12-d05 (0.5 R bar pull, 6.58; plan-extent width, so its nu differs from the Anas-protocol values of 6.58):
+  the piece is flat ALONG the pull (fold ratio along 0.998), so the long strain is the network's own; across, the network strain is
+  -0.004 / -0.025 / -0.077 / -0.144 / -0.170 at eps_long 0.035 / 0.158 / 0.329 / 0.496 / 0.555. Network Poisson's ratio: tangent 0.11 at
+  small strain rising to 0.44 at 42-55 %; secant 0.31 at 55 %.
+- Measured plain cotton knits pulled along the course (Singal et al. 2024, Supp. Table 12): jersey 0.420, garter 0.561, 1x1 rib 0.205, seed
+  0.435. The model's network contraction lies INSIDE the measured range of real knit/purl networks (and below it at small strain). It is not
+  an over-contraction to be removed: a real knit network contracts this much too.
+- So the auxetic response has to come from the folds opening FASTER than a normal network contracts (Anas: real fabric auxetic to ~40 %).
+  In the model the wale folds open 0.70 -> 0.81 over 55 % strain (+15 %), just short of the network's -17 %. What limits that is the fold:
+  its family (6.56 / 6.60) and its depth and stiffness, i.e. how far and how stiffly the fabric relaxed into the fold (6.61). Item 2 of
+  the session-3 row is therefore CLOSED as "no separate defect"; it is folded into 6.61.
