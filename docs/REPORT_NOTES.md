@@ -1676,6 +1676,15 @@ because of the folds unfolding flat at the connection with the bar")
   as a PREDICTION. Never tuned on the benchmarks.
 - (07:10) K cancelled the 6.60 Liu trio to give the slots to this validation (6.60 stays ready: folders built, seed paths written). Pushed:
   val-garter16-d10 (-1215070805-k), val-rib16-d10 (-1215070911-k), val-jersey16-d10 (-1215071014-k); val-seed16-d10 when a slot frees.
+- (10:10) val-garter16-d10 FINISHED but NOT CONVERGED: the final relaxation stopped at its 80-round limit ("FAILED CHECKS: the last solve
+  stopped at its step or iteration limit"); energy still falling at a nearly steady rate (5.4277 -> 5.4148 over the last 10 rounds, 0.24 %)
+  and the largest move per round still ~0.09 mm (0.5 R), not shrinking; the loops are still tilting up (course z depth 0.70 mm built ->
+  1.06-1.34 mm). Interim A/L^2 0.0520 (built 0.0507): garter has hardly contracted yet. NOT judged.
+  CONVERGENCE CONDITION (added now, before any other result; tolerance UNSOURCED, a judgement): a pattern is judged only when its final
+  relaxation has converged = energy drop over the last 10 outer rounds < 0.1 % of E. A run that stops short is continued from its end
+  state (same settings; only --outer raised), and A/L^2 is recorded at every fetch so the trend is visible. The same applies to the other
+  three patterns. Continuation: val-garter16-d10-c (copy; checkpoint phase done -> final, outer 80 -> 320, continuation_note; creep 0 and
+  strain 0.02 % << yield 1 %, so nothing else changes), pushed when a slot frees (all 5 busy at 10:10).
 
 ### 6.62 Session-3 item 2 ("the loop contraction across the pull that cancels the fold opening", 6.12): the network's own Poisson's ratio is NORMAL (session 3, 08:15 15 Dec; side work, analysis of existing output only)
 - width_split on stretch-bar-anas12-d05 (0.5 R bar pull, 6.58; plan-extent width, so its nu differs from the Anas-protocol values of 6.58):
