@@ -1801,6 +1801,11 @@ because of the folds unfolding flat at the connection with the bar")
   1968, Textile Res. J., would show it; not accessed). Background (Spencer 2001, Knitting Technology, pp. 279-280): dry relaxation ends
   in a FRICTION-restrained state, so a dry-relaxed benchmark (Liu: three days dry) need not be an elastic minimum; Jeong et al. 2025
   (arXiv:2511.01272) could knit a clean Miura-ori only with stiff panels around soft creases.
+- (session 4, 20:35 15 Dec) n1-jersey-12 FETCHED (Kaggle complete, 400 outer rounds): NOT CONVERGED. Energy 9.679 (round 1) -> 7.670 (50)
+  -> 7.174 (200) -> 6.910 (300) -> 6.495 (400): still falling ~0.05 % per round and FASTER in rounds 300-400 than 200-300 (-6.0 % vs -3.7 %),
+  every solver pass hit maxiter 300 ('c'), none on the step bound: iteration-bound, far from the 1e-6 stall rule. Interim surface A/L^2
+  0.0520 (start 0.0487, +6.8 %; plan 0.0457), L 6.066 mm; cut-side unravel median 0.97 loop lengths (knitted edges). NOT judged (snapshot).
+  Continuation n1-jersey-12-c (fold lane --resume, outer raised) queued after n1-liu-24.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
