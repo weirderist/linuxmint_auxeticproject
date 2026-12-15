@@ -3,8 +3,18 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-15 morning, session 3; kept current; details in the sections cited)
-- SESSION 3 STATE (15 Dec; supersedes the older points below where they differ):
+## 0. SUMMARY FOR THE REPORT (state 2026-12-15 evening, session 3; kept current; details in the sections cited)
+- HEADLINE CLAIM (K, 15 Dec; replaces the older "reproduce one published auxetic knit"): THE MODEL REPRODUCES ANY KNIT / PURL PATTERN
+  NATURALLY: one protocol for every pattern (N1, 6.63: the same yarn inputs, one shared flat start, no shell guide, no seed, no measured relaxed
+  CPI / WPI, straight rest yarn), geometry and Poisson's ratio from relaxation and the pull alone. Evidence: plain patterns vs Singal 2024
+  cotton (size, Poisson's ratio), Anas / Liu auxetic as PREDICTIONS, a random pattern, start and noise independence. Every result below that
+  used the shell guide or a seed is a BASELINE (6.64), not the claim.
+- STATE 15 Dec 16:45: N1 protocol and pass criteria fixed before any run (6.63); shell_fold --no-guide; N1 jersey, garter, rib (13:02) and
+  seed, Anas (16:03) running on Kaggle; no N1 result yet. Baseline (seeded) Anas bar pull with the corrected inputs: nu -0.056 / -0.077 /
+  -0.049 / +0.001 / +0.052 at 10-50 %, zero at 40 % as Anas, small-strain NPR 1/4-1/2 of Anas's (6.64). The 80-round shell-guided garter /
+  rib runs had not converged and their stitch area was growing (6.61): a hint that alternating knit / purl under-relaxes. A known limit of
+  the yarn builder: at equal loop length every start has nearly the jersey stitch area, so a jersey match alone cannot prove non-seeding.
+- SESSION 3 STATE (15 Dec morning; supersedes the older points below where they differ):
   * FOLD (problem 1) CONCLUDED FOR NOW (6.52, 6.56): under the same yarn model, a two-family Miura start STAYS a Miura when relaxed freely, but
     the one-way accordion has the LOWER energy, with friction (E 0.357 vs 0.389 / 0.382) and without (0.328 vs 0.357 / 0.346). Pass criteria
     were fixed before the runs; the test failed and nothing was tuned. No sourced boundary term exists that could tip it (Knittel 2015 measures a
