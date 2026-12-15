@@ -1811,6 +1811,10 @@ because of the folds unfolding flat at the connection with the bar")
   7.119 (100) -> 6.729 (200) -> 6.529 (300) -> 6.409 (400), -1.8 % in the last 100 rounds; no fold cells). Interim surface A/L^2 0.0435
   (start ~1.04 x jersey start; L 5.953 mm), interim ratio to the interim jersey 0.84 (Singal cotton 0.55 +-0.10; the 6.61 ref-0.4 interim
   was 1.01: V1' of the outside register points the predicted way so far). NOT judged. n1-garter-12-c prepared (outer 900), next slot.
+- (21:55, session 4) n1-garter-12-c PUSHED 21:52 (-1215215257-k, fold lane --resume, outer 900). n1-rib-12 FETCHED: NOT CONVERGED (E 11.093
+  -> 4.912 (100) -> 4.764 (200) -> 4.692 (300) -> 4.639 (400), -1.1 % in the last 100 rounds; every pass 300c, iteration-bound). Interim
+  surface A/L^2 0.0293 (over 1: 0.0404; plan 0.0308; L 6.858 mm), interim ratio to the interim jersey 0.56 (Singal cotton 0.55 +-0.10:
+  inside so far). NOT judged. n1-rib-12-c prepared (phase final, outer 900), next slot.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
