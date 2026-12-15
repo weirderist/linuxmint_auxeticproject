@@ -1806,6 +1806,11 @@ because of the folds unfolding flat at the connection with the bar")
   every solver pass hit maxiter 300 ('c'), none on the step bound: iteration-bound, far from the 1e-6 stall rule. Interim surface A/L^2
   0.0520 (start 0.0487, +6.8 %; plan 0.0457), L 6.066 mm; cut-side unravel median 0.97 loop lengths (knitted edges). NOT judged (snapshot).
   Continuation n1-jersey-12-c (fold lane --resume, outer raised) queued after n1-liu-24.
+- (21:10) n1-liu-24 RUNNING since 20:25 (-1215202526-k). n1-jersey-12-c PUSHED 21:07 (-1215210744-k; checkpoint phase done -> final,
+  outer 400 -> 900 in fold_source.json, as the 6.61 -c folders; ~500 more rounds ~9 h). n1-garter-12 FETCHED: NOT CONVERGED (E 9.188 ->
+  7.119 (100) -> 6.729 (200) -> 6.529 (300) -> 6.409 (400), -1.8 % in the last 100 rounds; no fold cells). Interim surface A/L^2 0.0435
+  (start ~1.04 x jersey start; L 5.953 mm), interim ratio to the interim jersey 0.84 (Singal cotton 0.55 +-0.10; the 6.61 ref-0.4 interim
+  was 1.01: V1' of the outside register points the predicted way so far). NOT judged. n1-garter-12-c prepared (outer 900), next slot.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
