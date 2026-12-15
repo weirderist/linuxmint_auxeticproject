@@ -1642,3 +1642,35 @@ because of the folds unfolding flat at the connection with the bar")
   minima, report only. Higher, or the fold collapses to one family = the sheared Miura is not preferred either: 6.56 then holds for
   sheared facets too, and problem 1 stays a path question. A pass would be the first physics-based route to Liu's fold; it would then need
   the Anas twin and Pattern 1 unchanged before any guide change.
+
+### 6.61 Does the model relax knit/purl fabric by the right AMOUNT, for any pattern? Validation against Singal 2024 (session 3, 07:30 15 Dec; protocol fixed BEFORE the runs)
+- K (15 Dec, 07:00): if the folds do not follow the literature, the mechanism is wrong: most likely too much relaxation and badly set limits.
+  "The physical limit at which yarn resists relaxation due to yarn and stitch properties - make sure it is perfect", because judges may use
+  ANY pattern. So the relaxed state must be checked on patterns whose relaxed size is MEASURED, not on the auxetic benchmarks.
+- YARDSTICK (measured, caliper; Singal et al. 2024 Nat. Commun., arXiv:2302.13467v2, Supp. Tables 3, 5, 6; same yarn and machine settings
+  per set): relaxed plan area per stitch A over yarn per stitch L squared, A / L^2 (dimensionless; removes the loop length):
+  | yarn | stockinette | garter | 1x1 rib | seed | garter / rib / seed relative to stockinette |
+  | cotton, machine (pearl cotton 3/2) | 0.0497 | 0.0272 | 0.0274 | 0.0394 | 0.55 / 0.55 / 0.79 |
+  | 6 other yarns (acrylic, mohair x2, cashmere, bamboo, acrylic lace, wool-blend glove) | 0.024-0.058 | | | | 0.80-1.09 / 0.53-0.79 / 0.75-1.31 |
+  Cotton contracts MOST; the spread between yarns shows the relaxed size is set by yarn properties (bending vs compression vs friction), as
+  K says. Stockinette also: Munden dry-relaxed 1 / ks = 0.048-0.053 (Spencer p. 281).
+- ALREADY MEASURED (existing outputs, interior stitches, scratchpad area_per_stitch.py): model JERSEY 8 x 8 (Ne 12, 12-10 defaults):
+  built 0.0527, relaxed 0.0557 (mu 0.5) / 0.0561 (knitted edges) / 0.0491 (mu 0): INSIDE the jersey band. Model 4 x 2 RIB-like piece
+  fold-S000617-r7b (older settings): built 0.0425 -> relaxed 0.0233 = 0.44 x the model jersey, below cotton 1 x 1 rib 0.55 (but a
+  different rib and older defaults: a hint of over-relaxation, not a result).
+- WHAT SETS THE LIMIT IN THE MODEL (source status): contact / jamming = Neckar packing + core 0.69 R + soft layer E_c (sourced; Singal FIT
+  0.54 +- 0.05 R for knitted cotton - ours is the stiffer, larger core); bending EI (Assefa KES, count scaling assumed); friction mu 0.5
+  (fibre fit; measured yarn-on-yarn 0.36-0.52); YARN SET ref_scale 0.4 = the share of the knitted loop curvature the yarn keeps as its rest
+  shape, which sets the DRIVE of curl and folding: UNSOURCED (R4b: no measurement found, sensitivity 0.2-0.6; Singal and Poincloux use a
+  straight rest yarn = 0); axial yield 0.01 (secondary source, fibre); the guide's rest-length gain (UNSOURCED; 0 in these runs).
+- RUNS (Kaggle CPU, standard pipeline = shell guide -> yarn fold -> free final relaxation, the same path any judge's pattern takes; queued by
+  scratchpad push_val.sh as slots free): val-jersey16-d10, val-garter16-d10, val-rib16-d10, val-seed16-d10 (16 x 16, matrices 1 / 11,22 /
+  12,12 / 12,21; Ne 10, CPI 22 / WPI 16; L-BFGS, 1.0 R, --gain 0, 80 + 80 rounds, every other default STANDARD incl. ref_scale 0.4).
+- READING (fixed now): model ratios garter / rib / seed to the model's own jersey, interior stitches.
+  PASS = each within +-0.10 of cotton 0.55 / 0.55 / 0.79 (tolerance UNSOURCED, a judgement) -> the relaxation limit is right for cotton.
+  More than 0.10 BELOW cotton = OVER-relaxation (the yarn gives way too far: the next test is ref_scale and the contact core);
+  ABOVE the whole 8-yarn range = UNDER-relaxation (folds held back).
+  Caveat: our yarn (Ne 10 ring single, built L / d ~ 18) is looser than Singal's pearl cotton (L / d ~ 9-13); jersey A / L^2 agrees anyway.
+- IF NOT PASS: one sensitivity set at ref_scale 0 (the elastica standard) and 0.2 / 0.6 (R4b range) on the same four patterns; ref_scale
+  would then be CALIBRATED on these measured plain patterns (independent of every auxetic benchmark), and Liu / Anas / Pattern 1 rerun with it
+  as a PREDICTION. Never tuned on the benchmarks.
