@@ -1763,3 +1763,14 @@ because of the folds unfolding flat at the connection with the bar")
 - (11:36) K approved freeing slots: val-garter16-d10-c, val-rib16-d10-c and val-seed16-d10 CANCELLED (kernels deleted; garter and rib keep their
   round-80 states locally, seed has no result); the two Anas bar pulls (old pipeline) continue as the seeded comparison. N1 jersey, garter,
   rib pushed by scratchpad watch_n1.sh at its next check; seed and the T2 jersey (seed 1) when the Anas pulls end.
+- (11:40) T1 LIMIT FOUND (geometry builds only, scratchpad nb/): along a line of equal loop length the builder's stitch area hardly changes
+  (cpi/wpi 22/16: L 6.129, A/L^2 0.0487; 26/13: L 6.214, 0.0493; 18/19: L 6.405, 0.0459, overlapping 0.79 x 2R; 18/21: 0.0427, 0.62 x 2R).
+  The builder's flat loop is a jersey-like loop at a near-jersey area, so NO start of the same yarn length can begin far from the jersey
+  answer: for JERSEY the match can never prove non-seeding with this builder (K's point stands). T1 therefore tests start SHAPE (aspect
+  W/C 1.38 vs ~2.0 and ~1.1, same loop length within 1 %, no overlap), and the evidence of natural relaxation is what moves FAR from its
+  start: garter / rib / seed (start 1.04 / 0.77 / 0.66 x the jersey start area; cotton ends 0.55 / 0.55 / 0.79 x jersey) and the folds of
+  the predictions, which start flat.
+- PREDICTION FOLDERS (fixed now, before any N1 result; same shared start CPI 22 / WPI 16, not the measured counts): n1-anas-12 (Anas
+  matrix, 12 x 12), n1-random-12 (default_rng(2026).integers(1, 3), 12 x 12, 47 % purl), n1-liu-24 (Liu C12-W12 half, 2 tiles = 24 x 24,
+  ~4 x the cost: may need continuations). Pushed as slots free, in this order after the plain patterns: seed, anas, random, jersey-s1
+  (T2), T1 starts, liu. If V1 / V2 force a change of an allowed yarn constant, the predictions are rerun with it.
