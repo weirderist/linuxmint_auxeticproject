@@ -1654,7 +1654,7 @@ because of the folds unfolding flat at the connection with the bar")
   | 6 other yarns (acrylic, mohair x2, cashmere, bamboo, acrylic lace, wool-blend glove) | 0.024-0.058 | | | | 0.80-1.09 / 0.53-0.79 / 0.75-1.31 |
   Cotton contracts MOST; the spread between yarns shows the relaxed size is set by yarn properties (bending vs compression vs friction), as
   K says. Stockinette also: Munden dry-relaxed 1 / ks = 0.048-0.053 (Spencer p. 281).
-- ALREADY MEASURED (existing outputs, interior stitches, scratchpad area_per_stitch.py): model JERSEY 8 x 8 (Ne 12, 12-10 defaults):
+- ALREADY MEASURED (existing outputs, interior stitches, scripts/tools/measure_relaxation.py, test tests/test_measure_relaxation.py; the scratch copy gave identical numbers): model JERSEY 8 x 8 (Ne 12, 12-10 defaults):
   built 0.0527, relaxed 0.0557 (mu 0.5) / 0.0561 (knitted edges) / 0.0491 (mu 0): INSIDE the jersey band. Model 4 x 2 RIB-like piece
   fold-S000617-r7b (older settings): built 0.0425 -> relaxed 0.0233 = 0.44 x the model jersey, below cotton 1 x 1 rib 0.55 (but a
   different rib and older defaults: a hint of over-relaxation, not a result).
