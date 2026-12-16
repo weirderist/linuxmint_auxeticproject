@@ -1930,6 +1930,17 @@ because of the folds unfolding flat at the connection with the bar")
   NOT do: unloading / release, hysteresis apart from friction, permanent plastic damage, recovery. So it cannot yet answer "partial recovery".
   Needed for that: an unload path in stretch_test (grip back to 0 in steps) and a plastic law in the yarn during the pull (yield 1 % from the
   cotton recovery data, line 191: 91 % recovery at 1 %, 74 % at 2 %), the yield already used in the fold stages.
+- K 13:40 16 Dec, REDEFINITION (supersedes 6.63's "no shell guide"): "UNSEEDED" = NO DATA FOR A SPECIFIC FABRIC FROM PAPERS (e.g. the Miura
+  seed from Liu's measured geometry, or a paper's relaxed answer). The SHELL IS PART OF THE METHOD: judge's inputs (yarn count, TPI, WPI, CPI,
+  pattern) -> default sim settings -> baseline yarn mesh -> shell (fully baked fabric level) points the yarn mesh to the result -> yarn level
+  (semi-baked, best effort). DELIVERABLES per judge input: the simulated yarn mesh, yarn-length-change colouring, strain map, strain and
+  Poisson's-ratio graphs from force 0 to break, and the FORCE AT BREAK for each count / CPI / WPI configuration. Plasticity / unload / damage:
+  NOT now. So the shell-guided route of 6.64 IS the production route (allowed), Miura seeds stay out. Rest yarn straight (ref_scale 0,
+  Singal / Poincloux) and knitted edges stay (sourced physics, not paper data).
+  PLAN: guided runs of the plain four (g-jersey/garter/rib/seed-12: shellfold WITH the guide, N1 args minus --no-guide), then bar pulls to
+  break (stretch lane, --stop-at-break, course) -> nu vs Singal Supp. Table 12, area vs Singal, break force; Anas / Liu guided pulls exist
+  (6.58, 6.59, 6.64) and are rerun on the same settings at the end. The mu 0 / --macro / tr experiments still decide the FINAL relaxation
+  settings of the guided route (friction holds start states in it too).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
