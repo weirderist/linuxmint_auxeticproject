@@ -1914,8 +1914,12 @@ because of the folds unfolding flat at the connection with the bar")
   (c) 1 x 1 rib / garter folding; (d) 1 x 1 -> 2 x 2 -> 3 x 3 rib not increasing in fold amplitude. Strain maps are the second read-out.
   CONSEQUENCE FOR THE PROTOCOL: D2 needs yarn to SLIDE through crossings. At mu 0.5 friction resists exactly this sliding: a friction-held
   start cannot pay the "tax", so no band grows and no fold forms. The mu 0 runs therefore test H-TM's mechanism directly (migration maps of
-  n1-*-mu0 before vs after). Local note: measure_migration.py needs scipy, which the laptop python lacks (analysis only, not a simulation:
-  install scipy in the scratchpad lib, as PyMuPDF).
+  n1-*-mu0 before vs after). (scipy 1.18.1 installed in the laptop python, K 13:05: analysis only.)
+  BASELINE + CORRECTION (13:10): measure_migration on n1-garter-12-c (mu 0.5, 900 rounds): yarn slid through crossings median 0.43 mm
+  (2.4 R), 95th 1.62 mm, max 2.53 mm; course length -0.13 %. So friction does NOT block sliding outright (the "cannot pay the tax" line above
+  is too strong): it slows / limits it. Tracking is weak (116 of 526 built crossings lost), so the "between crossings" change (median 20.8 %,
+  range -100..+299 %) is partly matching error. The tool prints totals only: D2 needs a PER-LOOP map (loop-length change by wale x course)
+  to see a band gain and its even surround loss; to add when the first TM-band pattern (anas / random / 2 x 2 rib) has an unseeded result.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
