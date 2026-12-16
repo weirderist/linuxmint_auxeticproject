@@ -1843,6 +1843,16 @@ because of the folds unfolding flat at the connection with the bar")
   ('b', 9-36 iterations, none at the cap): tr finds a long descent but may move only 0.29 R per pass. Surface A/L^2 0.0425 unchanged; no folds.
   REFINEMENT (be151d5): tr lists contacts further (skin +0.5 x 2R, TR_SKIN_EXTRA) and gets a 2 x step bound; n1-garter-ab-tr2 PUSHED 09:13
   (-1216091321-k, 3 h cap). The L-BFGS reference (n1-garter-ab-lbfgs) lands ~11:00 for the per-hour comparison.
+- (10:00 16 Dec, session 4) SINGAL'S OWN SIMULATION (Nat. Commun. 2024, Methods pp. 29-30, read in full): energy = yarn bending + contact
+  compression (+ a numerical regulariser), NO FRICTION; ONE periodic stitch cell (purl = knit mirrored through z = 0; f(m, n) = 0 / n / m / m+n
+  for stockinette / garter / rib / seed); cell size free until force-free (fx = fy = 0); yarn length per stitch = measured; four starts, lowest
+  energy kept. The benchmark ratios are FRICTIONLESS FORCE-FREE states, and garter's compression is in-cell nesting, not a macroscopic fold.
+  N1 keeps mu 0.5 through relaxation: friction can hold knit / purl rows where the flat build put them (fits garter stuck at 0.82-0.86 under
+  both solvers, energy still creeping), and a friction-held state remembers its start (fails T1 by construction).
+  CORRECTION (sourced, same for every pattern, not tuned): relax FRICTIONLESS (mu 0: friction_args returns None; bend_friction 0, capstan off,
+  no locks already), friction kept for the pulls (measured, real). Order (K: "find the solution"): (1) n1-garter-mu0 (garter 900 state, mu 0,
+  outer 1300) next CPU slot; (2) tr test 2 running; (3) Hessian lowest modes (saddle or minimum), run on the mu 0 state (lagged friction
+  distorts the Hessian); (4) if garter stays ~0.85 at mu 0: a Singal-type periodic single-cell model with our yarn; (5) twist energy (sourced GJ).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
