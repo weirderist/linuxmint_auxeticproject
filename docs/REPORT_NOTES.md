@@ -1950,6 +1950,16 @@ because of the folds unfolding flat at the connection with the bar")
   rounds in the 3 h cap, E 5.99512 -> 5.96009 (-0.58 %), the SAME drop per hour as tr test 1 (per round 1.8 x better, but each round costs
   more: the wider list adds pairs) and still bound-limited ('b' every pass). L-BFGS (-1.14 %) stays ~2 x faster per wall-hour. VERDICT: tr
   shelved; L-BFGS stays the CPU solver. Neither solver moved garter's area (0.0425). The final-relaxation question is friction / --macro.
+- (17:45 16 Dec, session 4) FRICTIONLESS GARTER (n1-garter-mu0, mu 0 from the 900-round friction state, 400 rounds): FRICTION WAS THE BRAKE:
+  E 5.895 -> 2.283 (100) -> 1.710 -> 1.382 -> 1.155 (400), -81 % (friction runs: -1 %/100 rounds); still falling (-16 % in the last 100).
+  Yarn slid through crossings median 1.04 mm (friction run 0.43), max 3.0 mm; no yarns through each other; yarn strain 0.01 %.
+  BUT THE CUT PIECE COMES APART AT THE SIDES: persistent-interlooping unravel median 5.64 loop lengths, max 11.85 (friction run 0.97 / 2.0;
+  K's real sample ~1); loop-centre spacing +125 % (wale) / +128 % (course) interior median; surface A/L^2 0.0840 (over 1: 0.2515), plan 0.0347.
+  Reading: without friction the yarn slides out of the side loops of a finite 12 x 12 piece (Singal's frictionless cell has NO edges, so it
+  cannot unravel); the interior numbers are not usable as a garter area. VERDICT: friction-free relaxation is NOT viable for the finite cut
+  piece (it fails K's ~1 loop unravel and the structure); friction stays (mu 0.5, Xiong 2026). Kept: friction holds most of the energy, so
+  the friction runs' "converged look" is friction-held. g-jersey-12 PUSHED 17:38 (-1216173859-k) WITH friction (production settings).
+  NEXT candidates for the friction-held garter: --macro (numerical, no physics change) at mu 0.5; the guided route itself (g-garter-12).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
