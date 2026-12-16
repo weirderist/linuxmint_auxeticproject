@@ -663,7 +663,7 @@ def energy_hvp(sim, kc, E, friction=True):
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
 # The same minimiser as shell_sim.make_fire, applied to the yarn energy _energy. The whole loop runs inside JAX (lax.scan, jitted once per array shape), so it runs on a GPU without a host
 # round trip per iteration; SciPy L-BFGS-B runs on the CPU and needs one host call per iteration. Used when SOLVER == 'fire' (relax_job --solver fire); L-BFGS stays the default and is unchanged.
-SOLVER = 'lbfgs'          # 'lbfgs' (default) or 'fire'
+SOLVER = 'lbfgs'          # 'lbfgs' (default), 'fire' or 'tr' (trust-region Newton-Krylov, 2026-12-16)
 FIRE_CHUNK = 200          # steps per jitted call (UNSOURCED numerical choice)
 FIRE_MAXIT = 20000         # step cap per relaxation round (UNSOURCED)
 FIRE_REBUILD = 1000        # most FIRE steps between rebuilds of the contact pair list (UNSOURCED; review 2026-11-27: one list for a whole 20000-step solve let yarns pass through each other)
@@ -747,6 +747,15 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
                     if gmax < gtol: conv = True; break          # converged WITH the rebuilt contact list
                     conv = False
                 res = type('R', (), dict(x=xf, fun=Ef, nit=done, message=('FIRE converged' if conv else 'FIRE step cap'), gmax=gmax, conv=conv))(); X = xf.reshape(-1, 3)
+            elif SOLVER == 'tr':          # 2026-12-16 (K: "build both, test them"): trust-region Newton-Krylov on exact JAX Hessian-vector products; same energy, same stop (max |grad| < 1e-6 EA)
+                ja = jax.tree_util.tree_map(jnp.asarray, args); F = _fire_fns(); free = 1.0 if fixed is None else (~np.asarray(fixed)).astype(float)
+                f = lambda x: tuple(np.asarray(v, float)*(1.0 if i == 0 else free) for i, v in enumerate(_vg(x, *ja)))          # grips: gradient and curvature rows zeroed, so they never move
+                hp = lambda x, w: free*np.asarray(F['hvp'](jnp.asarray(x), jnp.asarray(free*w), *ja), float)
+                lim = (step or CONTACT_STEP)*sim.R; drift = [False]          # one step <= lim (L2 >= any one vertex), and the pass stops once a vertex leaves the round's contact list (lim from x0), as the L-BFGS box
+                def cb(intermediate_result):
+                    if np.abs(intermediate_result.x - x0).max() >= 0.999*lim: drift[0] = True; raise StopIteration
+                res = minimize(f, x0, jac=True, hessp=hp, method='trust-krylov', callback=cb, options=dict(maxiter=maxiter, gtol=FIRE_GTOL_REL*max(EA, 1e-30), initial_trust_radius=0.1*lim, max_trust_radius=lim))
+                X = res.x.reshape(-1, 3); res.nit = int(res.nit) if (res.success or drift[0]) else max(int(res.nit), maxiter)          # failed without drifting = not converged (counted as the cap)
             else:
                 ja = jax.tree_util.tree_map(jnp.asarray, args)          # review 2026-12-12: once per solve, not per iteration (the corotation neighbourhoods are ~150 MB per 100k vertices)
                 f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *ja))

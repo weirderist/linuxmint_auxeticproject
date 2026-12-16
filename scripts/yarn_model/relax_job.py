@@ -269,7 +269,7 @@ def main():
     a.add_argument('--mu', type=float, required=True, help='yarn-yarn friction coefficient'); a.add_argument('--k-contact', type=float, required=True)
     a.add_argument('--perturb', type=float, default=YD.STANDARD['perturb'], help='out-of-plane symmetry-breaking amplitude, fraction of R (numerical device; standard in yarn_defaults.py)')
     a.add_argument('--outer', type=int, default=YD.STANDARD['outer']); a.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); a.add_argument('--seed', type=int, default=0)
-    a.add_argument('--solver', choices=['lbfgs', 'fire'], default='lbfgs', help='yarn minimiser: lbfgs (CPU, default) or fire (FIRE, GPU-friendly, 2026-11-27)')
+    a.add_argument('--solver', choices=['lbfgs', 'fire', 'tr'], default='lbfgs', help='yarn minimiser: lbfgs (CPU, default) or fire (FIRE, GPU-friendly, 2026-11-27)')
     a.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch (2026-11-27); acts only with --twist-live > 0 (relax_solver twist drive)')
     a.add_argument('--twist-dir', choices=['Z', 'S'], default='Z', help='twist direction (sign of the drive; which sign skews which way is not verified against a fabric yet)')
     a.add_argument('--twist-live', type=float, default=0.0, help='share of the twist that still acts, 0..1: a fold property to be fitted (UNSOURCED); 0 = off')
