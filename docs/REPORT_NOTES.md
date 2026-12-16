@@ -1920,6 +1920,16 @@ because of the folds unfolding flat at the connection with the bar")
   is too strong): it slows / limits it. Tracking is weak (116 of 526 built crossings lost), so the "between crossings" change (median 20.8 %,
   range -100..+299 %) is partly matching error. The tool prints totals only: D2 needs a PER-LOOP map (loop-length change by wale x course)
   to see a band gain and its even surround loss; to add when the first TM-band pattern (anas / random / 2 x 2 rib) has an unseeded result.
+- K 13:20 16 Dec: (1) migration must sit at a CONTROLLED, physical level (not "too intense"); it feeds the folds, strains and NPR, so it is
+  judged as one read-out among them, not maximised. (2) NEW ORDER AND DEADLINE: shell level PROPER first, then the yarn mesh level; done by
+  23 Dec (replaces the 18 Dec date). (3) K's pull question: does a pull behave like real knitted fabric (NPR wears out to PPR as the loops
+  elongate, loops migrate to avoid breaking, partial recovery on release with permanent plastic damage)?
+  ANSWER FROM THE CODE (stretch_test.py:22): the yarn pull is LOADING ONLY, rest lengths FIXED during the pull (no slip, plastic set or creep;
+  the fold's plastic set is kept as the start, line 150). It does: loop elongation and shape change, yarn sliding through crossings (free
+  positions; friction on), NPR -> PPR (seen in the seeded Anas bar pull: -0.05 at 10 % -> +0.05 at 50 %), break by --stop-at-break. It does
+  NOT do: unloading / release, hysteresis apart from friction, permanent plastic damage, recovery. So it cannot yet answer "partial recovery".
+  Needed for that: an unload path in stretch_test (grip back to 0 in steps) and a plastic law in the yarn during the pull (yield 1 % from the
+  cotton recovery data, line 191: 91 % recovery at 1 %, 74 % at 2 %), the yield already used in the fold stages.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
