@@ -1878,9 +1878,12 @@ because of the folds unfolding flat at the connection with the bar")
   only read for cells): it is NOT a geometric fold measure; judge out-of-plane shape from the geometry (surface vs plan area, curl) instead.
   NEXT: n1-garter-mu0-macro (mu 0 + --macro, same for every pattern) into the tr-test-2 slot (~12:15); pre-register shell-rule shrink and TM
   predictions for anas / random / liu before their N1 results land.
-- K DECISION (12:25 16 Dec): the TM-axis / shell-rule route goes in the report as an idea that was TRIED AND FAILED (shell-only rules, 1/6 on
-  new patterns, TM wale prediction against Liu 2010's courses). The target is unchanged: NPR, strains and folding that are REAL (unseeded,
-  measured against fabric data), nothing else counts as the result.
+- CORRECTION (12:30 16 Dec; the 12:25 entry overstated K): the TM axis is NOT failed. K: it is "genuinely useful": the TM axis shows in the
+  recorded strain maps and loop-length (migration) maps, and some shell rules point to it. Only IF it proves obsolete does it go in the report
+  as tried. Status: OPEN. Its unseeded use is as an OBSERVABLE, not a guide: do TM axes appear on their own in the unseeded (mu 0) strain and
+  loop-length maps (measure_migration.py, strain maps), and do they line up with the folds / NPR direction? The weak points stay recorded as
+  facts, not a verdict: shell rules 1/6 on new patterns; the seeded TM wale pull vs Liu 2010's courses. Target unchanged: NPR, strains and
+  folding that are REAL (unseeded, against fabric data).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
