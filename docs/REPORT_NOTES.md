@@ -1980,3 +1980,6 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 16 Dec ~19:50: frictionless checks fetched (measure_unravel.py, "persistent built interlooping" rule): n1-rib-mu0 side unravel median
   3.92 loop lengths (max 11.78); n1-seed-mu0 median 1.49 (max 1.94). Confirms the S4 rejection of mu 0. g-seed-12 pushed
   (auxetic-yarn-1216194644-k, guided, production args).
+- S5 16 Dec ~20:10: g-garter-12 (guided, mu 0.5) finished at the 400-round cap, NOT converged (E 6.30854 -> 6.30769 last round, all solver
+  passes hit maxiter). Surface: w 1.717, c 0.866, A/L^2 0.0419 (courses 3-8). Ratio over jersey needs g-jersey-12. Continuation
+  g-garter-12-c pushed (auxetic-yarn-1216201054-k, --resume, outer 800).
