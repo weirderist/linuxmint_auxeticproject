@@ -1838,6 +1838,11 @@ because of the folds unfolding flat at the connection with the bar")
   cap: 214 of 400 rounds (E 39.461 -> 32.876, last rounds -0.02 %/round, every pass 300c), checkpoint phase final k 214 (resumable). NOT
   continued with L-BFGS: held for the solver the A/B picks (K: trust-region first). Its kaggle.json workdir held BEL characters from an
   unescaped "\a" in a 15 Dec rewrite; fixed so fetch works.
+- (09:20 16 Dec, session 4) SOLVER A/B 1, tr (n1-garter-ab-tr, 2.1 h of solving from garter 900): ran clean ("solver switched lbfgs -> tr"),
+  16 rounds, E 5.99512 -> 5.96044 (-0.58 %): per ROUND 3.4 x the L-BFGS drop, per HOUR ~2.5 x LESS. Every pass ended on the contact-step bound
+  ('b', 9-36 iterations, none at the cap): tr finds a long descent but may move only 0.29 R per pass. Surface A/L^2 0.0425 unchanged; no folds.
+  REFINEMENT (be151d5): tr lists contacts further (skin +0.5 x 2R, TR_SKIN_EXTRA) and gets a 2 x step bound; n1-garter-ab-tr2 PUSHED 09:13
+  (-1216091321-k, 3 h cap). The L-BFGS reference (n1-garter-ab-lbfgs) lands ~11:00 for the per-hour comparison.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
