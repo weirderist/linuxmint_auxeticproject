@@ -1884,6 +1884,12 @@ because of the folds unfolding flat at the connection with the bar")
   loop-length maps (measure_migration.py, strain maps), and do they line up with the folds / NPR direction? The weak points stay recorded as
   facts, not a verdict: shell rules 1/6 on new patterns; the seeded TM wale pull vs Liu 2010's courses. Target unchanged: NPR, strains and
   folding that are REAL (unseeded, against fabric data).
+- K'S FINDING (12:35 16 Dec): "TM axis multiply foldability and auxeticity in my study". Recorded as hypothesis H-TM, to be TESTED on unseeded
+  results, never put in as an input: across patterns, more / stronger TM axes (loop_grade.py rule; wale_ / course_majority_mean) -> larger
+  fold amplitude (geometric: surface vs plan, curl) and more negative nu, along the TM direction. Pre-register per pattern (TM count, predicted
+  fold axis and NPR direction) BEFORE each unseeded result lands: anas (TM courses), liu half (16/24 TM wales), random 12 x 12 (rng 2026), and
+  the plain four. Open point to settle with K: jersey is all one type (every line "TM"), yet it does not fold or go auxetic, so H-TM must be
+  read for one-type lines inside a MIXED pattern (contrast with the neighbours); state the exact definition before scoring.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
