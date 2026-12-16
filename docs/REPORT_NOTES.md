@@ -1941,6 +1941,10 @@ because of the folds unfolding flat at the connection with the bar")
   break (stretch lane, --stop-at-break, course) -> nu vs Singal Supp. Table 12, area vs Singal, break force; Anas / Liu guided pulls exist
   (6.58, 6.59, 6.64) and are rerun on the same settings at the end. The mu 0 / --macro / tr experiments still decide the FINAL relaxation
   settings of the guided route (friction holds start states in it too).
+- (12:25 16 Dec, session 4) g-garter-12 PUSHED 12:20 (-1216122008-k; guided, N1 args minus --no-guide). SOLVER A/B 2 (tr, wide skin): 9
+  rounds in the 3 h cap, E 5.99512 -> 5.96009 (-0.58 %), the SAME drop per hour as tr test 1 (per round 1.8 x better, but each round costs
+  more: the wider list adds pairs) and still bound-limited ('b' every pass). L-BFGS (-1.14 %) stays ~2 x faster per wall-hour. VERDICT: tr
+  shelved; L-BFGS stays the CPU solver. Neither solver moved garter's area (0.0425). The final-relaxation question is friction / --macro.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
