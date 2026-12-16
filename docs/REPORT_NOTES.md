@@ -1983,3 +1983,6 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 16 Dec ~20:10: g-garter-12 (guided, mu 0.5) finished at the 400-round cap, NOT converged (E 6.30854 -> 6.30769 last round, all solver
   passes hit maxiter). Surface: w 1.717, c 0.866, A/L^2 0.0419 (courses 3-8). Ratio over jersey needs g-jersey-12. Continuation
   g-garter-12-c pushed (auxetic-yarn-1216201054-k, --resume, outer 800).
+- S5 16 Dec ~22:20: g-jersey-12 (guided) capped at 400, NOT converged (E 7.36681 -> 7.36517). Surface w 1.539, c 1.151, A/L^2 0.0481.
+  Provisional garter / jersey surface ratio (both unconverged) 0.0419 / 0.0481 = 0.87 (Singal 0.55: still OUT, same as no-guide 0.86).
+  -> S6 decision: --macro at mu 0.5 or research. g-jersey-12-c pushed (--resume, outer 800).
