@@ -1890,6 +1890,8 @@ because of the folds unfolding flat at the connection with the bar")
   fold axis and NPR direction) BEFORE each unseeded result lands: anas (TM courses), liu half (16/24 TM wales), random 12 x 12 (rng 2026), and
   the plain four. Open point to settle with K: jersey is all one type (every line "TM"), yet it does not fold or go auxetic, so H-TM must be
   read for one-type lines inside a MIXED pattern (contrast with the neighbours); state the exact definition before scoring.
+  DEFINITION CONFIRMED BY K (12:40): a TM axis is a one-type line (>= 75 % one loop type, loop_grade.py) that CONTRASTS with its neighbouring
+  lines (different majority type next to it). Jersey (no contrast anywhere) has none; scoring uses this definition only.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
