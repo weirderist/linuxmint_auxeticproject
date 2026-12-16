@@ -1856,6 +1856,9 @@ because of the folds unfolding flat at the connection with the bar")
 - (10:35 16 Dec, session 4) n1-garter-mu0 PUSHED 10:27 (-1216102742-k, mu 0, outer 1300). n1-rib-12-c FETCHED (900 rounds): E 4.637 (401) ->
   4.553 (800) -> 4.534 (900), -0.4 %/100 rounds (slowest of all; not converged). Surface A/L^2 0.0292 (unchanged from 400), ratio to the
   900-round jersey 0.59 (Singal 0.55 +-0.10: inside).
+- (10:55 16 Dec, session 4) n1-jersey-mu0 PUSHED 10:51 (-1216105123-k; the ratio needs jersey under the same frictionless protocol).
+  n1-anas-12-c FETCHED (900 rounds, PREDICTION): E 6.263 (401) -> 5.744 (800) -> 5.618 (900), -2.2 %/100 rounds (fastest-moving, far from
+  converged). Surface A/L^2 0.0479 -> 0.0450; plan 0.0401. No folds. NOT judged.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
