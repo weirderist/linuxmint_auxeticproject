@@ -116,3 +116,4 @@ CLAUDE_DONE_ARCHIVE.md
 
 # moved session / handover files (16 Dec): local only, never in git
 scripts/legacy/md/local/
+.claude/skills/
