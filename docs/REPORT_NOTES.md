@@ -1900,6 +1900,22 @@ because of the folds unfolding flat at the connection with the bar")
   the whole piece rolls (jersey). Predicts: fold amplitude grows with band width (1 x 1 flat, 2 x 2 and wider fold); peaks at one type's
   bands, valleys at the other's; plain 4 should NOT fold (jersey curls, garter / rib / seed compress flat). Scoring: TM axis = band of >= 2
   continuous same-type lines (each >= 75 % one type, loop_grade.py); band width and position per pattern pre-registered.
+- H-TM FORMAL DEFINITION (K 12:55, "governments" analogy: a TM axis taxes yarn from its surroundings and grows; the surroundings get smaller
+  loops, mostly evenly; jersey = everyone in power -> outward chain reaction -> the fabric "asks for more" = curl. K's evidence: strain maps of
+  the yarn mesh and shell, and yarn-movement colouring after relaxation).
+  D1 STRUCTURE: a TM axis is a band of >= 2 continuous same-type lines (wales or courses, each >= 75 % one loop type). Single alternating
+  lines (1 x 1 rib, garter) are balanced: no TM axis. Jersey: the whole piece is one band (no inverse band).
+  D2 MECHANISM (yarn draw, the "tax"): during relaxation yarn SLIDES through the crossings along each course (Poincloux 2018: total length
+  conserved, topology locked) INTO the loops of a TM band: loop length (yarn material per loop) rises in the band and falls in the loops
+  around it, the loss spread roughly evenly. Measured in the material coordinate (scripts/tools/measure_migration.py), not from rest lengths.
+  D3 SHAPE: the enlarged band bulges = fold peak (its type's side); the inverse band = valley; band width sets the fold amplitude; with no
+  inverse band (jersey) the draw has nowhere to stop and the edges roll = curl.
+  D4 FALSIFIERS (scored on unseeded runs, before reading the shape): (a) no loop-length rise in TM bands; (b) folds where there is no band;
+  (c) 1 x 1 rib / garter folding; (d) 1 x 1 -> 2 x 2 -> 3 x 3 rib not increasing in fold amplitude. Strain maps are the second read-out.
+  CONSEQUENCE FOR THE PROTOCOL: D2 needs yarn to SLIDE through crossings. At mu 0.5 friction resists exactly this sliding: a friction-held
+  start cannot pay the "tax", so no band grows and no fold forms. The mu 0 runs therefore test H-TM's mechanism directly (migration maps of
+  n1-*-mu0 before vs after). Local note: measure_migration.py needs scipy, which the laptop python lacks (analysis only, not a simulation:
+  install scipy in the scratchpad lib, as PyMuPDF).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
