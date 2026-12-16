@@ -1853,6 +1853,9 @@ because of the folds unfolding flat at the connection with the bar")
   no locks already), friction kept for the pulls (measured, real). Order (K: "find the solution"): (1) n1-garter-mu0 (garter 900 state, mu 0,
   outer 1300) next CPU slot; (2) tr test 2 running; (3) Hessian lowest modes (saddle or minimum), run on the mu 0 state (lagged friction
   distorts the Hessian); (4) if garter stays ~0.85 at mu 0: a Singal-type periodic single-cell model with our yarn; (5) twist energy (sourced GJ).
+- (10:35 16 Dec, session 4) n1-garter-mu0 PUSHED 10:27 (-1216102742-k, mu 0, outer 1300). n1-rib-12-c FETCHED (900 rounds): E 4.637 (401) ->
+  4.553 (800) -> 4.534 (900), -0.4 %/100 rounds (slowest of all; not converged). Surface A/L^2 0.0292 (unchanged from 400), ratio to the
+  900-round jersey 0.59 (Singal 0.55 +-0.10: inside).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
