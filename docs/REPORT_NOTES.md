@@ -3,8 +3,13 @@
 What changed and what was found since the studyv2 books (built 27 Nov 2026, `Sources/studyv2`). Study/ and studyv2/ are K's and are not edited.
 Every number below was measured in this project unless a source is named. UNSOURCED = a value chosen by us with no source. Sources: SOURCES.md.
 
-## 0. SUMMARY FOR THE REPORT (state 2026-12-15 evening, session 3; kept current; details in the sections cited)
-- HEADLINE CLAIM (K, 15 Dec; replaces the older "reproduce one published auxetic knit"): THE MODEL REPRODUCES ANY KNIT / PURL PATTERN
+## 0. SUMMARY FOR THE REPORT (state 2026-12-16, session 4; kept current; details in the sections cited)
+- GOAL (K, 16 Dec 13:40; REPLACES the 15 Dec N1 claim below): for any judge input (stitch matrix, yarn count, TPI, CPI, WPI) the most accurate
+  simulated yarn mesh, yarn-length-change colouring, strain colouring on the mesh, strain and Poisson's-ratio graphs from force 0 to the first
+  yarn break, and the force at break per count / CPI / WPI config. "Unseeded" = no data for a specific fabric from papers (no Miura seed from
+  measured geometry, no paper's relaxed answer); the SHELL GUIDE IS PART OF THE METHOD (computed from the same inputs). Papers only validate:
+  Singal 2024 plain patterns (area, nu), Anas 2022 Fig. 14, Liu 2010, Hu 2011. Deadline 23 Dec. Session 4 log: 6.63 (end of file).
+- (history) HEADLINE CLAIM (K, 15 Dec; replaced 16 Dec): THE MODEL REPRODUCES ANY KNIT / PURL PATTERN
   NATURALLY: one protocol for every pattern (N1, 6.63: the same yarn inputs, one shared flat start, no shell guide, no seed, no measured relaxed
   CPI / WPI, straight rest yarn), geometry and Poisson's ratio from relaxation and the pull alone. Evidence: plain patterns vs Singal 2024
   cotton (size, Poisson's ratio), Anas / Liu auxetic as PREDICTIONS, a random pattern, start and noise independence. Every result below that
