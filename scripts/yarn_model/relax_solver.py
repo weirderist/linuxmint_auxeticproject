@@ -594,7 +594,7 @@ def permanent(sim, eps_y=0.0, a_creep=0.0, cap=0.0, bend=True):
     return mx
 
 def near_pairs(sim, off, skin=None, skip=6, pad=8192):          # yarn id = y.origin when set (the pieces of a yarn cut by stretch_test stay one yarn: two broken ends are never a contact pair), else the list index
-    if skin is None: skin = 1.5 if OUTER is None else max(1.5, OUTER[0]/sim.R + 0.5)          # listed out to 2 r_out + R: with moves bounded by CONTACT_STEP no outer contact is missed
+    if skin is None: skin = (1.5 if OUTER is None else max(1.5, OUTER[0]/sim.R + 0.5)) + (TR_SKIN_EXTRA if SOLVER == 'tr' else 0.0)          # 2026-12-16: tr lists further (TR_SKIN_EXTRA), so its passes may move further before a rebuild; more pairs never miss a contact          # listed out to 2 r_out + R: with moves bounded by CONTACT_STEP no outer contact is missed
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[getattr(y, 'origin', k)]*len(y.X) for k, y in enumerate(sim.yarns)])
     pr = cKDTree(P).query_pairs(skin*2*sim.R, output_type='ndarray')
     keep = (yid[pr[:, 0]] != yid[pr[:, 1]]) | (np.abs(pr[:, 0] - pr[:, 1]) > skip); pr = pr[keep]
@@ -722,11 +722,13 @@ def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None, fixed=None):
 # The contact list holds the pairs closer than 1.5 x 2R = 3R and is fixed during one solve. With every coordinate of a vertex moving at most R/(2 sqrt 3), a pair that is NOT listed
 # stays farther than 3R - 2R/2 = 2R, so no contact is missed. Without the bound a large move takes yarns through each other (measured 2026-12-04: moves of 15 R per solve in the shell fold).
 CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geometry)
+TR_SKIN_EXTRA = 0.5          # tr only (2026-12-16, A/B 1: every tr pass stopped on the 0.29 R bound): list skin +0.5 (x 2R) -> step bound (0.5 + 0.5)/sqrt(3) R, 2 x (UNSOURCED numerical choice)
 
 def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=None):
     """Minimise positions at fixed rest lengths. Contact pairs are rebuilt between rounds (positions move). fixed: boolean mask over the 3N coordinates held where they are (grips); both solvers."""
     if fixed is None and BAR_FIXED is not None: fixed = BAR_FIXED
     if fixed is not None and MACRO: raise ValueError('fixed coordinates are not supported with MACRO')
+    if SOLVER == 'tr' and not MACRO: step = (step or CONTACT_STEP) + TR_SKIN_EXTRA/np.sqrt(3.0)          # matches near_pairs' wider tr skin (each extra 2R of skin = R per vertex)
     EA, EI = bend_stiffness(sim, E); sim.last_converged = False; sim.last_its = []          # 2026-12-15: per pass (iterations, hit maxiter, a vertex on the step bound), logged by shell_fold; no effect
     for r in range(rounds):
         off, seg, tri, l0, lbar = pack(sim); pairs, pm, npair = near_pairs(sim, off); kb0 = baseline_curvature(sim, tri); sa = shell_args(sim)
