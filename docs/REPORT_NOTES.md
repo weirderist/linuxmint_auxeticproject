@@ -1890,8 +1890,16 @@ because of the folds unfolding flat at the connection with the bar")
   fold axis and NPR direction) BEFORE each unseeded result lands: anas (TM courses), liu half (16/24 TM wales), random 12 x 12 (rng 2026), and
   the plain four. Open point to settle with K: jersey is all one type (every line "TM"), yet it does not fold or go auxetic, so H-TM must be
   read for one-type lines inside a MIXED pattern (contrast with the neighbours); state the exact definition before scoring.
-  DEFINITION CONFIRMED BY K (12:40): a TM axis is a one-type line (>= 75 % one loop type, loop_grade.py) that CONTRASTS with its neighbouring
-  lines (different majority type next to it). Jersey (no contrast anywhere) has none; scoring uses this definition only.
+  DEFINITION (K 12:45, replaces the 12:40 "contrast" wording, which K corrected): TM = CONTROL / DOMINANCE, not contrast. Lines (wales or
+  courses) of the same type that run CONTINUOUSLY side by side are dominant and control the local shape. Jersey: every line the same -> all
+  dominant -> the one-type wales / courses invoke the curl (and creep) rules -> single jersey curls. A mixed pattern: two or more continuous
+  same-type lines form a TM axis = a fold PEAK; the inverse-type band beside it = the VALLEY (accordion). 1 x 1 rib (and garter by the same
+  token): every line is single and balanced by its opposite neighbour -> the stable repeat gives good, flat structure (no curl, no fold).
+  Physical reading (session 4, to be checked against K's maps): each one-type line carries a curl moment of its type's sign; over a 1-line
+  repeat the moments cancel (flat, compressed), over a band of >= 2 lines they add (the band curls: peak or valley), with no opposite band
+  the whole piece rolls (jersey). Predicts: fold amplitude grows with band width (1 x 1 flat, 2 x 2 and wider fold); peaks at one type's
+  bands, valleys at the other's; plain 4 should NOT fold (jersey curls, garter / rib / seed compress flat). Scoring: TM axis = band of >= 2
+  continuous same-type lines (each >= 75 % one type, loop_grade.py); band width and position per pattern pre-registered.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
