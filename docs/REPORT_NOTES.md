@@ -1976,3 +1976,7 @@ because of the folds unfolding flat at the connection with the bar")
   cancelling them (-1215155758-k, -1215155921-k); the 13:02 runs continue and their records were restored. n1-seed-12 (-1215160243-k) and
   n1-anas-12 (-1215160412-k) pushed into the freed slots. Still queued for session 4: n1-random-12, n1-jersey-12-s1 (T2), n1-jersey-12-wide,
   n1-garter-12-wide (T1), n1-liu-24.
+
+- S5 16 Dec ~19:50: frictionless checks fetched (measure_unravel.py, "persistent built interlooping" rule): n1-rib-mu0 side unravel median
+  3.92 loop lengths (max 11.78); n1-seed-mu0 median 1.49 (max 1.94). Confirms the S4 rejection of mu 0. g-seed-12 pushed
+  (auxetic-yarn-1216194644-k, guided, production args).
