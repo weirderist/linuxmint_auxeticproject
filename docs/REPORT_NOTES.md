@@ -1986,3 +1986,5 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 16 Dec ~22:20: g-jersey-12 (guided) capped at 400, NOT converged (E 7.36681 -> 7.36517). Surface w 1.539, c 1.151, A/L^2 0.0481.
   Provisional garter / jersey surface ratio (both unconverged) 0.0419 / 0.0481 = 0.87 (Singal 0.55: still OUT, same as no-guide 0.86).
   -> S6 decision: --macro at mu 0.5 or research. g-jersey-12-c pushed (--resume, outer 800).
+- S5 17 Dec ~02:30: g-rib-12 (guided) capped at 400, NOT converged (E 4.77246 -> 4.77194). Surface w 1.191, c 1.191, A/L^2 0.0302.
+  Provisional rib / jersey 0.0302 / 0.0481 = 0.63 (no-guide 0.59). g-rib-12-c pushed (--resume, outer 800).
