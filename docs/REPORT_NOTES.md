@@ -1862,6 +1862,10 @@ because of the folds unfolding flat at the connection with the bar")
 - (11:10 16 Dec, session 4) n1-rib-mu0 PUSHED 11:03 (-1216110339-k). SOLVER A/B REFERENCE (n1-garter-ab-lbfgs, same 3 h cap): 143 rounds,
   E 5.99512 -> 5.92700 (-1.14 %) vs tr test 1: 16 rounds, -0.58 %. MEASURED: L-BFGS ~2.0 x the energy drop per wall-hour (tr 3.4 x per
   round). Both: surface A/L^2 0.0425 unchanged, no folds. tr test 2 (wide skin) decides whether tr catches up.
+- (11:20 16 Dec, session 4) n1-seed-12-c FETCHED (900 rounds): E 5.515 (401) -> 5.224 (800) -> 5.183 (900), -0.8 %/100 rounds. Surface
+  A/L^2 0.0419 -> 0.0431 (ROSE), ratio to the 900-round jersey 0.87 (Singal 0.79 +-0.10: inside, near the edge). n1-seed-mu0 PUSHED 11:16
+  (-1216111610-k). WITH FRICTION, 900 rounds (none converged): garter 0.86 (out), rib 0.59 (in), seed 0.87 (in). All four plain patterns now
+  relax frictionless from their 900-round states.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
