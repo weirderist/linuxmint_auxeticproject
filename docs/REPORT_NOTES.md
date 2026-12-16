@@ -1960,6 +1960,8 @@ because of the folds unfolding flat at the connection with the bar")
   piece (it fails K's ~1 loop unravel and the structure); friction stays (mu 0.5, Xiong 2026). Kept: friction holds most of the energy, so
   the friction runs' "converged look" is friction-held. g-jersey-12 PUSHED 17:38 (-1216173859-k) WITH friction (production settings).
   NEXT candidates for the friction-held garter: --macro (numerical, no physics change) at mu 0.5; the guided route itself (g-garter-12).
+- (17:55 16 Dec) n1-jersey-mu0 CONFIRMS: E 5.869 -> 1.258 (-79 %); unravel strict median 5.69 loop lengths (max 11.8): the frictionless cut
+  piece comes apart the same way. g-rib-12 PUSHED 17:51 (-1216175119-k, guided, friction).
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
