@@ -1829,6 +1829,11 @@ because of the folds unfolding flat at the connection with the bar")
   -33 %, so garter V1 FAILS unless the slow creep changes direction (judgement, recorded before jersey-c lands). Run's own check FAILED:
   interior course spacing -21.8 % (Munden band 10 %, a JERSEY band). Unravel median 1.52 loop lengths (was 0.97). No fold cells.
   SOLVER NOTE: at ~1 %/100 rounds the 1e-6 stall rule is thousands of rounds away; more rounds of the same pass are not a plan.
+- (06:10 16 Dec, session 4) SOLVERS (K: "build both, test them"): --solver tr (trust-region Newton-Krylov, e637a37) and resume solver switch
+  (24ee896). A/B from the garter 900-round state, 3 h cap each: n1-garter-ab-tr PUSHED 06:04 (CPU, -1216060439-k), n1-garter-ab-lbfgs (CPU,
+  next slot), n1-garter-12-fire (GPU, when K has the quota). n1-jersey-12-c FETCHED (900 rounds): STILL NOT CONVERGED (E 6.490 (401) ->
+  6.056 (800) -> 5.951 (900), -1.7 %/100 rounds). Surface A/L^2 0.0520 -> 0.0493 (-5 %); plan 0.0457 -> 0.0397 (rolling up more). Interim
+  ratios over the new jersey: garter 0.0425/0.0493 = 0.86 (out), rib/seed pending their 900-round states. No fold cells.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
