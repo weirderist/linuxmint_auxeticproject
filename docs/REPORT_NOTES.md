@@ -1866,6 +1866,18 @@ because of the folds unfolding flat at the connection with the bar")
   A/L^2 0.0419 -> 0.0431 (ROSE), ratio to the 900-round jersey 0.87 (Singal 0.79 +-0.10: inside, near the edge). n1-seed-mu0 PUSHED 11:16
   (-1216111610-k). WITH FRICTION, 900 rounds (none converged): garter 0.86 (out), rib 0.59 (in), seed 0.87 (in). All four plain patterns now
   relax frictionless from their 900-round states.
+- (12:00 16 Dec, session 4) WHOLE-PROJECT READ (K: shell rules, TM axis, auxetic_ws; read-only agent). auxetic_ws holds staging only (12 local
+  shell runs, 2 shell2 batches, 226 kaggle_yarn push records), no lost results. Shell rules (shell2, 1310 runs): shrink along courses / wales
+  from how one-type the wales / courses are (CV R2 0.61 / 0.63; 66-74 % success on 299 unseen runs) but FAILED the 3-new-pattern test (1/6)
+  and are shell-only: usable only as PRE-REGISTERED outside predictions, never as a guide. Boundary drive 2k|cos 2a| (6.32, Knittel 2015):
+  zigzags near 45 deg get ~0.3 of the drive -> one-way folds or flat is physical. TM-axis pulls: all seeded (Liu half wale nu -0.21 at 5 %;
+  Liu 2010 says courses only). NO unseeded NPR exists yet; every earlier NPR (Anas bar pull -0.05 to -0.08) is shell-guided.
+  EVIDENCE FOR THE PLAN: 6.8 (8 x 8): at mu 0 flat and side-roll starts reached the SAME curl; at mu 0.5 the flat start stayed held. Large
+  flat starts stay flat (32 x 32), curl ~10 x short, friction only half of it; --macro (three large-scale bending modes as variables, L-BFGS)
+  let curl develop and is NOT in N1. CAVEAT ON "NO FOLD CELLS": under --no-guide the fold-cell count is shell bookkeeping (the shell run is
+  only read for cells): it is NOT a geometric fold measure; judge out-of-plane shape from the geometry (surface vs plan area, curl) instead.
+  NEXT: n1-garter-mu0-macro (mu 0 + --macro, same for every pattern) into the tr-test-2 slot (~12:15); pre-register shell-rule shrink and TM
+  predictions for anas / random / liu before their N1 results land.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
