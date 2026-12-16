@@ -1834,6 +1834,10 @@ because of the folds unfolding flat at the connection with the bar")
   next slot), n1-garter-12-fire (GPU, when K has the quota). n1-jersey-12-c FETCHED (900 rounds): STILL NOT CONVERGED (E 6.490 (401) ->
   6.056 (800) -> 5.951 (900), -1.7 %/100 rounds). Surface A/L^2 0.0520 -> 0.0493 (-5 %); plan 0.0457 -> 0.0397 (rolling up more). Interim
   ratios over the new jersey: garter 0.0425/0.0493 = 0.86 (out), rib/seed pending their 900-round states. No fold cells.
+- (08:15 16 Dec, session 4) n1-garter-ab-lbfgs PUSHED 08:01 (-1216080147-k, 3 h cap; the A/B reference). n1-liu-24 ended at Kaggle's 12 h
+  cap: 214 of 400 rounds (E 39.461 -> 32.876, last rounds -0.02 %/round, every pass 300c), checkpoint phase final k 214 (resumable). NOT
+  continued with L-BFGS: held for the solver the A/B picks (K: trust-region first). Its kaggle.json workdir held BEL characters from an
+  unescaped "\a" in a 15 Dec rewrite; fixed so fetch works.
 
 ### 6.64 Anas bar pulls with the OLD (shell-guided, seeded) pipeline: the baseline the natural protocol N1 must match without seeds (session 3, 16:10 15 Dec)
 - Poisson's ratio (Anas protocol, scratchpad nu_at.py) at grip strain 10 / 20 / 30 / 40 / 50 %:
