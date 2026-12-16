@@ -1991,3 +1991,5 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 17 Dec ~04:40: g-garter-12-c capped at 800, NOT converged (E 6.308 -> 5.900 over 400 rounds, still ~1.2e-3/round, every pass at
   maxiter). Surface A/L^2 0.0419 -> 0.0406 (w 1.705, c 0.843): shape barely moves while energy falls. FOR S6: L-BFGS creep is not reaching
   the stall rule on 12 x 12; decide --macro / solver change rather than more blind continuations. g-garter-12-c2 pushed (outer 1200).
+- S5 17 Dec ~05:25: g-seed-12 (guided) capped at 400, NOT converged (E 5.53478 -> 5.53332). Surface w 2.053, c 1.136, A/L^2 0.0428.
+  Provisional seed / jersey 0.0428 / 0.0481 = 0.89 (no-guide 0.87). g-seed-12-c pushed (--resume, outer 800).
