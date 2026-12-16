@@ -1988,3 +1988,6 @@ because of the folds unfolding flat at the connection with the bar")
   -> S6 decision: --macro at mu 0.5 or research. g-jersey-12-c pushed (--resume, outer 800).
 - S5 17 Dec ~02:30: g-rib-12 (guided) capped at 400, NOT converged (E 4.77246 -> 4.77194). Surface w 1.191, c 1.191, A/L^2 0.0302.
   Provisional rib / jersey 0.0302 / 0.0481 = 0.63 (no-guide 0.59). g-rib-12-c pushed (--resume, outer 800).
+- S5 17 Dec ~04:40: g-garter-12-c capped at 800, NOT converged (E 6.308 -> 5.900 over 400 rounds, still ~1.2e-3/round, every pass at
+  maxiter). Surface A/L^2 0.0419 -> 0.0406 (w 1.705, c 0.843): shape barely moves while energy falls. FOR S6: L-BFGS creep is not reaching
+  the stall rule on 12 x 12; decide --macro / solver change rather than more blind continuations. g-garter-12-c2 pushed (outer 1200).
