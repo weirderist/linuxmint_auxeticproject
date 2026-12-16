@@ -647,10 +647,12 @@ def main():
             else: sys.exit('--resume: the run used --rules %s, which is not found here; give --rules with that model' % old['rules'])
         for k in took: setattr(g, k, old[k])
         if took: print('resume: settings taken from the run (not given on the command line): %s' % ', '.join('%s=%r' % (k, old[k]) for k in took), flush=True)
-        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'solver', 'fire_stage_steps', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'E', 'no_guide') if k in old and old[k] != getattr(g, k) and k != 'rules']
+        diff = [k for k in ('contact_law', 'tpi', 'outer_k','stages', 'blocked_frac', 'stage_iter', 'stage_rounds', 'stage_shell_w', 'shell_w', 'sign', 'gain', 'ref_scale', 'rules', 'rules_weight', 'yield_strain', 'creep_tau', 'hours', 'strain_limit', 'set_cap', 'spacing_tol', 'fold_to', 'outer', 'maxiter', 'no_preclear', 'settle_rounds', 'contact_outer', 'outer_pct', 'outer_stiff', 'edges', 'stage_strain_max', 'warp_kx', 'warp_ky', 'corotate', 'table', 'bend_scale', 'yield_bending', 'capstan_slip', 'E', 'no_guide') if k in old and old[k] != getattr(g, k) and k != 'rules']
         if 'bend_friction' not in old: old['bend_friction'] = 0.0          # runs before 2026-12-10 had none
         diff += [k for k in ('ref_inplane', 'lock_wale_cN', 'lock_course_cN', 'bend_friction', 'friction_frame') if old.get(k) != getattr(g, k)]          # 2026-12-09: absent in older runs = None = off
         if bool(old.get('rules')) != bool(g.rules): diff.append('rules')
+        sw = [k for k in ('solver', 'fire_stage_steps') if k in old and old[k] != getattr(g, k)]          # 2026-12-16 (K: FIRE only): a solver switch on resume changes the minimiser, not the energy; logged
+        if sw: print('resume: solver switched: %s' % ', '.join('%s %r -> %r' % (k, old[k], getattr(g, k)) for k in sw), flush=True)
         if diff: sys.exit('--resume with other settings than the run was started with: %s' % ', '.join(diff))
     if os.path.exists(marker):
         if not g.resume and not g.build_only and any(os.path.exists(os.path.join(g.out, f)) for f in ('fold_checkpoint.npz', 'relaxed_axis.csv')): sys.exit('%s already holds a fold; never overwritten (use --resume to continue it)' % g.out)
