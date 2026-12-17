@@ -2048,3 +2048,8 @@ because of the folds unfolding flat at the connection with the bar")
   seed / jersey 0.92. Side unravel median 1.91, max 3.06 loop lengths: the SAME problem as garter (energy into the free sides). HELD for
   S6 physics (not resumed). Pattern: jersey 0.94 and rib 1.01 hold; garter 2.48 and seed 1.91 unravel - the two patterns with purl
   COURSES (garter) / alternating knit-purl along the course (seed): a lead for S6.
+- S5 17 Dec ~13:20: RIB CONVERGED (second plain pattern): g-rib-12-pn2 stopped at round 3963 by the stall rule (dE 4.2e-8 per round,
+  max over the last 20 rounds 4.9e-8 < 1e-6), 764 rounds, no OOM. E 4.22172. Surface A/L^2 0.0300 (w 1.176, c 1.199), plan 0.0303
+  (flat, as a balanced 1x1 rib should be). Rib / jersey (both converged) = 0.0300 / 0.0479 = 0.63. Side unravel median 1.01, max 1.99.
+  READY FOR PULL (S6 designs pulls: course, --pull-ties selvedge, step 0 settled, every step converged).
+  Converged so far: jersey (g-jersey-12-pn3), rib (g-rib-12-pn2). Held for S6 side physics: garter (g-garter-12-pn2), seed (g-seed-12-pn).
