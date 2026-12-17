@@ -2202,3 +2202,11 @@ because of the folds unfolding flat at the connection with the bar")
   far (not the full curve). ARTEFACT: grip 0.30-0.65 force 2000-3500 N with E up to 445 (else ~7.5) and yarn strain 0.02 % = a transient jam
   (energy in contact / bending, not tension); those points must be excluded from the nu fit and checked. CONTINUED as pa-t-jersey-12-course-c
   (--resume --max-strain 40 --step 0.2, auxetic-yarn-1218003514-k). Rolled-gauge caveat: a held-flat (Singal) specimen is the fair test (S7).
+- S6 18 Dec ~00:40 JUDGED t-random-12 (pn FROM THE START through the shell stages, no L-BFGS stage job: the web UI path WORKS, no error):
+  CONVERGED by the stall rule at round 4566 (E 9.13668 @1 -> 7.36992; dE 0 over the last 29 rounds; 10033 s = 2.2 s / round). SURFACE
+  A/L^2 0.0401 (random / jersey 0.84; no Singal value for a random matrix), plan 0.0244 (plan / surface 0.61: not flat). Sides hold
+  (unravel strict median 0.00, max 0.22). Interior loop spacing wale +10.8 %, course +12.1 % (Munden 10 %). Edge curl after removing the
+  rigid turn (152 deg): top -2.45 R, bottom -2.60 R, sides -5.44 R (small). H-TM (pre-registered: at most a small peak along wales 7-8,
+  else no systematic fold): no systematic edge curl; the per-wale fold test (peak at cols 7-8) is NOT done yet (S7: width_split --fold /
+  per-wale height). deliverables written (t-random-12/deliverables). PUSHED pa-t-random-12-course (--align --max-strain 40,
+  auxetic-yarn-1218003749-k).
