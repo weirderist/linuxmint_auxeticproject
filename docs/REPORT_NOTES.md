@@ -2313,3 +2313,7 @@ because of the folds unfolding flat at the connection with the bar")
   segments at 0.17-0.30 of the gauge (mid-gauge side of the near half, not at a jaw). Before the break: tape +678 % (the tape region opens
   far more than the grip strain: the slack sits in the middle), plan width -80 %. Singal-protocol nu 0.176 (course; no benchmark for a
   random matrix). deliverables t-random-12/deliverables. PUSHED pa-t-anas-12-wale (--align --step 0.02) for the break-force table.
+- S6 18 Dec ~04:08 JUDGED pa-t-random-12-wale (--align, --step 0.02): 57 steps ALL converged, 45 of 55 balanced; FIRST BREAK at grip 0.994
+  (interpolated to 7 %): 46.4 N, 20 segments at 0.03-0.30 of the gauge (inside the gauge, near half; not at a jaw). Before the break: tape
+  +117 %, plan width -12 %. Singal-protocol nu 0.124 (wale). Random break forces: course 15.0 N, wale 46.4 N. PUSHED pa-t-rib-12-course
+  (--align; replaces the unaligned p-t-rib-12-course2 with 28 unconverged steps).
