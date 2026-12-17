@@ -2326,3 +2326,6 @@ because of the folds unfolding flat at the connection with the bar")
 - S6 18 Dec ~04:50 FETCHED t-jersey-12-bar (stage job, bars: 671 + 678 points of the end columns held flat): stages ran (stage 2 E 13726,
   shell rms 8.9 R: the shell guide pulls against the bars), round 20 E 13.30 (unbarred t-jersey-12 7.86 at the stall), SURFACE A/L^2
   0.0484, plan 0.0242 (still rolled between the bars). CONTINUED t-jersey-12-bar-pn (pn, outer 6000, same args + --resume, auxetic-yarn-1218044707-k).
+- S6 18 Dec ~05:18 JUDGED t-jersey-12-bar-pn: CONVERGED by the stall rule at round 451 (E 13.2846 @21 -> 13.1305; 1360 s, 3.0 s / round
+  pn CPU). End columns held flat (bars). SURFACE A/L^2 0.0460, plan 0.0327 (unbarred t-jersey-12-pn: 0.0479 / 0.0207 rolled): the bars
+  keep the piece much flatter. Sides hold (unravel max 0.03). Course pull next (grip 2 = the bar columns).
