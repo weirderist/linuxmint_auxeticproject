@@ -2196,3 +2196,9 @@ because of the folds unfolding flat at the connection with the bar")
   caveat). Before the break: tape +484 %, plan width -58 % (network -59 %, folds opening -13 %). Singal protocol nu 0.098 (Singal rib
   0.21 +-0.15): INSIDE the band. deliverables (t-rib-12-pn/deliverables): mesh, yarn-length change, strain, graphs, break_force.md.
   PUSHED pa-t-anas-12-course (--align, auxetic-yarn-1218000956-k).
+- S6 18 Dec ~00:35 FETCHED pa-t-jersey-12-course (--align: "turned rigidly by 49.4 deg", the fix works on Kaggle): 100 steps ALL converged,
+  reached the --max-strain 5 SAFETY STOP with NO break: the rolled jersey's gauge (clamp centroid distance) is only 1.84 mm, so grip 5 =
+  9 mm of travel; force 2.2 N, largest yarn strain 0.22 %, tape eps_long +103 %, nu +0.155 at the end (rising), Singal-protocol nu 0.073 so
+  far (not the full curve). ARTEFACT: grip 0.30-0.65 force 2000-3500 N with E up to 445 (else ~7.5) and yarn strain 0.02 % = a transient jam
+  (energy in contact / bending, not tension); those points must be excluded from the nu fit and checked. CONTINUED as pa-t-jersey-12-course-c
+  (--resume --max-strain 40 --step 0.2, auxetic-yarn-1218003514-k). Rolled-gauge caveat: a held-flat (Singal) specimen is the fair test (S7).
