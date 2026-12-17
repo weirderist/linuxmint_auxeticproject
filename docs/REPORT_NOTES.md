@@ -2308,3 +2308,8 @@ because of the folds unfolding flat at the connection with the bar")
 - S6 18 Dec ~03:42 PUSHED t-jersey-12-bar (auxetic-yarn-1218034038-k): the jersey relaxation with its end COLUMNS held flat as knit
   (shell_fold --bar-ends course --bar-rows 2, K's rigid-bar rule of 14 Dec, 6.39), stage job L-BFGS --outer 20, --edges turns; then a pn
   resume and a course pull with --grip 2 (the same columns): the fair jersey course pull (ghost C 6, S6 jersey artefact).
+- S6 18 Dec ~03:50 JUDGED pa-t-random-12-course (--align 166.0 deg): gauge 10.90 mm, 84 steps, 71 converged, ALL 82 loaded steps
+  balanced. Force < 2 N to grip 2.0 (unfolding), 4.1 N at 2.8, 14.1 N at 3.2; FIRST BREAK at grip 3.31 (interpolated to 7 %): 15.0 N, 20
+  segments at 0.17-0.30 of the gauge (mid-gauge side of the near half, not at a jaw). Before the break: tape +678 % (the tape region opens
+  far more than the grip strain: the slack sits in the middle), plan width -80 %. Singal-protocol nu 0.176 (course; no benchmark for a
+  random matrix). deliverables t-random-12/deliverables. PUSHED pa-t-anas-12-wale (--align --step 0.02) for the break-force table.
