@@ -2317,3 +2317,9 @@ because of the folds unfolding flat at the connection with the bar")
   (interpolated to 7 %): 46.4 N, 20 segments at 0.03-0.30 of the gauge (inside the gauge, near half; not at a jaw). Before the break: tape
   +117 %, plan width -12 %. Singal-protocol nu 0.124 (wale). Random break forces: course 15.0 N, wale 46.4 N. PUSHED pa-t-rib-12-course
   (--align; replaces the unaligned p-t-rib-12-course2 with 28 unconverged steps).
+- S6 18 Dec ~04:18 JUDGED pa-t-seed-12-course (--align 53.6 deg; replaces the cancelled misaligned run): gauge 17.18 mm, 82 steps, 53
+  converged, ALL 80 loaded steps balanced. Force < 1.3 N to grip 1.6; load drops without breaks at 2.28 -> 2.36 (14.0 -> 6.2 N, loop slip);
+  FIRST BREAK at grip 2.644 (interpolated to 7 %): 23.6 N, 305 segments at once at -0.002-0.06 of the gauge = AT THE NEAR JAW (a jaw
+  break, caveat). Before the break: tape +261 %, plan width -65 %. Singal-protocol nu 0.154 vs Singal seed 0.44 +-0.15: OUT (low).
+  COURSE nu vs Singal so far (aligned pulls): rib 0.098 (0.21, IN), garter 0.233 (0.56, OUT low), seed 0.154 (0.44, OUT low), jersey
+  pending (t-jersey-12-bar). Pattern: the model's course nu is LOW for all three, ~0.3-0.5 x Singal for garter / seed.
