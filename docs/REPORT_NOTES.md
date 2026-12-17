@@ -2154,3 +2154,8 @@ because of the folds unfolding flat at the connection with the bar")
   3.70); only the two free corner yarn ends hang out (deliverables/mesh.png). Interior loop spacing: course +26 % (beyond Munden's 10 %).
   Garter / rib = 0.0407 / 0.0298 = 1.37 (Singal: both 0.55 of jersey, so ~1): ratios over jersey wait for t-jersey-12-pn. PUSHED
   p-t-garter-12-course (-1217204409-k).
+- S6 17 Dec ~20:50 JUDGED t-jersey-12-pn: CONVERGED by the stall rule at round 1357 (E 8.67792 @21 -> 7.85649). SURFACE A/L^2 0.0479
+  (S5 0.0479), plan 0.0207: ROLLED (curl, as pre-registered for jersey). Sides hold: unravel strict median 0.01, max 1.09.
+  RATIOS OVER JERSEY (same protocol, all converged, edges intact) vs Singal 2024 cotton (+-0.10): RIB 0.62 (Singal 0.55: INSIDE);
+  GARTER 0.85 (Singal 0.55: OUTSIDE, too little compression; S5 0.76 was helped by unravelling). Seed waits. Garter = the correction-round
+  candidate (S9 plan). PUSHED p-t-jersey-12-course.
