@@ -266,12 +266,23 @@ def knit_edges(sim, W):
       selvedge  course k and k+1 joined at alternating sides (k even: right ends, k odd: left ends), L = pi/2 x their distance (a half-circle turn; geometric assumption)
       bind-off  neighbouring loop heads of the top course (highest vertex in each x-bin of width W), L = their built distance
       cast-on   neighbouring sinker loops of the bottom course (lowest vertex in each x-bin centred on x = k W), L = their built distance
+    With selvedge TURN yarns in the sim (selvedge_turns, --edges turns, S6 2026-12-17) the selvedge entries are instead two short welds per turn (course end -> turn start,
+    turn end -> next course end; L = their built gap 2R), listed first in turn order (2 per course pair; bind-off and cast-on unchanged).
     Returns (i, j, L) as numpy arrays."""
-    off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; order = sorted(range(len(sim.yarns)), key=lambda k: sim.yarns[k].course); I, J = [], []
-    for n, (a, b) in enumerate(zip(order, order[1:])):
-        if n % 2 == 0: I.append(off[a + 1] - 1); J.append(off[b + 1] - 1)
-        else: I.append(off[a]); J.append(off[b])
-    X = np.vstack([y.X for y in sim.yarns]); Ls = list(np.pi/2*np.linalg.norm(X[I] - X[J], axis=1))
+    off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; I, J = [], []
+    order = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course >= 0), key=lambda k: sim.yarns[k].course)          # course yarns only (turn yarns have course < 0)
+    turns = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course < 0), key=lambda k: -sim.yarns[k].course)
+    X = np.vstack([y.X for y in sim.yarns])
+    if turns:
+        for t in turns:
+            n = -sim.yarns[t].course - 1; a, b = order[n], order[n + 1]; ia, ib = (off[a + 1] - 1, off[b + 1] - 1) if n % 2 == 0 else (off[a], off[b])
+            I += [ia, off[t + 1] - 1]; J += [off[t], ib]
+        Ls = list(np.linalg.norm(X[I] - X[J], axis=1))
+    else:
+        for n, (a, b) in enumerate(zip(order, order[1:])):
+            if n % 2 == 0: I.append(off[a + 1] - 1); J.append(off[b + 1] - 1)
+            else: I.append(off[a]); J.append(off[b])
+        Ls = list(np.pi/2*np.linalg.norm(X[I] - X[J], axis=1))
     for k, pick, shift in ((order[-1], np.argmax, 0.0), (order[0], np.argmin, 0.5)):
         P = sim.yarns[k].X; bins = np.maximum(np.floor(P[:, 0]/W + shift - 1e-6), 0).astype(int); pts = []          # the course end vertices at x = 0 and ncol W belong to the first / last loop, not to bins of their own
         for b in np.unique(bins):
@@ -279,9 +290,57 @@ def knit_edges(sim, W):
         for u, v in zip(pts, pts[1:]): I.append(u); J.append(v); Ls.append(float(np.linalg.norm(X[u] - X[v])))
     return np.array(I), np.array(J), np.array(Ls)
 
+def selvedge_turns(sim):
+    """S6 (2026-12-17): the selvedge as REAL YARN. A flat-knitted (selvedged) fabric has no yarn ends at its sides: 'a selvedged edge is formed as the yarn rises up to the next
+    course at either edge of the fabric' (Spencer 2001, Knitting Technology, sec. 5.17, p. 45); yarn-level models therefore use one continuous yarn (Kaldor et al. 2008, p. 3-4:
+    the yarn 'doubles back and forms the next row'; Ding et al. 2023, arXiv:2307.12360, p. 11: 'we connect all loose ends of yarns ... to form a complete fabric solely composed of one continuous
+    yarn', for jersey, garter, rib and seed). The knitted-edge TIE of knit_edges has no contact, so the joined pair of course ends could slip out of the edge loops through the other
+    yarns: every relaxed S5 piece lost its edge stitches into straight tails (REPORT_NOTES 6.63, S6). Here each course pair (k, k+1) of knit_edges gets a TURN YARN: a half
+    circle from the end of course k to the end of course k+1 (same alternating sides), bulging out of the fabric, total length pi/2 x their distance as the tie assumed (UNSOURCED
+    geometric assumption, unchanged), with contact, bending and axial stiffness like any yarn. Its two ends stop 2R (the free yarn diameter: contact onset) short of the course
+    ends and are welded to them by knit_edges (tension-only links of rest 2R, shorter than the stiff contact core can pass: no yarn slips through). Turn yarns are appended
+    after the courses with course id -(k+1) and are NOT written to relaxed_axis.csv (relaxed_turns.csv instead), so every course-based tool is unchanged.
+    Call on the AS-BUILT courses (after relax_state.load, before anything moves). Returns the number of turns."""
+    from relax_state import Yarn
+    order = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course >= 0), key=lambda k: sim.yarns[k].course); R = sim.R
+    ds = float(np.median(np.concatenate([np.linalg.norm(np.diff(sim.yarns[k].X, axis=0), axis=1) for k in order])))
+    ratio = float(np.median(np.concatenate([sim.yarns[k].l0/np.linalg.norm(np.diff(sim.yarns[k].X, axis=0), axis=1) for k in order])))          # the courses' rest / built length (load's rest_length_ratio)
+    new = []
+    for n, (a, b) in enumerate(zip(order, order[1:])):
+        right = n % 2 == 0; A = sim.yarns[a].X[-1 if right else 0]; B = sim.yarns[b].X[-1 if right else 0]
+        r = 0.5*np.linalg.norm(B - A); u = (B - A)/(2*r); o = np.array([1.0 if right else -1.0, 0.0, 0.0]); o = o - (o @ u)*u; o /= np.linalg.norm(o)
+        if R/r >= np.sin(np.pi/6): raise ValueError('selvedge_turns: courses %d / %d end only %.2f R apart: no room for a turn' % (sim.yarns[a].course, sim.yarns[b].course, 2*r/R))
+        th0 = 2*np.arcsin(R/r); m = max(2, int(round(r*(np.pi - 2*th0)/ds))); th = th0 + (np.pi - 2*th0)*np.arange(m + 1)/m          # chord A -> first point = 2R, last point -> B = 2R
+        P = 0.5*(A + B) - r*np.cos(th)[:, None]*u + r*np.sin(th)[:, None]*o
+        y0 = sim.yarns[a]; new.append(Yarn(-(n + 1), P, np.linalg.norm(np.diff(P, axis=0), axis=1)*ratio, np.zeros(m), np.full(m + 1, bool(y0.pinned.all())),
+                                           None if y0.s is None else np.full(m + 1, float(y0.s[-1 if right else 0]))))
+    sim.yarns += new; return len(new)
+
+def add_turns_from(sim, folder):
+    """The stretch test / any loader of a RELAXED piece: append the turn yarns saved in <folder>/relaxed_turns.csv (+ relaxed_turns_l0.csv) after the courses. Returns the count (0 = no file)."""
+    from relax_state import Yarn
+    f = os.path.join(folder, 'relaxed_turns.csv')
+    if not os.path.exists(f): return 0
+    A = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); L = np.loadtxt(os.path.join(folder, 'relaxed_turns_l0.csv'), delimiter=',', skiprows=1, ndmin=2); n = 0
+    for c in sorted(np.unique(A[:, 0]).astype(int), reverse=True):          # -1, -2, ...: the order selvedge_turns appended them
+        X = A[A[:, 0] == c, 1:4].copy(); l0 = L[L[:, 0] == c, 2].copy()
+        if len(l0) != len(X) - 1: raise ValueError('turn %d: %d points but %d rest lengths' % (c, len(X), len(l0)))
+        sim.yarns.append(Yarn(int(c), X, l0, np.zeros(len(l0)), np.zeros(len(X), bool), None)); n += 1
+    return n
+
+def write_yarns(folder, sim, prefix='relaxed'):
+    """<prefix>_axis.csv / <prefix>_l0.csv for the COURSE yarns (what every tool reads) and, when the sim has selvedge turn yarns, <prefix>_turns.csv / <prefix>_turns_l0.csv."""
+    for fx, fl, turn in (('_axis.csv', '_l0.csv', False), ('_turns.csv', '_turns_l0.csv', True)):
+        ys = [y for y in sim.yarns if (y.course < 0) == turn]
+        if turn and not ys: continue
+        np.savetxt(os.path.join(folder, prefix + fx), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in ys]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+        np.savetxt(os.path.join(folder, prefix + fl), np.vstack([np.c_[np.full(len(y.l0), y.course), np.arange(len(y.l0)), y.l0] for y in ys]), delimiter=',', header='course,seg,l0', comments='', fmt=['%d', '%d', '%.10g'])
+
 def use_edges(sim, folder, W, mode):
-    """mode 'knitted': load <folder>/edge_ties.csv (a resumed run, or the stretch test, keeps the ties of the start) or make them with knit_edges and save; 'cut': no ties."""
-    if mode != 'knitted': set_ties(None); return 0
+    """mode 'knitted' / 'turns': load <folder>/edge_ties.csv (a resumed run, or the stretch test, keeps the ties of the start) or make them with knit_edges and save; 'cut': no ties.
+    'turns' expects the turn yarns already in the sim (selvedge_turns on a fresh or resumed build, add_turns_from on a relaxed piece)."""
+    if mode not in ('knitted', 'turns'): set_ties(None); return 0
+    if mode == 'turns' and not any(y.course < 0 for y in sim.yarns): raise ValueError('use_edges: mode turns but the sim has no turn yarns (call selvedge_turns first)')
     f = os.path.join(folder, 'edge_ties.csv')
     if os.path.exists(f): T = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); t = (T[:, 0].astype(int), T[:, 1].astype(int), T[:, 2])
     else: t = knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])

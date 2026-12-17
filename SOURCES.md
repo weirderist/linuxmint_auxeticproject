@@ -334,3 +334,11 @@ add a line here whenever a new row is added above. Items marked CHECK were compl
 119. Teran, Sifakis, Irving, Fedkiw (2005), "Robust quasistatic finite elements and flesh simulation", Proc. SCA 181-190
 120. Bertsekas (1982), "Projected Newton methods for optimization problems with simple constraints", SIAM J. Control Optim. 20(2) 221-246
 121. Tiritoglu, Tezel, Kavusturan (2021), Tekstil ve Konfeksiyon 31(3) 203-212
+
+## Added 2026-12-17 (session 6): selvedge as real yarn (relax_solver.selvedge_turns, shell_fold --edges turns)
+
+| Source | Used for | Where |
+|---|---|---|
+| Spencer, D. J. (2001), *Knitting Technology*, 3rd ed. [folder] - NEW page | sec. 5.17, p. 45 (PDF p. 72): "a selvedged edge is formed as the yarn rises up to the next course at either edge of the fabric": the side turn is the same yarn | `relax_solver.selvedge_turns` docstring; REPORT_NOTES 6.63 (S6) |
+| Kaldor, James, Marschner (2008), "Simulating Knitted Cloth at the Yarn Level" [claude folder] - NEW pages | p. 3: the yarn "doubles back and forms the next row"; p. 4: knit modelled as a single yarn; p. 5: yarn ends glued to the fabric (not adopted: corner ends stay free) | same |
+| Ding, Sanchez, Bertoldi, Rycroft (2023), arXiv:2307.12360 [claude folder] - NEW pages | p. 11: loose ends of every row connected into "one continuous yarn" (jersey, garter, rib, seed); p. 13: relaxation until the side boundaries are curvature-neutral | same |

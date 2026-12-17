@@ -399,7 +399,7 @@ def parse(argv):
     A('--bend-friction', type=float, default=0.0, help='frictional restraint couple of the yarn fibres, N mm per radian of bending change (Grosberg; KES 2HB is its fabric trace); 0 = off (default). Needs --corotate (anchors turn with the fabric). Value to be calibrated on fabric 2HB (tile_sim --do kescycle)')
     A('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy of the final relaxation (relax_solver.COROT_INSIDE), so FIRE and L-BFGS minimise the same function; a resume of an older fold keeps the lagged turn')
     A('--corotate', action=argparse.BooleanOptionalAction, default=True, help='final relaxation: the rest curvature turns with the fabric around each vertex (relax_solver.corotate_kb0), so a rigid turn (an edge rolling over) costs no bending energy. Default ON since 2026-12-09 (without it cut pieces could not roll); --no-corotate = the fixed global frame used before')
-    A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); cut: free yarn ends (before 2026-12-08)')
+    A('--macro', action='store_true', help='final relaxation: the three large-scale bending modes as variables (L-BFGS, released hold only); lets edge curl develop in a feasible number of rounds'); A('--edges', choices=('cut', 'knitted', 'turns'), default='cut', help='knitted: selvedge, cast-on and bind-off ties (relax_solver.knit_edges); turns (S6 2026-12-17): the selvedge as real yarn, a contact-active half-circle turn yarn welded to the two course ends (relax_solver.selvedge_turns; the knitted tie let the edge stitches slip out), cast-on / bind-off as knitted; cut: free yarn ends (before 2026-12-08)')
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--no-guide', action='store_true', help='REPORT_NOTES 6.63 (natural protocol, K 15 Dec: no per-pattern starting shape): no fold path, no fold stages; the free final relaxation starts from the flat build (the shell run is still read for the cell bookkeeping; nothing of it moves the yarn)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
@@ -435,6 +435,7 @@ def run_fold(g, out, sh, meta):
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, ref_inplane=g.ref_inplane, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours, capstan_slip=g.capstan_slip)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p, ds_over_R=g.ds_over_r)
+    if g.edges == 'turns': print('edges: %d selvedge turn yarns (relax_solver.selvedge_turns: the yarn rises to the next course at the sides as real yarn)' % sv.selvedge_turns(sim), flush=True)          # before any per-vertex array is built (also on resume: deterministic from the build)
     bar_flat = None
     if g.bar_ends:          # rigid bars at the two ends (K 2026-12-14): mask built on the FLAT build (rs.load = as knit), before any perturbation or resume
         if g.macro: sys.exit('--bar-ends does not work with --macro (fixed coordinates are not supported there)')
@@ -502,7 +503,7 @@ def run_fold(g, out, sh, meta):
         import fabric_strain as fstr
         A_ = np.loadtxt(os.path.join(out, 'fab_axis.csv'), delimiter=',', skiprows=1); fine_ = {int(c): A_[A_[:, 0] == c, 1:4] for c in np.unique(A_[:, 0])}
         st0_ = meta.get('structure') or {}; ncol_ = int(meta.get('stitches_per_course') or len(meta['matrix'][0])*int(meta.get('tiles', 1)))
-        loop_id = fstr.loop_ids([fine_[int(y.course)] for y in sim.yarns], ctx.flatX, float(st0_.get('W', meta['W'])), ncol_)
+        loop_id = fstr.loop_ids([fine_[int(y.course)] for y in sim.yarns if y.course >= 0], ctx.flatX, float(st0_.get('W', meta['W'])), ncol_)
     except Exception as e_: loop_id = None; print('note: loop identity not available (%s): loop spacing measured on the W x C cell grid' % e_, flush=True)
     sv.set_spacing(sp_layout if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
     if sv.SPACING is None: print('note: the loop-spacing limit is OFF (default since 2026-12-10): spacing is measured and reported, not forced', flush=True)
@@ -604,8 +605,7 @@ def run_fold(g, out, sh, meta):
                  shell_frame=not g.no_shell_frame, E=g.E, mu=g.mu, k_contact=g.k_contact, outer=g.outer, maxiter=g.maxiter, perturb=g.perturb, curl=g.curl, tension_cN=g.tension, loop_grade=g.loop_grade),
                  end=dict(e1, min_dist_over_2R=float(sv.min_axis_distance(sim)/(2*R))), shell_rms_over_R=(dv['rms']/R if dv else None), seconds=round(time.time() - t_all, 1), start=dict(e0))
     s = summary_dict(state, dmin_f/(2*R), g.blocked_frac, stages, R, extra); json.dump(s, open(os.path.join(out, 'fold_summary.json'), 'w'), indent=1, default=_jd)
-    np.savetxt(os.path.join(out, 'relaxed_axis.csv'), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    np.savetxt(os.path.join(out, 'relaxed_l0.csv'), np.vstack([np.c_[np.full(len(y.l0), y.course), np.arange(len(y.l0)), y.l0] for y in sim.yarns]), delimiter=',', header='course,seg,l0', comments='', fmt=['%d', '%d', '%.10g'])
+    sv.write_yarns(out, sim)          # relaxed_axis.csv / relaxed_l0.csv = the courses (every tool reads these); selvedge turn yarns, if any, in relaxed_turns*.csv
     try:          # K's cut-side criterion (task 77, 2026-12-11): unravelled side length in loop lengths, REPORTED (K's ~1 loop is an estimate, not a pass/fail limit)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import measure_unravel as _mu
         _u = _mu.stats(out); s['unravel'] = {k: ({kk: vv for kk, vv in v.items() if kk != 'u'} if isinstance(v, dict) else v) for k, v in _u.items()}

@@ -2064,3 +2064,25 @@ because of the folds unfolding flat at the connection with the bar")
   for both directions so the two directions share one tie set; step 0 settle and per-step solve at script defaults (200 x 5, 20 rounds),
   tpi 0 as relaxed (OUTER_MAX_R 1.28 R = Neckar 0.373 at the default twist). Wale pulls added because 4 slots were free (Singal Supp.
   Table 12 also gives wale nu_xy: jersey 0.412, garter 0.177, rib 0.289, seed 0.165). One slot kept for the side-unravel test.
+- S6 17 Dec ~19:00-20:30 SIDE UNRAVEL: ROOT CAUSE AND FIX (auxetic-research skill; xhigh). Pictures of every S5 relaxed piece on its best-fit plane
+  (scratchpad s6/pca-*.png): the course yarn ENDS have slipped out of the edge stitches and straightened into tails several mm long (garter,
+  seed, and ALSO rib; jersey's tails are hidden in its roll). measure_unravel's loose rule (0.36 loops garter) misses this; the strict rule
+  (2.48) sees it. The selvedge ties are TAUT (dt / L = 1.00 garter / seed, 0.95 rib), so they hold the PAIR of course ends together but let the
+  pair leave the fabric: a tie is a tension-only straight link with NO CONTACT, so the joined ends can pass through other yarns. A real
+  selvedge cannot do that: "a selvedged edge is formed as the yarn rises up to the next course at either edge of the fabric" (Spencer 2001,
+  sec. 5.17, p. 45): the turn is the same yarn, interlooped, so the edge loop is locked by the next course's loop drawn through it. Yarn-level
+  models use ONE CONTINUOUS YARN: Kaldor et al. 2008 p. 3 ("when the yarn reaches the end of a row ... it then doubles back and forms the next
+  row") and p. 4 (single yarn); Ding et al. 2023 (arXiv:2307.12360) p. 11 ("we connect all loose ends of yarns through an interpolation scheme
+  to form a complete fabric solely composed of one continuous yarn"; jersey, garter, rib, seed) and p. 13 (relaxed until the side boundaries
+  are curvature-neutral). Driver of the escape: the straight rest yarn (ref_scale 0) gives every loop bending energy; a freed end releases it,
+  and pn now reaches those states (L-BFGS stalled before them). Pattern dependence (garter / seed most) is secondary: the defect is model-wide.
+  FIX (code, opt-in for new builds, defaults and old runs unchanged): shell_fold --edges turns -> relax_solver.selvedge_turns: each course pair
+  of knit_edges gets a TURN YARN (half circle out of the side, contact + bending + axial like any yarn, total length pi/2 x the end distance
+  as the tie assumed: UNSOURCED geometry, unchanged), stopping 2R short of both course ends and WELDED to them (tension-only links, rest 2R:
+  narrower than the stiff contact core, so no yarn passes). Yarn still slides through the selvedge from course to course (a chain). Turns
+  are separate yarns (course id -(k+1)), written to relaxed_turns.csv / relaxed_turns_l0.csv, NOT to relaxed_axis.csv, so A/L^2, migration,
+  strain and unravel tools are unchanged. stretch_test loads them (add_turns_from), --pull-ties selvedge keeps the 2 welds per pair, grip /
+  tape / axis files stay course-only. Caveats: two hinges per turn (no bending across a weld; contact resists folding there); corner yarn
+  ends (start of course 0, end of the top course) stay free as before (Kaldor glues them, p. 5: not done). CONSEQUENCE: all four S5 relaxed
+  states (jersey, rib included) carry the edge defect: re-relax all four with --edges turns; the 4 pulls pushed at 18:07 are now PIPELINE
+  CHECKS only (pn pull, selvedge welds, break detection, report), not results.
