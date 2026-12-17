@@ -2227,3 +2227,11 @@ because of the folds unfolding flat at the connection with the bar")
   the jaws pressed flat first (--clamp-flat; 6.38 caveat: it stalled on a small curled piece) or from a held-flat specimen (Singal);
   and the tear rule must use the peak of the physical force only (a jam peak must not count).
   PUSHED pa-t-jersey-12-wale (--align --max-strain 40, auxetic-yarn-1218004837-k): wale jaws hold whole courses, so the rolled ends cannot meet across jaws.
+- S6 18 Dec ~01:12 JUDGED pa-t-jersey-12-wale (wale pull, --align 49.4 deg, converged t-jersey-12-pn): gauge 11.97 mm, 18 steps, 17
+  converged, all 16 loaded steps balanced. Force rises smoothly (0.5 N at grip 0.05, 2.5 N at 0.40, 16 N at 0.55, 48.1 N at 0.64). FIRST
+  BREAK at grip ~0.645 (interpolated to 7 %): 48.1 N, 10 segments of course 7 at 0.63-0.75 of the gauge = MID-GAUGE (a tensile break,
+  not at a jaw); 48 N is ~40 % of the 24 legs x 5.08 N yarn load. Before the break: tape +82 %, plan width -21 %. Singal-protocol nu
+  0.372 (WALE; Singal Supp. Table 12 is the course direction, jersey 0.42: no wale benchmark, reported only). stretch_summary
+  peak_force_N 57.3 is a cut-round value after the break; the deliverables table uses the first-break 48.1 N. deliverables in
+  t-jersey-12-pn/deliverables. FIRST CLEAN 0-TO-BREAK PULL OF THE PROJECT (graphs + break force). PUSHED pa-t-rib-12-wale
+  (auxetic-yarn-1218011213-k).
