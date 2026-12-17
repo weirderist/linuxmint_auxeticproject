@@ -2282,3 +2282,7 @@ because of the folds unfolding flat at the connection with the bar")
       --exclude=tests/test_deliverables.py, which this commit supersedes; sim_suite hunk now redundant), runs test_tie_strain_log.
   (9) Ghost proposal: close the bind-off / cast-on edges as yarn (Ding 2023 p. 11 spiral; Kaldor 2008 p. 5-6): sourced, same logic as the
       turns; S7 candidate, but the pulls hold the end rows in the jaws, so it matters for relaxation edges, not for the break tables now.
+- S6 18 Dec ~02:40 JUDGED pa-t-garter-12-wale (--align 117.9 deg): 35 steps ALL converged, 26 of 33 balanced. Force 0.18 N at grip 0.15,
+  2.7 N at 0.75, steep after 0.9; FIRST BREAK at grip 1.17 (interpolated to 7 %): 50.4 N, 2 segments of course 10 at 0.98-0.99 of the
+  gauge = AT THE FAR JAW (caveat). Before the break: tape +93 %, plan width -12 %. Singal-protocol nu 0.095 (wale; no benchmark).
+  PUSHED t-liu-24 stage job (L-BFGS --outer 20, --edges turns, auxetic-yarn-1218023854-k); next a pn resume (continue_run.py).
