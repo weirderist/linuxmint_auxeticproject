@@ -2180,3 +2180,12 @@ because of the folds unfolding flat at the connection with the bar")
   spacing +35.9 % (beyond Munden's 10 %). SEED / JERSEY 0.92 (Singal 0.79 +-0.10: just OUTSIDE). PLAIN FOUR, all converged with intact
   edges, ratio over jersey vs Singal: rib 0.62 (0.55, IN), garter 0.85 (0.55, OUT), seed 0.92 (0.79, OUT by 0.03). Garter and seed (the
   patterns alternating along the WALE) compress too little. PUSHED p-t-seed-12-course.
+- S6 17 Dec ~23:40 FETCHED p-t-garter-12-course: INVALID PULL. grip_lo 13.17 > grip_hi 5.47 mm (gauge -7.7 mm), force negative, tape eps_long
+  6.1 at grip 5.0 with the largest yarn strain 3.5 %: no break to the safety stop. CAUSE: the relaxed pieces TUMBLE rigidly while relaxing
+  (no fixed frame), and stretch_test pulls along WORLD x. Proper Kabsch rotation (relaxed course vertices -> their built flat positions):
+  garter 118 deg (its courses ran x-reversed: the pull went through the piece), seed 54, jersey 49, Anas 54, rib 13 deg. So the judged
+  p-t-jersey-12-course2 (nu 0.06) is ALSO void, and p-rib-12-course2 (13 deg) is nearly unaffected. FIX (commit after 44ea9b1):
+  stretch_test --align = rigid proper rotation of positions and the world-frame kb0 together before the pull (no energy term changes:
+  no gravity, no fixed frame); test tests/test_align.py ALL OK. After alignment: garter course end-to-end / built 1.04, seed 1.06.
+  CANCELLED (S6 permission) p-t-seed-12-course and p-t-anas-12-course (misaligned). PUSHED with --align: pa-t-garter-12-course
+  (auxetic-yarn-1217234314-k), pa-t-seed-12-course (-1217234421-k), pa-t-jersey-12-course (-1217234529-k). Anas re-pull waits for a slot (it is over-folded anyway).
