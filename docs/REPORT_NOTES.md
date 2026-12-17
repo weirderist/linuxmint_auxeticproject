@@ -2189,3 +2189,10 @@ because of the folds unfolding flat at the connection with the bar")
   no gravity, no fixed frame); test tests/test_align.py ALL OK. After alignment: garter course end-to-end / built 1.04, seed 1.06.
   CANCELLED (S6 permission) p-t-seed-12-course and p-t-anas-12-course (misaligned). PUSHED with --align: pa-t-garter-12-course
   (auxetic-yarn-1217234314-k), pa-t-seed-12-course (-1217234421-k), pa-t-jersey-12-course (-1217234529-k). Anas re-pull waits for a slot (it is over-folded anyway).
+- S6 18 Dec ~00:10 JUDGED p-t-rib-12-course2 (course pull of converged t-rib-12-pn, turns, 13 deg tumble, NOT aligned: nearly
+  unaffected): 84 grip steps, 56 converged (28 unconverged, mostly during the snap-throughs at grip 1.8-3.5 where the energy FALLS as the
+  folded rib opens: the nu-force curve loops there). Gauge 11.76 mm. FIRST BREAK at grip 3.75 (interpolated to 7 %): 20.2 N, 71 segments
+  at once at 0.02-0.11 of the gauge = beside the NEAR CLAMP (a jaw break; Singal's specimens are not reported to break at the jaw:
+  caveat). Before the break: tape +484 %, plan width -58 % (network -59 %, folds opening -13 %). Singal protocol nu 0.098 (Singal rib
+  0.21 +-0.15): INSIDE the band. deliverables (t-rib-12-pn/deliverables): mesh, yarn-length change, strain, graphs, break_force.md.
+  PUSHED pa-t-anas-12-course (--align, auxetic-yarn-1218000956-k).
