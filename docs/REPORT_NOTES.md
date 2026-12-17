@@ -2004,3 +2004,10 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 17 Dec ~06:30: g-jersey-12-c capped at 800, NOT converged (E 7.10568 -> 7.10519; 7.365 -> 7.105 over 400 rounds). Surface A/L^2
   0.0481 unchanged (plan 0.0225: rolled). Continued with a SOLVER SWITCH to pn + blend: g-jersey-12-pn (outer 2400), the jersey reference
   for the garter pn A/B (ghost 1.3: the jersey reference had only 15 min of pn).
+- S5 17 Dec ~07:15: g-garter-12-pn (FIRST Kaggle pn run, pn + blend, mu 0.5, from L-BFGS round 800) CRASHED after ~2 h at round 1475:
+  "LLVM compilation error: Cannot allocate memory" (JAX/XLA JIT memory on Kaggle CPU; checkpoint at round 1474 intact; relaxed_axis.csv
+  rebuilt from the checkpoint, the stale round-800 copy kept as relaxed_axis_round800_copy.csv). Result: E 5.898 -> 5.180 (-12.2 % in
+  675 rounds / ~2 h; L-BFGS: -6.5 % in 400 rounds / ~8 h), still dE 1.2e-4 per round (not stalled). Surface A/L^2 0.0406 -> 0.0363
+  (w 1.660, c 0.775); garter / jersey (jersey L-BFGS 0.0481) = 0.75 (ghost at a similar stage 0.75-0.77; Singal 0.55 +-0.10). Side unravel
+  median 1.92, max 2.72 loop lengths (was 1.53 / 2.95 at round 800; K's sample ~1): watch. Resumed as g-garter-12-pn2
+  (auxetic-yarn-1217071504-k, outer 2800). FOR S6: the memory crash (likely JIT recompiles accumulating) - find the cause or chunk runs.
