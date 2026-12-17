@@ -96,7 +96,10 @@ def main():
     A.add_argument('--tear-frac', type=float, default=0.05, help='torn when, after the first break, the grip force falls below this share of its peak (UNSOURCED)')
     A.add_argument('--cut-rounds', type=int, default=20, help='most cut + re-relax rounds at one grip position')
     A.add_argument('--grip', type=float, default=1.0, help='grip band at each end, in stitch rows (course spacing C) or columns (W)')
-    A.add_argument('--solver', choices=('lbfgs', 'fire'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
+    A.add_argument('--solver', choices=('lbfgs', 'fire', 'pn'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
+    A.add_argument('--friction-law', choices=['sqrt', 'ipc'], default=None, help='Coulomb smoothing (relax_solver.FRICTION_LAW; ghost 2026-12-16; unset = env AUX_FRICTION_LAW or sqrt): sqrt = as before; ipc = Li et al. 2020 f1, full mu Fn from the drag lag eps on (no re-slide creep)')
+    A.add_argument('--corot-blend', default='', help='d0,d1: continuous corotation fallback across det(Hn + cof Hn) in [d0, d1] (relax_solver.COROT_BLEND; ghost 2026-12-16; e.g. 1e-9,1e-2); empty = env AUX_COROT_BLEND or off (as before)')
+    A.add_argument('--pull-ties', choices=('all', 'selvedge'), default='all', help='knitted-edge ties in the pull (ghost 2026-12-16): all = as relaxed (before); selvedge = drop the bind-off / cast-on ties, whose rest length is the built CHORD across a loop head: in a course pull they stretch with the grip (27 %% at 30 %% grip on a 12 x 12 jersey, never checked for break) and carried ~99 %% of the force')
     A.add_argument('--settle', type=int, default=200, help='rounds per settle try for step 0 (grips on, no pull)'); A.add_argument('--settle-tries', type=int, default=5, help='settle tries until step 0 is converged')
     A.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='EI share of the solid rod (yarn_defaults); give the value the fabric was relaxed with')
     A.add_argument('--E', type=float, default=YD.STANDARD['E']); A.add_argument('--mu', type=float, default=YD.STANDARD['mu']); A.add_argument('--kc-ratio', type=float, default=YD.STANDARD['kc_ratio'])
@@ -132,6 +135,7 @@ def main():
     CK = os.path.join(g.out, 'stretch_state.pkl')
     if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
+    sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     E_given, bend_given, yarn = g.E, g.bend_scale, None
     if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
@@ -146,6 +150,8 @@ def main():
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
     sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))
     if os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
+    if g.pull_ties == 'selvedge' and sv.TIES is not None:          # ghost 2026-12-16: keep the selvedge ties only (knit_edges lists them first, one per course pair)
+        k = len(sim.yarns) - 1; t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k])); print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)
     for k, y in enumerate(sim.yarns): y.origin = k
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale

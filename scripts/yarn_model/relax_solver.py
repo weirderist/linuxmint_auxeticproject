@@ -87,6 +87,13 @@ COROT_INSIDE = True       # 2026-12-12 (K: "fix the mismatch and run fire"): the
                           # re-turn while L-BFGS (stopped at its cap) did not, so the two solvers did not minimise the same function. False = the old lagged scheme (resumes of
                           # runs started before this change keep it).
 
+COROT_BLEND = tuple(float(v) for v in os.environ['AUX_COROT_BLEND'].split(',')) if os.environ.get('AUX_COROT_BLEND') else None
+# ghost 2026-12-16, opt-in (None = before): (d0, d1) of det(Hn + cof Hn). A corotation neighbourhood folded onto itself across a crease reaches the
+# det <= 1e-9 switch, where the rest curvature JUMPS between the polar-rotated and the lagged value, and set_corot re-lags it every round: measured
+# on the converged Anas accordion (mu 0) +0.1 % bend energy per round from ONE such row of 5906 (stall rule unreachable, line searches fail).
+# With (d0, d1) the hand-over is a smoothstep across the band and only rows with det >= d1 are re-lagged. A healthy thin neighbourhood has
+# det ~ 0.1; d1 = 1e-2 is an UNSOURCED numerical choice.
+
 def _polar_fwd_iter(H):
     """Rotation factor R of the polar decomposition H = R S of each 3 x 3 matrix: Newton iteration with determinant scaling (Higham 1986, SIAM J. Sci. Stat. Comput. 7, 1160),
     R <- (g R + R^-T / g)/2, g = |det R|^(-1/3), R^-T = cofactor / det; run until no entry moves more than 1e-13 (at most 30 steps; quadratic convergence, ~6-8 steps here)."""
@@ -137,14 +144,22 @@ def _corot_inside(X, A, nb, kbf, kb0_lag):
     REFLECTION and jump at det H = 0. In a 4 % clamped test sheet 3 of 70 neighbourhoods inverted during the solve. Rows where even the sum has det <= 1e-9 (a
     strongly inverted 3-D neighbourhood) keep kb0_lag, the curvature turned by the Kabsch rotation at the start of the solve."""
     H = jnp.einsum('nki,nkj->nij', A, X[nb]); Hn = H/(jnp.sqrt(jnp.sum(H*H, (1, 2)))[:, None, None] + 1e-300); Ht = Hn + _cof(Hn)
-    ok = jnp.sum(Ht[:, 0]*jnp.cross(Ht[:, 1], Ht[:, 2]), 1) > 1e-9
+    det = jnp.sum(Ht[:, 0]*jnp.cross(Ht[:, 1], Ht[:, 2]), 1); ok = det > (1e-9 if COROT_BLEND is None else COROT_BLEND[0])
     R = _polar(jnp.where(ok[:, None, None], Ht, jnp.eye(3)))          # the identity where not ok: no NaN enters the gradient through the unused branch
+    if COROT_BLEND is not None:          # ghost 2026-12-16: continuous hand-over to the lagged curvature across det in [d0, d1] (smoothstep), so the energy has no jump at the switch
+        w = jnp.clip((det - COROT_BLEND[0])/(COROT_BLEND[1] - COROT_BLEND[0]), 0.0, 1.0); s = (w*w*(3.0 - 2.0*w))[:, None]
+        return s*jnp.where(ok[:, None], jnp.einsum('nji,nj->ni', R, kbf), kb0_lag) + (1.0 - s)*kb0_lag
     return jnp.where(ok[:, None], jnp.einsum('nji,nj->ni', R, kbf), kb0_lag)
 
 def set_corot(sim, X, P0, kbf, nb):
     """The drivers' corotation step: sim.kb0 = the rest curvature turned with the fabric at positions X (as before), and the reference kept on sim so relax() passes it into the
     energy (corot_args) when COROT_INSIDE. kbf, nb: rows of the CURRENT interior vertices (interior_index order)."""
-    sim.kb0 = corotate_chunked(X, P0, kbf, nb); sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float))
+    new = corotate_chunked(X, P0, kbf, nb)
+    if COROT_BLEND is not None and getattr(sim, 'kb0', None) is not None and np.shape(sim.kb0) == new.shape:          # ghost 2026-12-16: re-lag only fully healthy rows
+        Xa = np.asarray(X); nba = np.asarray(nb); A = P0[nba] - P0[nba].mean(1, keepdims=True); H = np.einsum('nki,nkj->nij', A, Xa[nba]); Hn = H/(np.sqrt((H*H).sum((1, 2)))[:, None, None] + 1e-300)
+        Ht = Hn + np.stack([np.cross(Hn[:, 1], Hn[:, 2]), np.cross(Hn[:, 2], Hn[:, 0]), np.cross(Hn[:, 0], Hn[:, 1])], 1); det = np.einsum('ni,ni->n', Ht[:, 0], np.cross(Ht[:, 1], Ht[:, 2]))
+        new = np.where((det >= COROT_BLEND[1])[:, None], new, np.asarray(sim.kb0))          # rows in or below the blend band keep their last healthy lag (no jump between rounds)
+    sim.kb0 = new; sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float))
 
 def corot_args(sim):
     """(A, nb, kbf) for _energy's cr, or None (no corotation, or COROT_INSIDE off). Rows must match sim.kb0 (checked)."""
@@ -186,7 +201,10 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
     if fr is not None:          # Coulomb friction, lagged (see friction_args): work against sliding away from each contact's stick anchor
         Af, nrm, muFn, eps = fr; u = (X[pairs[:, 0]] - X[pairs[:, 1]]) - Af; ut = u - jnp.sum(u*nrm, 1)[:, None]*nrm
-        Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
+        if FRICTION_LAW == 'ipc':          # ghost 2026-12-16: IPC's C1 smoothing (Li et al. 2020, eqs. 13-14): force mu Fn f1(m), f1 = 2m/eps - m^2/eps^2 below eps, 1 beyond
+            m = jnp.sqrt(jnp.sum(ut*ut, 1) + 1e-30*eps*eps); y = jnp.minimum(m, eps)
+            Es = Es + jnp.sum(muFn*jnp.where(m < eps, y*y/eps - y**3/(3.0*eps*eps), m - eps/3.0))
+        else: Es = Es + jnp.sum(muFn*(jnp.sqrt(jnp.sum(ut*ut, 1) + eps*eps) - eps))
     if TIES is not None:          # knitted edges (set_ties): yarn joining two vertices, tension only (a yarn link can go slack but not push)
         dt = jnp.sqrt(jnp.sum((X[TIES[0]] - X[TIES[1]])**2, 1) + 1e-30); Es = Es + 0.5*EA*jnp.sum(jnp.maximum(0.0, dt - TIES[2])**2/TIES[2])
     if GRAVITY is not None:          # yarn weight over a table (set_gravity); jnp.sign(kc) as OUTER: in the total, out of the stretch / bend / shell splits
@@ -426,6 +444,10 @@ def watch(sim, X0, X1, seg, off):
     if hasattr(sim, 'crossings'): sim.crossings += crossings(X0, X1, seg, np.repeat(np.arange(len(sim.yarns)), np.diff(off)), sim.R)
 
 FRICTION = True          # tangential friction in the contact solve (coefficient: sim.params.mu)
+FRICTION_LAW = os.environ.get('AUX_FRICTION_LAW', 'sqrt')          # ghost 2026-12-16: smoothing of the Coulomb term. 'sqrt' (default, before): mu Fn (sqrt(m^2 + eps^2) - eps),
+        # whose force at the anchor-drag lag m = eps is only mu Fn / sqrt 2, so a sliding contact restarts every solve at 71 % of its limit and creeps again
+        # (~eps per solve, forever, while its drive is above 0.71 mu Fn). 'ipc': Li et al. 2020 (IPC) f0 / f1 smoothing, force exactly mu Fn from m = eps on,
+        # so the dragged anchor restarts a sliding contact AT its limit. Same Coulomb limit and eps; numerical regularisation only. Set before the first trace.
 def friction_args(sim, x0, pairs, pmask, kc, w=None):          # w: vertex weights for the soft layer (default vertex_weights(sim); tile_sim passes its own)
     """() -> the fr argument of _energy, from the state at the START of a solve: contact normal and normal force kc x overlap of every listed pair. A contact slides only when the pull along it
     beats mu x normal force (incremental lagged friction, as in Li et al. 2020, Incremental Potential Contact). The smoothing length 0.01 R is numerical (UNSOURCED).
@@ -663,7 +685,7 @@ def energy_hvp(sim, kc, E, friction=True):
 # ---------------------------------------------------------------- FIRE (2026-11-27, K approved; Bitzek et al. 2006 PRL 97 170201 with the FIRE 2.0 corrections of Guenole et al. 2020 Comput. Mater. Sci. 175 109584)
 # The same minimiser as shell_sim.make_fire, applied to the yarn energy _energy. The whole loop runs inside JAX (lax.scan, jitted once per array shape), so it runs on a GPU without a host
 # round trip per iteration; SciPy L-BFGS-B runs on the CPU and needs one host call per iteration. Used when SOLVER == 'fire' (relax_job --solver fire); L-BFGS stays the default and is unchanged.
-SOLVER = 'lbfgs'          # 'lbfgs' (default), 'fire' or 'tr' (trust-region Newton-Krylov, 2026-12-16)
+SOLVER = 'lbfgs'          # 'lbfgs' (default), 'fire', 'tr' (trust-region Newton-Krylov, 2026-12-16) or 'pn' (projected Newton, pn_solver.py, ghost 2026-12-16)
 FIRE_CHUNK = 200          # steps per jitted call (UNSOURCED numerical choice)
 FIRE_MAXIT = 20000         # step cap per relaxation round (UNSOURCED)
 FIRE_REBUILD = 1000        # most FIRE steps between rebuilds of the contact pair list (UNSOURCED; review 2026-11-27: one list for a whole 20000-step solve let yarns pass through each other)
@@ -758,6 +780,9 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
                     if np.abs(intermediate_result.x - x0).max() >= 0.999*lim: drift[0] = True; raise StopIteration
                 res = minimize(f, x0, jac=True, hessp=hp, method='trust-krylov', callback=cb, options=dict(maxiter=maxiter, gtol=FIRE_GTOL_REL*max(EA, 1e-30), initial_trust_radius=0.1*lim, max_trust_radius=lim))
                 X = res.x.reshape(-1, 3); res.nit = int(res.nit) if (res.success or drift[0]) else max(int(res.nit), maxiter)          # failed without drifting = not converged (counted as the cap)
+            elif SOLVER == 'pn':          # ghost 2026-12-16: projected Newton (pn_solver.py): PSD-projected sparse element Hessians + exact-Hessian PCG; same energy, box and stop
+                import pn_solver
+                res = pn_solver.minimize(x0, args, maxiter=maxiter, lim=None if step is None else step*sim.R, fixed=fixed); X = res.x.reshape(-1, 3)
             else:
                 ja = jax.tree_util.tree_map(jnp.asarray, args)          # review 2026-12-12: once per solve, not per iteration (the corotation neighbourhoods are ~150 MB per 100k vertices)
                 f = lambda x: tuple(np.asarray(v, float) for v in _vg(x, *ja))
@@ -769,7 +794,7 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
         sim.last_its.append((int(res.nit), (not res.conv) if (SOLVER == 'fire' and not MACRO) else int(res.nit) >= maxiter, step is not None and bool(np.abs(X.ravel() - x0).max() >= 0.999*step*sim.R)))
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)
-        if (getattr(res, 'conv', False) if (SOLVER == 'fire' and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
+        if (getattr(res, 'conv', False) if (SOLVER in ('fire', 'pn') and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
 
 def min_axis_distance(sim, skip=6):
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[getattr(y, 'origin', k)]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.arange(len(P))          # global index: within one yarn the same differences as before; across the pieces of a cut yarn (origin, stretch_test) still the distance along it

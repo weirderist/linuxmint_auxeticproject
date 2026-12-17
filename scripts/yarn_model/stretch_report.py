@@ -3,6 +3,7 @@
 Local strain: the gauge (between the grips) is cut into cells of --cell stitches x --cell courses in the step-0 state (grips on, no pull). In each cell the in-plane affine map from step 0 to the
 pulled state is fitted to the yarn axis points (least squares); the stretch of the material lines along the wales and the courses gives eps_long and eps_trans. In-plane = the fabric seen from
 above, as the phone video + Tracker measurement of data/pattern1_npr saw it. Local nu = -eps_trans / eps_long. The whole-fabric nu is stretch_test's (marker bands, as tape marks).
+Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N): nu_singal_fit in report_summary.json, eps_trans_waist / nu_waist in nu_protocols.csv.
 Usage: python stretch_report.py <stretch folder> [--benchmark data/benchmarks/<curve>.csv ...] [--measured data/pattern1_npr/data.csv] [--cell 2]
 Writes into the folder: stretch_cells.csv, graphs_vs_force.png (K's three graphs: nu, longitudinal and transverse strain against the grip force, 0 to the first break), nu_curve.png (nu, transverse strain, grip force to rupture with the yarn breaks), map_grip<strain>.png (eps_long | eps_trans | local nu, on the pulled shape)."""
 import argparse, csv, glob, json, os, re
@@ -170,6 +171,35 @@ def waist_profile(P, Pb, ax, tr, nb=12):
     w = np.array([np.subtract(*np.percentile(P[k == i, tr], [98, 2])) if (k == i).sum() > 4 else np.nan for i in range(nb)])
     return (np.arange(nb) + 0.5)/nb, w
 
+# Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N).
+SINGAL_BAND_RANGE = (0.2, 0.8)          # UNSOURCED: material positions (0 = near jaw, 1 = far jaw) searched for the narrowest waist; keeps the bands touching the jaws out
+SINGAL_F_CAP_N, SINGAL_STITCHES = 30.0, 31          # Singal: 30 N on a sample 31 stitches wide; scaling the cap in proportion to the model's width in stitches is UNSOURCED
+
+def singal_fit(eps_L, eps_T, force, F_cap):
+    """Singal et al. 2024 (Nat. Commun., Supp. Table 12 p. 43 and Methods): nu = -slope of the least-squares line eps_T = a + b eps_L over the points with force <= F_cap
+    (None = no cap). Returns (nu, n_points, (eps_L min, eps_L max)) or None when fewer than 2 finite points (or no spread of eps_L) remain."""
+    L, T, F = (np.asarray(v, float) for v in (eps_L, eps_T, force))
+    m = np.isfinite(L) & np.isfinite(T) & (np.isfinite(F) & (F <= F_cap) if F_cap is not None else True)
+    if m.sum() < 2 or np.ptp(L[m]) < 1e-12: return None
+    return float(-np.polyfit(L[m], T[m], 1)[0]), int(m.sum()), (float(L[m].min()), float(L[m].max()))
+
+def singal_widths(f, files, ax, tr, nb=12):
+    """Narrowest-waist width (mm) of every saved step: min over the bands of waist_profile whose centre lies in SINGAL_BAND_RANGE. Material coordinates from
+    material_coords.csv, else from the fab_axis.csv fallback. Returns ({grip strain: width}, None) or (None, reason)."""
+    mc = os.path.join(f, 'material_coords.csv'); fa = [q for q in (os.path.join(f, 'fab_axis.csv'),) if os.path.exists(q)]
+    if not os.path.exists(mc) and not fa: return None, 'no material_coords.csv / fab_axis.csv'
+    try:
+        P0 = np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1)
+        Pb = np.loadtxt(mc, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mc) else material_coords(P0, np.loadtxt(fa[0], delimiter=',', skiprows=1))
+        out = {}
+        for p in files:
+            Pk = axis(p)
+            if len(Pk) != len(Pb): continue          # yarn cut: the point set changed
+            sx, wy = waist_profile(Pk, Pb, ax, tr, nb); sel = (sx >= SINGAL_BAND_RANGE[0]) & (sx <= SINGAL_BAND_RANGE[1]) & np.isfinite(wy)
+            if sel.any(): out[round(float(STEP_RE.search(p).group(1)), 3)] = float(wy[sel].min())
+        return out, None
+    except Exception as e: return None, str(e)
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
     A.add_argument('--measured', default=None, help='own measured curve of K (data/pattern1_npr/data.csv), overlaid only when given: K 2026-12-12 dropped it as a target ("incredibly crude")'); A.add_argument('--benchmark', action='append', default=[], help='published curve to overlay (CSV: eps_long, nu; comment lines start with #; the label is the file name); e.g. data/benchmarks/hu2011_fig2d_course.csv (graph estimates)'); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
@@ -244,12 +274,15 @@ def main():
         notes.append('vs %s (%s protocol): RMS nu difference %.3f over %d points (strain %.2f-%.2f); zero crossing model %s, paper %s' % (
             os.path.splitext(os.path.basename(bf))[0], pk, float(np.sqrt(np.mean(d**2))), int(inr.sum()), B[inr, 0].min(), B[inr, 0].max(),
             'none' if zm is None else '%.2f' % zm, 'none' if zb is None else '%.2f' % zb))
+    sw, sw_err = singal_widths(f, files, ax, tr); wk = np.array([sw.get(round(float(e_), 3), np.nan) for e_ in eg_all], float) if sw else None
+    if wk is not None and np.isfinite(wk[0]) and wk[0] > 0: etw_all = wk/wk[0] - 1.0
+    else: etw_all = np.full(len(eg_all), np.nan); notes.append('Singal protocol skipped: narrowest-waist widths not computed (%s)' % (sw_err or 'no step-0 width'))
     with open(os.path.join(f, 'nu_protocols.csv'), 'w', newline='') as fh:
         fh.write('# eps_grip = jaw extension / gauge between the inner jaw edges (scale %.4f vs the centroid gauge)' % gsc + chr(10))
-        fh.write('eps_grip,eps_long_tape,eps_trans_tape,eps_trans_midwidth,nu_tape,nu_grip_marks,nu_grip_width' + chr(10))
-        for e_, l_, t_, x_ in zip(egg, el_all, et_all, etx_all):
+        fh.write('eps_grip,eps_long_tape,eps_trans_tape,eps_trans_midwidth,nu_tape,nu_grip_marks,nu_grip_width,eps_trans_waist,nu_waist' + chr(10))
+        for e_, l_, t_, x_, w_ in zip(egg, el_all, et_all, etx_all, etw_all):
             q = lambda num, den: (-num/den) if abs(den) > 1e-9 and np.isfinite(num) else float('nan')
-            fh.write('%.4f,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g' % (e_, l_, t_, x_, q(t_, l_), q(t_, e_), q(x_, e_)) + chr(10))
+            fh.write('%.4f,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g' % (e_, l_, t_, x_, q(t_, l_), q(t_, e_), q(x_, e_), w_, q(w_, e_)) + chr(10))
     img = Image.new('RGB', (1000, 1380), 'white'); d = ImageDraw.Draw(img)
     fs = [(eg_all, F, (33, 102, 172), 'line', 'grip force')]
     if (brk > 0).any(): k = np.diff(np.r_[0, brk]) > 0; fs.append((eg_all[k], F[k], (178, 24, 43), 'dot', 'steps with yarn breaks (total %d)' % brk.max()))
@@ -324,6 +357,19 @@ def main():
         summ['unfold'] = dict(tape_length_change=last.get('eps_long'), tape_width_change_plan=last.get('eps_trans'), tape_width_change_3d=last.get('eps_trans_3d'), height_range_step0_mm=z0, height_range_last_mm=zl)
         notes.append('before the %s: tape rectangle length %+.1f %%, plan width %+.1f %% (3-D width %+.1f %%), height range of the tape region %.2f -> %.2f mm' % (
             'first yarn break' if has_b else 'last step', 100*(last.get('eps_long') or float('nan')), 100*(last.get('eps_trans') or float('nan')), 100*(last.get('eps_trans_3d') or float('nan')), z0, zl if zl is not None else float('nan')))
+    # Singal protocol: eps_L = grip strain on the tester gauge (egg), eps_T = narrowest-waist width strain; fit over the steps before the first break with force <= F_cap
+    sg = None; ns = None
+    try:
+        mj = json.load(open(os.path.join(f, 'meta.json'))); mt = mj.get('matrix'); tl = int(mj.get('tiles') or 1)          # ghost review: matrix may be the repeat (plain patterns: 2 x 2, tiles 6)
+        ns = (int(mj.get('courses') or len(mt)*tl) if ax == 0 else int(mj.get('stitches_per_course') or len(mt[0])*tl)) if (mt or mj.get('courses')) else None          # stitches across the width: course pull -> number of courses, wale pull -> number of wales
+    except Exception: pass
+    Fcap = SINGAL_F_CAP_N*ns/SINGAL_STITCHES if ns else None
+    if np.isfinite(etw_all).any():
+        nb_ = b1; Ft = F - F0; sg = singal_fit(egg[:nb_], etw_all[:nb_], Ft[:nb_], Fcap)
+        notes.append('Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N): %s; force cap %s (UNSOURCED width scaling of 30 N x stitches/31; bands %.1f-%.1f UNSOURCED)' % (
+            ('nu = %.3f from %d points, strain %.3f to %.3f' % (sg[0], sg[1], sg[2][0], sg[2][1])) if sg else 'fewer than 2 usable points, no fit',
+            ('%.1f N (%d stitches across)' % (Fcap, ns)) if Fcap else 'none (stitch count not in meta.json: all steps before the first break)', *SINGAL_BAND_RANGE))
+    summ.update(nu_singal_fit=sg[0] if sg else None, singal_fit_points=sg[1] if sg else 0, singal_fit_strain_range=list(sg[2]) if sg else None, singal_F_cap_N=Fcap)
     json.dump(summ, open(os.path.join(f, 'report_summary.json'), 'w'), indent=1, default=float)
     sel = [q for q in pts if q.get('force_tared_N') is not None and q.get('eps_long') is not None and np.isfinite(q['eps_long'])]
     if len(sel) >= 2:
