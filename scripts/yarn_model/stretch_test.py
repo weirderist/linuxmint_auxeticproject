@@ -48,6 +48,11 @@ def load_relaxed(src, p):
                 if 'kb0' in z.files and z['kb0'].shape == (sum(len(y.X) - 2 for y in yarns), 3): kb0 = z['kb0'].copy(); break
     return sim, meta, kb0
 
+def align_rotation(P, B):
+    """Proper rotation Q (det +1) minimising |Q (P - mean P) - (B - mean B)| (Kabsch 1976)."""
+    U, _, Vt = np.linalg.svd((P - P.mean(0)).T @ (B - B.mean(0))); d = np.sign(np.linalg.det(Vt.T @ U.T))
+    return Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
+
 def marks(P, ax, tr, lo, hi):
     """OLD spatial bands (kept for reference only; NOT used since 2026-12-11: fixed in space, so eps_long followed the grip). See stretch_report.marker_sets."""
     g = hi - lo; s = P[:, ax]
@@ -101,6 +106,7 @@ def main():
     A.add_argument('--solver', choices=('lbfgs', 'fire', 'pn'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
     A.add_argument('--friction-law', choices=['sqrt', 'ipc'], default=None, help='Coulomb smoothing (relax_solver.FRICTION_LAW; ghost 2026-12-16; unset = env AUX_FRICTION_LAW or sqrt): sqrt = as before; ipc = Li et al. 2020 f1, full mu Fn from the drag lag eps on (no re-slide creep)')
     A.add_argument('--corot-blend', default='', help='d0,d1: continuous corotation fallback across det(Hn + cof Hn) in [d0, d1] (relax_solver.COROT_BLEND; ghost 2026-12-16; e.g. 1e-9,1e-2); empty = env AUX_COROT_BLEND or off (as before)')
+    A.add_argument('--align', action='store_true', help='S6: turn the relaxed piece RIGIDLY (proper Kabsch rotation of the course vertices onto their built flat positions; positions and kb0 together) before the pull, so the jaws pull along the fabric course / wale and not along a world axis of a piece that tumbled while relaxing (t-garter-12 lay ~120 deg turned: its course pull ran through the thickness)')
     A.add_argument('--pull-ties', choices=('all', 'selvedge'), default='all', help='knitted-edge ties in the pull (ghost 2026-12-16): all = as relaxed (before); selvedge = drop the bind-off / cast-on ties, whose rest length is the built CHORD across a loop head: in a course pull they stretch with the grip (27 %% at 30 %% grip on a 12 x 12 jersey, never checked for break) and carried ~99 %% of the force')
     A.add_argument('--settle', type=int, default=200, help='rounds per settle try for step 0 (grips on, no pull)'); A.add_argument('--settle-tries', type=int, default=5, help='settle tries until step 0 is converged')
     A.add_argument('--bend-scale', type=float, default=YD.STANDARD['bend_scale'], help='EI share of the solid rod (yarn_defaults); give the value the fabric was relaxed with')
@@ -155,6 +161,12 @@ def main():
     if g.pull_ties == 'selvedge' and sv.TIES is not None:          # ghost 2026-12-16: keep the selvedge ties only (knit_edges lists them first, one per course pair)
         nc_ = sum(y.course >= 0 for y in sim.yarns); k = (nc_ - 1)*(2 if any(y.course < 0 for y in sim.yarns) else 1); t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k])); print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)          # S6: with turn yarns the selvedge entries are 2 welds per course pair
     for k, y in enumerate(sim.yarns): y.origin = k
+    if g.align:          # a rigid rotation changes no energy term (no gravity, no fixed frame in the relaxed state); kb0 is a world-frame vector per interior vertex, so it turns with the positions
+        P_ = np.vstack([y.X for y in sim.yarns if y.course >= 0]); c_ = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns if y.course >= 0])
+        B_ = material_coords(np.c_[c_, P_], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1)); Q_ = align_rotation(P_, B_); m_ = P_.mean(0)
+        for y in sim.yarns: y.X = (y.X - m_) @ Q_.T + m_
+        if kb0 is not None: kb0 = kb0 @ Q_.T
+        print('align: relaxed piece turned rigidly by %.1f deg onto its built frame (Kabsch)' % np.degrees(np.arccos(np.clip((np.trace(Q_) - 1)/2, -1, 1))), flush=True)
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale
     sv.baseline_curvature(sim, sv.pack(sim)[2])          # kb0 fixed now, before any cut
@@ -193,7 +205,7 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat))          # a resume must match (checkpoints)
+    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat))          # a resume must match (checkpoints)
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -272,7 +284,7 @@ def main():
     S = None
     if g.resume and os.path.exists(CK):
         with open(CK, 'rb') as fh: S = pickle.load(fh)
-        sc = S.get('cfg') or {}
+        sc = dict({'align': False}, **(S.get('cfg') or {}))          # checkpoints from before --align were made unaligned
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
