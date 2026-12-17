@@ -2099,3 +2099,14 @@ because of the folds unfolding flat at the connection with the bar")
   every step hit the 20-round cap (--rounds 20 default) -> PRODUCTION PULLS: --rounds 100 (numerical; ~2 h per pull at this size). Singal
   protocol nu 0.089 (16 points to the 30 N cap scaled 11.6 N; Singal rib wale nu_xy 0.289); tape nu +0.85 at 5 % falling to +0.33 near break;
   fold ratio across 0.38 (rib folded); the tape "height range" 10.4 mm is inflated by the unravelled side tails. ~25 min on Kaggle.
+- S6 17 Dec ~18:55 H-TM PRE-REGISTRATION (task 5; written BEFORE any t-*-12 shape exists; rule of 6.63 D1-D4, loop_grade TM line >= 75 % one
+  type, band = >= 2 continuous same-type lines). Runs: t-jersey / t-garter / t-rib / t-seed-12 (guided, --edges turns, pn to the stall rule).
+  | pattern | TM bands (D1) | predicted shape (D3) | predicted per-loop yarn change (D2, runview loop length) |
+  |---|---|---|---|
+  | jersey | whole piece = one knit band, no inverse band | curl (rolled; plan A/L^2 well below surface) | no band contrast; edge loops may lose yarn to the interior |
+  | garter | none (single knit / purl courses alternate) | flat, compressed along the wales; no fold | uniform (no band gain), course-to-course alternation only |
+  | rib 1x1 | none (single knit / purl wales alternate) | flat, compressed across the wales; no fold | uniform |
+  | seed | none (checkerboard: no line >= 75 % one type) | flat; no fold | uniform |
+  Falsifiers scored on these four: (c) garter or rib folding (fold ratio < 0.9 in width_split --fold) falsifies "balanced = flat"; (a) is not
+  testable here (no TM band besides jersey's whole piece). Anas zigzag and the random 12 x 12 (S7-S8) are the real H-TM tests: their bands
+  are to be listed from the matrix with loop_grade BEFORE their runs are fetched.
