@@ -25,6 +25,7 @@ Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--di
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
 import argparse, copy, csv, json, os, pickle, sys, time
 import numpy as np
+T0 = time.time()          # job start: per-step wall time in the log (S6: solver / hardware benchmark)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
 from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains, pull_fraction          # MATERIAL clamps and the tape rectangle (2026-12-11)
@@ -376,8 +377,8 @@ def main():
         nb += nstep; Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
         ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
         rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
-        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d' % (
-            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings), flush=True)
+        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d, t %.0f s' % (
+            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings, time.time() - T0), flush=True)
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if g.probe_every and (len(rows) - 1) % g.probe_every == 0: run_probe(eg, m0, Lg)          # after the checkpoint: a probe never changes the state
