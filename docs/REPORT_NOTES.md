@@ -2291,3 +2291,11 @@ because of the folds unfolding flat at the connection with the bar")
   broke (courses 1-4 at 0.07-0.39 of the gauge, course 10 at 0.94, a selvedge TURN yarn -3 at 0.01: a near-jaw / side tear). The force
   interpolated to 7 % (43.2 N) is UNRELIABLE (true value between 17 and 64 N: the step jumped past the break; --fine-step only starts
   above half the break strain). Singal-protocol nu 0.159 (wale). NOT JUDGED for break force; re-run pa-t-seed-12-wale-f with --step 0.02 (auxetic-yarn-1218025027-k; the first push attempt timed out locally, no kernel was created: checked).
+- S6 18 Dec ~03:10 JUDGED pa-t-anas-12-course (--align 53.8 deg; from the OVER-FOLDED t-anas-12-pn, wale fold 0.07): gauge 7.95 mm, 113
+  steps, 110 converged, 78 of 111 balanced. NOT AUXETIC: tape nu +0.17 at 10 % strain (Anas Fig. 14: -0.20 at 10 %, 0 at 40 %), falls
+  to +0.10 at ~60 %, rises to +0.30; Anas-protocol (grip strain, mid width) nu +0.04 to +0.18, never negative; RMS nu difference vs Fig. 14
+  0.122 over 10 points, zero crossing model none vs paper 0.40. The pull mostly unfolds the crumpled ball (force < 2 N to grip 3.0; plan
+  width -85 % before the break). FIRST BREAK at grip 4.20: 13.6 N (interpolated to 7 %), 12 segments of course 5 at 0.27-0.36 of the
+  gauge (mid-gauge). Singal-protocol nu 0.197. Verdict: the Anas benchmark FAILS from this relaxed state; the cause to fix first is the
+  over-fold in the unguided final relaxation (ghost C 5: wale fold 0.54 after the guided stages -> 0.07 after it); S7. deliverables in
+  t-anas-12-pn/deliverables.
