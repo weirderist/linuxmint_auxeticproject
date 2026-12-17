@@ -2235,3 +2235,8 @@ because of the folds unfolding flat at the connection with the bar")
   peak_force_N 57.3 is a cut-round value after the break; the deliverables table uses the first-break 48.1 N. deliverables in
   t-jersey-12-pn/deliverables. FIRST CLEAN 0-TO-BREAK PULL OF THE PROJECT (graphs + break force). PUSHED pa-t-rib-12-wale
   (auxetic-yarn-1218011213-k).
+- S6 18 Dec ~01:57 JUDGED pa-t-rib-12-wale (wale pull, --align 12.8 deg): 20 steps, 19 converged, 12 of 18 balanced. Force 0.38 N at grip
+  0.2, 2.2 N at 0.6, then steep; FIRST BREAK at grip ~0.83: 47.0 N, 17 segments, most at 0.82-0.97 of the gauge (towards the FAR clamp,
+  one at 0.004 = at the near clamp): near-jaw break, caveat. Before the break: tape +98 %, plan width -12 %. Singal-protocol nu 0.126
+  (wale; no wale benchmark). Rib break forces: course 20.2 N (jaw break), wale 47.0 N; deliverables t-rib-12-pn/deliverables (both
+  pulls in break_force.md). PUSHED pa-t-garter-12-wale (auxetic-yarn-1218015750-k).
