@@ -2055,3 +2055,12 @@ because of the folds unfolding flat at the connection with the bar")
   Converged so far: jersey (g-jersey-12-pn3), rib (g-rib-12-pn2). Held for S6 side physics: garter (g-garter-12-pn2), seed (g-seed-12-pn).
 
 - S5 17 Dec ~15:15: g-seed-12-c (L-BFGS continuation, -1217052245-k) capped at outer 800, unconverged (dE 4.5e-4/round, passes 300c): A/L^2 0.0431, unravel median 1.46, max 1.97. Superseded by g-seed-12-pn; seed held for S6 side-unravel physics.
+
+- S6 17 Dec 18:05: session 6 started (Opus 5.5 xhigh). Kaggle empty at start. BAR PULLS PUSHED 18:07-18:14 from the two CONVERGED states,
+  folders copied (inputs only) from g-jersey-12-pn3 / g-rib-12-pn2: p-jersey-12-course (auxetic-yarn-1217180745-k), p-rib-12-course
+  (-1217181002-k), p-jersey-12-wale (-1217181139-k), p-rib-12-wale (-1217181432-k). Args: --direction course|wale --solver pn
+  --corot-blend 1e-9,1e-2 --contact-law neckar --stop-at-break --grip 2 --ref-scale 0 --pull-ties selvedge (edge-tie review: bind-off /
+  cast-on ties have the built chord 1.6 mm as rest vs ~5.9 mm of yarn per real stitch, so they carry ~99 % of a course-pull force; dropped
+  for both directions so the two directions share one tie set; step 0 settle and per-step solve at script defaults (200 x 5, 20 rounds),
+  tpi 0 as relaxed (OUTER_MAX_R 1.28 R = Neckar 0.373 at the default twist). Wale pulls added because 4 slots were free (Singal Supp.
+  Table 12 also gives wale nu_xy: jersey 0.412, garter 0.177, rib 0.289, seed 0.165). One slot kept for the side-unravel test.
