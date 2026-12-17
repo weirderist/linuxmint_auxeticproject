@@ -2053,3 +2053,5 @@ because of the folds unfolding flat at the connection with the bar")
   (flat, as a balanced 1x1 rib should be). Rib / jersey (both converged) = 0.0300 / 0.0479 = 0.63. Side unravel median 1.01, max 1.99.
   READY FOR PULL (S6 designs pulls: course, --pull-ties selvedge, step 0 settled, every step converged).
   Converged so far: jersey (g-jersey-12-pn3), rib (g-rib-12-pn2). Held for S6 side physics: garter (g-garter-12-pn2), seed (g-seed-12-pn).
+
+- S5 17 Dec ~15:15: g-seed-12-c (L-BFGS continuation, -1217052245-k) capped at outer 800, unconverged (dE 4.5e-4/round, passes 300c): A/L^2 0.0431, unravel median 1.46, max 1.97. Superseded by g-seed-12-pn; seed held for S6 side-unravel physics.
