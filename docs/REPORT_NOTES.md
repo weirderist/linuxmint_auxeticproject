@@ -2210,3 +2210,10 @@ because of the folds unfolding flat at the connection with the bar")
   else no systematic fold): no systematic edge curl; the per-wale fold test (peak at cols 7-8) is NOT done yet (S7: width_split --fold /
   per-wale height). deliverables written (t-random-12/deliverables). PUSHED pa-t-random-12-course (--align --max-strain 40,
   auxetic-yarn-1218003749-k).
+- S6 18 Dec ~00:55 H-TM PER-WALE TEST, t-random-12 (scripts/tools/wale_height.py: mean height per wale column after the rigid Kabsch turn
+  onto the built frame and the best-fit plane removed). SIGN CALIBRATION on t-rib-12-pn (matrix KP): K columns -0.22 / -0.45 / -0.52 ...,
+  P columns +0.52 / +0.51 / +0.44 ... mm, so K-side protrusion = NEGATIVE here. Random (cols 0-12): -1.02 -0.29 +0.71 +1.09 +1.62 +1.45
+  -0.11 -1.74 -2.26 -1.00 +0.24 +1.29 +2.03. The pre-registered weak K wale band at cols 7-8 is the DEEPEST K-side excursion (-1.74 /
+  -2.26 mm, ~4 x the rib alternation): the predicted peak at 7-8 IS THERE (sign and place). Not predicted: a P-side hump at cols 3-5 (col 5
+  is a single 75 % P line, not a band) and the right edge (+2.03). Verdict: H-TM prediction SUPPORTED for t-random-12 (one pattern, one
+  run; the edge rise is unexplained).
