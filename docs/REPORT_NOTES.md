@@ -2019,3 +2019,7 @@ because of the folds unfolding flat at the connection with the bar")
   and may still crash at ~2 h; their resumes will carry the fix.
 - S5: SIDE UNRAVEL under pn grows as the garter compresses (median 1.53 -> 1.92 loop lengths, K's sample ~1). K: this is a physics problem
   of ours. Logged for S6 (high effort) as a physics task, not a solver one.
+- S5 17 Dec ~07:30: g-jersey-12-pn (pn, old code) OOM-crashed at round 1496 as predicted. E 7.10093 -> 7.00676 (-1.3 %), last dE 3.1e-6
+  per round: NEAR the stall rule (1e-6). Surface A/L^2 0.0478 (L-BFGS 0.0481: jersey surface stable, so the jersey reference holds);
+  plan 0.0203 (rolled). Side unravel median 0.76, max 1.70 loop lengths (inside K's ~1 at the median). Garter (pn, round 1474) / jersey
+  = 0.0363 / 0.0478 = 0.76. Resumed as g-jersey-12-pn2 (auxetic-yarn-1217072952-k) WITH the padding fix.
