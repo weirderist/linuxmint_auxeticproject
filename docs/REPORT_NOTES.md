@@ -2134,3 +2134,7 @@ because of the folds unfolding flat at the connection with the bar")
   gain 0, outer 6000 + stall rule, corot-blend), pn on Kaggle CPU (FIRE on GPU), default where = kaggle_cpu; pulls pn, --pull-ties selvedge,
   --rounds 100, neckar, grip 2, step-0 settle at stretch_test defaults. tests/test_simulate_args.py ALL OK. OPEN: this one-job path runs pn
   THROUGH the shell stages (untested; the t-runs used an L-BFGS stage job): t-random-12 will be pushed with pn from the start as the test.
+- S6 17 Dec ~19:50: stage jobs t-rib-12 (E 5.484 @20, unravel strict median 0.03 / max 0.39), t-anas-12 (7.934, 0.01 / 1.02), t-jersey-12
+  (8.684, 0.06 / 0.73): turns hold so far. pn continuations (outer 6000): t-rib-12-pn (-1217191843-k), t-anas-12-pn (-1217192715-k),
+  t-jersey-12-pn (-1217194727-k). Running: garter / seed / rib / anas / jersey -pn (5 of 5). Queue: t-random-12 (pn from the start =
+  the pn-in-stages test), t-liu-24.
