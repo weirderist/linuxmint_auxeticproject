@@ -1993,3 +1993,8 @@ because of the folds unfolding flat at the connection with the bar")
   the stall rule on 12 x 12; decide --macro / solver change rather than more blind continuations. g-garter-12-c2 pushed (outer 1200).
 - S5 17 Dec ~05:25: g-seed-12 (guided) capped at 400, NOT converged (E 5.53478 -> 5.53332). Surface w 2.053, c 1.136, A/L^2 0.0428.
   Provisional seed / jersey 0.0428 / 0.0481 = 0.89 (no-guide 0.87). g-seed-12-c pushed (--resume, outer 800).
+- S5 17 Dec ~05:50: ghost-session suggestions ADOPTED (K's instruction): changes.patch from D:\suggestions\2026-12-16_pn-solver applied
+  (opt-in --solver pn, --corot-blend, --friction-law ipc, --pull-ties selvedge, Singal protocol in stretch_report; defaults unchanged).
+  Laptop has no JAX: 3 non-JAX tests ALL OK, 5 JAX tests not run here. Kaggle A/B pushed: g-garter-12-pn (auxetic-yarn-1217054714-k,
+  pn + blend 1e-9,1e-2, mu 0.5, from g-garter-12-c round 800, outer 2400) vs L-BFGS twin g-garter-12-c2. Ghost claim to check: garter /
+  jersey surface ratio 0.87 -> 0.64 and stall rule reachable. Course pulls must use --pull-ties selvedge (edge-tie bug).
