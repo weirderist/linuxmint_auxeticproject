@@ -2117,3 +2117,10 @@ because of the folds unfolding flat at the connection with the bar")
   | t-liu-24 (24 x 24, Liu zigzag, 2 tiles) | WALE bands: K cols 0-1, P 4-7, K 10-13, P 16-19, K 22-23 (s 0.67 each); no course band | folds with axes ALONG the wales: peaks (K side) at cols 0-1 / 10-13 / 22-23, valleys at 4-7 / 16-19, period ~12 wales; K bands gain loop length, their surroundings lose it evenly |
   | t-anas-12 (Anas zigzag) | NONE by the line rule (the chevrons are diagonal: no wale or course is >= 75 % one type) | line-based H-TM predicts NO fold. If Anas folds (as the paper's fabric does), D1 is incomplete (diagonal bands) - falsifier (b) "folds where there is no band" |
   | t-random-12 (47 % purl) | one weak K wale band, cols 7-8 (s 0.5) | at most a small peak along wales 7-8; otherwise no systematic fold |
+- S6 17 Dec ~18:55: K granted permission to cancel Kaggle runs started IN THIS SESSION. Cancelled (kernels deleted) the pipeline-check pulls
+  p-rib-12-course (-1217181002-k) and p-jersey-12-wale (-1217181139-k). p-jersey-12-course had already COMPLETED (fetched): it ran to the
+  --max-strain 5.0 safety stop with NO yarn break: force 0.2-0.7 N throughout, tape strain only 1.22 at grip 5.0, grip imbalance up to -0.57
+  at the end; all 101 steps converged. The course jaws held the unravelled side tails of the S5 jersey and pulled them out of the fabric:
+  the S5 edge defect makes course pulls meaningless (confirms the re-relaxation). PUSHED into the freed slots (stage jobs, L-BFGS, --outer
+  20, --edges turns): t-jersey-12 (-1217184810-k), t-rib-12 (-1217185011-k), t-anas-12 (-1217185229-k). Running now: t-garter, t-seed,
+  t-jersey, t-rib, t-anas (5 of 5).
