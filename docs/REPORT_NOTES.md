@@ -2144,3 +2144,8 @@ because of the folds unfolding flat at the connection with the bar")
   (S5: 1.01 / 1.99 with tails); picture deliverables/mesh.png: no tails. Migration: median 0.244 mm slid, 353 of 891 crossings lost by the
   tracker (40 %: weak tracking, say so). E is higher than S5's 4.22 because S5's energy fell partly by unravelling. Ratio over jersey:
   waits for t-jersey-12-pn (Singal rib / jersey 0.55). PUSHED p-t-rib-12-course (-1217200046-k): production pull, --rounds 100.
+- S6 17 Dec ~20:12: p-t-rib-12-course (-1217200046-k) CRASHED at step 1 (step 0 converged): "SVD did not converge" in corot_apply. Cause
+  (my S6 code): turn vertices have no row in fab_axis.csv, so material_coords gave NaN, pull_fraction NaN, the start guess NaN positions.
+  Fix: turn vertices take the material position of the nearest course vertex (their welded end); checked on the real folder: 77 turn
+  vertices finite, all inside the course-pull jaws (the jaw holds the selvedge). Also restored the "ties dropped" print (my edit had put a
+  comment before it; the filter itself ran). Re-pushed as p-t-rib-12-course2 (-1217201148-k).
