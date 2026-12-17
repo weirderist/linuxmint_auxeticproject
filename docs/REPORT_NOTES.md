@@ -2001,3 +2001,6 @@ because of the folds unfolding flat at the connection with the bar")
 - S5 17 Dec ~06:15: JAX 0.12.1 (CPU) installed on the laptop; all 12 tests the ghost listed now ALL OK locally (test_pn_solver,
   test_corot_blend, test_knit_edges, test_friction_frame, test_stretch_test, test_corotate_drivers, test_stretch_markers,
   test_bend_friction, test_stretch_rupture + the 3 non-JAX ones).
+- S5 17 Dec ~06:30: g-jersey-12-c capped at 800, NOT converged (E 7.10568 -> 7.10519; 7.365 -> 7.105 over 400 rounds). Surface A/L^2
+  0.0481 unchanged (plan 0.0225: rolled). Continued with a SOLVER SWITCH to pn + blend: g-jersey-12-pn (outer 2400), the jersey reference
+  for the garter pn A/B (ghost 1.3: the jersey reference had only 15 min of pn).
