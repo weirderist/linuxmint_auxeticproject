@@ -229,11 +229,12 @@ def _energy_macro(v, c, sc, *args):
     """Same energy, in the variables v = (q1, q2, q3, local positions): positions = _warp(q*sc, local). A change of variables (a bijection for every q), so the minimum is the same; it only lets the optimiser reach the soft bending modes directly."""
     return _energy(_warp(v[:3]*sc, v[3:].reshape(-1, 3), c).ravel(), *args)
 _vgm = jax.jit(jax.value_and_grad(_energy_macro))
+_ej = jax.jit(lambda *a, **k: _energy(*a, **k))          # S5 2026-12-17: energy_parts runs every round; eager _energy re-compiled _polar's while_loop each call and kept it (LLVM OOM after ~700 rounds)
 def set_law(law):
     """Install a stretch law (None = Hooke) and rebuild the compiled energy: jax.jit reads module globals only when it first traces, so changing LAW without this has no effect."""
     global LAW, _vg
-    global _vgm
-    LAW = law; _vg = jax.jit(jax.value_and_grad(_energy)); _vgm = jax.jit(jax.value_and_grad(_energy_macro))
+    global _vgm, _ej
+    LAW = law; _vg = jax.jit(jax.value_and_grad(_energy)); _vgm = jax.jit(jax.value_and_grad(_energy_macro)); _ej = jax.jit(lambda *a, **k: _energy(*a, **k))
     _FIRE.clear()          # the FIRE functions trace _vg: rebuild them with the new law (review 2026-11-27)
 
 CORE = 1.0               # stiff contact core radius, x R (axes never closer than 2 CORE R); call set_core(). 1.0 = the incompressible tube used before 2026-12-07. Measured cotton compresses:
@@ -641,9 +642,9 @@ def shell_deviation(sim):
 def energy_parts(sim, kc, E):
     EA, EI = bend_stiffness(sim, E); off, seg, tri, l0, lbar = pack(sim); pairs, pm, _ = near_pairs(sim, off)
     x = np.vstack([y.X for y in sim.yarns]).ravel(); kb0 = baseline_curvature(sim, tri); sa, s0 = shell_args(sim), shell_args(sim, False)
-    ta = twist_args(sim, tri, E); cr = corot_args(sim); tot = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, cr=cr))
-    st = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, 0.0, 0.0, 0.0, *s0, cr=cr)); bd = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, EI, 0.0, 0.0, *s0, cr=cr))
-    sh = float(_energy(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, 0.0, 0.0, 0.0, *sa, cr=cr))
+    ta = twist_args(sim, tri, E); cr = corot_args(sim); tot = float(_ej(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, cr=cr))
+    st = float(_ej(x, l0, seg, tri, lbar, kb0, pairs, pm, EA, 0.0, 0.0, 0.0, *s0, cr=cr)); bd = float(_ej(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, EI, 0.0, 0.0, *s0, cr=cr))
+    sh = float(_ej(x, l0, seg, tri, lbar, kb0, pairs, pm, 0.0, 0.0, 0.0, 0.0, *sa, cr=cr))
     tw = float(0.5*ta[1]*_torsion(jnp.asarray(x).reshape(-1, 3), tri, _kb_np(sim, tri)[0], ta[0], ta[2])[0]) if ta else 0.0
     lim = spacing_state(sim)[0] if kc else 0.0
     return dict(total=tot, stretch=st, bend=bd, shell=sh, torsion=tw, limits=lim, contact=tot - st - bd - sh - tw - lim)
