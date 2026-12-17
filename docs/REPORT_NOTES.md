@@ -2023,3 +2023,10 @@ because of the folds unfolding flat at the connection with the bar")
   per round: NEAR the stall rule (1e-6). Surface A/L^2 0.0478 (L-BFGS 0.0481: jersey surface stable, so the jersey reference holds);
   plan 0.0203 (rolled). Side unravel median 0.76, max 1.70 loop lengths (inside K's ~1 at the median). Garter (pn, round 1474) / jersey
   = 0.0363 / 0.0478 = 0.76. Resumed as g-jersey-12-pn2 (auxetic-yarn-1217072952-k) WITH the padding fix.
+- S5 17 Dec ~08:40: g-jersey-12-pn2 (with the padding fix) STILL OOM-crashed, at round 2210 (714 rounds; garter-pn 675, jersey-pn 696:
+  the crash follows ROUND COUNT, not time). REAL ROOT CAUSE: relax_solver.energy_parts (4 x per round, logging) called _energy EAGERLY;
+  _polar's lax.while_loop has fresh closures per call, so every call compiled and kept new code. L-BFGS shares the leak but never ran
+  700 rounds in one Kaggle session. Fix: jitted _ej (fresh lambda, rebuilt in set_law); tests test_energy_parts_jit (new), outer_contact,
+  yarn_fire ALL OK (rest killed by low laptop memory, not re-run). The padding change (07:40) stays (harmless, removes a smaller leak).
+  Jersey pn2: E 7.00132 at round 2209, dE ~5e-6/round (not yet 1e-6), surface A/L^2 0.0479 (shape settled: 0.0481 / 0.0478 / 0.0479),
+  unravel median 0.76. Resumed as g-jersey-12-pn3 (fixed code, outer 3600). g-garter-12-pn2 runs OLD code: expect a crash ~round 2150.
