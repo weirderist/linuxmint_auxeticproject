@@ -2217,3 +2217,12 @@ because of the folds unfolding flat at the connection with the bar")
   -2.26 mm, ~4 x the rib alternation): the predicted peak at 7-8 IS THERE (sign and place). Not predicted: a P-side hump at cols 3-5 (col 5
   is a single 75 % P line, not a band) and the right edge (+2.03). Verdict: H-TM prediction SUPPORTED for t-random-12 (one pattern, one
   run; the edge rise is unexplained).
+- S6 18 Dec ~01:05 JERSEY COURSE PULL = NOT JUDGED (artefact found). pa-t-jersey-12-course-c resumed at grip 5.0, one segment broke at
+  grip 5.6 (1.4 N, largest strain 0.16 % before the cut: a local pinch) and the tear rule fired at once because the PEAK it compares
+  with (3540 N) was the artefact below. THE SPIKE (grip 0.20-0.65 in pa-t-jersey-12-course, also 0.10-0.65 up to 4211 N in the
+  unaligned p-t-jersey-12-course2: missed in its ~21:45 judgement, which is void anyway): axis files show course 0 at built x 2.0
+  (NEAR clamp) and course 0 at built x 18.9 (FAR clamp) at 0.27 x 2R (below the core 0.68): the rolled jersey (course end-to-end
+  0.14 of built) brings its two clamped ends together, and the rigid far jaw drags its yarn THROUGH the near jaw's yarn until they pass
+  (E 7.5 -> 445 -> 7.5). Cause = clamping a rolled piece at its material end columns, not fabric physics. S7: jersey course pull with
+  the jaws pressed flat first (--clamp-flat; 6.38 caveat: it stalled on a small curled piece) or from a held-flat specimen (Singal);
+  and the tear rule must use the peak of the physical force only (a jam peak must not count).
