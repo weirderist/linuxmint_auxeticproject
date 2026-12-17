@@ -2163,3 +2163,9 @@ because of the folds unfolding flat at the connection with the bar")
   vertices in the near jaw and 3 in the far one (nearest-vertex material position, 20:12 fix) and tore. Fix: turn vertices interpolate the
   material position between their two welded course ends (same side): 0 turns across jaws for jersey / rib, course and wale. The running rib
   and garter course pulls have 0 split turns under the old rule: kept. Re-pushed p-t-jersey-12-course2.
+- S6 17 Dec ~21:10 JUDGED t-anas-12-pn: CONVERGED by the stall rule at round 2713 (E 7.92317 @21 -> 7.41356). Sides hold (unravel strict
+  median 0.03, max 1.69). SURFACE A/L^2 0.0420, plan 0.0229. width_split --fold: fold ratio along the courses 0.573 (Liu 2010 C12-W12
+  relaxed 0.58 / 0.41), along the wales 0.070 = OVER-FOLDED: the picture (deliverables/mesh.png) is a crumpled ball, not a Miura sheet.
+  NOT matched. H-TM (pre-registered: line rule finds no band -> no fold): falsifier (b) "folds where there is no band": the line-based D1
+  misses the diagonal zigzag. S7: why the wales over-fold (shell guide fold path? straight rest yarn?) before trusting any Anas pull.
+  PUSHED p-t-anas-12-course anyway (Anas Fig. 14 comparison shows how wrong the shape is).
