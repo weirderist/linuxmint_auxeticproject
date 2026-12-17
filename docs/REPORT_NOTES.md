@@ -2093,3 +2093,9 @@ because of the folds unfolding flat at the connection with the bar")
   vertex to any turn vertex = 2.00 R (the weld partner), welds 2R; 45 ties. PUSHED t-garter-12 (auxetic-yarn-1217183503-k): production
   guided args with --edges turns, L-BFGS for the shell stages (pn in the stages is untested: ghost 3) and --outer 20; next a pn resume
   (t-garter-12-pn, stall rule). t-seed / t-jersey / t-rib-12 folders ready (shell_settings.json only) for the next free slots.
+- S6 17 Dec ~18:50 JUDGED p-rib-12-wale (judge-run; PIPELINE CHECK, source g-rib-12-pn2 carries the S5 edge defect: not a result). Pull lane
+  works end to end with pn: step 0 converged, 23 grip steps to the first yarn break at grip 0.89 (8 segments of course 1 at the clamp edge,
+  gauge position ~0), force ~40 N at grip 0.87-0.89 (log), all 21 loaded steps balanced. BUT only 10 of 23 steps converged: from grip 0.50
+  every step hit the 20-round cap (--rounds 20 default) -> PRODUCTION PULLS: --rounds 100 (numerical; ~2 h per pull at this size). Singal
+  protocol nu 0.089 (16 points to the 30 N cap scaled 11.6 N; Singal rib wale nu_xy 0.289); tape nu +0.85 at 5 % falling to +0.33 near break;
+  fold ratio across 0.38 (rib folded); the tape "height range" 10.4 mm is inflated by the unravelled side tails. ~25 min on Kaggle.
