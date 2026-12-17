@@ -2149,3 +2149,8 @@ because of the folds unfolding flat at the connection with the bar")
   Fix: turn vertices take the material position of the nearest course vertex (their welded end); checked on the real folder: 77 turn
   vertices finite, all inside the course-pull jaws (the jaw holds the selvedge). Also restored the "ties dropped" print (my edit had put a
   comment before it; the filter itself ran). Re-pushed as p-t-rib-12-course2 (-1217201148-k).
+- S6 17 Dec ~20:45 JUDGED t-garter-12-pn: CONVERGED by the stall rule at round 2866 (E 8.05476 @21 -> 7.86449), ~1.5 h pn. SURFACE A/L^2
+  0.0407 (w 1.739, c 0.829: compressed along the wales, as garter), plan 0.0343. Sides hold: unravel strict median 0.03, max 0.95 (S5 2.48 /
+  3.70); only the two free corner yarn ends hang out (deliverables/mesh.png). Interior loop spacing: course +26 % (beyond Munden's 10 %).
+  Garter / rib = 0.0407 / 0.0298 = 1.37 (Singal: both 0.55 of jersey, so ~1): ratios over jersey wait for t-jersey-12-pn. PUSHED
+  p-t-garter-12-course (-1217204409-k).
