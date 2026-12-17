@@ -2039,3 +2039,4 @@ because of the folds unfolding flat at the connection with the bar")
   into the garter shape. Garter / jersey (converged) = 0.0363 / 0.0479 = 0.76. NOT resumed: further relaxation only unravels; S6 must
   fix the side physics first (PLAN S6 PHYSICS). Instead rib and seed switched to pn from their L-BFGS round-400 states: g-rib-12-pn
   (auxetic-yarn-1217092449-k), g-seed-12-pn (-1217092544-k), outer 3200. g-garter-12-c2 (L-BFGS twin) left running (cancel needs K).
+- S5 17 Dec ~09:35: g-garter-12-c2 (L-BFGS twin of the pn A/B) CANCELLED with K's OK (kernel deleted; the pn comparison already answered).
