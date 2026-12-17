@@ -2064,7 +2064,7 @@ because of the folds unfolding flat at the connection with the bar")
   for both directions so the two directions share one tie set; step 0 settle and per-step solve at script defaults (200 x 5, 20 rounds),
   tpi 0 as relaxed (OUTER_MAX_R 1.28 R = Neckar 0.373 at the default twist). Wale pulls added because 4 slots were free (Singal Supp.
   Table 12 also gives wale nu_xy: jersey 0.412, garter 0.177, rib 0.289, seed 0.165). One slot kept for the side-unravel test.
-- S6 17 Dec ~19:00-20:30 SIDE UNRAVEL: ROOT CAUSE AND FIX (auxetic-research skill; xhigh). Pictures of every S5 relaxed piece on its best-fit plane
+- S6 17 Dec ~18:20-18:35 SIDE UNRAVEL: ROOT CAUSE AND FIX (auxetic-research skill; xhigh). Pictures of every S5 relaxed piece on its best-fit plane
   (scratchpad s6/pca-*.png): the course yarn ENDS have slipped out of the edge stitches and straightened into tails several mm long (garter,
   seed, and ALSO rib; jersey's tails are hidden in its roll). measure_unravel's loose rule (0.36 loops garter) misses this; the strict rule
   (2.48) sees it. The selvedge ties are TAUT (dt / L = 1.00 garter / seed, 0.95 rib), so they hold the PAIR of course ends together but let the
@@ -2086,3 +2086,10 @@ because of the folds unfolding flat at the connection with the bar")
   ends (start of course 0, end of the top course) stay free as before (Kaldor glues them, p. 5: not done). CONSEQUENCE: all four S5 relaxed
   states (jersey, rib included) carry the edge defect: re-relax all four with --edges turns; the 4 pulls pushed at 18:07 are now PIPELINE
   CHECKS only (pn pull, selvedge welds, break detection, report), not results.
+- S6 17 Dec ~18:35: tests after the _ej fix (CLAUDE.md task 1, one at a time, sonnet subagent): test_corot_blend, test_pn_solver,
+  test_corotate_drivers, test_knit_edges, test_friction_frame ALL OK; test_stretch_resume SKIPPED itself (a laptop shell_fold job of the
+  claude-2f copy, D:\claude2, pid 13324, was running: not ours, not touched; re-run when it ends). New tests/test_selvedge_turns.py ALL OK.
+  Real 12 x 12 builds (no solve): 11 turns per piece (7-8 points), turn + welds 2.02 mm garter / seed, 1.80 mm jersey / rib; nearest course
+  vertex to any turn vertex = 2.00 R (the weld partner), welds 2R; 45 ties. PUSHED t-garter-12 (auxetic-yarn-1217183503-k): production
+  guided args with --edges turns, L-BFGS for the shell stages (pn in the stages is untested: ghost 3) and --outer 20; next a pn resume
+  (t-garter-12-pn, stall rule). t-seed / t-jersey / t-rib-12 folders ready (shell_settings.json only) for the next free slots.
