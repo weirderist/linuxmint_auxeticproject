@@ -1998,3 +1998,6 @@ because of the folds unfolding flat at the connection with the bar")
   Laptop has no JAX: 3 non-JAX tests ALL OK, 5 JAX tests not run here. Kaggle A/B pushed: g-garter-12-pn (auxetic-yarn-1217054714-k,
   pn + blend 1e-9,1e-2, mu 0.5, from g-garter-12-c round 800, outer 2400) vs L-BFGS twin g-garter-12-c2. Ghost claim to check: garter /
   jersey surface ratio 0.87 -> 0.64 and stall rule reachable. Course pulls must use --pull-ties selvedge (edge-tie bug).
+- S5 17 Dec ~06:15: JAX 0.12.1 (CPU) installed on the laptop; all 12 tests the ghost listed now ALL OK locally (test_pn_solver,
+  test_corot_blend, test_knit_edges, test_friction_frame, test_stretch_test, test_corotate_drivers, test_stretch_markers,
+  test_bend_friction, test_stretch_rupture + the 3 non-JAX ones).
