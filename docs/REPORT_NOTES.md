@@ -2124,3 +2124,8 @@ because of the folds unfolding flat at the connection with the bar")
   the S5 edge defect makes course pulls meaningless (confirms the re-relaxation). PUSHED into the freed slots (stage jobs, L-BFGS, --outer
   20, --edges turns): t-jersey-12 (-1217184810-k), t-rib-12 (-1217185011-k), t-anas-12 (-1217185229-k). Running now: t-garter, t-seed,
   t-jersey, t-rib, t-anas (5 of 5).
+- S6 17 Dec ~19:15: STAGE JOBS WITH TURNS (L-BFGS, stages + 20 rounds): t-garter-12 (E 8.068 at round 20) and t-seed-12 (E 7.218): 11 turn
+  yarns + 45 ties each, no error; side unravel strict median 0.03 / 0.05, max 0.98 / 0.92 loop lengths (S5 states: garter 2.48, seed 1.91;
+  early, the long relaxation decides). Continued with pn to the stall rule (continue_run.py, outer 6000): t-garter-12-pn
+  (auxetic-yarn-1217190657-k), t-seed-12-pn (-1217191539-k). Commit bc0e44b adds wall seconds ", t N s" to every round / pull-step line
+  (GPU benchmark, K's S7 task; t-garter-12-pn was pushed just before it, t-seed-12-pn carries it).
