@@ -2159,3 +2159,7 @@ because of the folds unfolding flat at the connection with the bar")
   RATIOS OVER JERSEY (same protocol, all converged, edges intact) vs Singal 2024 cotton (+-0.10): RIB 0.62 (Singal 0.55: INSIDE);
   GARTER 0.85 (Singal 0.55: OUTSIDE, too little compression; S5 0.76 was helped by unravelling). Seed waits. Garter = the correction-round
   candidate (S9 plan). PUSHED p-t-jersey-12-course.
+- S6 17 Dec ~21:05: p-t-jersey-12-course broke a "yarn" at grip 0.05 (2.17 N, course yarns 0.02 %): turn -1 of the ROLLED jersey had 4
+  vertices in the near jaw and 3 in the far one (nearest-vertex material position, 20:12 fix) and tore. Fix: turn vertices interpolate the
+  material position between their two welded course ends (same side): 0 turns across jaws for jersey / rib, course and wale. The running rib
+  and garter course pulls have 0 split turns under the old rule: kept. Re-pushed p-t-jersey-12-course2.
