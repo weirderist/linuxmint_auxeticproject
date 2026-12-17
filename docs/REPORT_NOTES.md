@@ -2299,3 +2299,4 @@ because of the folds unfolding flat at the connection with the bar")
   gauge (mid-gauge). Singal-protocol nu 0.197. Verdict: the Anas benchmark FAILS from this relaxed state; the cause to fix first is the
   over-fold in the unguided final relaxation (ghost C 5: wale fold 0.54 after the guided stages -> 0.07 after it); S7. deliverables in
   t-anas-12-pn/deliverables.
+  PUSHED pa-t-random-12-wale (--align --step 0.02, auxetic-yarn-1218030822-k).
