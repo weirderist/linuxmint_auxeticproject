@@ -2329,3 +2329,4 @@ because of the folds unfolding flat at the connection with the bar")
 - S6 18 Dec ~05:18 JUDGED t-jersey-12-bar-pn: CONVERGED by the stall rule at round 451 (E 13.2846 @21 -> 13.1305; 1360 s, 3.0 s / round
   pn CPU). End columns held flat (bars). SURFACE A/L^2 0.0460, plan 0.0327 (unbarred t-jersey-12-pn: 0.0479 / 0.0207 rolled): the bars
   keep the piece much flatter. Sides hold (unravel max 0.03). Course pull next (grip 2 = the bar columns).
+  PUSHED pa-t-jersey-12-bar-course (course pull of t-jersey-12-bar-pn, grip 2 = the bar columns, --align, auxetic-yarn-1218051823-k).
