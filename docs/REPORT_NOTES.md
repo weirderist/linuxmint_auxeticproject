@@ -2286,3 +2286,8 @@ because of the folds unfolding flat at the connection with the bar")
   2.7 N at 0.75, steep after 0.9; FIRST BREAK at grip 1.17 (interpolated to 7 %): 50.4 N, 2 segments of course 10 at 0.98-0.99 of the
   gauge = AT THE FAR JAW (caveat). Before the break: tape +93 %, plan width -12 %. Singal-protocol nu 0.095 (wale; no benchmark).
   PUSHED t-liu-24 stage job (L-BFGS --outer 20, --edges turns, auxetic-yarn-1218023854-k); next a pn resume (continue_run.py).
+- S6 18 Dec ~02:50 FETCHED pa-t-seed-12-wale (--align 53.6 deg): 18 steps, 17 converged, all balanced; force 0.75 N at grip 0.15, 3.3 N at
+  0.6, 17.1 N at 0.85 (yarn 2.5 %); in ONE coarse step to 0.90 the pre-cut state reached 10.6 % yarn strain and 64.4 N, then 6 segments
+  broke (courses 1-4 at 0.07-0.39 of the gauge, course 10 at 0.94, a selvedge TURN yarn -3 at 0.01: a near-jaw / side tear). The force
+  interpolated to 7 % (43.2 N) is UNRELIABLE (true value between 17 and 64 N: the step jumped past the break; --fine-step only starts
+  above half the break strain). Singal-protocol nu 0.159 (wale). NOT JUDGED for break force; re-run pa-t-seed-12-wale-f with --step 0.02.
