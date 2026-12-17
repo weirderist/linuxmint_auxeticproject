@@ -2226,3 +2226,4 @@ because of the folds unfolding flat at the connection with the bar")
   (E 7.5 -> 445 -> 7.5). Cause = clamping a rolled piece at its material end columns, not fabric physics. S7: jersey course pull with
   the jaws pressed flat first (--clamp-flat; 6.38 caveat: it stalled on a small curled piece) or from a held-flat specimen (Singal);
   and the tear rule must use the peak of the physical force only (a jam peak must not count).
+  PUSHED pa-t-jersey-12-wale (--align --max-strain 40, auxetic-yarn-1218004837-k): wale jaws hold whole courses, so the rolled ends cannot meet across jaws.
