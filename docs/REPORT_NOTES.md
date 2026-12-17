@@ -2290,4 +2290,4 @@ because of the folds unfolding flat at the connection with the bar")
   0.6, 17.1 N at 0.85 (yarn 2.5 %); in ONE coarse step to 0.90 the pre-cut state reached 10.6 % yarn strain and 64.4 N, then 6 segments
   broke (courses 1-4 at 0.07-0.39 of the gauge, course 10 at 0.94, a selvedge TURN yarn -3 at 0.01: a near-jaw / side tear). The force
   interpolated to 7 % (43.2 N) is UNRELIABLE (true value between 17 and 64 N: the step jumped past the break; --fine-step only starts
-  above half the break strain). Singal-protocol nu 0.159 (wale). NOT JUDGED for break force; re-run pa-t-seed-12-wale-f with --step 0.02.
+  above half the break strain). Singal-protocol nu 0.159 (wale). NOT JUDGED for break force; re-run pa-t-seed-12-wale-f with --step 0.02 (auxetic-yarn-1218025027-k; the first push attempt timed out locally, no kernel was created: checked).
