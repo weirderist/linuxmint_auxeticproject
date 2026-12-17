@@ -128,7 +128,8 @@ def assemble(x, args):
         fp = -kc*pmk*np.maximum(0.0, c - d); fpp = kc*pmk*(d < c)
         if sv.OUTER is not None:
             sl = np.asarray(seg); wv = 0.5*(np.bincount(sl[:, 0], l0, N) + np.bincount(sl[:, 1], l0, N)); w2 = sv.OUTER[1]*pmk*wv[pr[:, 0]]*wv[pr[:, 1]]
-            op, opp = (np.asarray(t) for t in _outer_derivs()(jnp.asarray(d))); fp = fp + w2*op; fpp = fpp + w2*opp
+            n = len(d); dp = np.full(-(-n//8192)*8192, float(d[0])); dp[:n] = d     # pad to a multiple of 8192 (as near_pairs): one compile per size, not per active-pair count (unpadded leaked JIT code -> LLVM OOM on Kaggle, S5)
+            op, opp = (np.asarray(t)[:n] for t in _outer_derivs()(jnp.asarray(dp))); fp = fp + w2*op; fpp = fpp + w2*opp
         _coo_pair(pr[:, 0], pr[:, 1], _blocks_pair(v, fp, fpp), rows, cols, vals)
     # lagged Coulomb friction: muFn (sqrt(|u_t|^2 + eps^2) - eps), u = v - A, u_t = (I - n n^T) u  ->  PSD block muFn/s (P - u_t u_t^T / s^2)
     if fr is not None:

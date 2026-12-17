@@ -2011,3 +2011,11 @@ because of the folds unfolding flat at the connection with the bar")
   (w 1.660, c 0.775); garter / jersey (jersey L-BFGS 0.0481) = 0.75 (ghost at a similar stage 0.75-0.77; Singal 0.55 +-0.10). Side unravel
   median 1.92, max 2.72 loop lengths (was 1.53 / 2.95 at round 800; K's sample ~1): watch. Resumed as g-garter-12-pn2
   (auxetic-yarn-1217071504-k, outer 2800). FOR S6: the memory crash (likely JIT recompiles accumulating) - find the cause or chunk runs.
+- S5 17 Dec ~07:40: pn OOM ROOT CAUSE found and fixed: pn_solver.assemble filtered the contact list to the ACTIVE pairs (pr[on]) and
+  passed that variable-length array to the jitted soft-contact derivative; JAX compiles one executable per array length and keeps it, so
+  every round with a new active count added compiled code until LLVM could not allocate (~2 h on Kaggle CPU). Fix: pad to a multiple of
+  8192 (the near_pairs pattern); check: 4 different counts -> 1 compiled version (was 4); test_pn_solver ALL OK. RAM at the crash is
+  NOT KNOWN (the job logs no memory; Kaggle CPU sessions have ~30 GB). g-garter-12-pn2 / g-jersey-12-pn were pushed with the OLD code
+  and may still crash at ~2 h; their resumes will carry the fix.
+- S5: SIDE UNRAVEL under pn grows as the garter compresses (median 1.53 -> 1.92 loop lengths, K's sample ~1). K: this is a physics problem
+  of ours. Logged for S6 (high effort) as a physics task, not a solver one.
