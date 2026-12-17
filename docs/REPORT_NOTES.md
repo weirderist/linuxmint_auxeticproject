@@ -2040,3 +2040,4 @@ because of the folds unfolding flat at the connection with the bar")
   fix the side physics first (PLAN S6 PHYSICS). Instead rib and seed switched to pn from their L-BFGS round-400 states: g-rib-12-pn
   (auxetic-yarn-1217092449-k), g-seed-12-pn (-1217092544-k), outer 3200. g-garter-12-c2 (L-BFGS twin) left running (cancel needs K).
 - S5 17 Dec ~09:35: g-garter-12-c2 (L-BFGS twin of the pn A/B) CANCELLED with K's OK (kernel deleted; the pn comparison already answered).
+- S5 17 Dec ~11:40: g-rib-12-c (L-BFGS) capped at 800, not converged (E 4.61094 -> 4.61077); surface A/L^2 0.0302 (unchanged from 400), rib / jersey 0.0302 / 0.0479 = 0.63; unravel median 0.52, max 1.68. Superseded by g-rib-12-pn (running); logged only.
