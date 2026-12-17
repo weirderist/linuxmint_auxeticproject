@@ -153,7 +153,7 @@ def main():
     sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))
     if os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
     if g.pull_ties == 'selvedge' and sv.TIES is not None:          # ghost 2026-12-16: keep the selvedge ties only (knit_edges lists them first, one per course pair)
-        nc_ = sum(y.course >= 0 for y in sim.yarns); k = (nc_ - 1)*(2 if any(y.course < 0 for y in sim.yarns) else 1); t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k]));          # S6: with turn yarns the selvedge entries are 2 welds per course pair print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)
+        nc_ = sum(y.course >= 0 for y in sim.yarns); k = (nc_ - 1)*(2 if any(y.course < 0 for y in sim.yarns) else 1); t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k])); print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)          # S6: with turn yarns the selvedge entries are 2 welds per course pair
     for k, y in enumerate(sim.yarns): y.origin = k
     if kb0 is not None: sim.kb0 = kb0; kb_note = 'from the source checkpoint (plastic set kept)'
     else: kb_note = 'NO checkpoint: %g x the relaxed curvature (the relaxed shape is nearly stress-free; an approximation)' % g.ref_scale
@@ -183,6 +183,8 @@ def main():
     # fixed set of stitches clear of clamps and cut sides (stretch_report.tape_sets).
     P = np.vstack([y.X for y in sim.yarns]); cid = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns])
     Pb = material_coords(np.c_[cid, P], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1))
+    bad = ~np.isfinite(Pb).all(1)          # S6: selvedge turn yarns are not in fab_axis.csv: they take the material position of the nearest course vertex (their welded course end), so the clamps and the start guess cover them (NaN crashed the pull)
+    if bad.any(): ok = np.flatnonzero(~bad); Pb[bad] = Pb[ok[np.argmin(((P[bad][:, None, :] - P[ok][None, :, :])**2).sum(2), axis=1)]]
     near, far = grip_sets(Pb, ax, g.grip, pitch); fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
     M = tape_sets(Pb, ax, near, far); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
