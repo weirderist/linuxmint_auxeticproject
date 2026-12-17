@@ -1,8 +1,8 @@
 """sim_suite.py - what one Simulate press runs (K 2026-12-08; reworked 2026-12-12 to K's target pipeline, task 77): the fabric as a FINITE cut piece, then the
 stretch test to the first yarn break along the wales and along the courses (Poisson's ratio, longitudinal and transverse strain from 0 to the force at break).
   1. finite    the finite command given with --finite (short_fold from the Simulate page; relax_job before 2026-12-09), free edges, into <folder> itself.
-  2. strain    stretch_test.py on the finite result, wale then course, to the first yarn break (stretch_test defaults; settle 20 rounds x 1 try as the Kaggle
-               strip runs of 12-11/12), then stretch_report.py (graphs against force, Poisson curve, strain maps) into <folder>/strain/<direction>/.
+  2. strain    stretch_test.py on the finite result, wale then course, to the first yarn break (production pull, S6 2026-12-17: pn, selvedge ties, 100 rounds, Neckar contact, grip 2;
+               step 0 settle at stretch_test's defaults), then stretch_report.py (graphs against force, Poisson curve, strain maps) into <folder>/strain/<direction>/.
 The endless-repeat part (tile_sim.py, 'infinite') is NOT run any more: K 2026-12-10 "there can be no infinite version ... just the finite version".
 tile_sim.py and infinite_view stay in the code so older results with an infinite/ folder still show.
 A part that fails is recorded and the next one still runs. Progress: <folder>/suite.json.  Resume: --resume skips the parts already done and resumes the finite command.
@@ -14,7 +14,7 @@ import fabric_strain as fs
 import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
-TO_BREAK = ['--settle', '20', '--settle-tries', '1', '--stop-at-break']          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
+TO_BREAK = ['--stop-at-break', '--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '100', '--contact-law', 'neckar']          # S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
 TILE_STRAINS = '0.01,0.03,0.05'
 BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
@@ -70,12 +70,12 @@ def infinite_view(folder, out):
 
 def kaggle_pull(d, out, sargs, gpu, cont):
     """A pull on Kaggle (K 2026-12-13): the fold's input files are copied into strain/<dir> (yarn_kaggle INPUT_FILES), yarn_kaggle run pushes that folder as a
-    stretch job (CPU: L-BFGS; GPU: FIRE), waits and fetches the results back into it; a pull cut off at the Kaggle session end continues with --resume."""
+    stretch job (CPU: pn; GPU: FIRE), waits and fetches the results back into it; a pull cut off at the Kaggle session end continues with --resume."""
     sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'kaggle')); import yarn_kaggle as yk
     os.makedirs(out, exist_ok=True)
     for f in yk.INPUT_FILES:
         if os.path.isfile(os.path.join(d, f)) and not os.path.exists(os.path.join(out, f)) and not f.startswith('stretch_'): shutil.copy2(os.path.join(d, f), os.path.join(out, f))
-    a = list(sargs) + (['--solver', 'fire'] if gpu else []) + (['--resume'] if cont else [])          # GPU = FIRE (K 12-12); CPU = stretch_test's L-BFGS
+    a = list(sargs) + (['--solver', 'fire'] if gpu else []) + (['--resume'] if cont else [])          # GPU = FIRE (K 12-12); CPU = pn (TO_BREAK)
     for k in range(8):          # one Kaggle session is 11.5 h: continue in the next until the pull has finished (8 x 11.5 h cap)
         rc = subprocess.call([sys.executable, '-u', os.path.join(os.path.dirname(HERE), 'kaggle', 'yarn_kaggle.py'), 'run', out, '--stretch'] + ([] if gpu else ['--cpu']) + ['--job', 'pull', ' '.join(a)], cwd=os.path.join(os.path.dirname(HERE), 'kaggle'))
         if pull_state(out) == 'done' or rc: return rc
@@ -86,10 +86,10 @@ def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', default='', help='JSON list: the finite command (not needed with --only strain)')
     a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=YD.STANDARD['E']); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
     a.add_argument('--only', choices=PARTS, default=None, help='2026-12-13 (K): run one part only (the page: Simulate = finite, Induce force to break = strain)')
-    a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='local', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
+    a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='kaggle_cpu', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
     a.add_argument('--directions', default='wale,course'); a.add_argument('--clamp-flat', type=int, default=0, help='stretch_test --clamp-flat N (flat jaws, K 2026-12-13); 0 = clamps held as folded')
     a.add_argument('--probe-every', type=int, default=0, help='stretch_test --probe-every: tangent probe (nu_t, dF/du, stick / free) at step 0 and every N-th step (session 2, 14 Dec; 0 = off)')
-    a.add_argument('--grip', type=float, default=1.0, help='stretch_test --grip: rows / columns in each jaw (session 2: the share of the benchmark specimen held in its jaws, REPORT_NOTES 6.24)')
+    a.add_argument('--grip', type=float, default=2.0, help='stretch_test --grip: rows / columns in each jaw (session 2: the share of the benchmark specimen held in its jaws, REPORT_NOTES 6.24)')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite) if g.finite else None; py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
     rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, stretch_args=TO_BREAK)
@@ -124,7 +124,7 @@ def main():
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + (['--grip', repr(g.grip)] if g.grip != 1.0 else []) + (['--probe-every', str(g.probe_every)] if g.probe_every else [])
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + (['--grip', repr(g.grip)] if g.grip != 2.0 else []) + (['--probe-every', str(g.probe_every)] if g.probe_every else [])
             if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
