@@ -2175,3 +2175,8 @@ because of the folds unfolding flat at the connection with the bar")
   tensile break of the fabric. Singal protocol nu 0.060 (Singal jersey 0.42): NOT matched. S7: pull the jersey with flat jaws
   (--clamp-flat, K's 12-13 protocol) or from a held-flat state as Singal's specimen; and use --fine-step near a jump. PUSHED t-random-12
   with pn FROM THE START (no L-BFGS stage job): the test of pn through the shell stages (web UI path).
+- S6 17 Dec ~21:50 JUDGED t-seed-12-pn: CONVERGED by the stall rule at round 3475 (E 7.19333 @21 -> 6.791; 8658 s, 2.5 s / round pn CPU).
+  Sides hold (unravel strict median 0.02, max 0.92). SURFACE A/L^2 0.0441, plan 0.0382 (flat-ish, as pre-registered). Interior wale
+  spacing +35.9 % (beyond Munden's 10 %). SEED / JERSEY 0.92 (Singal 0.79 +-0.10: just OUTSIDE). PLAIN FOUR, all converged with intact
+  edges, ratio over jersey vs Singal: rib 0.62 (0.55, IN), garter 0.85 (0.55, OUT), seed 0.92 (0.79, OUT by 0.03). Garter and seed (the
+  patterns alternating along the WALE) compress too little. PUSHED p-t-seed-12-course.
