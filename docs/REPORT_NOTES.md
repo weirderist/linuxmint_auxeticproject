@@ -2030,3 +2030,12 @@ because of the folds unfolding flat at the connection with the bar")
   yarn_fire ALL OK (rest killed by low laptop memory, not re-run). The padding change (07:40) stays (harmless, removes a smaller leak).
   Jersey pn2: E 7.00132 at round 2209, dE ~5e-6/round (not yet 1e-6), surface A/L^2 0.0479 (shape settled: 0.0481 / 0.0478 / 0.0479),
   unravel median 0.76. Resumed as g-jersey-12-pn3 (fixed code, outer 3600). g-garter-12-pn2 runs OLD code: expect a crash ~round 2150.
+- S5 17 Dec ~09:25: LEAK FIX CONFIRMED ON KAGGLE: g-jersey-12-pn3 (fixed code) ran 1390 rounds (2210 -> 3600) with no OOM.
+  JERSEY CONVERGED (first plain pattern): E 6.99894, dE 1.4e-7 per round (< 1e-6 stall rule) at round 3599. Surface A/L^2 0.0479
+  (w 1.529, c 1.154), plan 0.0202 (rolled). Side unravel strict median 0.94, max 1.73 loop lengths (K's ~1). "fold done (failed)" in
+  the log = fold-stage bookkeeping (min fraction 0.40), not the final relaxation.
+- g-garter-12-pn2 (old code) OOM at round 2147 as predicted. E 5.180 -> 4.832 (-6.7 %) but surface A/L^2 0.0363 -> 0.0363 (no
+  compression) while side unravel grew median 1.92 -> 2.48, max 3.70 loop lengths: THE ENERGY NOW GOES INTO UNRAVELLING THE SIDES, not
+  into the garter shape. Garter / jersey (converged) = 0.0363 / 0.0479 = 0.76. NOT resumed: further relaxation only unravels; S6 must
+  fix the side physics first (PLAN S6 PHYSICS). Instead rib and seed switched to pn from their L-BFGS round-400 states: g-rib-12-pn
+  (auxetic-yarn-1217092449-k), g-seed-12-pn (-1217092544-k), outer 3200. g-garter-12-c2 (L-BFGS twin) left running (cancel needs K).
