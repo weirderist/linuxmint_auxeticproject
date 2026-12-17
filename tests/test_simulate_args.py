@@ -7,6 +7,7 @@ for k, v in [('--edges', 'turns'), ('--ref-scale', '0'), ('--gain', '0'), ('--co
 assert '--fold-to' not in short_fold.PROD
 for k, v in [('--pull-ties', 'selvedge'), ('--rounds', '100'), ('--solver', 'pn'), ('--contact-law', 'neckar')]: assert has(sim_suite.TO_BREAK, k, v), k
 assert '--settle' not in sim_suite.TO_BREAK
+assert '--align' in sim_suite.TO_BREAK          # S6 18 Dec: the relaxed piece tumbles; pulls turn it onto its built frame first
 import main as M
 b = M.SimBody(); assert b.ref_scale == 0 and b.fold_to == 1.0 and b.where == 'kaggle_cpu'
 assert M.StretchBody().where == 'kaggle_cpu' and M.StretchBody().grip == 2.0

@@ -2246,3 +2246,39 @@ because of the folds unfolding flat at the connection with the bar")
   segments of courses 7 / 8 at 0.59 / 0.71 of the gauge = MID-GAUGE. Before the break: tape +224 %, plan width -54 %. Singal-protocol nu
   0.233 vs Singal garter 0.56 +-0.15: OUT (low), as the relaxed garter is under-compressed (area 0.85 of jersey vs 0.55): the missing
   wale compression leaves less to open. deliverables t-garter-12-pn/deliverables. PUSHED pa-t-seed-12-wale (auxetic-yarn-1218020749-k).
+- S6 18 Dec ~02:40 REVIEW OF D:\suggestions\2026-12-17_turns-verified (ghost session C, 17 Dec 18:16-00:16, laptop only, no Kaggle;
+  SUGGESTIONS.md + changes.patch 148 lines + evidence). NOT applied (review only); `git apply --check` on the current main: applies.
+  CLAIMS AND VERDICTS:
+  (1) Turn yarns verified by a local A/B (8 x 8 garter: side unravel 1.76 -> 0.03 loop lengths): AGREES with S6's Kaggle results; kept.
+  (2) GARTER TARGET (physics / benchmark claim, checked in the PDF, auxetic-research): Singal 2024 SI PDF p. 25 Supp. Table 3 (cotton yarn
+      per stitch: jersey 12.28, garter 16.05, rib 17.94, seed 17.32 mm), Table 2 (acrylic machine: 11.28 / 10.55 / 16.10 / 15.67 mm;
+      the ghost wrote "Table 3" for both), p. 26 Table 5 (area per stitch mm^2: cotton 7.49 / 7.00 / 8.81 / 11.81, acrylic 7.74 / 7.98 /
+      8.50 / 10.70), p. 27 Table 6 (5 lace-weight yarns). Recomputed A/L^2 over jersey, garter / rib / seed: cotton 0.55 / 0.55 / 0.79;
+      acrylic machine 1.18 / 0.54 / 0.72; alpaca mohair 1.08 / 0.79 / 1.06; blue mohair 1.09 / 0.71 / 0.90; cashmere 0.89 / 0.73 / 0.86;
+      bamboo 0.81 / 0.53 / 0.75; lace acrylic 0.89 / 0.68 / 1.03 (the ghost quoted only the two mohair garters: the full spread is
+      0.55-1.18, median 0.89). Cotton garter uses 1.31 x jersey's yarn per stitch (other sets 0.93-1.09). The model (equal yarn per stitch
+      by construction) gives garter 0.85, rib 0.62, seed 0.92: INSIDE Singal's own spread for all three. CONSEQUENCE: the cotton 0.55 is
+      not a robust garter target; NO garter correction round aimed at 0.55 (K's rule: no tuning to a benchmark). Garter nu 0.23 vs 0.56
+      stays reported as OUT, with this caveat. T1 (build each pattern at Singal's measured yarn per stitch) uses fabric-specific paper
+      data as a run input = a VALIDATION run at most; K to decide (unseeded rule).
+  (3) Singal's own yarn model is frictionless, static, one periodic stitch cell (SI p. 31 "does not incorporate effects of friction",
+      p. 35 "We do not include friction ... because our simulations are static", p. 30 completely relaxed force-free cell): CONFIRMED.
+      The ghost's mu 0 / 0.25 diagnostics (finite piece dissolves at mu 0, leaks at the bind-off / cast-on ties at 0.25) are local small
+      tests; mu 0.5 (sourced, Xiong 2026) stays.
+  (4) pn in the guided stages stops the rolled jersey's guide one stage earlier (local): noted; t-random-12 (pn from the start) converged
+      with intact sides (S6), but its stage tracking was not compared. S7: keep the L-BFGS stage job for production (no change now).
+  (5) Anas over-fold comes from the long unguided final relaxation (wale fold 0.54 -> 0.07): plausible, matches S6's numbers; S7 item.
+  (6) Rolled jersey cannot be pulled with flat jaws (local: jaws overlap, gauge 1.38 mm, 175-3290 N): AGREES with S6's finding (the
+      clamped rolled ends dragged through each other, 0.27 x 2R); proposal: relax with the ends held flat (--bar-ends) before the pull: S7.
+  (7) Bugs, each VERIFIED in the current code: sim_suite passed --grip only if != 2.0 while stretch_test defaults to 1.0 (web-UI pulls
+      at grip 2 clamped ONE row) -> FIXED here (always passed); deliverables nu_singal took the first numeric "singal" key -> FIXED (by
+      name); deliverables force_at_break ignored the pre-cut state -> the ghost's fix (max with force_N_precut) is WRONG: the pre-cut
+      state overshoots 7 % (rib wale 78.2 N vs 44.2 N at 7 %); FIXED instead with stretch_report's first_break (interpolated to the
+      breaking strain). Corrected break forces: rib course 20.2 N, rib wale 44.2 N (was 47.0), jersey wale 57.0 N (was 48.1), garter
+      course 25.0 N (was 23.5). Also added --align to sim_suite.TO_BREAK (web-UI pulls). Tests: test_deliverables, test_simulate_args
+      ALL OK (venv).
+  (8) Patch items NOT yet adopted (logs only / guard, no physics or default change): RSS MB per outer round, max tie strain per pull step,
+      jaw-overlap refusal at step 0. Sound and cheap: S7 applies them (git apply with --exclude=scripts/tools/deliverables.py and
+      --exclude=tests/test_deliverables.py, which this commit supersedes; sim_suite hunk now redundant), runs test_tie_strain_log.
+  (9) Ghost proposal: close the bind-off / cast-on edges as yarn (Ding 2023 p. 11 spiral; Kaldor 2008 p. 5-6): sourced, same logic as the
+      turns; S7 candidate, but the pulls hold the end rows in the jaws, so it matters for relaxation edges, not for the break tables now.

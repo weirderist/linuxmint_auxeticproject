@@ -117,11 +117,12 @@ def break_row(p):
     gb = S.get("stopped_at_first_break"); gb = float(rows[-1]["eps_grip"]) if gb is None else float(gb)
     use = [r for r in rows if float(r["eps_grip"]) <= gb + 1e-9] or rows
     rs = json.loads((p / "report_summary.json").read_text()) if (p / "report_summary.json").exists() else {}
-    sing = next((rs[k] for k in rs if "singal" in k.lower() and isinstance(rs[k], (int, float))), None)
+    sing = rs.get("nu_singal_fit")          # by name (ghost C review 2026-12-18: the first numeric "singal" key could be singal_fit_points or the force cap)
+    fb = rs.get("first_break") if isinstance(rs.get("first_break"), dict) and rs["first_break"].get("force_N") is not None else None          # stretch_report: the state interpolated to the yarn breaking strain
     conv = sum(r["converged"].strip().lower() == "true" for r in use) if "converged" in h else None
-    m = _meta(p)
-    return dict(folder=p.name, direction=S.get("direction"), ne=m["ne"], cpi=m["cpi"], wpi=m["wpi"], tpi=m["tpi"], grip_strain_at_break=gb,
-                force_at_break_N=max(float(r[fc]) for r in use), nu_singal=sing, steps=len(use), converged_steps=conv)
+    m = _meta(p)          # S6: force_at_break = the force AT the breaking strain (not the pre-cut overshoot, not the last step before it); no break -> largest force
+    return dict(folder=p.name, direction=S.get("direction"), ne=m["ne"], cpi=m["cpi"], wpi=m["wpi"], tpi=m["tpi"], grip_strain_at_break=(float(fb["eps_grip"]) if fb else gb),
+                force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, steps=len(use), converged_steps=conv)
 
 
 def write_table(rows, out):
