@@ -183,8 +183,11 @@ def main():
     # fixed set of stitches clear of clamps and cut sides (stretch_report.tape_sets).
     P = np.vstack([y.X for y in sim.yarns]); cid = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns])
     Pb = material_coords(np.c_[cid, P], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1))
-    bad = ~np.isfinite(Pb).all(1)          # S6: selvedge turn yarns are not in fab_axis.csv: they take the material position of the nearest course vertex (their welded course end), so the clamps and the start guess cover them (NaN crashed the pull)
-    if bad.any(): ok = np.flatnonzero(~bad); Pb[bad] = Pb[ok[np.argmin(((P[bad][:, None, :] - P[ok][None, :, :])**2).sum(2), axis=1)]]
+    off_ = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; cs_ = sorted(y.course for y in sim.yarns if y.course >= 0); ci_ = {y.course: k for k, y in enumerate(sim.yarns) if y.course >= 0}
+    for k, y in enumerate(sim.yarns):          # S6: selvedge turn yarns are not in fab_axis.csv: material position interpolated between their two welded course ends (same side), so a turn sits in ONE jaw (nearest-vertex by position split a turn of the rolled jersey between both jaws and tore it)
+        if y.course >= 0: continue
+        n = -y.course - 1; a, b = ci_[cs_[n]], ci_[cs_[n + 1]]; ea, eb = (off_[a + 1] - 1, off_[b + 1] - 1) if n % 2 == 0 else (off_[a], off_[b])
+        f_ = np.linspace(0.0, 1.0, len(y.X))[:, None]; Pb[off_[k]:off_[k + 1]] = (1 - f_)*Pb[ea] + f_*Pb[eb]
     near, far = grip_sets(Pb, ax, g.grip, pitch); fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
     M = tape_sets(Pb, ax, near, far); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
