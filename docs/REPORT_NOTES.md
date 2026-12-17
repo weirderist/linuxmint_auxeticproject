@@ -2138,3 +2138,9 @@ because of the folds unfolding flat at the connection with the bar")
   (8.684, 0.06 / 0.73): turns hold so far. pn continuations (outer 6000): t-rib-12-pn (-1217191843-k), t-anas-12-pn (-1217192715-k),
   t-jersey-12-pn (-1217194727-k). Running: garter / seed / rib / anas / jersey -pn (5 of 5). Queue: t-random-12 (pn from the start =
   the pn-in-stages test), t-liu-24.
+- S6 17 Dec ~20:00 JUDGED t-rib-12-pn (judge-run): CONVERGED by the stall rule at round 611 (E 5.46315 @21 -> 5.14299, last dE < 1e-6),
+  28 min of pn on Kaggle CPU (2.9 s per round; ", t" in the log). SURFACE A/L^2 0.0298 (w 1.176, c 1.191; S5 defective state 0.0300), plan
+  0.0309: FLAT, as pre-registered (H-TM: 1x1 rib balanced, no fold). EDGES HOLD: side unravel strict median -0.00, max 0.26 loop lengths
+  (S5: 1.01 / 1.99 with tails); picture deliverables/mesh.png: no tails. Migration: median 0.244 mm slid, 353 of 891 crossings lost by the
+  tracker (40 %: weak tracking, say so). E is higher than S5's 4.22 because S5's energy fell partly by unravelling. Ratio over jersey:
+  waits for t-jersey-12-pn (Singal rib / jersey 0.55). PUSHED p-t-rib-12-course (-1217200046-k): production pull, --rounds 100.
