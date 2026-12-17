@@ -2041,3 +2041,10 @@ because of the folds unfolding flat at the connection with the bar")
   (auxetic-yarn-1217092449-k), g-seed-12-pn (-1217092544-k), outer 3200. g-garter-12-c2 (L-BFGS twin) left running (cancel needs K).
 - S5 17 Dec ~09:35: g-garter-12-c2 (L-BFGS twin of the pn A/B) CANCELLED with K's OK (kernel deleted; the pn comparison already answered).
 - S5 17 Dec ~11:40: g-rib-12-c (L-BFGS) capped at 800, not converged (E 4.61094 -> 4.61077); surface A/L^2 0.0302 (unchanged from 400), rib / jersey 0.0302 / 0.0479 = 0.63; unravel median 0.52, max 1.68. Superseded by g-rib-12-pn (running); logged only.
+- S5 17 Dec ~12:45: g-rib-12-pn (pn, fixed code) 2800 rounds, no OOM, capped at 3200: E 4.77194 -> 4.22604, dE 8e-6 per round (near the
+  stall rule). Surface A/L^2 0.0300 (stable: 0.0302 / 0.0302 / 0.0300), rib / jersey 0.0300 / 0.0479 = 0.63 (Singal's rib is the lowest
+  of the four; area ratio not yet compared). Unravel median 1.01, max 1.68 (OK). Resumed as g-rib-12-pn2 (outer 4400) for the stall rule.
+- g-seed-12-pn capped at 3200, NOT converged (E 5.533 -> 4.800, dE 6.8e-4 per round). Surface A/L^2 0.0428 -> 0.0443 (w 2.162, c 1.117),
+  seed / jersey 0.92. Side unravel median 1.91, max 3.06 loop lengths: the SAME problem as garter (energy into the free sides). HELD for
+  S6 physics (not resumed). Pattern: jersey 0.94 and rib 1.01 hold; garter 2.48 and seed 1.91 unravel - the two patterns with purl
+  COURSES (garter) / alternating knit-purl along the course (seed): a lead for S6.
