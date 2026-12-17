@@ -2240,3 +2240,9 @@ because of the folds unfolding flat at the connection with the bar")
   one at 0.004 = at the near clamp): near-jaw break, caveat. Before the break: tape +98 %, plan width -12 %. Singal-protocol nu 0.126
   (wale; no wale benchmark). Rib break forces: course 20.2 N (jaw break), wale 47.0 N; deliverables t-rib-12-pn/deliverables (both
   pulls in break_force.md). PUSHED pa-t-garter-12-wale (auxetic-yarn-1218015750-k).
+- S6 18 Dec ~02:07 JUDGED pa-t-garter-12-course (--align 117.9 deg; replaces the void p-t-garter-12-course): gauge 17.07 mm, 59 steps, 41
+  converged, ALL 57 loaded steps balanced. Force 0.31 N at grip 0.25, 1.4 N at 1.0, 4.6 N at 1.5; a load drop 17.0 N (grip 1.68, yarn
+  6.9 %) -> 7.0 N (1.80, 3.5 %) with NO break (load shed by a loop slip / snap-through), then FIRST BREAK at grip 1.94: 23.5 N, 2
+  segments of courses 7 / 8 at 0.59 / 0.71 of the gauge = MID-GAUGE. Before the break: tape +224 %, plan width -54 %. Singal-protocol nu
+  0.233 vs Singal garter 0.56 +-0.15: OUT (low), as the relaxed garter is under-compressed (area 0.85 of jersey vs 0.55): the missing
+  wale compression leaves less to open. deliverables t-garter-12-pn/deliverables. PUSHED pa-t-seed-12-wale (auxetic-yarn-1218020749-k).
