@@ -2300,3 +2300,11 @@ because of the folds unfolding flat at the connection with the bar")
   over-fold in the unguided final relaxation (ghost C 5: wale fold 0.54 after the guided stages -> 0.07 after it); S7. deliverables in
   t-anas-12-pn/deliverables.
   PUSHED pa-t-random-12-wale (--align --step 0.02, auxetic-yarn-1218030822-k).
+- S6 18 Dec ~03:40 JUDGED pa-t-seed-12-wale-f (--step 0.02 re-run): 56 steps ALL converged, ALL 54 loaded steps balanced. Force rises to
+  43 N at grip 0.91, 60 N at 0.93 (with drops at 0.94: load shed), FIRST BREAK at grip 0.976 (interpolated to 7 %, the step bracket now 6.9
+  -> 7.1 %): 63.5 N, 2 segments of course 10 at 0.98-1.00 of the gauge = AT THE FAR JAW (caveat). The coarse run's 43.2 N was the
+  overshoot artefact. Before the break: tape +113 %, plan width -23 %. Singal-protocol nu 0.150 (wale). LESSON: --step 0.02 for pulls
+  whose force climbs steeply (all wale pulls). deliverables t-seed-12-pn/deliverables.
+- S6 18 Dec ~03:42 PUSHED t-jersey-12-bar (auxetic-yarn-1218034038-k): the jersey relaxation with its end COLUMNS held flat as knit
+  (shell_fold --bar-ends course --bar-rows 2, K's rigid-bar rule of 14 Dec, 6.39), stage job L-BFGS --outer 20, --edges turns; then a pn
+  resume and a course pull with --grip 2 (the same columns): the fair jersey course pull (ghost C 6, S6 jersey artefact).
