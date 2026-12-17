@@ -2129,3 +2129,8 @@ because of the folds unfolding flat at the connection with the bar")
   early, the long relaxation decides). Continued with pn to the stall rule (continue_run.py, outer 6000): t-garter-12-pn
   (auxetic-yarn-1217190657-k), t-seed-12-pn (-1217191539-k). Commit bc0e44b adds wall seconds ", t N s" to every round / pull-step line
   (GPU benchmark, K's S7 task; t-garter-12-pn was pushed just before it, t-seed-12-pn carries it).
+- S6 17 Dec ~19:35 JUDGE PATH ALIGNED (commit b4d3fc8): the web UI Simulate (short_fold.py + sim_suite.py) still ran the old r6c settings
+  (ref-scale 0.4, fold-to 0.5, 40 rounds, cut edges, L-BFGS, laptop by default). Now: production guided args (ref-scale 0, --edges turns,
+  gain 0, outer 6000 + stall rule, corot-blend), pn on Kaggle CPU (FIRE on GPU), default where = kaggle_cpu; pulls pn, --pull-ties selvedge,
+  --rounds 100, neckar, grip 2, step-0 settle at stretch_test defaults. tests/test_simulate_args.py ALL OK. OPEN: this one-job path runs pn
+  THROUGH the shell stages (untested; the t-runs used an L-BFGS stage job): t-random-12 will be pushed with pn from the start as the test.
