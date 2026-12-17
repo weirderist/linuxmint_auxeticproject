@@ -2323,3 +2323,6 @@ because of the folds unfolding flat at the connection with the bar")
   break, caveat). Before the break: tape +261 %, plan width -65 %. Singal-protocol nu 0.154 vs Singal seed 0.44 +-0.15: OUT (low).
   COURSE nu vs Singal so far (aligned pulls): rib 0.098 (0.21, IN), garter 0.233 (0.56, OUT low), seed 0.154 (0.44, OUT low), jersey
   pending (t-jersey-12-bar). Pattern: the model's course nu is LOW for all three, ~0.3-0.5 x Singal for garter / seed.
+- S6 18 Dec ~04:50 FETCHED t-jersey-12-bar (stage job, bars: 671 + 678 points of the end columns held flat): stages ran (stage 2 E 13726,
+  shell rms 8.9 R: the shell guide pulls against the bars), round 20 E 13.30 (unbarred t-jersey-12 7.86 at the stall), SURFACE A/L^2
+  0.0484, plan 0.0242 (still rolled between the bars). CONTINUED t-jersey-12-bar-pn (pn, outer 6000, same args + --resume, auxetic-yarn-1218044707-k).
