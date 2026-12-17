@@ -2169,3 +2169,9 @@ because of the folds unfolding flat at the connection with the bar")
   NOT matched. H-TM (pre-registered: line rule finds no band -> no fold): falsifier (b) "folds where there is no band": the line-based D1
   misses the diagonal zigzag. S7: why the wales over-fold (shell guide fold path? straight rest yarn?) before trusting any Anas pull.
   PUSHED p-t-anas-12-course anyway (Anas Fig. 14 comparison shows how wrong the shape is).
+- S6 17 Dec ~21:45 JUDGED p-t-jersey-12-course2 (course pull, converged t-jersey, turns): 81 grip steps, ALL converged (--rounds 100 works),
+  ~35 min. The ROLLED jersey mostly unrolls: force 0.13-0.6 N up to grip 4.0 (tape strain +96 %, plan width -0.7 %); first break at grip
+  4.05 = ONE segment of course 7 at 0.30 of the gauge jumping 1.1 % -> 8.7 % strain in one step at 0.61 N total force: a local pinch, not a
+  tensile break of the fabric. Singal protocol nu 0.060 (Singal jersey 0.42): NOT matched. S7: pull the jersey with flat jaws
+  (--clamp-flat, K's 12-13 protocol) or from a held-flat state as Singal's specimen; and use --fine-step near a jump. PUSHED t-random-12
+  with pn FROM THE START (no L-BFGS stage job): the test of pn through the shell stages (web UI path).
