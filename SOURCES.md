@@ -193,7 +193,7 @@ Merge of docs/research notes (2026-12-10 03:30): Müller 2005 read and entered, 
 | Spencer, D. J. (2001), *Knitting Technology*, 3rd ed. [folder] - NEW pages (already listed for p. 281) | p. 68 (relaxed 1x1 rib "half the width" of plain), p. 78 (relaxed garter: face courses cover reverse courses), pp. 279-280 (dry relaxation ends in a friction-restrained state) | REPORT_NOTES 6.63 (session 4 note) |
 | Knapton, Ahrens, Ingenthron, Fong (1968), "The dimensional properties of knitted wool fabrics, Part II: 1x1, 2x2 rib, and half-cardigan structures", *Textile Res. J.* (NOT ACCESSED, pointer only) | Would show whether rib dimensions follow loop-length-independent constants (V1 caveat) | REPORT_NOTES 6.63 (session 4 note) |
 
-## Added 2026-12-17 (session 5): ghost-session pn-solver suggestions (D:\suggestions6-12-16_pn-solver, adopted by K's instruction)
+## Added 2026-12-17 (session 5): ghost-session pn-solver suggestions (D:\suggestions\2026-12-16_pn-solver, adopted by K's instruction)
 
 | Source | Used for | Where |
 |---|---|---|
