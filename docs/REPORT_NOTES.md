@@ -2330,3 +2330,7 @@ because of the folds unfolding flat at the connection with the bar")
   pn CPU). End columns held flat (bars). SURFACE A/L^2 0.0460, plan 0.0327 (unbarred t-jersey-12-pn: 0.0479 / 0.0207 rolled): the bars
   keep the piece much flatter. Sides hold (unravel max 0.03). Course pull next (grip 2 = the bar columns).
   PUSHED pa-t-jersey-12-bar-course (course pull of t-jersey-12-bar-pn, grip 2 = the bar columns, --align, auxetic-yarn-1218051823-k).
+- S6 18 Dec ~05:30 pa-t-anas-12-wale CRASHED at grip 2.24 (112 steps, ALL converged, no break yet, force 8.1 N, yarn 1.4 %): "LLVM
+  compilation error: Cannot allocate memory" -> JaxRuntimeError (Kaggle CPU, ~1.5 h into the pull). A memory growth in the long pull
+  (like S5's fold leak, fixed there by _ej): S7 applies the ghost C RSS log and checks stretch_test for eager JAX calls. Data so far:
+  Singal-protocol nu 0.019 (wale, to strain 2.24). RESUMED as pa-t-anas-12-wale-c (--resume from stretch_state.pkl).
