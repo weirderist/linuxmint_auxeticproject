@@ -2405,3 +2405,4 @@ because of the folds unfolding flat at the connection with the bar")
   plain-pattern pulls inside Singal's band (centre-line, valid protocol) now 4 of 7 (garter wale, seed wale, seed course; jersey wale
   by the Singal protocol). S7: rib course needs converged steps through the snap-through (more rounds per step or --step 0.02) before any
   verdict; the edge course 0 breaking first says the cast-on edge (a tie, not yarn, ghost C 9) concentrates load.
+  PUSHED pa-t-rib-12-course-r2 (--rounds 200, --align, jit fix, auxetic-yarn-1218083135-k).
