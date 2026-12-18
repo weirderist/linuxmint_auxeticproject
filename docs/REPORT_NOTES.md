@@ -2495,3 +2495,25 @@ because of the folds unfolding flat at the connection with the bar")
 - S6 18 Dec ~16:03 JUDGED t-jersey-24-bar-pn (24 x 24 jersey, flat end bars, pn resume): SETTLED by the stall rule at round 1245 (E 45.80 @21 -> 44.43; 13091 s; largest yarn strain 1.00 %). SURFACE A/L^2 0.0496 (12 x 12 jersey 0.0479-0.0484: same within 4 %), plan A/L^2 0.0306 (courses 6-17), L 6.066 mm. CONVERGED. PUSHED its course pull pb-t-jersey-24-bar-course (auxetic-yarn-1218160413-k; final-pull args + --max-strain 40, --hours 12): the size test of the jersey course nu (hypothesis 07:50: nu moves towards 0.42 in the larger piece; FALSIFIED if < 0.15).
 - S6 18 Dec ~16:12 JUDGED pb-t-jersey-12-bar-course-c2 (jersey course final pull, resumed from 5.0, tenacity 13.5 kept): force < 0.7 N to grip 5.1 (the rolled middle unrolls), then steep and LINEAR 5.3-5.52 (~2.3 N per 0.01 grip). FIRST BREAK at grip 5.52 (interpolated to 7 %): 67.3 N = 48.6 N/cm = 243 N per 50 mm; 270 segments at once, ALL course 0 at 0.007-0.10 of the gauge = THE NEAR-JAW ROW (caveat, same as pa-t-jersey-12-bar-course). Reloads linearly to PEAK 82.5 N = 59.5 N/cm at 5.63, then 810 + 810 + 270 ... breaks, TORN at 5.71 (3240 segment breaks counted). Load sharing at the peak 82.5 / (12 x 7.97 N) = 86 %: the load runs through whole courses that straighten fully before breaking, at the jaw row. Before the first break: tape +393 %, plan width +7 % (unrolling widens). nu: Singal protocol 0.042, centre-line -0.069 (vs 0.42 +- 0.15: OUT; unrolling dominates). VERDICT: force numbers REPORTED WITH THE CAVEAT that the jersey course break is at the clamp row (a grip-sensitive number, like the wale first break); nu OUT. The 24 x 24 pull (running) tests whether size fixes the roll. Deliverables in pb-t-jersey-12-bar-course-c2/deliverables.
 - S6 18 Dec ~16:14 PUSHED pb-t-seed-12-course (auxetic-yarn-1218161345-k) from t-seed-12-pn, final-pull args + --max-strain 40.
+- S6 18 Dec ~16:35 REVIEW OF D:\suggestions\2026-12-18_anas-sign (ghost session D, 13:34-16:30, laptop only, real code on copies of results). VERDICTS:
+  (1) ANAS FIG. 14 REPRODUCED FROM ONE STATE (stretch-bar-anas12-t6-d05: the S5-era fold-bar state built from Anas's Table 6 inputs 16 tex =
+      Ne 36.9, TPI 18, CPI 34, WPI 19, ds 0.5 R), pulled locally with today's production pull: VERIFIED from its nu_protocols.csv against
+      data/benchmarks/anas2022_fig14 (Anas protocol = grip strain, mid width): -0.30 / -0.17 / -0.07 at 0.10 / 0.20 / 0.30 vs Fig. 14 -0.20 /
+      -0.15 / -0.08, RMS 0.062 (recomputed here); sign and trend match. Caveats: one LOCAL pull to grip 0.38 only (not a Kaggle result, not to
+      the break); the state's own S5 relax.log confirms "stage 9 undone (7.03 % > 7 %): the fold stops at 0.80 of the shell path" (an accident
+      of that run, not a chosen setting).
+  (2) Ghost's pattern over 8 states: the fold depth at the start of the pull decides the sign (fold ratio across <= 0.46: folds close, nu > 0;
+      >= 0.57: folds open, nu < 0). S6's production Anas states (Ne 10 / CPI 22 / WPI 16 defaults, 0.46 and 0.39) close their folds: matches
+      S6's results (pa-t-anas-12-bar-course +0.06 at 10 %). A pattern over 8 states, not a law; plausible mechanism (width_split: 80 % of the
+      narrowing of S6's pull is fold closing). Anas's counts on TODAY's stage-job pipeline also close (+0.22..+0.34): the inputs alone are not enough.
+  (3) INPUT QUESTION (for K): Anas's CPI 34 / WPI 19 are counts of the knitted fabric. Under THE GOAL the judge enters CPI / WPI, so entering
+      Anas's published specs is a judge input, not fabric geometry seeding (K 18 Dec: seeded = guided by real-life data of the pattern); my
+      reading: UNSEEDED with Anas's inputs. Default inputs (Ne 10 / 22 / 16) build a different fabric (loop 6.27 vs Anas 3.8 mm). K to confirm.
+  (4) S7 (needs Kaggle; no free slot now): re-pull stretch-bar-anas12-t6-d05's relaxed state FRESH with the final-pull args to the tear
+      (pb-anas-t6-course); then test the fold-guide fraction (--fold-to 0.8) with Anas's inputs on today's pipeline, pre-registered by the
+      fold-depth rule (2). No tuning: --fold-to is a recipe knob, so a 0.8 result is reported as a sensitivity, not as the default.
+  (5) Garter at 1.33 x loop length (T1-8, pre-registered): A/L^2 0.0431 vs 0.0410 (x 1.05): the model's garter area scales with L^2; consistent
+      with S6's decision (no garter correction aimed at Singal cotton 0.55). Noted.
+  (6) PATCH ADOPTED: TPI 10.1 (= 3.2 sqrt(10) rounded, alpha_e 3.194) was flagged EXTRAPOLATED; 0.01 tolerance on the FLAG only (value at
+      TPI 10.1: 13.47 cN/tex, -0.2 %), stale E comments 1122.5 -> 1762. tests/test_twist_flag.py ALL OK; test_yarn_defaults: the two
+      pre-existing FAILs only (ref_scale CONFIG, Simulate API defaults; both on HEAD).
