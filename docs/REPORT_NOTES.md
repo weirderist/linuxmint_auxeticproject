@@ -2580,3 +2580,7 @@ because of the folds unfolding flat at the connection with the bar")
   (pb-t-jersey-12-wale: turn -3 at 3.8 N with the fabric slack; S6 read it as 'course -3 next to a clamp': it is a selvedge turn yarn). The peak
   (81.3 N) is after it. ACTION: A/B pull of the same relaxed jersey without turns (stretch_test --no-turns: no turn yarns, no edge ties = cut sides,
   free to unravel) vs pb-t-jersey-12-wale (with): if the curves / nu / peak differ beyond the first-break blip, drop the turns in pulls.
+- S7 18 Dec ~21:45 CODE stretch_test --no-turns (sonnet subagent, reviewed): the pull loads no selvedge turn yarns and no edge ties (cut sides); kb0 = the
+  course rows of the checkpoint (turn rows come after the courses); recorded in stretch_summary 'no_turns', a resume refuses a mismatch. Load-only check on
+  t-jersey-12-pn: 11 turns dropped, kb0 4891 -> 4836 rows = the first rows of the kept kb0. Default off: production unchanged. A/B folder
+  pb-t-jersey-12-wale-nt (13 relaxed files of t-jersey-12-pn) waits for a slot (CPU full; GPU after the 02:00 reset): same args as pb-t-jersey-12-wale + --no-turns.

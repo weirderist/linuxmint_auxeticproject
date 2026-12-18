@@ -30,8 +30,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
 from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains, pull_fraction          # MATERIAL clamps and the tape rectangle (2026-12-11)
 
-def load_relaxed(src, p):
-    """Sim from relaxed_axis.csv + relaxed_l0.csv (same vertices per course); kb0 from the fold / relax checkpoint when its size matches, else None."""
+def load_relaxed(src, p, no_turns=False):
+    """Sim from relaxed_axis.csv + relaxed_l0.csv (same vertices per course); kb0 from the fold / relax checkpoint when its size matches, else None. no_turns: leave out the selvedge turn yarns (A/B pull, S7)."""
     meta = json.load(open(os.path.join(src, 'meta.json'))); R = meta['R']
     A = np.loadtxt(os.path.join(src, 'relaxed_axis.csv'), delimiter=',', skiprows=1); L = np.loadtxt(os.path.join(src, 'relaxed_l0.csv'), delimiter=',', skiprows=1)
     yarns = []
@@ -39,13 +39,19 @@ def load_relaxed(src, p):
         X = A[A[:, 0] == c, 1:].copy(); l0 = L[L[:, 0] == c, 2].copy()
         if len(l0) != len(X) - 1: sys.exit('course %d: %d points but %d rest lengths' % (c, len(X), len(l0)))
         yarns.append(rs.Yarn(c, X, l0, np.zeros(len(l0)), np.zeros(len(X), bool), None))
-    sim = rs.Sim(os.path.abspath(src), R, yarns, p); kb0 = None; nt = sv.add_turns_from(sim, src); yarns = sim.yarns          # S6: selvedge turn yarns (relaxed_turns.csv) after the courses, as in the fold (kb0 rows match)
+    sim = rs.Sim(os.path.abspath(src), R, yarns, p); kb0 = None; nt = 0 if no_turns else sv.add_turns_from(sim, src); yarns = sim.yarns          # S6: selvedge turn yarns (relaxed_turns.csv) after the courses, as in the fold (kb0 rows match)
     if nt: print('edges: %d selvedge turn yarns loaded (relaxed_turns.csv)' % nt, flush=True)
+    nrow = sum(len(y.X) - 2 for y in yarns); ft = os.path.join(src, 'relaxed_turns.csv')
+    ntr = 0
+    if no_turns and os.path.exists(ft): At = np.loadtxt(ft, delimiter=',', skiprows=1, ndmin=2); ntr = len(At) - 2*len(np.unique(At[:, 0]))          # rows the turns add after the courses in the checkpoint kb0
     for f in ('fold_checkpoint.npz', 'checkpoint.npz'):
         fp = os.path.join(src, f)
         if os.path.exists(fp):
             with np.load(fp) as z:
-                if 'kb0' in z.files and z['kb0'].shape == (sum(len(y.X) - 2 for y in yarns), 3): kb0 = z['kb0'].copy(); break
+                if 'kb0' not in z.files: continue
+                if z['kb0'].shape == (nrow, 3): kb0 = z['kb0'].copy(); break
+                if ntr and z['kb0'].shape == (nrow + ntr, 3): kb0 = z['kb0'][:nrow].copy(); print('--no-turns: kb0 = first %d (course) rows of the checkpoint (%d turn rows dropped)' % (nrow, ntr), flush=True); break
+    if kb0 is None: print('kb0: no checkpoint of matching size (kb0 None)', flush=True)
     return sim, meta, kb0
 
 def align_rotation(P, B):
@@ -106,6 +112,7 @@ def main():
     A.add_argument('--solver', choices=('lbfgs', 'fire', 'pn'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
     A.add_argument('--friction-law', choices=['sqrt', 'ipc'], default=None, help='Coulomb smoothing (relax_solver.FRICTION_LAW; ghost 2026-12-16; unset = env AUX_FRICTION_LAW or sqrt): sqrt = as before; ipc = Li et al. 2020 f1, full mu Fn from the drag lag eps on (no re-slide creep)')
     A.add_argument('--corot-blend', default='', help='d0,d1: continuous corotation fallback across det(Hn + cof Hn) in [d0, d1] (relax_solver.COROT_BLEND; ghost 2026-12-16; e.g. 1e-9,1e-2); empty = env AUX_COROT_BLEND or off (as before)')
+    A.add_argument('--no-turns', action='store_true', help='S7 A/B: pull WITHOUT the selvedge turn yarns and edge ties of the relaxation (cut sides, free yarn ends; do the selvedge turns hold the fabric back?). Default off = as before')
     A.add_argument('--align', action='store_true', help='S6: turn the relaxed piece RIGIDLY (proper Kabsch rotation of the course vertices onto their built flat positions; positions and kb0 together) before the pull, so the jaws pull along the fabric course / wale and not along a world axis of a piece that tumbled while relaxing (t-garter-12 lay ~120 deg turned: its course pull ran through the thickness)')
     A.add_argument('--pull-ties', choices=('all', 'selvedge'), default='all', help='knitted-edge ties in the pull (ghost 2026-12-16): all = as relaxed (before); selvedge = drop the bind-off / cast-on ties, whose rest length is the built CHORD across a loop head: in a course pull they stretch with the grip (27 %% at 30 %% grip on a 12 x 12 jersey, never checked for break) and carried ~99 %% of the force')
     A.add_argument('--settle', type=int, default=200, help='rounds per settle try for step 0 (grips on, no pull)'); A.add_argument('--settle-tries', type=int, default=5, help='settle tries until step 0 is converged')
@@ -161,8 +168,9 @@ def main():
     sv.BEND_SCALE = g.bend_scale; EA, EI = sv.section(g.E, YD.section_radius(meta)); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
-    sim, meta, kb0 = load_relaxed(g.src, p); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))
-    if os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
+    sim, meta, kb0 = load_relaxed(g.src, p, g.no_turns); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))
+    if g.no_turns: sv.set_ties(None); print('edges: --no-turns: no selvedge turn yarns and no edge ties (cut sides)', flush=True)          # edge_ties.csv indexes the turn vertices
+    elif os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
     if g.pull_ties == 'selvedge' and sv.TIES is not None:          # ghost 2026-12-16: keep the selvedge ties only (knit_edges lists them first, one per course pair)
         nc_ = sum(y.course >= 0 for y in sim.yarns); k = (nc_ - 1)*(2 if any(y.course < 0 for y in sim.yarns) else 1); t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k])); print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)          # S6: with turn yarns the selvedge entries are 2 welds per course pair
     for k, y in enumerate(sim.yarns): y.origin = k
@@ -210,14 +218,14 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat))          # a resume must match (checkpoints)
+    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns))          # a resume must match (checkpoints)
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
+               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, no_turns=bool(g.no_turns), gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -293,7 +301,7 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
-        sc = dict({'clamp_flat': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded
+        sc = dict({'clamp_flat': 0, 'no_turns': False}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
         if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
         g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
