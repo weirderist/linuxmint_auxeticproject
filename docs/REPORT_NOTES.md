@@ -2346,3 +2346,4 @@ because of the folds unfolding flat at the connection with the bar")
   (near-jaw, caveat). Before the break: tape +149 %, plan width -36 %. Singal-protocol nu 0.022 (wale; Anas Fig. 14 is course only).
   Axis files of steps 0-2.24 copied from pa-t-anas-12-wale (cp -n) so stretch_report sees the whole curve (a resumed pull writes only its
   own steps: S7 could make stretch_report read the source folder). Anas break forces: course 13.6 N, wale 29.3 N.
+- S6 18 Dec ~06:30 PUSHED t-anas-12-bar (auxetic-yarn-1218062543-k): the Anas relaxation with its end columns held flat (--bar-ends course --bar-rows 2, K's 14 Dec bar rule, 6.39), stage job L-BFGS --outer 20, turns; tests whether held ends stop the over-fold of the unguided final relaxation (t-anas-12-pn wale fold 0.07).
