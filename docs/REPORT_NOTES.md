@@ -2547,3 +2547,11 @@ because of the folds unfolding flat at the connection with the bar")
   the DEFORMED yarn at grip 0, 25/50/75 % of the first-break grip, first break, peak (one plane, one colour scale per field). At the first break: garter wale
   fabric median +0.15, yarn median 2.0 %, max 6.8 % (wale legs carry it); jersey wale (clamp break at 3.8 N) yarn median 0.07 %, at its peak 1.5 % (max 6.4 %).
   scripts/tools/break_table.py -> docs/BREAK_FORCE.csv/.md (all pb-* with a report; a -c / -c2 resume supersedes its parent). tests/test_deliverables.py ALL OK.
+- S7 18 Dec ~20:32 FETCHED t-liu-24-pn (Liu 24 x 24, pn resume): stopped by the session budget at outer round 3519 (41345 s), NOT by the stall rule:
+  E 34.756 (round 21) -> 33.287 (220) -> 33.194 (1020) -> 32.997 (2220) -> 32.698 (2820, a burst of rearrangement 2220-2820) -> 32.6765 (3519); last 400
+  rounds ~7e-7 relative per round, but bursts recur. ~12 s per round (24 x 24 pn). The budget stop wrote fold_checkpoint.npz (phase final, k 3519) and
+  relax.log only: relaxed_axis.csv is still the 08:55 stage-job file, so measure_relaxation / wale_height of this folder = the STAGE state (A/L^2 0.0441):
+  NOT judged. CONTINUED as a race from the identical round-3519 state: t-liu-24-pn-c (pn, CPU, --hours 12, auxetic-yarn-1218203318-k) and t-liu-24-pn-gf
+  (FIRE, GPU, --hours 2): the GPU push was REFUSED ("Maximum weekly GPU quota of 30.00 hours reached": pb-t-rib-12-course took the last leftover hours; it
+  still runs). The refused push left an EMPTY dataset auxetic-yarn-1218203544 (K: delete with the other empty ones, task 9). t-liu-24-pn-gf is pushed by
+  the 02:07 cron after the reset (--hours 3): FIRE-GPU vs pn-CPU from the same start = the benchmark at a matched stage.
