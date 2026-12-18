@@ -2463,3 +2463,4 @@ because of the folds unfolding flat at the connection with the bar")
   New pull folders pb-<pattern>-12-<dir> = copies of the converged relaxed folders. Cancelled (S6 permission) pa-t-garter-12-course-pk
   (8.60, superseded before it produced a result). Expected order of the new forces (estimate only): first break x ~1.5 of the old (the yarn
   stretch dominates near break; contact and bending do not scale) -> jersey ~230 N per 50 mm (published 137 / 190 N, 20 tex lighter jersey).
+  PUSHED pb-t-garter-12-course (auxetic-yarn-1218102118-k, --hours 12): first FINAL pull (13.5 cN/tex, on to the tear) from t-garter-12-pn, course, same pull args as pa-* without --stop-at-break.
