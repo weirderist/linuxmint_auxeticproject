@@ -2347,3 +2347,6 @@ because of the folds unfolding flat at the connection with the bar")
   Axis files of steps 0-2.24 copied from pa-t-anas-12-wale (cp -n) so stretch_report sees the whole curve (a resumed pull writes only its
   own steps: S7 could make stretch_report read the source folder). Anas break forces: course 13.6 N, wale 29.3 N.
 - S6 18 Dec ~06:30 PUSHED t-anas-12-bar (auxetic-yarn-1218062543-k): the Anas relaxation with its end columns held flat (--bar-ends course --bar-rows 2, K's 14 Dec bar rule, 6.39), stage job L-BFGS --outer 20, turns; tests whether held ends stop the over-fold of the unguided final relaxation (t-anas-12-pn wale fold 0.07).
+- S6 18 Dec ~07:12 FETCHED t-anas-12-bar (stage job): bars 667 + 685 points; 10 stages accepted (yarn <= 6.5 %, shell rms 5.7 R at fold 1.0),
+  round 20 E 13.57, SURFACE A/L^2 0.0453, plan 0.0379 (plan / surface 0.84: NOT crumpled at this point; t-anas-12 without bars was also
+  open after its stages, the crumpling came in the long final relaxation). CONTINUED t-anas-12-bar-pn (pn, outer 6000, auxetic-yarn-1218071125-k).
