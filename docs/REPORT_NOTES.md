@@ -2429,3 +2429,22 @@ because of the folds unfolding flat at the connection with the bar")
   (x 5 = N per 50 mm strip: 49-167 N). No published strip value for these knits (K's method check): not validated.
   PUSHED pa-t-garter-12-course-pk (auxetic-yarn-1218101143-k, --hours 8): resume of pa-t-garter-12-course from its first-break checkpoint,
   same args without --stop-at-break, on to the tear -> peak force. The other 11 pulls continue the same way as slots free (S6 / S7).
+- S6 18 Dec ~10:40 BREAK-FORCE CHECK (K via another session: "check actual tensile strength, it varies around 100 kgs at break i think";
+  "lower count or higher count doesnt guarantee increase in strength"). Count-free check = fabric force / ONE yarn's break load
+  (model: 5.08 N = 8.60 cN/tex x 59 tex, Nagarajan & Ramachandran 2018 Table 6), against the ideal where every load-bearing yarn in the
+  cross-section breaks together (course pull: 1 yarn per course = 12 x 5.08 = 61 N; wale pull: 2 legs per wale = 24 x 5.08 = 122 N):
+  first break = jersey 8.4 / 11.2 yarns (70 / 47 % of ideal, course / wale), seed 4.6 / 12.5 (39 / 52 %), garter 4.9 / 9.9 (41 / 41 %),
+  rib 4.0 / 8.7 (33 / 36 %), random 2.9 / 9.1 (24 / 38 %), Anas 2.7 / 5.7 (22 / 24 %).
+  Published (Jovanović, Penava, Vrljičak 2023, Tekstil 72(2), ISO 13934-1 50 mm strips): cotton single jersey 20 tex, 140 g/m2: 137 N
+  (transverse, 155 %) and 190 N (82 %). No densities / tenacity in the paper; with ~15 cN/tex (3 N per yarn, UNSOURCED) and ~90 courses /
+  ~70 wales per 50 mm (UNSOURCED estimate from 140 g/m2 and a typical 2.7 mm loop) the same ratio is ~46 / 63 yarns = ~50 / ~45 % of ideal.
+  VERDICT: the model's jersey shares load across its yarns at least as well as the real jersey at its PEAK (70 / 47 % vs ~50 / ~45 %,
+  estimate). The low newtons come from the SPECIMEN WIDTH (12 stitches = 13.9 / 19.0 mm vs a 50 mm strip of ~70-90 stitches), not from
+  clamp pile-up or the tear rule. Per 50 mm the model jersey is 155 / 150 N, the same order as the published 137 / 190 N for a lighter
+  20 tex jersey. The patterns with low ratios (Anas, random course, rib) are the ones to watch: several first breaks sit AT the jaw
+  (garter wale, seed both, jersey bar course), a jaw break lowers the measured strength in real tests too (ISO 13934-1 discards jaw breaks).
+  100 kg (981 N) per 50 mm strip is NOT reachable for this yarn: the ceiling with EVERY yarn at its break load is 220 N (course,
+  43 courses at 22 CPI) / 320 N (wale, 2 x 31.5 wales at 16 WPI); even the published heavier double-face fabric is 444 N. 100 kg fits a
+  grab test of a heavy fabric or a woven, not a knit strip. K is right that count alone does not set strength (tenacity, twist and
+  density change with count). The model yarn tenacity 8.60 cN/tex is at the low end for ring-spun cotton (typical ~15, UNSOURCED): the one
+  input that would raise every force in proportion; kept (sourced), flagged for K.
