@@ -2609,3 +2609,10 @@ because of the folds unfolding flat at the connection with the bar")
   -> pn-GPU ~1.5-2 x a Kaggle CPU slot on a 12 x 12 pull despite float64 on a T4 (the solve is dominated by sparse / gather work, not FP64 flops; the
   sparse LU runs on the host). DECISION: the GPU is worth using for production pn work (plan rule > ~1.5 x: met), and every GPU slot is EXTRA capacity
   beyond the 5 CPU slots; the 24 x 24 jobs (Liu, Anas 24) should gain more. FIRE-GPU still to be measured (Liu race at 02:07).
+- S7 18 Dec ~22:45 ANAS SIZE SERIES (K: "this might also explain why 24 x 24 is not auxetic; maybe larger repeat for Anas"). The old 24 x 24 zigzag
+  (fold-AnasZigzag-24x24-c1-s2, 12 Dec) formed chevrons but folded mainly one way (fold ratio courses 0.972 / wales 0.714, 6.29: a rigid Miura of that
+  shape is fully open at 2.9 % course strain); its folded-clamp pull was only -0.02 at 1.0 R (resolution caveat, 6.44). Anas's specimen holds ~5-6 zigzag
+  periods each way (50 mm at WPI 19 / CPI 34, ESTIMATE from the counts; specimen size to be checked in Anas 2022). PLAN: 12 (t-anas-12-bar-pn, judged
+  +0.17) / 24 (t-anas-24-bar-pn, CPU ~04:00) / 36 (t-anas-36-bar-pn, pn-GPU at 02:07, 3 x 3 periods), everything else identical (Ne 10 / 22 / 16,
+  production args, bars): size is the only variable. PRE-REGISTERED: if size decides, the course fold ratio falls with size (deeper chevrons across the
+  courses) and the course nu at 10 % grip falls from +0.17 towards Anas's -0.20; FALSIFIED if the 36 x 36 still folds one way (course ratio > 0.9).
