@@ -721,7 +721,7 @@ def energy_function(sim, kc, E, friction=True):
         try: fr = friction_args(sim, x, pairs, pm, kc)
         finally: sim.fric_anchor = keep
     cr = corot_args(sim)
-    def f(xx): return float(_energy(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr, cr=cr))
+    def f(xx): return float(_ej(jnp.asarray(xx), l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, 2*sim.R, *sa, *ta, fr=fr, cr=cr))          # S6 18 Dec: jitted, as energy_parts (S5): eager _energy re-compiled _polar each call; stretch_test force() calls this 4 x per step -> LLVM OOM at pull step 112 (pa-t-anas-12-wale)
     return f, x
 
 def energy_hvp(sim, kc, E, friction=True):

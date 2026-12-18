@@ -2334,3 +2334,9 @@ because of the folds unfolding flat at the connection with the bar")
   compilation error: Cannot allocate memory" -> JaxRuntimeError (Kaggle CPU, ~1.5 h into the pull). A memory growth in the long pull
   (like S5's fold leak, fixed there by _ej): S7 applies the ghost C RSS log and checks stretch_test for eager JAX calls. Data so far:
   Singal-protocol nu 0.019 (wale, to strain 2.24). RESUMED as pa-t-anas-12-wale-c (--resume from stretch_state.pkl).
+- S6 18 Dec ~05:45 CAUSE OF THE PULL OOM FOUND AND FIXED: relax_solver.energy_function (stretch_test force(): 4 calls per pull step, for
+  the central-difference grip reaction) evaluated the EAGER _energy, the same pattern S5 fixed in energy_parts (eager calls re-compile
+  _polar's while_loop each time and keep the code: LLVM "Cannot allocate memory"). Now the jitted _ej. Checked: same value as energy_parts
+  (94.2225886967088 both, small 3-course sim), 20 repeated calls fine; tests/test_stretch_resume.py ALL OK (re-run now that claude-2f's
+  laptop job has ended: CLAUDE.md task 1 complete). The running resume pa-t-anas-12-wale-c (pushed before the fix) may crash again
+  after ~110 steps; long pulls pushed from now on carry the fix.
