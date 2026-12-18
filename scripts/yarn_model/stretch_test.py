@@ -146,6 +146,9 @@ def main():
     sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     E_given, bend_given, yarn = g.E, g.bend_scale, None
+    _ys = os.path.join(g.out, 'stretch_summary.json')
+    if g.yarn_tenacity is None and g.resume and os.path.exists(_ys) and (json.load(open(_ys)).get('yarn') or {}).get('tenacity_cN_tex'):          # a resume keeps the run's own yarn (a later change of the default must not refuse or alter it)
+        g.yarn_tenacity = float(json.load(open(_ys))['yarn']['tenacity_cN_tex']); print('yarn tenacity: %.6g cN/tex, kept from the run being resumed' % g.yarn_tenacity, flush=True)
     if g.yarn_tenacity is None:          # S6 18 Dec: by count and twist (yarn_defaults.yarn_tenacity, IS 13683 Table 1 bands x twist factor; flagged when extrapolated)
         g.yarn_tenacity, tnote = YD.yarn_tenacity(float(meta['ne']), g.tpi or (meta.get('structure') or {}).get('tpi')) if meta.get('ne') else (YD.YARN_TENACITY, 'no count in meta.json: the Ne 10 value'); print('yarn tenacity: ' + tnote, flush=True)
     if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
