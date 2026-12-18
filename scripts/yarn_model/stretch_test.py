@@ -100,7 +100,7 @@ def main():
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
     A.add_argument('--break-strain', type=float, default=YD.BREAK_STRAIN, help='a segment stretched beyond this breaks (yarn_defaults.BREAK_STRAIN, sourced there)')
-    A.add_argument('--tear-frac', type=float, default=0.05, help='torn when, after the first break, the grip force falls below this share of its peak (UNSOURCED)')
+    A.add_argument('--tear-frac', type=float, default=0.05, help='torn when, after the first break, the grip force falls below this share of its peak since the first break (UNSOURCED)')
     A.add_argument('--cut-rounds', type=int, default=20, help='most cut + re-relax rounds at one grip position')
     A.add_argument('--grip', type=float, default=1.0, help='grip band at each end, in stitch rows (course spacing C) or columns (W)')
     A.add_argument('--solver', choices=('lbfgs', 'fire', 'pn'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
@@ -399,7 +399,8 @@ def main():
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if g.probe_every and (len(rows) - 1) % g.probe_every == 0: run_probe(eg, m0, Lg)          # after the checkpoint: a probe never changes the state
-        if nb and F < g.tear_frac*Fmax: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fmax, nb), flush=True); break
+        i1 = next((i for i, r in enumerate(rows) if r.get('breaks')), len(rows)); Fpost = max([float(r['force_N']) for r in rows[max(i1 - 1, 0):]] or [0.0])          # S6 18 Dec (K): the tear rule counts the peak from the last step before the first yarn break on, so a jaw-jam spike earlier cannot end the pull early
+        if nb and F < g.tear_frac*Fpost: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fpost, nb), flush=True); break
         if g.stop_at_break and nb and rec.get('torn_at_grip_strain') is None: rec['stopped_at_first_break'] = eg; print('STOPPED after the first yarn break (grip strain %.3f, --stop-at-break)' % eg, flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 

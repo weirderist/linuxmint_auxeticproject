@@ -18,4 +18,8 @@ with tempfile.TemporaryDirectory() as t:
     # S6 (ghost C review): the force interpolated to the breaking strain (report_summary first_break) wins; a failed Singal fit gives None, not another key
     (p / "report_summary.json").write_text(json.dumps(dict(nu_singal_fit=None, singal_fit_points=0, singal_F_cap_N=30.0, first_break=dict(force_N=4.2, eps_grip=0.13))))
     r = dv.break_row(p); assert r["force_at_break_N"] == 4.2 and r["grip_strain_at_break"] == 0.13 and r["nu_singal"] is None, r
+    # S6 18 Dec (K): per unit width and the peak after the first break, from report_summary 'strength'
+    (p / "report_summary.json").write_text(json.dumps(dict(first_break=dict(force_N=4.2, eps_grip=0.13), strength=dict(width_nominal_mm=20.0, first_break_force_N_per_cm=2.1, peak_force_N=9.0, peak_force_N_per_cm=4.5, peak_grip_strain=0.3, torn_at_grip_strain=0.5))))
+    r = dv.break_row(p); assert r["force_at_break_N_per_cm"] == 2.1 and r["peak_force_N"] == 9.0 and r["peak_force_N_per_cm"] == 4.5 and r["torn_at_grip_strain"] == 0.5, r
+    (p / "report_summary.json").write_text(json.dumps(dict(nu_singal_fit=0.4))); r = dv.break_row(p); assert r["peak_force_N"] is None and r["width_nominal_mm"] is None, r          # older report: columns empty
 print("ALL OK")

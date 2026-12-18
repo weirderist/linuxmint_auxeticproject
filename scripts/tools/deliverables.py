@@ -4,7 +4,7 @@ Usage:  python scripts/tools/deliverables.py <relaxed folder> [<pull folder> ...
 Writes  mesh.png (relaxed yarn centrelines, oblique + along the best-fit plane normal; selvedge turn yarns grey),
         yarn_length_change.png/.csv (per-loop yarn length change = migration field of webui/runview.py, as a course x wale map and painted on the yarn),
         strain.png (per-stitch fabric strain against the build; yarn axial strain l/l0 - 1 per segment) - the relaxed state only; pull-step strain is not drawn,
-        <pull>_graphs_vs_force.png / _nu_curve.png / _report_summary.json (copied from stretch_report), break_force.csv/.md (one row per pull folder).
+        <pull>_graphs_vs_force.png / _nu_curve.png / _report_summary.json (copied from stretch_report), break_force.csv/.md (one row per pull folder: force at the first break and the peak force after it, in N and N/cm of nominal width).
 Needs matplotlib (laptop python); runview.py is imported with a stub fastapi when fastapi is missing."""
 import argparse, csv, json, shutil, sys, types
 from pathlib import Path
@@ -120,9 +120,11 @@ def break_row(p):
     sing = rs.get("nu_singal_fit")          # by name (ghost C review 2026-12-18: the first numeric "singal" key could be singal_fit_points or the force cap)
     fb = rs.get("first_break") if isinstance(rs.get("first_break"), dict) and rs["first_break"].get("force_N") is not None else None          # stretch_report: the state interpolated to the yarn breaking strain
     conv = sum(r["converged"].strip().lower() == "true" for r in use) if "converged" in h else None
-    m = _meta(p)          # S6: force_at_break = the force AT the breaking strain (not the pre-cut overshoot, not the last step before it); no break -> largest force
+    st = rs.get("strength") or {}; m = _meta(p)          # S6: force_at_break = the force AT the breaking strain (not the pre-cut overshoot, not the last step before it); no break -> largest force
     return dict(folder=p.name, direction=S.get("direction"), ne=m["ne"], cpi=m["cpi"], wpi=m["wpi"], tpi=m["tpi"], grip_strain_at_break=(float(fb["eps_grip"]) if fb else gb),
-                force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, steps=len(use), converged_steps=conv)
+                force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, steps=len(use), converged_steps=conv,
+                width_nominal_mm=st.get('width_nominal_mm'), force_at_break_N_per_cm=st.get('first_break_force_N_per_cm'), peak_force_N=st.get('peak_force_N'),
+                peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'))          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
 
 
 def write_table(rows, out):

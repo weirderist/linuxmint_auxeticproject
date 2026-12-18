@@ -382,7 +382,7 @@ def main():
         notes.append('before the %s: tape rectangle length %+.1f %%, plan width %+.1f %% (3-D width %+.1f %%), height range of the tape region %.2f -> %.2f mm' % (
             'first yarn break' if has_b else 'last step', 100*(last.get('eps_long') or float('nan')), 100*(last.get('eps_trans') or float('nan')), 100*(last.get('eps_trans_3d') or float('nan')), z0, zl if zl is not None else float('nan')))
     # Singal protocol: eps_L = grip strain on the tester gauge (egg), eps_T = narrowest-waist width strain; fit over the steps before the first break with force <= F_cap
-    sg = None; ns = None
+    sg = None; ns = None; mj = {}
     try:
         mj = json.load(open(os.path.join(f, 'meta.json'))); mt = mj.get('matrix'); tl = int(mj.get('tiles') or 1)          # ghost review: matrix may be the repeat (plain patterns: 2 x 2, tiles 6)
         ns = (int(mj.get('courses') or len(mt)*tl) if ax == 0 else int(mj.get('stitches_per_course') or len(mt[0])*tl)) if (mt or mj.get('courses')) else None          # stitches across the width: course pull -> number of courses, wale pull -> number of wales
@@ -411,6 +411,24 @@ def main():
         else: notes.append('CENTRE-LINE protocol: no loaded step before the first break')
     else: notes.append('CENTRE-LINE protocol skipped (%s)' % cw_err)
     summ['centre_line'] = cl
+    # S6 18 Dec (K): STRENGTH as a strip test reports it. Peak force from the first yarn break on (the pull runs on to the tear unless --stop-at-break), and both forces
+    # per unit width: nominal width = stitches across x 25.4 mm / (CPI for a course pull, WPI for a wale pull), the judge's densities (strip tests quote N per 50 mm, ISO 13934-1).
+    try: dens = float(mj.get('cpi') if ax == 0 else mj.get('wpi'))
+    except Exception: dens = None
+    wn = ns*25.4/dens if (ns and dens) else None; fbF = pts[-1].get('force_tared_N') if has_b else None
+    post = [(float(r[k]) - F0, r['eps_grip'], r.get('breaks')) for r in rows[b1:] for k in ('force_N',) if r.get(k) is not None] if has_b else []          # pre-cut states hold a yarn past its breaking strain: not a fabric state, left out
+    pk = max(post + ([(fbF, pts[-1].get('eps_grip'), 1)] if fbF is not None else []), default=None, key=lambda t: t[0])
+    went_on = has_b and len(rows) > b1 + 1
+    st = dict(width_nominal_mm=wn, width_plan_step0_mm=float(np.subtract(*np.percentile(P0[:, tr], [98, 2]))), first_break_force_N=fbF,
+              peak_force_N=pk[0] if (pk and went_on) else None, peak_grip_strain=pk[1] if (pk and went_on) else None, breaks_at_peak=pk[2] if (pk and went_on) else None,
+              torn_at_grip_strain=rec.get('torn_at_grip_strain'), last_grip_strain=float(eg_all[-1]), pulled_past_first_break=went_on)
+    for k in ('first_break_force', 'peak_force'):
+        st[k + '_N_per_cm'] = st[k + '_N']/(wn/10.0) if (wn and st[k + '_N'] is not None) else None; st[k + '_N_per_50mm'] = st[k + '_N_per_cm']*5.0 if st[k + '_N_per_cm'] is not None else None
+    summ['strength'] = st
+    notes.append('strength: first break %s, peak %s; nominal width %s (stitches across / %s x 25.4 mm)' % (
+        ('%.3g N = %.3g N/cm = %.3g N per 50 mm' % (fbF, st['first_break_force_N_per_cm'], st['first_break_force_N_per_50mm'])) if (fbF is not None and wn) else (fbF if fbF is None else '%.3g N' % fbF),
+        ('%.3g N = %.3g N/cm at grip strain %.3f after %s yarn breaks%s' % (pk[0], st['peak_force_N_per_cm'] or float('nan'), pk[1], pk[2], ('; torn at %.3f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else '; NOT torn by the last step (peak may be later)')) if st['peak_force_N'] is not None
+        else 'not reached (the pull stopped at the first break)', ('%.1f mm' % wn) if wn else 'unknown', 'CPI' if ax == 0 else 'WPI'))
     summ.update(nu_singal_fit=sg[0] if sg else None, singal_fit_points=sg[1] if sg else 0, singal_fit_strain_range=list(sg[2]) if sg else None, singal_F_cap_N=Fcap)
     json.dump(summ, open(os.path.join(f, 'report_summary.json'), 'w'), indent=1, default=float)
     sel = [q for q in pts if q.get('force_tared_N') is not None and q.get('eps_long') is not None and np.isfinite(q['eps_long'])]
