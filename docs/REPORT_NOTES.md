@@ -2406,3 +2406,11 @@ because of the folds unfolding flat at the connection with the bar")
   by the Singal protocol). S7: rib course needs converged steps through the snap-through (more rounds per step or --step 0.02) before any
   verdict; the edge course 0 breaking first says the cast-on edge (a tie, not yarn, ghost C 9) concentrates load.
   PUSHED pa-t-rib-12-course-r2 (--rounds 200, --align, jit fix, auxetic-yarn-1218083135-k).
+- S6 18 Dec ~08:55 FETCHED t-liu-24 (stage job, L-BFGS, turns; ~6 h on Kaggle CPU for the 24 x 24 stages): stages 1-8 accepted, stage 9
+  UNDONE (yarn 7.06 % > 7 %): the guide stops at 0.80 of the shell path; round 20 E 34.83. Rigid turn only 2 deg. Aligned extents 11.7 x
+  29.9 x 10.0 mm (built ~38 x 28): course end-to-end 0.16 of built = a tight ACCORDION across the wales; width_split --fold: courses 0.149,
+  wales 0.989 (Liu 2010 relaxed 0.581 / 0.411, which is which not stated: the model folds much TIGHTER; after stages only, not converged).
+  H-TM (pre-registered 17 Dec ~19:00: K wale bands 0-1, 10-13, 22-23 = peaks on the K side; P bands 4-7, 16-19 = valleys; period ~12):
+  wale_height.py (sign calibrated on rib: K side negative): -3.76 -2.35 -0.83 +0.53 +2.01 +3.35 +3.29 +1.90 +0.41 -1.11 -2.65 -3.83 -3.27
+  -1.88 -0.44 +0.92 +2.42 +3.77 +3.73 +2.43 +0.91 -0.64 -2.14 -2.80 -2.28 (cols 0-24): K-side extremes at 0, 11, 23; P-side at 5-6, 17-18;
+  period 12 = the prediction in PLACE, SIGN and PERIOD (stage-job state; to be re-checked after the pn relaxation). CONTINUED t-liu-24-pn (auxetic-yarn-1218085507-k).
