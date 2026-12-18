@@ -5,3 +5,4 @@
 | jersey | pb-t-jersey-12-bar-course-c2 | course | 10 | 22 | 16 | 10.12 | 5.522 | 67.28 | 0.04165 | 144 | 94 | 13.85 | 48.57 | 82.47 | 59.53 | 5.63 | 5.71 | resume of pb-t-jersey-12-bar-course-c2 supersedes pb-t-jersey-12-bar-course, pb-t-jersey-12-bar-course-c |
 | jersey | pb-t-jersey-12-wale | wale | 10 | 22 | 16 | 10.12 | 0.4501 | 3.806 | 0.3715 | 59 | 49 | 19.05 | 1.994 | 81.28 | 42.67 | 0.66 | 0.8 |  |
 | seed | pb-t-seed-12-course | course | 10 | 22 | 16 | 10.12 | 2.528 | 29.99 | 0.2012 | 115 | 57 | 13.85 | 21.65 | 39.95 | 28.84 | 2.88 | 2.98 |  |
+| seed | pb-t-seed-12-wale | wale | 10 | 22 | 16 | 10.12 | 0.9815 | 99.9 | 0.1511 | 74 | 59 | 19.05 | 52.44 | 111.6 | 58.57 | 1 | 1.17 |  |
