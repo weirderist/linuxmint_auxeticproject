@@ -91,6 +91,19 @@ BREAK_STRAIN = 0.070
 #   this keep E 1122.5 on resume (relax_job stores E in the checkpoint).
 YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
 
+# BY COUNT (S6 18 Dec, K: "find appropriate strengths for all counts from ne 0.1 to ne 300"): IS 13683:2006 Table 1 (carded single yarn) gives the minimum
+# tenacity per count band: (lowest tex of the band, cN/tex). The two end bands are open ("<= 10s", "54s and finer"). The bands are SOURCED only where ring-spun
+# cotton is made: Uster SE 586 Fig. 1 p. 5 (100 % cotton ring yarn) spans Ne 5 to 140. Outside that the end band is held (Uster SE 586 p. 17: tenacity hardly depends on
+# count) and the value is flagged EXTRAPOLATED: below ~Ne 5 cotton is plied / rotor / rope, not a single ring yarn; above Ne 140 only rare fine combed yarns exist.
+IS13683_CARDED = ((59.0, 13.5), (36.9, 14.0), (29.5, 14.5), (20.3, 15.0), (15.1, 15.5), (10.9, 16.5), (0.0, 17.0))
+SOURCED_NE = (5.0, 140.0)
+
+def yarn_tenacity(ne):
+    """(tenacity cN/tex, note) for a carded cotton ring single yarn of count Ne: IS 13683:2006 Table 1 band minimum; note says sourced or EXTRAPOLATED."""
+    tex = tex_of(ne); t = next(v for lo, v in IS13683_CARDED if tex >= lo)
+    ok = SOURCED_NE[0] <= ne <= SOURCED_NE[1]
+    return t, ('IS 13683:2006 Table 1, carded, Ne %g (%.1f tex): %.1f cN/tex%s' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE))
+
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).
     Independent of the count (Peirce's section is proportional to tex): 1122.5 MPa for every Ne. ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""

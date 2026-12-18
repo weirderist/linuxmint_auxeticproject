@@ -2464,3 +2464,14 @@ because of the folds unfolding flat at the connection with the bar")
   (8.60, superseded before it produced a result). Expected order of the new forces (estimate only): first break x ~1.5 of the old (the yarn
   stretch dominates near break; contact and bending do not scale) -> jersey ~230 N per 50 mm (published 137 / 190 N, 20 tex lighter jersey).
   PUSHED pb-t-garter-12-course (auxetic-yarn-1218102118-k, --hours 12): first FINAL pull (13.5 cN/tex, on to the tear) from t-garter-12-pn, course, same pull args as pa-* without --stop-at-break.
+- S6 18 Dec ~11:20 YARN TENACITY BY COUNT (K: "not only for ne 10, find appropriate strengths for all counts from ne 0.1 to ne 300").
+  yarn_defaults.yarn_tenacity(ne) = IS 13683:2006 Table 1 (carded single yarn) band minimum by tex: >= 59 tex (<= Ne 10) 13.5; 36.9-53.7
+  (Ne 10-16) 14.0; 29.5-34.7 (Ne 17-20) 14.5; 20.3-28.1 (Ne 21-29) 15.0; 15.1-19.7 (Ne 30-39) 15.5; 10.9-14.8 (Ne 40-54) 16.5; finer 17.0
+  cN/tex (bands assigned by their lowest tex, so in-between counts such as Ne 10.5 take the finer band). SOURCED range Ne 5-140 (Uster
+  SE 586 Fig. 1 p. 5, the count axis of 100 % cotton ring yarn). OUTSIDE it the end band is HELD and the run log says EXTRAPOLATED:
+  Ne 0.1 (5.9 kg per km) and Ne 1-4 are not single ring yarns (plied / rotor / rope); Ne 141-300 are rare fine combed yarns (the
+  standard's combed Table 2 goes to "75s and finer", not used: the judge gives no carded / combed flag; carded = the conservative value).
+  stretch_test --yarn-tenacity now defaults to the count in meta.json (prints the source line); 0 = off; a resume with another strength
+  is refused (E is in the checkpoint cfg). SHORTCUT: STANDARD E (relaxations) stays the Ne 10 value 1762 MPa for every count (yarn strain
+  in a relaxation is ~0.05 %: shape effect negligible); the PULL uses the count's own E. Test: test_yarn_defaults new check PASS (the
+  pre-existing ref_scale failure unchanged); test_stretch_rupture, test_stretch_resume ALL OK. pb-t-garter-12-course (Ne 10) unaffected: 13.5.
