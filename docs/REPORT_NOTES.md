@@ -2475,3 +2475,10 @@ because of the folds unfolding flat at the connection with the bar")
   is refused (E is in the checkpoint cfg). SHORTCUT: STANDARD E (relaxations) stays the Ne 10 value 1762 MPa for every count (yarn strain
   in a relaxation is ~0.05 %: shape effect negligible); the PULL uses the count's own E. Test: test_yarn_defaults new check PASS (the
   pre-existing ref_scale failure unchanged); test_stretch_rupture, test_stretch_resume ALL OK. pb-t-garter-12-course (Ne 10) unaffected: 13.5.
+- S6 18 Dec ~11:30 JUDGED pa-t-anas-12-bar-course (course pull of the BAR relaxation t-anas-12-bar-pn, 8.60 cN/tex yarn, stopped at the
+  first break): 59 points, first break at grip 2.37 in course 6 at 0.27-0.36 and 0.77-0.81 of the gauge (mid-gauge, both halves), no snag.
+  nu (tape) vs Anas 2022 Fig. 14: +0.06 at 10 % (Anas -0.20), +0.02 at 22 %, +0.02 at 41 % (Anas 0), +0.21 at 102 % (Anas +0.19); min +0.012.
+  NOT AUXETIC: the small-strain dip is missing (the over-folded pull gave +0.17 at 10 %: the bar relaxation is closer but still positive);
+  the large-strain value matches. Singal-protocol nu 0.297, centre-line 0.391. Before the break: tape length +274 %, plan width -76 %,
+  height range 5.39 -> 1.22 mm (folds fully opened). First break 28.1 N (old 5.08 N yarn: SUPERSEDED for force) = 20.3 N/cm.
+  PUSHED pb-t-jersey-12-wale (auxetic-yarn-1218104537-k, --hours 12): final pull, 13.5 cN/tex, to the tear, from t-jersey-12-pn.
