@@ -2414,3 +2414,18 @@ because of the folds unfolding flat at the connection with the bar")
   wale_height.py (sign calibrated on rib: K side negative): -3.76 -2.35 -0.83 +0.53 +2.01 +3.35 +3.29 +1.90 +0.41 -1.11 -2.65 -3.83 -3.27
   -1.88 -0.44 +0.92 +2.42 +3.77 +3.73 +2.43 +0.91 -0.64 -2.14 -2.80 -2.28 (cols 0-24): K-side extremes at 0, 11, 23; P-side at 5-6, 17-18;
   period 12 = the prediction in PLACE, SIGN and PERIOD (stage-job state; to be re-checked after the pn relaxation). CONTINUED t-liu-24-pn (auxetic-yarn-1218085507-k).
+- S6 18 Dec ~10:15 BREAK-FORCE REPORTING (K, "do both now"): (1) FORCE PER UNIT WIDTH: stretch_report 'strength' = force / nominal width,
+  nominal width = stitches across x 25.4 mm / (CPI for a course pull, WPI for a wale pull), i.e. the judge's densities (strip tests quote
+  N per 50 mm, ISO 13934-1; the model's own relaxed plan width at step 0 is recorded beside it: e.g. rib wale 9.4 mm vs nominal 19.0 mm).
+  (2) PEAK FORCE AFTER THE FIRST BREAK: production pulls (sim_suite.TO_BREAK) no longer carry --stop-at-break: they run on to the tear;
+  the tear rule (force < tear_frac 0.05, UNSOURCED, x peak) now takes the peak from the last step BEFORE the first yarn break on, so a jaw-jam
+  spike earlier cannot end the pull (first try "since the break" failed tests/test_stretch_rupture: when every yarn breaks in one step the
+  post-cut force is ~0). Peak = max(force at the first break, post-cut step forces); pre-cut states (a yarn past 7 %) are left out.
+  deliverables break_force table: + width_nominal_mm, force_at_break_N_per_cm, peak_force_N, peak_force_N_per_cm, grip_strain_at_peak,
+  torn_at_grip_strain. The graphs still run 0 -> first break (deliverable 4). Tests: test_deliverables, test_simulate_args (venv),
+  test_stretch_rupture, test_stretch_resume ALL OK; synthetic continued pull checked by hand (peak 70 N after 6 breaks, torn at 0.94). Commit 989c5c6.
+  RE-READ, first break per unit width (12 x 12, nominal widths 13.9 mm course / 19.0 mm wale): rib course2 14.6 N/cm, rib wale 23.2;
+  garter 18.1 / 26.5; seed 17.0 / 33.3; jersey bar course 30.9, jersey wale 29.9; random 10.8 / 24.3; Anas 9.8 / 15.4 N/cm
+  (x 5 = N per 50 mm strip: 49-167 N). No published strip value for these knits (K's method check): not validated.
+  PUSHED pa-t-garter-12-course-pk (auxetic-yarn-1218101143-k, --hours 8): resume of pa-t-garter-12-course from its first-break checkpoint,
+  same args without --stop-at-break, on to the tear -> peak force. The other 11 pulls continue the same way as slots free (S6 / S7).
