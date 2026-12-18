@@ -2557,3 +2557,10 @@ because of the folds unfolding flat at the connection with the bar")
   the 02:07 cron after the reset (--hours 3): FIRE-GPU vs pn-CPU from the same start = the benchmark at a matched stage.
 - S7 18 Dec ~21:00 CORRECTION to the 19:25 pb-t-garter-12-wale entry: "no published wale benchmark" was WRONG. S6's nu re-read table (6.63, S6 ~08:40) gives
   Singal cotton WALE nu (rib 0.289, garter 0.177, seed 0.165, jersey 0.412). pb-t-garter-12-wale centre-line 0.150 / Singal-protocol 0.103 vs 0.177 (+-0.15): IN.
+- S7 18 Dec ~21:03 JUDGED pb-t-garter-12-course (final pull, from t-garter-12-pn, 13.5 cN/tex): 50 of 50 loaded steps balanced (imbalance median 0.00, max 0.02).
+  Waist at step 0 (7.1 vs 11.1 mm at the jaws). FIRST BREAK 23.4 N = 16.9 N/cm = 84.5 N per 50 mm: 9 segments of course 7 at 0.53-0.61 of the gauge = MID-GAUGE
+  (a real fabric break, not a clamp row). PEAK 46.6 N = 33.6 N/cm at grip 2.10 after 14 breaks; torn at 2.33. Before the break: tape length +220 %, plan width
+  -54 %; width split: network across -61.7 %, folds OPENING +26.2 % (fold ratio across 0.67 -> 0.85): the garter ridges unfold as it narrows. nu COURSE:
+  centre-line 0.325, Singal protocol 0.262 vs Singal cotton 0.561 (+-0.15, low edge 0.41): OUT (low by 0.09; pa-t-garter-12-course was 0.261 / 0.233), with the
+  S6 caveat that Singal's garter 0.55-0.56 is the outlier of its 7 yarn sets (0.55-1.18). Deliverables refreshed (t-garter-12-pn/deliverables), docs/BREAK_FORCE.*.
+- S7 18 Dec ~21:05 PUSHED pb-t-rib-12-wale (auxetic-yarn-1218210422-k) from t-rib-12-pn, final-pull args (wale, --step 0.02, --max-strain 40, --hours 12).
