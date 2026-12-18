@@ -2482,3 +2482,4 @@ because of the folds unfolding flat at the connection with the bar")
   the large-strain value matches. Singal-protocol nu 0.297, centre-line 0.391. Before the break: tape length +274 %, plan width -76 %,
   height range 5.39 -> 1.22 mm (folds fully opened). First break 28.1 N (old 5.08 N yarn: SUPERSEDED for force) = 20.3 N/cm.
   PUSHED pb-t-jersey-12-wale (auxetic-yarn-1218104537-k, --hours 12): final pull, 13.5 cN/tex, to the tear, from t-jersey-12-pn.
+- S6 18 Dec ~12:20 t-jersey-24-bar stage job ended (L-BFGS, outer 20, E 48.10 -> 45.83, still falling; max yarn strain 1.16 %; stage exit 2 = fold check, as in t-jersey-12-bar). NOT judged (unconverged). PUSHED t-jersey-24-bar-pn (auxetic-yarn-1218122047-k): pn resume, outer 6000, --hours 12, same physics args (E stored 1122.5 in the relaxation; pulls use the by-count tenacity). Then a course pull (pb-, to the tear).
