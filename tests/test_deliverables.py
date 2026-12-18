@@ -22,4 +22,8 @@ with tempfile.TemporaryDirectory() as t:
     (p / "report_summary.json").write_text(json.dumps(dict(first_break=dict(force_N=4.2, eps_grip=0.13), strength=dict(width_nominal_mm=20.0, first_break_force_N_per_cm=2.1, peak_force_N=9.0, peak_force_N_per_cm=4.5, peak_grip_strain=0.3, torn_at_grip_strain=0.5))))
     r = dv.break_row(p); assert r["force_at_break_N_per_cm"] == 2.1 and r["peak_force_N"] == 9.0 and r["peak_force_N_per_cm"] == 4.5 and r["torn_at_grip_strain"] == 0.5, r
     (p / "report_summary.json").write_text(json.dumps(dict(nu_singal_fit=0.4))); r = dv.break_row(p); assert r["peak_force_N"] is None and r["width_nominal_mm"] is None, r          # older report: columns empty
+# 18 Dec: pull-step positions are split back into the relaxed curves (pull_strain_png); a changed row count (cut yarn) gives None
+import numpy as np
+ref = [np.zeros((4, 3)), np.zeros((2, 3)), np.zeros((5, 3))]; pos = np.arange(33.0).reshape(11, 3); sp = dv.split_curves(pos, ref)
+assert [len(x) for x in sp] == [4, 2, 5] and np.array_equal(np.vstack(sp), pos) and dv.split_curves(pos[:-1], ref) is None
 print("ALL OK")

@@ -1,0 +1,5 @@
+| pattern | folder | direction | ne | cpi | wpi | tpi | grip_strain_at_break | force_at_break_N | nu_singal | steps | converged_steps | width_nominal_mm | force_at_break_N_per_cm | peak_force_N | peak_force_N_per_cm | grip_strain_at_peak | torn_at_grip_strain | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| garter | pb-t-garter-12-wale | wale | 10 | 22 | 16 | 10.12 | 1.173 | 86.44 | 0.1034 | 116 | 92 | 19.05 | 45.37 | 86.43 | 45.37 | 1.173 | 1.7 |  |
+| jersey | pb-t-jersey-12-bar-course-c2 | course | 10 | 22 | 16 | 10.12 | 5.522 | 67.28 | 0.04165 | 144 | 94 | 13.85 | 48.57 | 82.47 | 59.53 | 5.63 | 5.71 | resume of pb-t-jersey-12-bar-course-c2 supersedes pb-t-jersey-12-bar-course, pb-t-jersey-12-bar-course-c |
+| jersey | pb-t-jersey-12-wale | wale | 10 | 22 | 16 | 10.12 | 0.4501 | 3.806 | 0.3715 | 59 | 49 | 19.05 | 1.994 | 81.28 | 42.67 | 0.66 | 0.8 |  |

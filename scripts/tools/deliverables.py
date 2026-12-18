@@ -3,7 +3,8 @@
 Usage:  python scripts/tools/deliverables.py <relaxed folder> [<pull folder> ...] [--out <dir>]      (default out: <relaxed folder>/deliverables)
 Writes  mesh.png (relaxed yarn centrelines, oblique + along the best-fit plane normal; selvedge turn yarns grey),
         yarn_length_change.png/.csv (per-loop yarn length change = migration field of webui/runview.py, as a course x wale map and painted on the yarn),
-        strain.png (per-stitch fabric strain against the build; yarn axial strain l/l0 - 1 per segment) - the relaxed state only; pull-step strain is not drawn,
+        strain.png (per-stitch fabric strain against the build; yarn axial strain l/l0 - 1 per segment) of the relaxed state,
+        <pull>_strain_steps.png/.csv (the same two fields painted on the DEFORMED yarn at 6 grip steps: 0, 25/50/75 % of the first-break grip, first break, peak force; one plane and one colour scale per field),
         <pull>_graphs_vs_force.png / _nu_curve.png / _report_summary.json (copied from stretch_report), break_force.csv/.md (one row per pull folder: force at the first break and the peak force after it, in N and N/cm of nominal width).
 Needs matplotlib (laptop python); runview.py is imported with a stub fastapi when fastapi is missing."""
 import argparse, csv, json, shutil, sys, types
@@ -106,8 +107,60 @@ def strain_png(rv, d, out, plt):
         except Exception as e: ax.set_title("%s: not available (%s)" % (name, getattr(e, "detail", e))); continue
         lim = max(float(np.nanpercentile(np.abs(v), 90)), 1e-6); lc = _paint(ax, f, v, c, B, plt.get_cmap("RdYlGn_r"), Normalize(-lim, lim))
         ax.set_title(name); fig.colorbar(lc, ax=ax, format=lambda x, _: "%.2f %%" % (100 * x), label="tension +, compression -")
-    fig.suptitle("%s: strain of the relaxed fabric (relaxed state; pull-step strain not drawn)" % d.name)
+    fig.suptitle("%s: strain of the relaxed fabric (relaxed state; pull steps: <pull>_strain_steps.png)" % d.name)
     fig.savefig(out / "strain.png", dpi=130, bbox_inches="tight"); plt.close(fig)
+
+
+def split_curves(pos, ref):
+    """step positions (N, 3) in relaxed_axis.csv file order -> list of per-curve arrays with the lengths of ref (the relaxed per-curve arrays); None if the row count differs."""
+    return None if len(pos) != sum(map(len, ref)) else np.split(pos, np.cumsum([len(X) for X in ref])[:-1])
+
+
+def pull_steps(pull):
+    """(grip, path) of every saved step axis_grip<eps>.csv, sorted by grip"""
+    import re
+    return sorted((float(re.search(r"axis_grip([0-9.]+)\.csv$", str(p)).group(1)), p) for p in Path(pull).glob("axis_grip*.csv"))
+
+
+def pull_strain_png(rv, d, pull, out, plt):
+    """Fabric and yarn strain painted on the deformed yarn at 6 grip steps of a pull. The pull folder holds its own copy of the relaxation files, so rv.fields(pull) gives the build
+    (X0, loop ids) and the rest lengths l0; a shallow copy with Xr / l_rel / strain replaced by the step then gives each field exactly as for the relaxed state (fabric: against the build;
+    yarn: l / l0 - 1 with the run's rest lengths). Force = stretch_curve force_N minus step 0 (as stretch_report). A step whose row count differs (cut yarn) is skipped."""
+    import copy; from matplotlib.colors import Normalize
+    pull = Path(pull); f0 = rv.fields(pull); steps = pull_steps(pull); G = np.array([g for g, _ in steps])
+    rs = json.loads((pull / "report_summary.json").read_text()) if (pull / "report_summary.json").exists() else {}
+    fb = (rs.get("first_break") or {}).get("eps_grip"); pk = (rs.get("strength") or {}).get("peak_grip_strain")
+    if fb is None: fb = float(G[-1]) * 0.5; pk = float(G[-1])          # no report: evenly spaced steps up to the last one (peak = last)
+    if pk is None: pk = fb
+    below = lambda x: int(max(np.searchsorted(G, x + 1e-9) - 1, 0))          # last saved step at or before x (the break step itself holds the cut yarn; its predecessor is the loaded state)
+    near = lambda x: int(np.argmin(np.abs(G - x)))
+    pick = [(0, "step 0")] + [(near(q * fb), "%d %% of break" % (100 * q)) for q in (0.25, 0.5, 0.75)] + [(below(fb), "first break"), (near(pk), "peak force")]
+    F = {round(float(r["eps_grip"]), 3): float(r["force_N"]) for r in _csv(pull / "stretch_curve.csv")}; F0 = F.get(0.0, 0.0)
+    cols = []          # per panel: (title, {field: per-vertex values} or None, positions)
+    for i, lab in pick:
+        g, path = steps[i]; X = split_curves(np.loadtxt(path, delimiter=",", skiprows=1)[:, 1:4], f0.Xr)
+        if X is None: cols.append(("%s: grip %.3f, point set changed" % (lab, g), None, None)); continue
+        f = copy.copy(f0); f.Xr = X; f.l_rel = [np.linalg.norm(np.diff(Y, axis=0), axis=1) for Y in X]; f.strain = [a / b - 1.0 for a, b in zip(f.l_rel, f0.l0)]
+        cols.append(("%s\ngrip %.3f, %.3g N" % (lab, g, F.get(round(g, 3), np.nan) - F0), {k: rv._vertex_values(f, k, "relaxed")[0] for k in ("fabric", "strain")}, f))
+    ok = [c for c in cols if c[1] is not None]
+    if not ok: print("no usable step in", pull); return
+    c, B = plane_basis(np.vstack([np.vstack(c_[2].Xr) for c_ in ok]))          # one basis for every panel (PCA of all step points)
+    lim = {k: max(float(np.nanpercentile(np.concatenate([np.abs(c_[1][k]) for c_ in ok]), 95)), 1e-6) for k in ("fabric", "strain")}          # one scale per field over all panels
+    fig, axs = plt.subplots(2, 6, figsize=(30, 11), squeeze=False); rows = []
+    for j, (title, V, f) in enumerate(cols):
+        for r, (k, nm) in enumerate((("fabric", "fabric strain per stitch"), ("strain", "yarn axial strain l/l0 - 1"))):
+            ax = axs[r, j]; ax.set_axis_off()
+            if V is None: ax.set_title(title, fontsize=9); continue
+            lc = _paint(ax, f, V[k], c, B, plt.get_cmap("RdYlGn_r"), Normalize(-lim[k], lim[k])); ax.set_title(title if r == 0 else nm, fontsize=9)
+            if j == 5: fig.colorbar(lc, ax=axs[r, :].tolist(), format=lambda x, _: "%.1f %%" % (100 * x), label=nm, shrink=0.8)
+        if V is not None:
+            q = lambda k, p_: float(np.nanpercentile(V[k], p_)); g = steps[pick[j][0]][0]
+            rows.append([pick[j][1], g, F.get(round(g, 3), np.nan) - F0] + [x for k in ("fabric", "strain") for x in (q(k, 50), q(k, 90), float(np.nanmax(V[k])))])
+    fig.suptitle("%s: strain on the deformed yarn at the pull steps (common plane and colour scale per row = 95th percentile of |value| over all panels; tension +, compression -)" % pull.name)
+    fig.savefig(out / ("%s_strain_steps.png" % pull.name), dpi=90, bbox_inches="tight"); plt.close(fig)
+    with open(out / ("%s_strain_steps.csv" % pull.name), "w", newline="") as fh:
+        w = csv.writer(fh); w.writerow(["step", "grip", "force_N"] + ["%s_%s" % (k, s) for k in ("fabric", "yarn") for s in ("median", "p90", "max")])
+        for r in rows: w.writerow([r[0]] + ["%.6g" % v for v in r[1:]])
 
 
 def break_row(p):
@@ -145,7 +198,7 @@ def main():
         for n in ("graphs_vs_force.png", "nu_curve.png", "report_summary.json"):
             if (pf / n).exists(): shutil.copy(pf / n, out / ("%s_%s" % (pf.name, n)))
             else: print("missing %s in %s: run  python scripts/yarn_model/stretch_report.py %s" % (n, pf, pf))
-        rows.append(break_row(pf))
+        rows.append(break_row(pf)); pull_strain_png(rv, d, pf, out, plt)
     write_table(rows, out); print("wrote", out)
 
 

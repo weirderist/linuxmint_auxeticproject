@@ -2542,3 +2542,8 @@ because of the folds unfolding flat at the connection with the bar")
   12 x 12 ~70 s per round, 24 x 24 ~295 s per round (an L-BFGS round does up to 300 iterations; per-round cost is not per-energy-drop); pn-CPU pull
   12 x 12 median 52 s per grip step (--rounds 100). Older logs without ', t' (all g-*): summary seconds include the shell and fold stages (pn rows ~20 x
   too high): not used. Energy drop per hour depends on the stage; compared only at a matched stage when the GPU logs land.
+- S7 18 Dec ~20:00 DELIVERABLE 3 AT EVERY PULL STEP (task 5, sonnet subagent, reviewed): deliverables.py pull_strain_png writes <pull>_strain_steps.png/.csv: fabric
+  strain per stitch (against the BUILD, so step 0 already shows the relaxation shrinkage: garter -0.23, jersey -0.14) and yarn axial strain l/l0 - 1 painted on
+  the DEFORMED yarn at grip 0, 25/50/75 % of the first-break grip, first break, peak (one plane, one colour scale per field). At the first break: garter wale
+  fabric median +0.15, yarn median 2.0 %, max 6.8 % (wale legs carry it); jersey wale (clamp break at 3.8 N) yarn median 0.07 %, at its peak 1.5 % (max 6.4 %).
+  scripts/tools/break_table.py -> docs/BREAK_FORCE.csv/.md (all pb-* with a report; a -c / -c2 resume supersedes its parent). tests/test_deliverables.py ALL OK.
