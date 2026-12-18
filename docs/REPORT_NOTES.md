@@ -2616,3 +2616,9 @@ because of the folds unfolding flat at the connection with the bar")
   +0.17) / 24 (t-anas-24-bar-pn, CPU ~04:00) / 36 (t-anas-36-bar-pn, pn-GPU at 02:07, 3 x 3 periods), everything else identical (Ne 10 / 22 / 16,
   production args, bars): size is the only variable. PRE-REGISTERED: if size decides, the course fold ratio falls with size (deeper chevrons across the
   courses) and the course nu at 10 % grip falls from +0.17 towards Anas's -0.20; FALSIFIED if the 36 x 36 still folds one way (course ratio > 0.9).
+- S7 18 Dec ~22:10 PUSHED t-anas-24-bar-pn (auxetic-yarn-1218220956-k, CPU, --shellfold, --hours 12): Anas size series, 24 x 24.
+- S7 18 Dec ~22:15 JUDGED pb-t-seed-12-course (final pull, from t-seed-12-pn, 13.5 cN/tex): 68 of 68 loaded steps balanced (imbalance median 0.00, max 0.01).
+  FIRST BREAK 30.0 N = 21.7 N/cm = 108 N per 50 mm: 8 segments of course 5 at 0.75-0.79 of the gauge (inside the gauge, not a clamp row). PEAK 40.0 N =
+  28.8 N/cm at grip 2.88 after 661 breaks; torn at 2.98. Before the break: tape length +244 %, plan width -78 %; width split: network across -40.9 %,
+  folds -2.8 % (fold ratio across 0.98 -> 0.96: seed stays flat). Slack taken up to grip 0.63 before the first load. nu COURSE: CENTRE-LINE 0.420 vs Singal
+  cotton seed 0.435 (+-0.15): IN (pa-t-seed-12-course 0.324); Singal protocol 0.201 (protocol counts the slack). Deliverables t-seed-12-pn/deliverables, BREAK_FORCE.
