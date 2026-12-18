@@ -2564,3 +2564,19 @@ because of the folds unfolding flat at the connection with the bar")
   centre-line 0.325, Singal protocol 0.262 vs Singal cotton 0.561 (+-0.15, low edge 0.41): OUT (low by 0.09; pa-t-garter-12-course was 0.261 / 0.233), with the
   S6 caveat that Singal's garter 0.55-0.56 is the outlier of its 7 yarn sets (0.55-1.18). Deliverables refreshed (t-garter-12-pn/deliverables), docs/BREAK_FORCE.*.
 - S7 18 Dec ~21:05 PUSHED pb-t-rib-12-wale (auxetic-yarn-1218210422-k) from t-rib-12-pn, final-pull args (wale, --step 0.02, --max-strain 40, --hours 12).
+- S7 18 Dec ~21:30 SELVEDGE TURNS QUESTION (K: "the selvedges look wonky, it looks like it is prohibiting curling and holding back the fabric, fixed at the same
+  position; do we really need it?" K also: side unravelling of ~1 loop length is natural (K's by-eye estimate, not measured)). MEASURED (S5 g-* knitted ties
+  WITHOUT turns vs S6 t-* WITH turns, same pattern and loop length):
+  | pattern | SURFACE A/L^2 no turns / turns | plan A/L^2 | curl rot-robust top / bottom / sides (x R) | unravel median: touches / interlooping (loops) |
+  | jersey | 0.0479 / 0.0479 | 0.0202 / 0.0207 (both ROLLED) | -1.41 +2.18 -0.11 / -1.59 +0.56 +0.32 | -0.04 / 0.94 -> -0.06 / 0.01 |
+  | garter | 0.0363 / 0.0407 | 0.0271 / 0.0343 | -6.2 -16.3 +26.6 (tails) / -7.1 -8.1 -0.7 | 0.36 / 2.48 (max 3.70) -> 0.03 / 0.03 |
+  | rib | 0.0300 / 0.0298 | 0.0303 / 0.0309 | - | - |
+  | seed | 0.0443 / 0.0441 | 0.0402 / 0.0382 | - | - |
+  READING: (1) the turns do NOT measurably prohibit curl or change the relaxed area of jersey / rib / seed (same within 1-5 %); garter differs because
+  without turns its edge stitches unravel (strict measure 2.5 loops). (2) Not fixed: turn yarns are unpinned (pinned only if their whole course is) and
+  move with the fabric; their look is the UNSOURCED build shape (a half circle bulging out of the edge, length pi/2 x course gap, joined by 2R welds).
+  (3) HOLDING BACK in pulls: a turn has fixed length pi/2 x chord, so it goes taut when the edge course gap grows by ~57 % (pi/2 - 1) and then acts as a
+  rope along the side. First breaks of the 7 wale pulls: 6 in course yarns (seed 10, rib, random, Anas 1, jersey pa 7, garter 10), 1 in a TURN
+  (pb-t-jersey-12-wale: turn -3 at 3.8 N with the fabric slack; S6 read it as 'course -3 next to a clamp': it is a selvedge turn yarn). The peak
+  (81.3 N) is after it. ACTION: A/B pull of the same relaxed jersey without turns (stretch_test --no-turns: no turn yarns, no edge ties = cut sides,
+  free to unravel) vs pb-t-jersey-12-wale (with): if the curves / nu / peak differ beyond the first-break blip, drop the turns in pulls.
