@@ -2365,4 +2365,4 @@ because of the folds unfolding flat at the connection with the bar")
   bars: 0.573 / 0.070 = crumpled). THE BARS REMOVE THE CRUMPLING: the over-fold of t-anas-12-pn was the free ends rolling up in the long
   relaxation. The fold that remains is mild, along the wales (Anas's fabric folds; H-TM had predicted NO fold for Anas: line rule, no
   band; a wale fold 0.83 counts against "no fold" mildly). Rigid-Miura estimate from these ratios nu -0.46 at small strain (an upper
-  bound on auxeticity; Anas Fig. 14 -0.20 at 10 %). PUSHED pa-t-anas-12-bar-course (course pull, grips = bar columns, --align, jit fix).
+  bound on auxeticity; Anas Fig. 14 -0.20 at 10 %). PUSHED pa-t-anas-12-bar-course (course pull, grips = bar columns, --align, jit fix, auxetic-yarn-1218074549-k).
