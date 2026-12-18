@@ -2360,3 +2360,9 @@ because of the folds unfolding flat at the connection with the bar")
   measured relaxed and flat? check Methods p. ~19) before deciding the jersey protocol.
   Singal SI checked (PDF pp. 17, 19-20): toothed 3-D-printed clamps on opposite ends, pins near the waist; NO mention of curl / blocking / pressing the jersey flat. Open for S7: specimen size vs our 12 x 12 (in a small piece the edge roll dominates the waist).
 - S6 18 Dec ~07:50 PUSHED t-jersey-24-bar (auxetic-yarn-1218074256-k): SIZE TEST of the jersey course nu, 24 x 24 jersey (tiles 12), same inputs and flat end bars as t-jersey-12-bar; stage job L-BFGS --outer 20, then pn resume and a course pull. Hypothesis: in a 12 x 12 piece the edge roll dominates the waist; a larger piece moves nu towards Singal's 0.42 (FALSIFIED if 24 x 24 also gives nu < 0.15).
+- S6 18 Dec ~07:46 JUDGED t-anas-12-bar-pn: CONVERGED by the stall rule at round 594 (E 13.2304; 1271 s). SURFACE A/L^2 0.0456, plan
+  0.0414 (plan / surface 0.91); sides hold (unravel median 0.00). width_split --fold: courses 0.969, wales 0.829 (t-anas-12-pn without
+  bars: 0.573 / 0.070 = crumpled). THE BARS REMOVE THE CRUMPLING: the over-fold of t-anas-12-pn was the free ends rolling up in the long
+  relaxation. The fold that remains is mild, along the wales (Anas's fabric folds; H-TM had predicted NO fold for Anas: line rule, no
+  band; a wale fold 0.83 counts against "no fold" mildly). Rigid-Miura estimate from these ratios nu -0.46 at small strain (an upper
+  bound on auxeticity; Anas Fig. 14 -0.20 at 10 %). PUSHED pa-t-anas-12-bar-course (course pull, grips = bar columns, --align, jit fix).
