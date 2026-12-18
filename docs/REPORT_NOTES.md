@@ -2555,3 +2555,5 @@ because of the folds unfolding flat at the connection with the bar")
   (FIRE, GPU, --hours 2): the GPU push was REFUSED ("Maximum weekly GPU quota of 30.00 hours reached": pb-t-rib-12-course took the last leftover hours; it
   still runs). The refused push left an EMPTY dataset auxetic-yarn-1218203544 (K: delete with the other empty ones, task 9). t-liu-24-pn-gf is pushed by
   the 02:07 cron after the reset (--hours 3): FIRE-GPU vs pn-CPU from the same start = the benchmark at a matched stage.
+- S7 18 Dec ~21:00 CORRECTION to the 19:25 pb-t-garter-12-wale entry: "no published wale benchmark" was WRONG. S6's nu re-read table (6.63, S6 ~08:40) gives
+  Singal cotton WALE nu (rib 0.289, garter 0.177, seed 0.165, jersey 0.412). pb-t-garter-12-wale centre-line 0.150 / Singal-protocol 0.103 vs 0.177 (+-0.15): IN.
