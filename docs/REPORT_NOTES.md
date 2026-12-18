@@ -2584,3 +2584,20 @@ because of the folds unfolding flat at the connection with the bar")
   course rows of the checkpoint (turn rows come after the courses); recorded in stretch_summary 'no_turns', a resume refuses a mismatch. Load-only check on
   t-jersey-12-pn: 11 turns dropped, kb0 4891 -> 4836 rows = the first rows of the kept kb0. Default off: production unchanged. A/B folder
   pb-t-jersey-12-wale-nt (13 relaxed files of t-jersey-12-pn) waits for a slot (CPU full; GPU after the 02:00 reset): same args as pb-t-jersey-12-wale + --no-turns.
+- S7 18 Dec ~22:15 CURL / ZIGZAG REVIEW (K looked at old runs: "target-S000001" (8 Dec) curls far too little: folds but straight peaks and valleys,
+  not the snake-like curl of the real fabric; Miura runs show no zigzag; "target-shellrun" (10 Dec) curling looks good). The web names are inherited
+  meta ids: target-S000001 = fold-S000001-k7/k8/k9 (Pattern 1 3 x 3 tiled, 48 x 60), target-shellrun of 10 Dec 16:05 = fold-P1strip-48x20-s2 (the strip).
+  scripts/tools/heightmaps.py (height with the best-fit plane removed, shell.npz vs relaxed yarn) -> docs/img/S7_heightmaps_shell_vs_yarn.png,
+  docs/img/S7_heightmaps_anas_zigzag_24_vs_12.png. FINDINGS:
+  (1) fold-S000001-k9: the SHELL curls strongly and snake-like (height range 21.6 mm); the YARN is straight parallel ridges (17 mm) because k9 was the
+      HALF FOLD (0.5 of the shell path) by design: a yarn-follows-shell gap, not missing shell physics. The strip (yarn to 0.80 of the path, then a
+      150-round settle, NOT converged) keeps the curl (18.4 mm on a ~20 mm wide strip). K's real Pattern 1 sample is strip-like (marker region ~1.6
+      length / width, 6.9 above), so the strip is the comparable run.
+  (2) ZIGZAG NEEDS >= 2 PERIODS: the Anas zigzag at 24 x 24 (fold-AnasZigzag-24x24-c1-s2: 2 periods of the 12-wale zigzag) shows CHEVRON folds in the
+      shell AND the yarn; at 12 x 12 (one period: t-anas-12-pn, t-anas-12-bar-pn, miura-anas12-d10-m-g0) the shell gives straight bands + edge curl
+      and the yarn follows (miura-*: diagonal straight bands). A plausible cause of the Anas SIGN gap (production 12 x 12 not auxetic; ghost D: fold
+      depth decides the sign): the 12 x 12 piece cannot form the Miura-like zigzag. Hypothesis, not yet tested.
+  ACTIONS (queued, first free slots): (a) t-anas-24-pn: Anas zigzag 24 x 24 (2 x 2 tiles of the 12 x 12 matrix, Anas's counts = unseeded judge inputs,
+      production args) -> relax -> course pull vs Fig. 14 (pre-registered: chevron folds; auxetic at 10 % if the folds are deep at the pull start,
+      by ghost D's rule). (b) Strip check: does today's production pipeline (pn to the stall rule, turns, ref 0) keep the strip's snake curl after
+      full convergence, or was it a guided remnant? (P1 strip 48 x 20, pn, ~10-15 h; GPU candidate). Liu 24 x 24 already has 2 periods.
