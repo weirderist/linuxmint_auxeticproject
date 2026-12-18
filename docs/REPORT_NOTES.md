@@ -2359,3 +2359,4 @@ because of the folds unfolding flat at the connection with the bar")
   middle, so the measured cross-contraction is dominated by unrolling. S7: compare with Singal's specimen state (their jersey was
   measured relaxed and flat? check Methods p. ~19) before deciding the jersey protocol.
   Singal SI checked (PDF pp. 17, 19-20): toothed 3-D-printed clamps on opposite ends, pins near the waist; NO mention of curl / blocking / pressing the jersey flat. Open for S7: specimen size vs our 12 x 12 (in a small piece the edge roll dominates the waist).
+- S6 18 Dec ~07:50 PUSHED t-jersey-24-bar (auxetic-yarn-1218074256-k): SIZE TEST of the jersey course nu, 24 x 24 jersey (tiles 12), same inputs and flat end bars as t-jersey-12-bar; stage job L-BFGS --outer 20, then pn resume and a course pull. Hypothesis: in a 12 x 12 piece the edge roll dominates the waist; a larger piece moves nu towards Singal's 0.42 (FALSIFIED if 24 x 24 also gives nu < 0.15).
