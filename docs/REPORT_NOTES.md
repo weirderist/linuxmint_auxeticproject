@@ -2601,3 +2601,11 @@ because of the folds unfolding flat at the connection with the bar")
       production args) -> relax -> course pull vs Fig. 14 (pre-registered: chevron folds; auxetic at 10 % if the folds are deep at the pull start,
       by ghost D's rule). (b) Strip check: does today's production pipeline (pn to the stall rule, turns, ref 0) keep the strip's snake curl after
       full convergence, or was it a guided remnant? (P1 strip 48 x 20, pn, ~10-15 h; GPU candidate). Liu 24 x 24 already has 2 periods.
+- S7 18 Dec ~21:35 FETCHED pb-t-rib-12-course (pn on the Kaggle GPU: manifest devices cuda:0, cuda:1 = T4 x2, jax 0.11.1; FIRST pn-GPU run, no crash).
+  Stopped by the 2 h cap (status timeout, 7156 s) at grip 3.000, 60 steps, NO break, force 0.085 N, tape length +390 %: the rib still unfolds across
+  (as pa-t-rib-12-course-r2: +474 % before its first break) = the known invalid rib course cell; state saved (resume possible), NOT judged.
+  BENCHMARK pn-GPU vs pn-CPU, SAME pull (rib course 12 x 12, --rounds 100), median s per grip step: grip 0-1: GPU 11 vs CPU 16-17 (pa-t-rib-12-course,
+  -r2); 1-2: 12 vs 18-19; 2-3: 96 vs 192-254 (more GPU steps hit the 100-round cap, converged 0.10 vs 0.35-0.45: so per round the GPU is >= 2 x).
+  -> pn-GPU ~1.5-2 x a Kaggle CPU slot on a 12 x 12 pull despite float64 on a T4 (the solve is dominated by sparse / gather work, not FP64 flops; the
+  sparse LU runs on the host). DECISION: the GPU is worth using for production pn work (plan rule > ~1.5 x: met), and every GPU slot is EXTRA capacity
+  beyond the 5 CPU slots; the 24 x 24 jobs (Liu, Anas 24) should gain more. FIRE-GPU still to be measured (Liu race at 02:07).
