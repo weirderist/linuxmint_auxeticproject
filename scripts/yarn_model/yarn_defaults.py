@@ -82,7 +82,14 @@ BREAK_STRAIN = 0.070
 # are technically the same thing, match it to 1122 MPa") this is also the STANDARD E of every run (fold, page, tile): STANDARD['E'] = axial_modulus(). Checked before the
 # change: re-settling the folded strip and an 8 x 8 with E 1122 (same EI) kept 0 of 3718 / 234 crossings lost, points moved median 0.08 / 0.03 R (worklog 20:40).
 # ASSUMPTION: the twist-factor ratio of Assefa's 16 tex yarn is carried over to Ne 10. Without it: 10.69 cN/tex -> 6.31 N (E 1396 MPa).
-YARN_TENACITY = 8.60          # cN/tex
+# S6 2026-12-18 (K: "use sourced values. if sourced constant bad, then get better source"): REPLACED by the national standard for this yarn class:
+#   IS 13683:2006 (Bureau of Indian Standards, Ring spun grey cotton yarn, superior type), Table 1 p. 2 (PDF p. 7), carded single yarn, count >= 59 tex (<= 10s):
+#   yarn tenacity MIN 13.5 cN/tex (CV max 9.0 %, test IS 1670); CSP min 2000. Corroborated: Behera et al. 2001 (IJFTR 26, Table 2) measured 14.51 cN/tex on
+#   21.6 tex cotton ring yarn; Uster SE 586 p. 17: tenacity is nearly independent of count. The old 8.60 (Nagarajan 10.69 x Assefa's 16 tex twist ratio 0.804)
+#   was below the standard's MINIMUM for a compliant Ne 10 carded yarn; the twist ratio (another yarn, another count) is dropped. Ne 10: 7.97 N per yarn.
+#   ASSUMPTION: the judge's yarn meets the standard at its own twist (a very low knitting twist could be weaker; Uster SE 586 Fig. 18). Runs relaxed before
+#   this keep E 1122.5 on resume (relax_job stores E in the checkpoint).
+YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
 
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).

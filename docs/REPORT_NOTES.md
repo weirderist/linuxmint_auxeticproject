@@ -2448,3 +2448,18 @@ because of the folds unfolding flat at the connection with the bar")
   grab test of a heavy fabric or a woven, not a knit strip. K is right that count alone does not set strength (tenacity, twist and
   density change with count). The model yarn tenacity 8.60 cN/tex is at the low end for ring-spun cotton (typical ~15, UNSOURCED): the one
   input that would raise every force in proportion; kept (sourced), flagged for K.
+- S6 18 Dec ~11:00 YARN TENACITY REPLACED (K: "the 100 kg i said was wrong. use sourced values. if sourced constant bad, then get better
+  source"). The old 8.60 cN/tex = Nagarajan & Ramachandran 2018 (IJCRT, a weak venue) 10.69 cN/tex for carded Ne 10 x Assefa's twist
+  ratio 0.804 taken from a 16 tex yarn. BETTER SOURCE: IS 13683:2006 (BIS, ring spun grey cotton yarn, superior type), Table 1 p. 2:
+  carded single yarn >= 59 tex (<= 10s) yarn tenacity MIN 13.5 cN/tex (IS 1670 test), read from the rendered table (the text layer is
+  garbled). The old value was BELOW this minimum. Corroborated: Behera 2001 measured 14.51 cN/tex (21.6 tex cotton ring); Uster SE 586
+  p. 17: tenacity hardly depends on count. NEW yarn_defaults.YARN_TENACITY = 13.5 cN/tex -> Ne 10 break load 7.97 N (was 5.08, x 1.57);
+  STANDARD E = axial_modulus() = 1762.0 MPa (was 1122.5), bend share 0.0170 (EI unchanged). Runs relaxed before keep E 1122.5 on resume
+  (relax_job stores E). ASSUMPTION: the judge's yarn meets the standard at its own twist (a very low knitting twist could be weaker).
+  The IS breaking-elongation row (printed "Max" 5.2 %) is NOT used: BREAK_STRAIN 7 % stays (Xiong Fig. 7a; Nagarajan 6.25 %).
+  Tests: test_yarn_defaults (E 1762.03, 7.97 N) - its one other failure (ref_scale CONFIG) and test_force_api's 2 failures are the SAME on
+  HEAD before this change (pre-existing, not from it); test_relax_job_resume_spacing ALL OK.
+  CONSEQUENCE: every break force so far (5.08 N yarn) is SUPERSEDED; final pulls re-run with 13.5 cN/tex and on to the tear (peak force).
+  New pull folders pb-<pattern>-12-<dir> = copies of the converged relaxed folders. Cancelled (S6 permission) pa-t-garter-12-course-pk
+  (8.60, superseded before it produced a result). Expected order of the new forces (estimate only): first break x ~1.5 of the old (the yarn
+  stretch dominates near break; contact and bending do not scale) -> jersey ~230 N per 50 mm (published 137 / 190 N, 20 tex lighter jersey).
