@@ -2340,3 +2340,4 @@ because of the folds unfolding flat at the connection with the bar")
   (94.2225886967088 both, small 3-course sim), 20 repeated calls fine; tests/test_stretch_resume.py ALL OK (re-run now that claude-2f's
   laptop job has ended: CLAUDE.md task 1 complete). The running resume pa-t-anas-12-wale-c (pushed before the fix) may crash again
   after ~110 steps; long pulls pushed from now on carry the fix.
+  CANCELLED pa-t-anas-12-wale-c (pushed before the fix; S6 permission); RESUMED as pa-t-anas-12-wale-c2 with the fix (auxetic-yarn-1218053231-k).
