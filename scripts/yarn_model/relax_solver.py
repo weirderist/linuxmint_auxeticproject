@@ -258,6 +258,27 @@ def set_ties(t):
     global TIES
     TIES = None if t is None or not len(t[0]) else (jnp.asarray(t[0], dtype=jnp.int32), jnp.asarray(t[1], dtype=jnp.int32), jnp.asarray(t[2], dtype=float)); set_law(LAW)
 
+def tie_strain_max(sim):
+    """Largest strain of the edge ties (selvedge welds / ties, bind-off, cast-on): max(0, d/L - 1); 0.0 without ties. Ghost 2026-12-17: the ties are yarn,
+    but the pull's break check (stretch_test.seg_strains) sees only yarn SEGMENTS, so a tie past the break strain would go unnoticed: logged per step."""
+    if TIES is None: return 0.0
+    X = np.vstack([y.X for y in sim.yarns]); i, j, L = (np.asarray(a) for a in TIES)
+    if len(i) == 0 or max(int(i.max()), int(j.max())) >= len(X): return float('nan')          # ties no longer match the vertices (should not happen: cut_over keeps vertices)
+    return float(max(0.0, (np.linalg.norm(X[i] - X[j], axis=1)/L - 1.0).max()))
+
+def rss_mb():
+    """Resident memory of this process in MB, or None where it cannot be read cheaply. Ghost 2026-12-17: S5's JIT leak crashed Kaggle runs after
+    ~700 rounds with nothing in the log to warn; one number per outer round shows a leak hours before the crash. Linux (Kaggle): /proc/self/status
+    VmRSS; elsewhere psutil if installed."""
+    try:
+        with open('/proc/self/status') as f:
+            for line in f:
+                if line.startswith('VmRSS:'): return int(line.split()[1])/1024.0
+    except OSError: pass
+    try:
+        import psutil; return psutil.Process().memory_info().rss/2**20
+    except Exception: return None
+
 def knit_edges(sim, W):
     """The edges of a knitted sample, from the AS-BUILT positions (call before anything moves the yarn). Real samples do not end in free yarn: the yarn turns into the next course at the
     sides (selvedge), the last course is bound off and the first is cast on (Spencer, Knitting Technology; Cirio et al. 2015: 'the first and last row are stitched in a different way to avoid

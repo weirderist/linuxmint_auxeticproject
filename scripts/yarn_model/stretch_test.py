@@ -342,7 +342,10 @@ def main():
         rec['settle'] = dict(tries=tries, rounds_each=g.settle, converged=c0, stalled=s0)
         P = getP(); m0 = tape_measure(P, ax, M); lo0, Lg = lo, hi - lo; save_axis(0.0)
         rec['gauge_jaws_mm'] = float(Lg); rec['gauge_inner_mm'] = float(P[far, ax].min() - P[near, ax].max())          # session 2: a tester's gauge length = between the jaws' INNER edges; the steps move the far jaw by eps_grip x gauge_jaws_mm (centroid distance)          # step 0 = the reference of the tape strains and of stretch_report's maps
-        F0, I0 = force(); rows = [dict(eps_grip=0.0, **tape_strains(m0, m0), nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), breaks=0, breaks_step=0, energy=E0, converged=c0, stalled=s0, crossings=sim.crossings)]
+        if rec['gauge_inner_mm'] <= 0.0 or Lg <= 0.0:          # ghost 2026-12-17: a tightly rolled piece clamped flat had its jaws OVERLAP (inner gauge -5.27 mm, centroid gauge 1.38 mm vs built ~16 mm): every "step" then pressed jaw on jaw (175-6844 N at 2.65 % stale yarn strain) - not a tensile test
+            rec['refused'] = 'jaws overlap along the pull at step 0 (inner gauge %.3f mm, centroid gauge %.3f mm): no tensile test possible from this state; relax the piece with its ends held flat (shell_fold --bar-ends) first' % (rec['gauge_inner_mm'], Lg)
+            json.dump(rec, open(os.path.join(g.out, 'stretch_summary.json'), 'w'), indent=1); sys.exit('REFUSED: ' + rec['refused'])
+        F0, I0 = force(); rows = [dict(eps_grip=0.0, **tape_strains(m0, m0), nu=None, force_N=F0, force_imbalance_N=I0, max_yarn_strain=emax(), max_tie_strain=sv.tie_strain_max(sim), breaks=0, breaks_step=0, energy=E0, converged=c0, stalled=s0, crossings=sim.crossings)]
         rec['tape_step0'] = m0
         print('step 0 (clamps on, no pull, %d settle tries): E %.6g, converged %s, stalled %s, force %.4g N (imbalance %.3g), tape rectangle %.3f x %.3f mm (plan), height range %.3f mm' % (tries, E0, c0, s0, F0, I0, m0['L'], m0['W'], m0['z']), flush=True)
         save(); eg, nb, Fmax = 0.0, 0, 0.0
@@ -395,9 +398,9 @@ def main():
         bal = abs(Fimb) <= g.balance_tol*abs(F) + g.balance_floor
         nb += nstep; Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
         ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
-        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
-        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d, t %.0f s' % (
-            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings, time.time() - T0), flush=True)
+        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), max_tie_strain=sv.tie_strain_max(sim), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
+        print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %% (ties %.2f %%), breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d, t %.0f s' % (
+            eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], 100*rows[-1]['max_tie_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings, time.time() - T0), flush=True)
         save_axis(eg); save()
         checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax)
         if g.probe_every and (len(rows) - 1) % g.probe_every == 0: run_probe(eg, m0, Lg)          # after the checkpoint: a probe never changes the state

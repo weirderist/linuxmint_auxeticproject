@@ -570,7 +570,7 @@ def run_fold(g, out, sh, meta):
     if not g.stages_only:
         save_checkpoint(ck_path, sim, ctx, state, 'final', k0 if phase == 'final' else 0)
         def on_round(k, E, dmax):
-            print('outer round %d: E %.6g, largest rest-length change %.3g, largest yarn strain %.2f %%' % (k + 1, E, dmax, 100*YD.max_strain(sim.yarns)[0]) + ('' if not getattr(sim, 'last_its', None) else ', solver passes %s (c = hit maxiter, b = on the step bound)' % ' '.join('%d%s%s' % (n, 'c' if cap else '', 'b' if bd else '') for n, cap, bd in sim.last_its)) + ', t %.0f s' % (time.time() - t_all), flush=True); save_checkpoint(ck_path, sim, ctx, state, 'final', k + 1)          # t = wall seconds since this job started (S6: solver / hardware benchmark)
+            print('outer round %d: E %.6g, largest rest-length change %.3g, largest yarn strain %.2f %%' % (k + 1, E, dmax, 100*YD.max_strain(sim.yarns)[0]) + ('' if not getattr(sim, 'last_its', None) else ', solver passes %s (c = hit maxiter, b = on the step bound)' % ' '.join('%d%s%s' % (n, 'c' if cap else '', 'b' if bd else '') for n, cap, bd in sim.last_its)) + ', t %.0f s' % (time.time() - t_all) + ('' if (mb_ := sv.rss_mb()) is None else ', RSS %d MB' % mb_), flush=True); save_checkpoint(ck_path, sim, ctx, state, 'final', k + 1)          # t = wall seconds since this job started (S6: solver / hardware benchmark)
         nround = [k0 if phase == 'final' else 0]
         def relax_final(s):
             if co is not None: sv.set_corot(s, np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])
