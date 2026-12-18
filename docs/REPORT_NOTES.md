@@ -2350,3 +2350,11 @@ because of the folds unfolding flat at the connection with the bar")
 - S6 18 Dec ~07:12 FETCHED t-anas-12-bar (stage job): bars 667 + 685 points; 10 stages accepted (yarn <= 6.5 %, shell rms 5.7 R at fold 1.0),
   round 20 E 13.57, SURFACE A/L^2 0.0453, plan 0.0379 (plan / surface 0.84: NOT crumpled at this point; t-anas-12 without bars was also
   open after its stages, the crumpling came in the long final relaxation). CONTINUED t-anas-12-bar-pn (pn, outer 6000, auxetic-yarn-1218071125-k).
+- S6 18 Dec ~07:42 JUDGED pa-t-jersey-12-bar-course (course pull of t-jersey-12-bar-pn, grips = the flat bar columns, pushed before the
+  jit fix but finished: 125 steps, 71 converged, ALL 124 balanced). Gauge 8.31 mm (the bars are flat but the rolled middle draws them to
+  8.3 mm vs 19 mm built). No jaw jam this time (force stays < 0.6 N to grip 4.8: the roll between the bars opens; largest yarn strain 1.00 %
+  flat = the bar-held rows' pre-strain); then steep: 3.0 N at 5.2, 24.8 N at 5.4, FIRST BREAK at grip 5.52 (interpolated): 270 segments at
+  once at 0.01-0.10 of the gauge = AT THE NEAR JAW (caveat), ~40 N. Before the break: tape +393 %, plan width +7 % (WIDENS: the unrolling
+  roll adds width). Singal-protocol nu 0.040 vs Singal jersey 0.42 +-0.15: OUT (low). The bars stop the jam but not the rolling of the
+  middle, so the measured cross-contraction is dominated by unrolling. S7: compare with Singal's specimen state (their jersey was
+  measured relaxed and flat? check Methods p. ~19) before deciding the jersey protocol.
