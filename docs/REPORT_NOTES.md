@@ -2341,3 +2341,8 @@ because of the folds unfolding flat at the connection with the bar")
   laptop job has ended: CLAUDE.md task 1 complete). The running resume pa-t-anas-12-wale-c (pushed before the fix) may crash again
   after ~110 steps; long pulls pushed from now on carry the fix.
   CANCELLED pa-t-anas-12-wale-c (pushed before the fix; S6 permission); RESUMED as pa-t-anas-12-wale-c2 with the fix (auxetic-yarn-1218053231-k).
+- S6 18 Dec ~06:25 JUDGED pa-t-anas-12-wale-c2 (resume from step 112 WITH the jit fix: 26 more steps, no crash, 139 in total ALL
+  converged; 73 of 137 balanced). FIRST BREAK at grip 2.596 (interpolated to 7 %): 29.3 N, 1 segment of course 1 at 0.04 of the gauge
+  (near-jaw, caveat). Before the break: tape +149 %, plan width -36 %. Singal-protocol nu 0.022 (wale; Anas Fig. 14 is course only).
+  Axis files of steps 0-2.24 copied from pa-t-anas-12-wale (cp -n) so stretch_report sees the whole curve (a resumed pull writes only its
+  own steps: S7 could make stretch_report read the source folder). Anas break forces: course 13.6 N, wale 29.3 N.
