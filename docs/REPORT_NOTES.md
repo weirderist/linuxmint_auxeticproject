@@ -2396,3 +2396,12 @@ because of the folds unfolding flat at the connection with the bar")
   the protocol is valid. Limits: the centre line is wrong for rolled sides (jersey); the 1 % first-load threshold is UNSOURCED; one run
   each. Not done here (doc items 5-6): rigid guided clamps instead of --align (a code change), size check (t-jersey-24-bar running).
   Anas citation for K's doc: Anas et al. 2022, Adv. Mater. Sci. Eng. 2022, 1896634, doi:10.1155/2022/1896634 (open access, in the claude folder).
+- S6 18 Dec ~08:32 JUDGED pa-t-rib-12-course (--align 12.8 deg; the protocol-correct rib course pull; pushed before the jit fix but
+  finished): 81 steps, 31 unconverged, 70 of 80 balanced. FIRST BREAK at grip 3.767: ONE segment of COURSE 0 (the cast-on edge course) at
+  0.955 of the gauge, 6.6 N (interpolated) = an edge-course break near the far jaw. Singal-protocol nu 0.045, CENTRE-LINE nu 0.024 (first
+  load at grip 0.60) vs Singal rib nu_yx 0.205: OUT (low). The unaligned twin p-t-rib-12-course2 (13 deg tilt) gave 0.098 / 0.158 and a
+  20.2 N jaw break: the rib course pull is NOT ROBUST (same relaxed state, a 13 deg rigid turn and a different start guess -> nu 0.02 vs
+  0.16, break 6.6 vs 20.2 N); 31 / 28 unconverged steps in both, during the rib's snap-through opening. Replaces course2 in the table:
+  plain-pattern pulls inside Singal's band (centre-line, valid protocol) now 4 of 7 (garter wale, seed wale, seed course; jersey wale
+  by the Singal protocol). S7: rib course needs converged steps through the snap-through (more rounds per step or --step 0.02) before any
+  verdict; the edge course 0 breaking first says the cast-on edge (a tie, not yarn, ghost C 9) concentrates load.
