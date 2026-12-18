@@ -2358,3 +2358,4 @@ because of the folds unfolding flat at the connection with the bar")
   roll adds width). Singal-protocol nu 0.040 vs Singal jersey 0.42 +-0.15: OUT (low). The bars stop the jam but not the rolling of the
   middle, so the measured cross-contraction is dominated by unrolling. S7: compare with Singal's specimen state (their jersey was
   measured relaxed and flat? check Methods p. ~19) before deciding the jersey protocol.
+  Singal SI checked (PDF pp. 17, 19-20): toothed 3-D-printed clamps on opposite ends, pins near the waist; NO mention of curl / blocking / pressing the jersey flat. Open for S7: specimen size vs our 12 x 12 (in a small piece the edge roll dominates the waist).
