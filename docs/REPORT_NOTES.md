@@ -2532,3 +2532,13 @@ because of the folds unfolding flat at the connection with the bar")
   centre-line 0.150 (pa-t-garter-12-wale old yarn: 0.095 / 0.138: same within 0.012). No published wale benchmark (Singal Supp. Table 12 is course only):
   reported, not judged against a paper. Garter wale 45.4 N/cm vs jersey wale 42.7 N/cm (first break 3.8 N there was a near-clamp slack segment; peaks compared).
   Deliverables: webui/results/t-garter-12-pn/deliverables (break_force.csv, mesh, strain, yarn length change, graphs).
+- S7 18 Dec ~19:15 PUSHED pb-t-rib-12-course (auxetic-yarn-1218191506-k) ON THE KAGGLE GPU (T4, --solver pn, --hours 2), from t-rib-12-pn, final-pull args (course,
+  --max-strain 40). WHY NOW: this week's GPU quota (reset 12 Dec; ~6 h left after g1 / k15, HANDOVER_2026-12-16 l. 268) EXPIRES at the 19 Dec 02:00 reset, so
+  these hours cost nothing (K 18 Dec: the 30 h must not go to waste, nor to throw-away runs). It is a production pull (the next pb-* in the list) and the
+  first pn-GPU run ever (a crash now costs leftover hours, not the new quota). A 2 h cap stops before the end: the state resumes (--resume) on CPU or GPU.
+- S7 18 Dec ~19:20 CPU BASELINES for K's GPU benchmark (scripts/tools/cpu_baselines.py -> scripts/tools/cpu_baselines.csv, 60 runs, ', t N s' log deltas;
+  t is cumulative per process, resets = resumes): pn-CPU relaxation 12 x 12 (4.8-6k vertices) median 2 s per outer round (p10-p90 1-4 s, integer-second
+  resolution); pn-CPU 24 x 24 (t-jersey-24-bar-pn, 19.6k vertices) 9 s per round (p90 16 s; x 4.5 the 12 x 12 cost for x 4 the vertices); L-BFGS-CPU
+  12 x 12 ~70 s per round, 24 x 24 ~295 s per round (an L-BFGS round does up to 300 iterations; per-round cost is not per-energy-drop); pn-CPU pull
+  12 x 12 median 52 s per grip step (--rounds 100). Older logs without ', t' (all g-*): summary seconds include the shell and fold stages (pn rows ~20 x
+  too high): not used. Energy drop per hour depends on the stage; compared only at a matched stage when the GPU logs land.

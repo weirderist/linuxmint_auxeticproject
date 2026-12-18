@@ -1,0 +1,61 @@
+folder,kind,solver,hardware,n_vertices,items,timed,median_s,p10,p90,energy_first,energy_last,rel_drop_per_h,rate_near_final_per_h,n_near_final,median_s_converged,rounds_arg,note
+g-garter-12,relax,lbfgs,CPU,4787,400,0,67.2105,,,8.85855,6.30769,0.038559319966789435,,,,,from summary (total seconds / items; includes non-round work)
+g-garter-12-c,relax,lbfgs,CPU,4787,400,0,70.824,,,6.30455,5.89985,0.008157201102286531,,,,,from summary (total seconds / items; includes non-round work)
+g-garter-12-c2,relax,lbfgs,CPU,4787,400,0,70.824,,,6.30455,5.89985,0.008157201102286531,,,,,from summary (total seconds / items; includes non-round work)
+g-garter-12-pn,relax,pn,CPU,4787,675,0,41.96977777777778,,,5.89811,5.17978,0.015476515778296165,,,,,from summary (total seconds / items; includes non-round work)
+g-garter-12-pn2,relax,pn,CPU,4787,672,0,42.15714285714286,,,5.17765,4.83215,0.008479640108398929,,,,,from summary (total seconds / items; includes non-round work)
+g-jersey-12,relax,lbfgs,CPU,4860,400,0,41.22125,,,12.9701,7.36517,0.09435137219999738,,,,,from summary (total seconds / items; includes non-round work)
+g-jersey-12-c,relax,lbfgs,CPU,4860,400,0,65.12425,,,7.36169,7.10519,0.004815147760446857,,,,,from summary (total seconds / items; includes non-round work)
+g-jersey-12-pn,relax,pn,CPU,4860,696,0,37.427729885057474,,,7.10093,7.00676,0.001832724196270052,,,,,from summary (total seconds / items; includes non-round work)
+g-jersey-12-pn2,relax,pn,CPU,4860,714,0,36.484173669467786,,,7.00511,7.00132,7.476942232723917e-05,,,,,from summary (total seconds / items; includes non-round work)
+g-jersey-12-pn3,relax,pn,CPU,4860,1390,0,1.6867625899280574,,,6.99985,6.99894,0.0001996118863714186,,,,,from summary (total seconds / items; includes non-round work)
+g-rib-12,relax,lbfgs,CPU,5508,400,0,70.264,,,10.4174,4.77194,0.06941440959354823,,,,,from summary (total seconds / items; includes non-round work)
+g-rib-12-c,relax,lbfgs,CPU,5508,400,0,77.561,,,4.76971,4.61077,0.0038666988005881943,,,,,from summary (total seconds / items; includes non-round work)
+g-rib-12-pn,relax,pn,CPU,5508,2800,0,3.8441428571428573,,,4.77084,4.22604,0.038193301201001784,,,,,from summary (total seconds / items; includes non-round work)
+g-rib-12-pn2,relax,pn,CPU,5508,764,0,2.1934554973821987,,,4.22467,4.22172,0.0015000631412167512,,,,,from summary (total seconds / items; includes non-round work)
+g-seed-12,relax,lbfgs,CPU,5866,400,0,84.62625,,,8.91712,5.53332,0.04035687111140434,,,,,from summary (total seconds / items; includes non-round work)
+g-seed-12-c,relax,lbfgs,CPU,5866,400,0,89.77924999999999,,,5.52976,5.21869,0.005639211495958509,,,,,from summary (total seconds / items; includes non-round work)
+g-seed-12-pn,relax,pn,CPU,5866,2800,0,3.786464285714286,,,5.53122,4.80023,0.04487465346245015,,,,,from summary (total seconds / items; includes non-round work)
+pa-t-anas-12-bar-course,pull,pn,CPU,5072,58,57,120,14.0,401.4,12.8599,23.3308,-0.29033512434856745,,,45.0,100,"t cumulative, deltas"
+pa-t-anas-12-course,pull,pn,CPU,5072,112,111,52,9.0,205.0,7.32585,20.8183,-0.6580975003857564,,,47.5,100,"t cumulative, deltas"
+pa-t-anas-12-wale,pull,pn,CPU,5072,112,111,49,7.0,116.0,7.41114,12.2115,-0.4283247549590621,,,49,100,"t cumulative, deltas"
+pa-t-anas-12-wale-c2,pull,pn,CPU,5072,26,25,73,29.200000000000003,154.6,12.4497,18.9698,-0.6957105355048344,,,73,100,"t cumulative, deltas"
+pa-t-garter-12-course,pull,pn,CPU,4875,58,57,90,13.0,376.4,7.85262,12.7354,-0.26924339357473387,,,53,100,"t cumulative, deltas"
+pa-t-garter-12-course-pk,pull,pn,CPU,4875,58,57,90,13.0,376.4,7.85262,12.7354,-0.26924339357473387,,,53,100,"t cumulative, deltas"
+pa-t-garter-12-wale,pull,pn,CPU,4875,34,33,61,11.2,137.4,7.87287,36.0707,-6.079172122061084,,,61,100,"t cumulative, deltas"
+pa-t-jersey-12-bar-course,pull,pn,CPU,4937,125,124,48.0,3.0,143.00000000000003,12.787,53.772,-1.3993148548710401,,,15.0,100,"t cumulative, deltas"
+pa-t-jersey-12-course,pull,pn,CPU,4937,100,99,18,4.800000000000001,53.0,7.50104,8.0311,-0.09810779949787617,,,18,100,"t cumulative, deltas"
+pa-t-jersey-12-course-c,pull,pn,CPU,4937,3,2,127.0,114.2,139.8,7.92953,7.76152,0.3003007863628974,,,127.0,100,"t cumulative, deltas"
+pa-t-jersey-12-wale,pull,pn,CPU,4937,17,16,32.0,12.0,92.0,7.91376,28.5829,-10.660398689711828,,,29,100,"t cumulative, deltas"
+pa-t-random-12-course,pull,pn,CPU,5246,83,82,49.5,13.0,403.40000000000003,7.1789,11.6075,-0.2029618170182461,,,38,100,"t cumulative, deltas"
+pa-t-random-12-wale,pull,pn,CPU,5246,56,55,23,8.0,177.6,7.37136,28.9008,-3.2572724546136524,,,23,100,"t cumulative, deltas"
+pa-t-rib-12-course,pull,pn,CPU,5585,81,80,83.5,14.9,478.7000000000002,4.93239,10.577,-0.2730351585630054,,,18,100,"t cumulative, deltas"
+pa-t-rib-12-course-r2,pull,pn,CPU,5585,84,83,66,12.200000000000001,424.79999999999984,4.93239,4.40528,0.023787881209965993,,,19.5,200,"t cumulative, deltas"
+pa-t-rib-12-wale,pull,pn,CPU,5585,19,18,35.0,15.4,285.3,5.14685,24.1606,-5.752292202241616,,,33,100,"t cumulative, deltas"
+pa-t-seed-12-course,pull,pn,CPU,5954,81,80,118.5,19.9,442.1,6.73274,17.4572,-0.36434176309060273,,,52,100,"t cumulative, deltas"
+pa-t-seed-12-wale,pull,pn,CPU,5954,18,17,33,13.6,326.4,6.84117,17.4095,-3.0373171314231566,,,32.5,100,"t cumulative, deltas"
+pa-t-seed-12-wale-f,pull,pn,CPU,5954,55,54,20.0,8.0,121.0,6.8028,51.1892,-9.229473637516413,,,20.0,100,"t cumulative, deltas"
+pb-t-garter-12-wale,pull,pn,CPU,4875,115,114,63.5,7.0,351.7000000000001,7.86476,9.6839,-0.05372191083820368,,,44.5,100,"t cumulative, deltas"
+pb-t-jersey-12-bar-course,pull,pn,CPU,4937,100,99,79,13.8,196.0,12.8283,6.90278,0.18980435853517114,,,18,100,"t cumulative, deltas"
+pb-t-jersey-12-bar-course-c,pull,pn,CPU,4937,0,0,,,,,,,,,,100,no round/step lines
+pb-t-jersey-12-bar-course-c2,pull,pn,CPU,4937,43,42,2.0,1.0,77.89999999999998,6.91446,6.76672,0.1016123387485586,,,2,100,"t cumulative, deltas"
+pb-t-jersey-12-wale,pull,pn,CPU,4937,58,57,43,8.600000000000001,391.19999999999993,7.87033,7.38852,0.0278301165307534,,,36,100,"t cumulative, deltas"
+t-anas-12,relax,lbfgs,CPU,5072,20,0,82.21000000000001,,,9.48093,7.93439,0.3571561016208669,,,,,from summary (total seconds / items; includes non-round work)
+t-anas-12-bar,relax,lbfgs,CPU,5072,20,19,66,65.0,71.4,15.7628,13.5694,0.39289526047178847,0.165666416776213,14,,,"t cumulative, deltas"
+t-anas-12-bar-pn,relax,pn,CPU,5072,574,573,2,1.0,3.0,13.5499,13.2304,0.06774639690564233,0.06774639690564233,573,,,"t cumulative, deltas"
+t-anas-12-pn,relax,pn,CPU,5072,2693,2692,2.0,1.0,3.0,7.92317,7.41356,0.04118609593144834,0.030087414940712418,2675,,,"t cumulative, deltas"
+t-garter-12,relax,lbfgs,CPU,4875,20,0,69.425,,,8.93636,8.06805,0.25192470772962694,,,,,from summary (total seconds / items; includes non-round work)
+t-garter-12-pn,relax,pn,CPU,4875,2846,0,1.9083626141953618,,,8.05476,7.86449,0.015657572041339027,,,,,from summary (total seconds / items; includes non-round work)
+t-jersey-12,relax,lbfgs,CPU,4937,20,0,153.775,,,13.4016,8.68379,0.4120695891692315,,,,,from summary (total seconds / items; includes non-round work)
+t-jersey-12-bar,relax,lbfgs,CPU,4937,20,19,75,73.0,76.4,17.1369,13.3026,0.5640636591803888,0.10572497472283392,16,,,"t cumulative, deltas"
+t-jersey-12-bar-pn,relax,pn,CPU,4937,431,430,3.0,2.0,4.0,13.2846,13.1305,0.031163904069373496,0.031163904069373496,430,,,"t cumulative, deltas"
+t-jersey-12-pn,relax,pn,CPU,4937,1337,1336,2.0,1.0,4.0,8.67792,7.85649,0.11389268445411747,0.05989948526564794,1290,,,"t cumulative, deltas"
+t-jersey-24-bar,relax,lbfgs,CPU,19577,20,19,269,264.6,272.2,48.101,45.8274,0.03334547342641425,0.03334547342641425,19,,,"t cumulative, deltas"
+t-jersey-24-bar-pn,relax,pn,CPU,19577,1225,1224,9.0,7.0,15.700000000000045,45.8026,44.4279,0.008275169491796715,0.008275169491796715,1224,,,"t cumulative, deltas"
+t-liu-24,relax,lbfgs,CPU,19975,20,19,321,309.8,353.6,38.9633,34.8324,0.061342496021049825,0.030906006421427396,15,,,"t cumulative, deltas"
+t-liu-24-pn,relax,pn,CPU,19975,20,19,321,309.8,353.6,38.9633,34.8324,0.061342496021049825,0.030906006421427396,15,,,"t cumulative, deltas"
+t-random-12,relax,pn,CPU,5246,4566,4565,2,2.0,3.0,9.13668,7.36992,0.07053724533718246,0.014571876116811294,4546,,,"t cumulative, deltas"
+t-rib-12,relax,lbfgs,CPU,5585,20,0,67.86,,,10.5213,5.4839,1.269976496585769,,,,,from summary (total seconds / items; includes non-round work)
+t-rib-12-pn,relax,pn,CPU,5585,591,590,2.0,2.0,4.0,5.46315,5.14299,0.12542972082229922,0.09744447628450968,586,,,"t cumulative, deltas"
+t-seed-12,relax,lbfgs,CPU,5954,20,0,81.615,,,8.94245,7.21801,0.42529873186145,,,,,from summary (total seconds / items; includes non-round work)
+t-seed-12-pn,relax,pn,CPU,5954,3455,3454,2.0,2.0,3.0,7.19333,6.791,0.023315369363129414,0.019016687371876874,3451,,,"t cumulative, deltas"
