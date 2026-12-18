@@ -98,11 +98,30 @@ YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
 IS13683_CARDED = ((59.0, 13.5), (36.9, 14.0), (29.5, 14.5), (20.3, 15.0), (15.1, 15.5), (10.9, 16.5), (0.0, 17.0))
 SOURCED_NE = (5.0, 140.0)
 
-def yarn_tenacity(ne):
-    """(tenacity cN/tex, note) for a carded cotton ring single yarn of count Ne: IS 13683:2006 Table 1 band minimum; note says sourced or EXTRAPOLATED."""
+# BY TWIST (S6 18 Dec, K: "make sure yarn strength is still partially decided by yarn twist multiple"): Assefa & Govindan 2024 (IJFTR 49, Table 1 p. 65) measured
+# 16 tex cotton ring yarn strength 1.52 / 1.72 / 1.95 / 1.89 at twist factor (alpha_e = TPI / sqrt(Ne)) 3.2 / 3.6 / 4.0 / 4.4: strength rises with twist to an optimum,
+# then falls (Uster SE 586 Fig. 18 p. 14, qualitative: Ne 30 peaks near 1000 turns/m = alpha_e 4.6). The factor is that curve over its value at 3.2.
+# Why 3.2 = 1: IS 13683 does not fix the twist (clause 4.1.1: "as agreed") yet its Table 1 minimum binds hosiery yarn too (clause 5.1 marking), and knitting yarns
+# are spun at the LOW end of the twist range (3.2 = lowest knitting twist measured by Assefa; Uster SE 586 p. 15: carded knitting yarns up to 3.9). So the
+# minimum holds at the lowest knitting twist; more twist (to the optimum) gives more. ASSUMPTION: Assefa's 16 tex ratio holds at every count. Outside
+# 3.2-4.4 the end segment is extended (EXTRAPOLATED; floor 0.05 UNSOURCED: an untwisted staple yarn has no strength).
+TWIST_STRENGTH = ((3.2, 1.52), (3.6, 1.72), (4.0, 1.95), (4.4, 1.89))
+
+def twist_factor(tm):
+    """(strength factor relative to alpha_e 3.2, note) from Assefa & Govindan 2024 Table 1; end segments extended (flagged) outside 3.2-4.4."""
+    (a0, s0), (a1, s1) = TWIST_STRENGTH[0], TWIST_STRENGTH[1]; (b0, u0), (b1, u1) = TWIST_STRENGTH[-2], TWIST_STRENGTH[-1]
+    if tm < a0: s = s0 + (tm - a0)*(s1 - s0)/(a1 - a0)
+    elif tm > b1: s = u1 + (tm - b1)*(u1 - u0)/(b1 - b0)
+    else: s = next(p0 + (tm - a)*(p1 - p0)/(b - a) for (a, p0), (b, p1) in zip(TWIST_STRENGTH, TWIST_STRENGTH[1:]) if tm <= b)
+    f = max(s/s0, 0.05); out = not (a0 <= tm <= b1)
+    return f, 'twist multiplier %.2f: x %.3f (Assefa & Govindan 2024 Table 1, relative to 3.2%s)' % (tm, f, '; EXTRAPOLATED outside 3.2-4.4' if out else '')
+
+def yarn_tenacity(ne, tpi=None):
+    """(tenacity cN/tex, note) for a carded cotton ring single yarn of count Ne and twist tpi (None or 0 = TWIST_MULT): IS 13683:2006 Table 1 band minimum
+    x the twist factor; note says sourced or EXTRAPOLATED."""
     tex = tex_of(ne); t = next(v for lo, v in IS13683_CARDED if tex >= lo)
-    ok = SOURCED_NE[0] <= ne <= SOURCED_NE[1]
-    return t, ('IS 13683:2006 Table 1, carded, Ne %g (%.1f tex): %.1f cN/tex%s' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE))
+    ok = SOURCED_NE[0] <= ne <= SOURCED_NE[1]; tm = tpi/math.sqrt(ne) if tpi else TWIST_MULT; f, tn = twist_factor(tm)
+    return t*f, ('IS 13683:2006 Table 1, carded, Ne %g (%.1f tex): %.1f cN/tex%s; %s -> %.2f cN/tex' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE, tn, t*f))
 
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).

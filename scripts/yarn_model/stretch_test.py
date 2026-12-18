@@ -120,7 +120,7 @@ def main():
     A.add_argument('--ref-scale', type=float, default=YD.STANDARD['ref_scale'], help='only when the source has no checkpoint kb0: rest curvature = this x the relaxed curvature')
     A.add_argument('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy (relax_solver.COROT_INSIDE), so FIRE and L-BFGS minimise the same function; a resume of an older checkpoint keeps the lagged turn')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
-    A.add_argument('--yarn-tenacity', type=float, default=None, help='yarn breaking tenacity, cN/tex (default: by the count in meta.json, yarn_defaults.yarn_tenacity = IS 13683:2006 Table 1 band, sourced there; 0 = off): the axial modulus is set so the yarn breaks at this LOAD at --break-strain, and the bending share is rescaled so EI is unchanged')
+    A.add_argument('--yarn-tenacity', type=float, default=None, help='yarn breaking tenacity, cN/tex (default: by the count and twist in meta.json, yarn_defaults.yarn_tenacity = IS 13683:2006 Table 1 band x Assefa 2024 twist factor, sourced there; 0 = off): the axial modulus is set so the yarn breaks at this LOAD at --break-strain, and the bending share is rescaled so EI is unchanged')
     A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
@@ -146,8 +146,8 @@ def main():
     sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     E_given, bend_given, yarn = g.E, g.bend_scale, None
-    if g.yarn_tenacity is None:          # S6 18 Dec: by count (yarn_defaults.yarn_tenacity, IS 13683 Table 1 bands; flagged when extrapolated)
-        g.yarn_tenacity, tnote = YD.yarn_tenacity(float(meta['ne'])) if meta.get('ne') else (YD.YARN_TENACITY, 'no count in meta.json: the Ne 10 value'); print('yarn tenacity: ' + tnote, flush=True)
+    if g.yarn_tenacity is None:          # S6 18 Dec: by count and twist (yarn_defaults.yarn_tenacity, IS 13683 Table 1 bands x twist factor; flagged when extrapolated)
+        g.yarn_tenacity, tnote = YD.yarn_tenacity(float(meta['ne']), g.tpi or (meta.get('structure') or {}).get('tpi')) if meta.get('ne') else (YD.YARN_TENACITY, 'no count in meta.json: the Ne 10 value'); print('yarn tenacity: ' + tnote, flush=True)
     if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
         Rs = YD.section_radius(meta); tex = YD.tex_of(float(meta['ne'])); Fb = g.yarn_tenacity*tex/100.0; E_eff = Fb/(np.pi*Rs**2*g.break_strain)
         g.bend_scale = bend_given*E_given/E_eff; g.E = E_eff
