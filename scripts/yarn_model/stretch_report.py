@@ -200,6 +200,30 @@ def singal_widths(f, files, ax, tr, nb=12):
         return out, None
     except Exception as e: return None, str(e)
 
+# CENTRE-LINE protocol (S6 18 Dec, K's pull-method check): Singal 2024 SI p. 19 (pins near the waist, clamp marks), p. 38 (nu_yx from the x = course pulls, nu_xy
+# from the y = wale pulls, linear fits); Poincloux 2018 (stitch centres tracked; zero strain where the force becomes repeatable).
+FIRST_LOAD_FRAC = 0.01          # UNSOURCED: zero strain at the first step whose tared force exceeds 1 % of the (scaled) 30 N fit cap
+
+def centre_line_widths(f, files, ax, tr, pitch):
+    """Width across the pull between the CENTRE LINES of the second stitch line in from each side, averaged over the middle third of the piece along the pull
+    (built position): the outer lines and the rows next to each clamp are left out. Lines parallel to the pull: courses (course pull; by course id) or wales (wale pull;
+    built across-position / pitch). Returns ({grip strain: width mm}, None) or (None, reason)."""
+    try:
+        A0 = np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1); mc = os.path.join(f, 'material_coords.csv')
+        Pb = np.loadtxt(mc, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mc) else material_coords(A0, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1))
+        a, b = np.nanmin(Pb[:, ax]), np.nanmax(Pb[:, ax]); mid = (Pb[:, ax] >= a + (b - a)/3) & (Pb[:, ax] <= a + 2*(b - a)/3)
+        if ax == 0: line = np.searchsorted(np.unique(A0[:, 0]), A0[:, 0])          # course pull: lines = courses
+        else: line = np.floor((Pb[:, tr] - np.nanmin(Pb[:, tr]))/pitch).astype(int)          # wale pull: lines = wale columns
+        n = int(line.max()); lo_, hi_ = mid & (line == 1), mid & (line == n - 1)
+        if n < 3 or lo_.sum() < 2 or hi_.sum() < 2: return None, 'fewer than 4 stitch lines across'
+        out = {}
+        for p in files:
+            Pk = axis(p)
+            if len(Pk) != len(Pb): continue          # yarn cut: the point set changed
+            out[round(float(STEP_RE.search(p).group(1)), 3)] = float(abs(Pk[hi_, tr].mean() - Pk[lo_, tr].mean()))
+        return out, None
+    except Exception as e: return None, str(e)
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
     A.add_argument('--measured', default=None, help='own measured curve of K (data/pattern1_npr/data.csv), overlaid only when given: K 2026-12-12 dropped it as a target ("incredibly crude")'); A.add_argument('--benchmark', action='append', default=[], help='published curve to overlay (CSV: eps_long, nu; comment lines start with #; the label is the file name); e.g. data/benchmarks/hu2011_fig2d_course.csv (graph estimates)'); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
@@ -369,6 +393,24 @@ def main():
         notes.append('Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N): %s; force cap %s (UNSOURCED width scaling of 30 N x stitches/31; bands %.1f-%.1f UNSOURCED)' % (
             ('nu = %.3f from %d points, strain %.3f to %.3f' % (sg[0], sg[1], sg[2][0], sg[2][1])) if sg else 'fewer than 2 usable points, no fit',
             ('%.1f N (%d stitches across)' % (Fcap, ns)) if Fcap else 'none (stitch count not in meta.json: all steps before the first break)', *SINGAL_BAND_RANGE))
+    # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
+    # before it reported apart); linear fit from there to the force cap, before the first break.
+    cl = None; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])
+    if cw:
+        wc = np.array([cw.get(round(float(e_), 3), np.nan) for e_ in eg_all], float); Ft = F - F0; thr = FIRST_LOAD_FRAC*(Fcap if Fcap else SINGAL_F_CAP_N)
+        i0 = next((i for i in range(min(b1, len(wc))) if np.isfinite(Ft[i]) and Ft[i] > thr and np.isfinite(wc[i]) and wc[i] > 0), None)
+        if i0 is not None:
+            eL = (1.0 + egg)/(1.0 + egg[i0]) - 1.0; eT = wc/wc[i0] - 1.0; fit = singal_fit(eL[i0:b1], eT[i0:b1], Ft[i0:b1], Fcap)
+            cl = dict(nu=fit[0] if fit else None, points=fit[1] if fit else 0, strain_range=list(fit[2]) if fit else None, first_load_grip_strain=float(egg[i0]),
+                      first_load_force_N=float(Ft[i0]), width_first_load_mm=float(wc[i0]), width_step0_mm=float(wc[0]) if np.isfinite(wc[0]) else None)
+            with open(os.path.join(f, 'nu_centre.csv'), 'w', newline='') as fh:
+                fh.write('eps_grip,force_tared_N,eps_long_from_first_load,eps_trans_centre_from_first_load,nu' + chr(10))
+                for i in range(i0, min(b1, len(wc))): fh.write('%.4f,%.6g,%.6g,%.6g,%.6g' % (egg[i], Ft[i], eL[i], eT[i], (-eT[i]/eL[i]) if abs(eL[i]) > 1e-9 else float('nan')) + chr(10))
+            notes.append('CENTRE-LINE protocol (Singal 2024 SI pp. 19, 38; Poincloux 2018): width between the 2nd stitch lines in from each side, middle third; strain zero at the first load (grip strain %.3f, %.3g N; taken up before it: unrolling / slack): nu = %s, linear fit to the force cap, %d points%s' % (
+                egg[i0], Ft[i0], ('%.3f' % fit[0]) if fit else 'none', fit[1] if fit else 0, (', strain %.3f to %.3f' % fit[2]) if fit else ''))
+        else: notes.append('CENTRE-LINE protocol: no loaded step before the first break')
+    else: notes.append('CENTRE-LINE protocol skipped (%s)' % cw_err)
+    summ['centre_line'] = cl
     summ.update(nu_singal_fit=sg[0] if sg else None, singal_fit_points=sg[1] if sg else 0, singal_fit_strain_range=list(sg[2]) if sg else None, singal_F_cap_N=Fcap)
     json.dump(summ, open(os.path.join(f, 'report_summary.json'), 'w'), indent=1, default=float)
     sel = [q for q in pts if q.get('force_tared_N') is not None and q.get('eps_long') is not None and np.isfinite(q['eps_long'])]

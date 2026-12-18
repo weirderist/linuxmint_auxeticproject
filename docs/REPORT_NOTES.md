@@ -2366,3 +2366,33 @@ because of the folds unfolding flat at the connection with the bar")
   relaxation. The fold that remains is mild, along the wales (Anas's fabric folds; H-TM had predicted NO fold for Anas: line rule, no
   band; a wale fold 0.83 counts against "no fold" mildly). Rigid-Miura estimate from these ratios nu -0.46 at small strain (an upper
   bound on auxeticity; Anas Fig. 14 -0.20 at 10 %). PUSHED pa-t-anas-12-bar-course (course pull, grips = bar columns, --align, jit fix, auxetic-yarn-1218074549-k).
+- S6 18 Dec ~08:30 K'S PULL-METHOD CHECK (doc "Pull test method check", claude.ai artifact 13YuCykdJ4gQj24Ngr8TX8) APPLIED to the nu
+  extraction, no new runs. (1)+(2) NEW CENTRE-LINE PROTOCOL in stretch_report (alongside the Singal-protocol fit, which stays): width
+  across the pull between the centre lines of the SECOND stitch line in from each side (courses by id for course pulls, wale columns for
+  wale pulls), averaged over the MIDDLE THIRD along the pull (outer lines and clamp rows left out); axial = clamp-to-clamp strain; BOTH
+  zeroed at the FIRST LOADED step (tared force > 1 % of the scaled 30 N cap, UNSOURCED threshold; the strain taken up before it =
+  unrolling / slack, reported); linear fit to the cap before the first break (Singal SI pp. 19, 38; Poincloux 2018). Output
+  report_summary.json 'centre_line', nu_centre.csv. (3) TARGETS CHECKED in the PDF: Singal SI p. 38 "nu_yx and nu_xy via linear fits to
+  data sets Sx and Sy" (Sx = force along the rows = COURSE pulls): course pulls vs nu_yx, wale pulls vs nu_xy. Cotton Supp. Table 12
+  (p. 43; the doc could not reach it): nu_yx jersey 0.420, garter 0.561, rib 0.205, seed 0.435; nu_xy 0.412, 0.177, 0.289, 0.165. The
+  AREA targets 0.55 / 0.55 / 0.79 ARE traced: A/L^2 = area per stitch (Table 5, p. 26) / yarn per stitch^2 (Table 3, p. 25); the doc's
+  0.93 / 1.18 / 1.58 are RAW area ratios, which mix in the different yarn per stitch of each cotton sample (garter 1.31 x jersey) and
+  cannot be compared with a model built at equal loop length: targets kept as A/L^2 (with the S6 caveat that 0.55 is the outlier of
+  Singal's 7 yarn sets). RE-READ of the 12 finished pulls (Singal-protocol / CENTRE-LINE nu; first-load grip strain):
+  | pull | dir | Singal-protocol | centre-line | first load at grip | Singal cotton | verdict (centre-line, +-0.15) |
+  |---|---|---|---|---|---|---|
+  | p-t-rib-12-course2 | course | 0.098 | 0.158 | 0.60 | 0.205 | IN |
+  | pa-t-garter-12-course | course | 0.233 | 0.261 | 0.21 | 0.561 | OUT (low) |
+  | pa-t-seed-12-course | course | 0.154 | 0.324 | 0.63 | 0.435 | IN (was OUT) |
+  | pa-t-jersey-12-bar-course | course | 0.040 | -0.067 | 2.14 | 0.420 | OUT (rolled middle) |
+  | pa-t-rib-12-wale | wale | 0.126 | 0.120 | 0.07 | 0.289 | OUT (low by 0.17) |
+  | pa-t-garter-12-wale | wale | 0.095 | 0.138 | 0.17 | 0.177 | IN |
+  | pa-t-seed-12-wale-f | wale | 0.150 | 0.154 | 0.03 | 0.165 | IN |
+  | pa-t-jersey-12-wale | wale | 0.372 | 0.092 | 0.07 | 0.412 | Singal-protocol IN; centre-line UNRELIABLE (2nd wales sit inside the side rolls, 1.56 mm apart vs ~14 mm built) |
+  | pa-t-random-12-course / -wale | c / w | 0.176 / 0.124 | 0.420 / 0.135 | 1.29 / 0.07 | - | no benchmark |
+  | pa-t-anas-12-course / -wale-c2 | c / w | 0.197 / 0.022 | 0.493 / 0.117 | 1.10 / 0.14 | Anas Fig. 14 course | over-folded source (superseded by the bar run) |
+  Reading: zeroing at first load moves the course pulls with long slack (seed 0.63, random 1.29, Anas 1.10 grip strain before load) UP
+  towards the benchmarks; the wale pulls (little slack) barely change. 5 of 7 plain-pattern pulls now inside Singal's band (+-0.15) where
+  the protocol is valid. Limits: the centre line is wrong for rolled sides (jersey); the 1 % first-load threshold is UNSOURCED; one run
+  each. Not done here (doc items 5-6): rigid guided clamps instead of --align (a code change), size check (t-jersey-24-bar running).
+  Anas citation for K's doc: Anas et al. 2022, Adv. Mater. Sci. Eng. 2022, 1896634, doi:10.1155/2022/1896634 (open access, in the claude folder).
