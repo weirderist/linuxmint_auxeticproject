@@ -2622,3 +2622,13 @@ because of the folds unfolding flat at the connection with the bar")
   28.8 N/cm at grip 2.88 after 661 breaks; torn at 2.98. Before the break: tape length +244 %, plan width -78 %; width split: network across -40.9 %,
   folds -2.8 % (fold ratio across 0.98 -> 0.96: seed stays flat). Slack taken up to grip 0.63 before the first load. nu COURSE: CENTRE-LINE 0.420 vs Singal
   cotton seed 0.435 (+-0.15): IN (pa-t-seed-12-course 0.324); Singal protocol 0.201 (protocol counts the slack). Deliverables t-seed-12-pn/deliverables, BREAK_FORCE.
+- S7 18 Dec ~22:55 JUDGED t-liu-24-pn-c (Liu 24 x 24, pn CPU continuation from round 3519): CONVERGED by the stall rule at round 4488 (E 32.6765 -> 32.6389
+  in 8111 s; RSS 990 MB). SURFACE A/L^2 0.0495 (L 6.184 mm), plan 0.0020 (a tight accordion). Fold ratios (width_split --fold): along the courses 0.094,
+  along the wales 0.615 (Liu 2010 C12-W12 relaxed 0.581 / 0.411, which is which not stated): the model folds TIGHTER than Liu's fabric along the courses.
+  Rigid Miura with these ratios: nu -1.65 at small course strain, -0.94 at 0.33 (Liu theory -1.96 / -1.10; measured -0.50). H-TM (pre-registered 17 Dec
+  ~19:00: K wale bands 0-1, 10-13, 22-23 peaks on the K side, P bands 4-7 / 16-19 valleys, period ~12): wale heights K-side extremes at cols 0 (-3.38),
+  11 (-4.44), 22-23; P side at 5 (+3.74) and 17 (+3.98): SUPPORTED in place, sign and period (as at the stage state). Sides hold (unravel strict median
+  -0.03, max 1.01). Migration: slide median 0.34 mm, 46 course pairs matched (tracking loses crossings in the tight folds). Interior spacing change
+  wale 7.4 %, course 5.7 % (Munden band 10 %). PUSHED its course pull pb-t-liu-24-course (auxetic-yarn-1218225556-k, CPU, final-pull args, --hours 12).
+  FIRE RACE CANCELLED: t-liu-24-pn-gf (never pushed; folder kept) would now only benchmark (K: no throw-away runs). FIRE-GPU is estimated from the
+  existing FIRE GPU logs (12 Dec k15 / g1 / k12_g32co) instead; the GPU at 02:07 runs production pn work: the --no-turns A/B pull and t-anas-36-bar-pn.
