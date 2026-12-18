@@ -27,7 +27,7 @@ Twist is NOT in this energy: for an isotropic circular section with free ends an
 minimise the twist energy to zero, so the term would add nothing. Gradients by JAX reverse-mode autodiff (exact), solver scipy L-BFGS-B.
 Section properties of a solid circular rod of radius R and effective modulus E: EA = E pi R^2, EI = E pi R^4 / 4 (standard).
 """
-import os
+import os, hashlib
 import numpy as np
 import jax, jax.numpy as jnp
 from scipy.optimize import minimize, Bounds
@@ -154,12 +154,24 @@ def _corot_inside(X, A, nb, kbf, kb0_lag):
 def set_corot(sim, X, P0, kbf, nb):
     """The drivers' corotation step: sim.kb0 = the rest curvature turned with the fabric at positions X (as before), and the reference kept on sim so relax() passes it into the
     energy (corot_args) when COROT_INSIDE. kbf, nb: rows of the CURRENT interior vertices (interior_index order)."""
-    new = corotate_chunked(X, P0, kbf, nb)
+    key = tuple(_digest(t) for t in (X, P0, kbf, nb)); last = getattr(sim, '_corot_last', None)          # ghost 2026-12-18: the drivers call this at the end of a round and again at the
+    if last is not None and last[0] == key and getattr(sim, 'kb0', None) is not None and _digest(sim.kb0) == last[1]:          # start of the next with the same positions; the step is
+        sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float)); return          # idempotent (same X -> same rotations, the blend keeps the same rows), so the repeat is skipped (exact)
+    Q = frame_rotations_chunked(X, P0, nb); new = np.einsum('nij,nj->ni', Q, kbf) if len(Q) else np.zeros((0, 3))          # = corotate_chunked (rows do not depend on the batch); Q kept for friction_args
     if COROT_BLEND is not None and getattr(sim, 'kb0', None) is not None and np.shape(sim.kb0) == new.shape:          # ghost 2026-12-16: re-lag only fully healthy rows
         Xa = np.asarray(X); nba = np.asarray(nb); A = P0[nba] - P0[nba].mean(1, keepdims=True); H = np.einsum('nki,nkj->nij', A, Xa[nba]); Hn = H/(np.sqrt((H*H).sum((1, 2)))[:, None, None] + 1e-300)
         Ht = Hn + np.stack([np.cross(Hn[:, 1], Hn[:, 2]), np.cross(Hn[:, 2], Hn[:, 0]), np.cross(Hn[:, 0], Hn[:, 1])], 1); det = np.einsum('ni,ni->n', Ht[:, 0], np.cross(Ht[:, 1], Ht[:, 2]))
         new = np.where((det >= COROT_BLEND[1])[:, None], new, np.asarray(sim.kb0))          # rows in or below the blend band keep their last healthy lag (no jump between rounds)
-    sim.kb0 = new; sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float))
+    sim.kb0 = new; sim.corot_in = (P0, np.asarray(nb), np.asarray(kbf, float)); sim._corot_last = (key, _digest(sim.kb0)); sim._rot_last = (key[0], P0, sim.corot_in[1], Q)
+
+def _dot3(a, b):
+    """Row-wise dot product of (n, 3) arrays, summed in order x, y, z: bit-identical to numpy's 1-D a @ b and sqrt of it to np.linalg.norm
+    for 3-vectors (einsum is not: it differs in the last bit for ~20 % of rows; checked on a relaxed garter, 2026-12-18)."""
+    return a[:, 0]*b[:, 0] + a[:, 1]*b[:, 1] + a[:, 2]*b[:, 2]
+
+def _digest(a):
+    """Content hash of an array (dtype, shape, bytes): set_corot's repeat check."""
+    a = np.ascontiguousarray(np.asarray(a)); return hashlib.blake2b(a.tobytes(), digest_size=16, person=(str(a.dtype) + str(a.shape))[:16].encode()).digest()
 
 def corot_args(sim):
     """(A, nb, kbf) for _energy's cr, or None (no corotation, or COROT_INSIDE off). Rows must match sim.kb0 (checked)."""
@@ -168,8 +180,9 @@ def corot_args(sim):
     P0, nb, kbf = c
     if len(kbf) != len(sim.kb0): raise ValueError('corot_in rows (%d) do not match kb0 (%d): call set_corot after the yarns changed' % (len(kbf), len(sim.kb0)))
     if len(kbf) == 0: return None
-    A = P0[nb] - P0[nb].mean(1, keepdims=True)
-    return (A, nb, kbf)
+    c = getattr(sim, '_corot_A', None)          # ghost 2026-12-18: A depends only on the baseline P0 and the neighbour rows nb (fixed for a run): built once, not every pass
+    if c is None or c[0] is not P0 or c[1] is not nb: c = (P0, nb, P0[nb] - P0[nb].mean(1, keepdims=True)); sim._corot_A = c
+    return (c[2], nb, kbf)
 
 def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None, cr=None):
     X = x.reshape(-1, 3)
@@ -541,19 +554,19 @@ def friction_args(sim, x0, pairs, pmask, kc, w=None):          # w: vertex weigh
     fr = getattr(sim, 'fric_frame', None)          # 2026-12-10: anchors in the FABRIC FRAME (flat baseline P0, neighbours of every vertex), so two touching yarns that turn
     if fr is not None and len(fr[0]) != len(X): fr = None          # together rigidly do not "slide" (global anchors charged mu Fn |v| angle for a rigid turn); other vertex set: global
     if fr is not None:
-        iu, inv = np.unique(pairs.ravel(), return_inverse=True); Qv = frame_rotations(X, fr[0], fr[1][iu]); inv = inv.reshape(pairs.shape)
+        iu, inv = np.unique(pairs.ravel(), return_inverse=True); Qv = _rotations_reuse(sim, X, fr, iu); inv = inv.reshape(pairs.shape)
         M = Qv[inv[:, 0]] + Qv[inv[:, 1]]; U_, _, Vt_ = np.linalg.svd(M); dd = np.sign(np.linalg.det(U_ @ Vt_)); U_[:, :, 2] *= dd[:, None]; Q = U_ @ Vt_          # review 2026-12-10: mean rotation of BOTH vertices' frames (nearest rotation to their sum), so the result does not depend on the pair order (contacts between layers far apart in the build)
         vf = np.einsum('nji,nj->ni', Q, v); nf = vf/np.maximum(np.linalg.norm(vf, axis=1), 1e-12)[:, None]          # Q^T v: the pair in the flat frame
     else: vf, nf = v, nrm
     mem = getattr(sim, 'fric_anchor', None)
     if mem is None or mem[0] != len(X) or mem[2] != (fr is not None): mem = (len(X), {}, fr is not None); sim.fric_anchor = mem
-    Af = vf.copy()
-    for k, (i, j) in enumerate(pairs):
-        a = mem[1].get((int(i), int(j)))
-        if a is not None:
-            u = vf[k] - a; ut = u - np.dot(u, nf[k])*nf[k]; m = np.linalg.norm(ut)
-            Af[k] = vf[k] - ut*min(1.0, eps/m) if m > 0 else vf[k] - ut          # kept (stuck) or dragged to eps behind (sliding); the normal part follows v
-    mem[1].clear(); mem[1].update({(int(i), int(j)): Af[k] for k, (i, j) in enumerate(pairs) if pmask[k]})
+    Af = vf.copy(); keys = list(zip(np.asarray(pairs)[:, 0].tolist(), np.asarray(pairs)[:, 1].tolist()))          # ghost 2026-12-18: vectorised (the per-pair python loop was
+    got = [mem[1].get(k) for k in keys]; has = np.fromiter((a is not None for a in got), bool, len(keys))          # 27 % of a garter round); same rule, same dict format
+    if has.any():
+        a = np.array([a for a in got if a is not None], float).reshape(-1, 3); u = vf[has] - a; nh = nf[has]
+        ut = u - _dot3(u, nh)[:, None]*nh; m = np.sqrt(_dot3(ut, ut))
+        Af[has] = vf[has] - ut*np.where(m > 0, np.minimum(1.0, eps/np.where(m > 0, m, 1.0)), 1.0)[:, None]          # kept (stuck) or dragged to eps behind (sliding); the normal part follows v
+    keep = np.asarray(pmask) != 0; mem[1].clear(); mem[1].update(zip((k for k, p in zip(keys, keep.tolist()) if p), Af[keep]))
     A = np.einsum('nij,nj->ni', Q, Af) if fr is not None else Af          # back to the current frame for this solve (lagged)
     if OUTER is None: Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d)
     else: w = vertex_weights(sim) if w is None else w; Fn = kc*np.maximum(0.0, 2*CORE*sim.R - d) + OUTER[1]*w[pairs[:, 0]]*w[pairs[:, 1]]*outer_law(d, np)[1]          # both contact phases press (Cirio et al.: friction limited by the normal compression)
@@ -649,6 +662,26 @@ def frame_rotations(X, P0, nb):
     d = np.sign(np.linalg.det(V @ Ut)); D = np.ones((len(d), 3)); D[:, 2] = d
     return (V*D[:, None, :]) @ Ut          # maps baseline directions to current ones
 
+
+def frame_rotations_chunked(X, P0, nb, chunk=40000):
+    """frame_rotations in blocks of `chunk` rows (as corotate_chunked; same rows)."""
+    return np.concatenate([frame_rotations(X, P0, nb[i:i + chunk]) for i in range(0, len(nb), chunk)]) if len(nb) else np.zeros((0, 3, 3))
+
+def _rotations_reuse(sim, X, fr, iu):
+    """frame_rotations(X, fr[0], fr[1][iu]) for friction_args, taking the rows set_corot computed at the SAME positions (ghost 2026-12-18:
+    the first pass of a round starts where the last round's set_corot ended; in the one-pass tail that is every pass). Exact: a row depends
+    only on its neighbour indices and X (bit-identical in any batch, checked); reused only when X has the same content hash, the baseline is
+    the same object and the corotation's neighbour rows equal the friction frame's rows of the interior vertices (checked once per run)."""
+    last = getattr(sim, '_rot_last', None)
+    if last is not None and last[1] is fr[0] and len(last[3]) and _digest(X) == last[0]:
+        ix = interior_index(sim); ok = getattr(sim, '_rot_rows_ok', None); kx = _digest(ix)
+        if ok is None or ok[0] is not last[2] or ok[1] is not fr[1] or ok[2] != kx:
+            ok = (last[2], fr[1], kx, len(ix) == len(last[2]) and np.array_equal(np.asarray(fr[1])[ix], last[2])); sim._rot_rows_ok = ok
+        if ok[3]:
+            row = np.full(len(X), -1); row[ix] = np.arange(len(ix)); r = row[iu]; h = r >= 0; Qv = np.empty((len(iu), 3, 3)); Qv[h] = last[3][r[h]]
+            if (~h).any(): Qv[~h] = frame_rotations(X, fr[0], np.asarray(fr[1])[iu[~h]])
+            return Qv
+    return frame_rotations(X, fr[0], np.asarray(fr[1])[iu])
 
 def interior_index(sim):
     """Indices (into the stacked vertex array, yarn by yarn) of the interior vertices: the row order of sim.kb0. Shared by relax_job and stretch_test (2026-12-10 review)."""
@@ -824,6 +857,7 @@ def fire_min(x0, args, maxit=20000, gtol=None, seed=1, box=None, fixed=None):
 
 # The contact list holds the pairs closer than 1.5 x 2R = 3R and is fixed during one solve. With every coordinate of a vertex moving at most R/(2 sqrt 3), a pair that is NOT listed
 # stays farther than 3R - 2R/2 = 2R, so no contact is missed. Without the bound a large move takes yarns through each other (measured 2026-12-04: moves of 15 R per solve in the shell fold).
+PASS_ALL = os.environ.get('AUX_PASS_ALL', '') == '1'          # ghost 2026-12-18: see relax(); default off
 CONTACT_STEP = 0.5/np.sqrt(3.0)          # x R; from near_pairs' skin 1.5 (geometry)
 TR_SKIN_EXTRA = 0.5          # tr only (2026-12-16, A/B 1: every tr pass stopped on the 0.29 R bound): list skin +0.5 (x 2R) -> step bound (0.5 + 0.5)/sqrt(3) R, 2 x (UNSOURCED numerical choice)
 
@@ -875,7 +909,9 @@ def relax(sim, E, kc, maxiter=300, rounds=4, verbose=False, step=None, fixed=Non
         sim.last_its.append((int(res.nit), (not res.conv) if (SOLVER == 'fire' and not MACRO) else int(res.nit) >= maxiter, step is not None and bool(np.abs(X.ravel() - x0).max() >= 0.999*step*sim.R)))
         for y, o in zip(sim.yarns, off): y.X = X[o:o+len(y.X)].copy()
         if verbose: print('   relax round %d: %d pairs, E %.6g, %d its, %s' % (r+1, npair, res.fun, res.nit, res.message if isinstance(res.message, str) else res.message.decode()) + ('' if not MACRO else '   macro bend kx %+.4g ky %+.4g twist %+.4g (added this round)' % tuple(k3)), flush=True)
-        if (getattr(res, 'conv', False) if (SOLVER in ('fire', 'pn') and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)): sim.last_converged = True; break          # a vertex on the bound: not converged, rebuild and go on          # FIRE: stop when converged (review 2026-11-27); L-BFGS: as before
+        if (getattr(res, 'conv', False) if (SOLVER in ('fire', 'pn') and not MACRO) else res.nit < maxiter and (step is None or np.abs(X.ravel() - x0).max() < 0.999*step*sim.R)):          # a vertex on the bound: not converged
+            sim.last_converged = True
+            if not PASS_ALL: break          # ghost 2026-12-18 opt-in (AUX_PASS_ALL=1): keep doing this round's passes after a converged one (each pass drags the friction anchors again; the round's own work - corotation lag, migration, energy, checkpoint - runs once per round)
 
 def min_axis_distance(sim, skip=6):
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[getattr(y, 'origin', k)]*len(y.X) for k, y in enumerate(sim.yarns)]); ix = np.arange(len(P))          # global index: within one yarn the same differences as before; across the pieces of a cut yarn (origin, stretch_test) still the distance along it

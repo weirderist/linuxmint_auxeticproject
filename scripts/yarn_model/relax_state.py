@@ -121,12 +121,24 @@ def build_contacts(sim, reach=1.15, skip_arc=3.0):
     """Vertex pairs of different yarns, or far apart on one yarn, closer than reach*2R. Local minima of distance only (one contact per crossing)."""
     P = np.vstack([y.X for y in sim.yarns]); yid = np.concatenate([[k]*len(y.X) for k, y in enumerate(sim.yarns)])
     idx = np.concatenate([np.arange(len(y.X)) for y in sim.yarns]); arc = np.concatenate([np.r_[0, np.cumsum(y.l0)] for y in sim.yarns])
-    pairs = cKDTree(P).query_pairs(reach*2*sim.R, output_type='ndarray'); best = {}
-    for p, q in pairs:
-        if yid[p] == yid[q] and abs(arc[p]-arc[q]) < skip_arc*2*sim.R: continue
-        d = float(np.linalg.norm(P[p]-P[q])); key = (yid[p], yid[q], idx[p]//4, idx[q]//4)     # coarse cell: keep the closest pair per crossing
-        if key not in best or d < best[key][4]: best[key] = (int(yid[p]), int(idx[p]), int(yid[q]), int(idx[q]), d)
-    return [Contact(*v, wrap_angle(sim.yarns[v[0]].X, v[1]), wrap_angle(sim.yarns[v[2]].X, v[3])) for v in best.values()]
+    pairs = cKDTree(P).query_pairs(reach*2*sim.R, output_type='ndarray')
+    p, q = pairs[:, 0], pairs[:, 1]; ok = ~((yid[p] == yid[q]) & (np.abs(arc[p] - arc[q]) < skip_arc*2*sim.R)); p, q = p[ok], q[ok]          # ghost 2026-12-18: vectorised (was a
+    if not len(p): return []          # per-pair python loop); same rule: per coarse cell (key) the closest pair, the first one on ties, cells in order of first appearance
+    v = P[p] - P[q]; d = np.sqrt(v[:, 0]*v[:, 0] + v[:, 1]*v[:, 1] + v[:, 2]*v[:, 2])          # summed x, y, z in order: bit-identical to np.linalg.norm of each row
+    _, first, inv = np.unique(np.stack([yid[p], yid[q], idx[p]//4, idx[q]//4], 1), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)     # coarse cell: keep the closest pair per crossing
+    o = np.lexsort((np.arange(len(d)), d, inv)); win = o[np.r_[True, inv[o][1:] != inv[o][:-1]]]; win = win[np.argsort(first[inv[win]], kind='stable')]
+    a, b = p[win], q[win]; off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; n = np.diff(off)
+    pa, pb = wrap_angles(P, off, n, yid[a], idx[a]), wrap_angles(P, off, n, yid[b], idx[b])
+    return [Contact(int(ya), int(ia), int(yb), int(ib), float(dd), float(fa), float(fb)) for ya, ia, yb, ib, dd, fa, fb in zip(yid[a], idx[a], yid[b], idx[b], d[win], pa, pb)]
+
+def wrap_angles(P, off, n, yy, ii, k=3):
+    """wrap_angle for many vertices at once (stacked positions P, yarn offsets off and lengths n; yarn yy, vertex ii): same formula, summed
+    x, y, z in order, so bit-identical to wrap_angle (ghost 2026-12-18)."""
+    g = off[yy] + ii; ga = off[yy] + np.maximum(0, ii - k); gb = off[yy] + np.minimum(n[yy] - 1, ii + k)
+    t1 = P[g] - P[ga]; t2 = P[gb] - P[g]; n1 = np.sqrt(t1[:, 0]*t1[:, 0] + t1[:, 1]*t1[:, 1] + t1[:, 2]*t1[:, 2]); n2 = np.sqrt(t2[:, 0]*t2[:, 0] + t2[:, 1]*t2[:, 1] + t2[:, 2]*t2[:, 2])
+    dot = t1[:, 0]*t2[:, 0] + t1[:, 1]*t2[:, 1] + t1[:, 2]*t2[:, 2]; bad = (n1 < 1e-12) | (n2 < 1e-12)
+    with np.errstate(divide='ignore', invalid='ignore'): ang = np.arccos(np.clip(dot/(n1*n2), -1, 1))
+    return np.where(bad, 0.0, ang)
 
 # ---- slip (capstan criterion, rest-length transfer)
 LAW = None     # measured stretch law (build_law) or None = Hooke. Set by relax_job together with relax_solver.set_law.
@@ -196,13 +208,14 @@ def release(sim):
 
 def run(sim, relax_fn, energy_fn, on_round=None, k0=0):
     """relax_fn(sim) -> None minimises positions at fixed l0 (e.g. L-BFGS-B on the DER + contact energy); energy_fn(sim) -> float."""
-    p = sim.params; sim.to(S.RELAXING, 'outer loop start'); E_prev = None; X_prev = None; calm = 0
+    p = sim.params; sim.to(S.RELAXING, 'outer loop start'); E_prev = None; X_prev = None; calm = 0; strict = 0
     for k in range(k0, p.outer_max):
         relax_fn(sim); X_now = np.vstack([y.X for y in sim.yarns])            # positions only change inside relax_fn
-        dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now
+        dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now; sim.last_move = dx          # ghost 2026-12-18: logged by the drivers (the stall rule's move test)
         sim.round_index = k; sim.contacts = build_contacts(sim); dmax = migrate(sim, getattr(sim, 'slip_stats', None)) if getattr(p, 'capstan_slip', True) else 0.0; E = energy_fn(sim); sim.energy_log.append(dict(iter=k, E=E, max_dl0=dmax, max_dx=dx)); on_round and on_round(k, E, dmax)
         if not np.isfinite(E): return sim.to(S.FAILED, 'non-finite energy')
-        if not p.creep_tau and dmax < p.tol_len and E_prev is not None and abs(E - E_prev) < p.tol_energy*max(1.0, abs(E)): return sim.to(S.SETTLED, 'iter %d' % k)
+        strict = strict + 1 if (dmax < p.tol_len and E_prev is not None and abs(E - E_prev) < p.tol_energy*max(1.0, abs(E))) else 0          # ghost 2026-12-18: for stall_rounds
+        if not p.creep_tau and strict >= max(1, p.stall_rounds): return sim.to(S.SETTLED, 'iter %d' % k)          # rounds in a row (one quiet round of a wobbling energy stopped a garter moving 0.034 R / round)
         calm = calm + 1 if (p.stall_tol > 0 and E_prev is not None and dx is not None and abs(E - E_prev) < p.stall_tol*max(abs(E), 1e-30) and dmax < p.tol_len and dx < p.stall_move*sim.R) else 0
         if not p.creep_tau and calm >= p.stall_rounds: return sim.to(S.SETTLED, 'stalled at iter %d (not strict convergence): energy change < %g, rest-length change < %g, movement < %g R, for %d rounds' % (k, p.stall_tol, p.tol_len, p.stall_move, calm))
         E_prev = E; sim.to(S.RELAXING, 'iter %d E %.6g dl0 %.3g' % (k, E, dmax))
