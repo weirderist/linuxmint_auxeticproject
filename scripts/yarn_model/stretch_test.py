@@ -86,16 +86,19 @@ def cut_over(sim, limit):
     if n: sim.yarns = ys; sim.kb0 = np.concatenate(kb).reshape(-1, 3); sim.corot_in = None          # 2026-12-12: the in-energy corotation reference has the old rows; the next corot_apply (solve) sets it again
     return n
 
-def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C):
+CLIP_COVER = 0.5          # S8 20 Dec: a clip grips the middle half of its stitch, the rest of the edge is free (smoke 4: clips covering the whole edge left no free yarn between neighbours, whose 7 deg direction difference broke 50 end segments in the first 0.25 mm). UNSOURCED numerical choice
+def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER):
     """S8 19 Dec (K), BIAXIAL clips: the edge points (material x / y within half a pitch of a side; a corner point goes to the side it is nearer to, distance / pitch) grouped into clips of ONE stitch:
-    bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
+    bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver); each clip keeps only the points in the middle `cover` of its bin (gaps of free fabric between clips). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
     pull straight out, the corners at 45 deg (bottom: th = 45 deg x (x_c - x_mid) / half width, d = (sin th, -cos th); top (sin, cos); left th from y, (-cos, sin); right (cos, sin))."""
     x, y = Bxy[:, 0], Bxy[:, 1]; d = np.c_[(y - ymin)/C, (ymax - y)/C, (x - xmin)/W, (xmax - x)/W]; side = d.argmin(1); edge = d.min(1) <= 0.5; out = []          # NaN rows (turn yarns) are never edge
     for k, name in enumerate(('bottom', 'top', 'left', 'right')):
         sel = np.flatnonzero(edge & (side == k)); t, lo, hi, p = (x, xmin, xmax, W) if k < 2 else (y, ymin, ymax, C)
         b = np.minimum(np.floor((t[sel] - lo)/p + 1e-9).astype(int), max(int(round((hi - lo)/p)), 1) - 1)
         for v in np.unique(b):
-            i = sel[b == v]; a = np.clip(np.pi/4*(t[i].mean() - 0.5*(lo + hi))/(0.5*(hi - lo)), -np.pi/4, np.pi/4); s_, c_ = np.sin(a), np.cos(a)
+            i = sel[b == v]; i = i[np.abs(t[i] - (lo + (v + 0.5)*p)) <= 0.5*cover*p + 1e-9] if cover < 1 else i          # free yarn between neighbouring clips
+            if not len(i): continue
+            a = np.clip(np.pi/4*(t[i].mean() - 0.5*(lo + hi))/(0.5*(hi - lo)), -np.pi/4, np.pi/4); s_, c_ = np.sin(a), np.cos(a)
             out.append((i, name, np.array([(s_, -c_), (s_, c_), (-c_, s_), (c_, s_)][k])))
     return out
 

@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from stretch_test import clip_groups, biax_measure
 
 yy, xx = np.mgrid[0:25, 0:25].astype(float); Bxy = np.c_[xx.ravel(), yy.ravel()]
-cl = clip_groups(Bxy, 0, 24, 0, 24, 1.0, 1.0); n = {s: [c for c in cl if c[1] == s] for s in ('bottom', 'top', 'left', 'right')}
+cl = clip_groups(Bxy, 0, 24, 0, 24, 1.0, 1.0, cover=1.0); n = {s: [c for c in cl if c[1] == s] for s in ('bottom', 'top', 'left', 'right')}
 assert {s: len(v) for s, v in n.items()} == dict(bottom=24, top=24, left=23, right=23), {s: len(v) for s, v in n.items()}          # 24 bins along each side, the left / right ones lose the two corner rows (corner -> bottom / top)
 idx = np.concatenate([c[0] for c in cl]); edge = np.flatnonzero((Bxy == 0).any(1) | (Bxy == 24).any(1))
 assert len(idx) == len(set(idx)) and set(idx) == set(edge), 'every edge point in exactly one clip'
@@ -17,4 +17,8 @@ assert all(abs(np.hypot(*c[2]) - 1) < 1e-12 for c in cl)
 
 P = np.c_[Bxy*[1.2, 0.9], np.zeros(len(Bxy))]; m0 = biax_measure(np.c_[Bxy, np.zeros(len(Bxy))], Bxy, (0, 24), (0, 24)); m = biax_measure(P, Bxy, (0, 24), (0, 24))
 assert abs(m['Lx']/m0['Lx'] - 1.2) < 1e-9 and abs(m['Ly']/m0['Ly'] - 0.9) < 1e-9 and abs(m['A']/m0['A'] - 1.08) < 1e-9, (m0, m)
+yq, xq = np.mgrid[0:97, 0:97]/4.0; Bq = np.c_[xq.ravel(), yq.ravel()]; ch = clip_groups(Bq, 0, 24, 0, 24, 1.0, 1.0)          # default cover 0.5: only the middle half of each stitch is gripped
+for i_, s_, _ in ch:
+    t_ = Bq[i_, 0 if s_ in ('bottom', 'top') else 1]; b_ = np.floor(t_.mean()); assert np.all(np.abs(t_ - (b_ + 0.5)) <= 0.25 + 1e-9), (s_, t_)
+bot = np.sort(np.concatenate([Bq[c[0], 0] for c in ch if c[1] == 'bottom'])); assert np.diff(bot).max() >= 0.5 - 1e-9, 'free gaps between clips'
 print('PASS test_biaxial')
