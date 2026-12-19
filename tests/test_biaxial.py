@@ -21,4 +21,9 @@ yq, xq = np.mgrid[0:97, 0:97]/4.0; Bq = np.c_[xq.ravel(), yq.ravel()]; ch = clip
 for i_, s_, _ in ch:
     t_ = Bq[i_, 0 if s_ in ('bottom', 'top') else 1]; b_ = np.floor(t_.mean()); assert np.all(np.abs(t_ - (b_ + 0.5)) <= 0.25 + 1e-9), (s_, t_)
 bot = np.sort(np.concatenate([Bq[c[0], 0] for c in ch if c[1] == 'bottom'])); assert np.diff(bot).max() >= 0.5 - 1e-9, 'free gaps between clips'
+# jaw capture: a bottom edge rolled into a tube (core = the clip points at y 0, a wrap of free points around it down to y -0.6 and up to y 0.6, all heights) is taken whole; points deeper than one pitch are not
+from stretch_test import jaw_capture
+core = np.c_[np.linspace(0, 1, 5), np.zeros(5), np.zeros(5)]; ang = np.linspace(0, 2*np.pi, 12, endpoint=False); wrap = np.c_[np.repeat(0.5, 12), 0.6*np.sin(ang), 0.6*np.cos(ang)]
+deep = np.array([[0.5, 2.5, 0.0], [3.0, -0.5, 0.0]]); P_ = np.r_[core, wrap, deep]; free = np.r_[np.zeros(5, bool), np.ones(14, bool)]
+jc = jaw_capture(P_, [(np.arange(5), 'bottom', np.array([0.0, -1.0]))], free, 1.0)[0]; assert set(jc) == set(range(5, 17)), jc
 print('PASS test_biaxial')
