@@ -367,13 +367,13 @@ def main():
         if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
             Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
-            zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['nlev'] = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))) if g.level_stages > 0 else 0          # S8 smoke 22:20: at most ONE yarn radius of height change per stage
-            Z['dz'] = (zc.mean() - zc)/max(Z['nlev'], 1)          # per-stage vertical shift of each clip towards the average clip height (the rolled 12 x 12 jersey: 2 stages of mm -> yarn 727 %, 159 breaks)
+            zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); dzp = np.where(cm, zc.mean() - Q[:, 2], 0.0); Z['nlev'] = max(g.level_stages, int(np.ceil(np.abs(dzp).max()/R))) if g.level_stages > 0 else 0          # S8 smoke 22:20: at most ONE yarn radius of height change per stage
+            Z['dz'] = dzp/max(Z['nlev'], 1)          # S8 23:55: per-stage shift of each clip POINT to the average clip height (smoke 2: rigid clips pulled a corner edge yarn apart, +54 % per stage); height gaps between points only shrink
             Z['rows'].append(mkrow('relaxed', None, sv.energy_parts(sim, kc, g.E)['total'], None, None, 0)); saveb()
         if Z['torn'] is not None: print('already TORN at traverse %.3f mm: nothing to continue' % Z['torn']['s_mm'], flush=True); return
         for k in range(Z['lvl'], Z['nlev']):          # STAGE 1: LEVEL
             Q = getP()
-            for (i_, _, _), dz_ in zip(clips, Z['dz']): Q[i_, 2] += dz_
+            Q[:, 2] += Z['dz']
             zf = np.zeros((len(cm), 3), bool); zf[cm, 2] = True          # while levelling a clip holds only its HEIGHT (in-plane free: the edge unrolls as under a hand), fixed fully for the pull
             setP(Q); E, conv, stl = solve(fx=zf.ravel()); Z['lvl'] = k + 1; checkpoint('biax_level', Z=Z); Q = getP()
             print('level stage %d / %d: clip height spread now %.4f mm, largest yarn strain %.2f %%, E %.6g, converged %s, stalled %s, t %.0f s' % (k + 1, Z['nlev'], np.ptp([Q[i_, 2].mean() for i_, _, _ in clips]), 100*emax(), E, conv, stl, time.time() - T0), flush=True)
@@ -440,11 +440,11 @@ def main():
             Q = getP(); pt = float(rec['pitch_trans']); cl = []                # position), clipped where the fabric lies, every clip moved vertically to the AVERAGE clip height in --level-stages stages
             for idx in (nearv, farv):
                 b_ = np.floor((Pb[idx, tr] - Pb[idx, tr].min())/pt + 1e-9).astype(int); cl += [idx[b_ == v] for v in np.unique(b_)]
-            zc = np.array([Q[i_, 2].mean() for i_ in cl]); nst = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))); dz = (zc.mean() - zc)/nst; sp0 = float(np.ptp(zc))          # <= 1 R per stage
+            zc = np.array([Q[i_, 2].mean() for i_ in cl]); dzp = np.where(near | far, zc.mean() - Q[:, 2], 0.0); nst = max(g.level_stages, int(np.ceil(np.abs(dzp).max()/R))); dz = dzp/nst; sp0 = float(np.ptp(zc))          # <= 1 R per stage, per POINT (S8 23:55, as the biaxial)
             zf = np.zeros((len(near), 3), bool); zf[near | far, 2] = True          # levelling: the jaw clips hold only their height (in-plane free), then the jaws lock as before
             for k_ in range(nst):
                 Q = getP()
-                for i_, d_ in zip(cl, dz): Q[i_, 2] += d_
+                Q[:, 2] += dz
                 setP(Q); El, cl_c, cl_s = solve(fx=zf.ravel()); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s, largest yarn strain %.2f %%' % (k_ + 1, nst, El, cl_c, cl_s, 100*emax()), flush=True)
             Q = getP(); rec['level'] = dict(stages=nst, clips=len(cl), clip_height_spread_mm=[sp0, float(np.ptp([Q[i_, 2].mean() for i_ in cl]))], rule="K S8: clips as the fabric lies, moved to the average clip height")
             print('jaw clips levelled: %d clips, height spread %.3f -> %.3f mm' % (len(cl), *rec['level']['clip_height_spread_mm']), flush=True); checkpoint('settle', tries=0, c0=False, s0=False, E0=None)
