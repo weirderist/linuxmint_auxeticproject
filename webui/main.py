@@ -380,7 +380,7 @@ class StretchBody(BaseModel):
     """Uniaxial Test (K 2026-12-13, renamed S8 19 Dec; was 'Induce force to break'): the stretch test of the relaxed fold to the first yarn break, per direction, where the user chooses."""
     model_config = ConfigDict(allow_inf_nan=False, extra="ignore")
     where: str = Field("kaggle_cpu", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$")          # S6 2026-12-17: Kaggle only
-    directions: str = Field("wale,course", pattern="^(wale|course)(,(wale|course))?$")
+    directions: str = Field("wale,course", pattern="^(biaxial|(wale|course)(,(wale|course))?)$")          # K S8 19 Dec: 'biaxial' alone = the Biaxial Test (clip test, stretch_test --direction biaxial)
     clamp_flat: int = Field(0, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")          # K S8 19 Dec: default 0 = clamps held as folded, the production pull judged against Singal 2024 (REPORT_NOTES 6.63); 10 presses the ends flat
     probe_every: int = Field(0, ge=0, le=50, description="tangent probe (incremental nu_t and stiffness, with / without friction) at step 0 and every N-th step (stretch_test --probe-every; 0 = off)")
     grip: float = Field(2.0, ge=0.5, le=30.0, description="rows (wale pull) or columns (course pull) held in each jaw (stretch_test --grip); Liu 2010 1.4, Anas 2022 4 on a 24-row piece (REPORT_NOTES 6.24)")
@@ -399,7 +399,7 @@ def stretch(rid: str, b: StretchBody):
         fs = (_read_json(d / "fold_summary.json") or {}).get("settings") or {}; jr = {k: fs[k] for k in ("E", "mu", "ref_scale") if fs.get(k) is not None}
     y = SimBody(**{k: v for k, v in jr.items() if k in SimBody.model_fields and k != "where"})
     dirs = b.directions.split(",")
-    done = [dr for dr in dirs if (_read_json(d / "strain" / dr / "stretch_summary.json") or {}).get("finished")]
+    done = [dr for dr in dirs if (_read_json(d / "strain" / dr / ("biaxial_summary.json" if dr == "biaxial" else "stretch_summary.json")) or {}).get("finished")]          # K S8 19 Dec: the biaxial run writes biaxial_summary.json
     if done:
         h = d / "history" / time.strftime("%Y%m%d-%H%M%S") / "strain"; h.mkdir(parents=True, exist_ok=True)
         for dr in done:
@@ -413,7 +413,8 @@ def stretch(rid: str, b: StretchBody):
 
 @app.post("/api/results/{rid}/poisson")
 def poisson(rid: str):
-    """Poisson's Ratio test (K S8 19 Dec): the fold (no pull) Poisson's ratios of the relaxed piece, from its geometry alone (scripts/tools/fold_poisson.py, 1-5 s on this PC, writes fold_poisson.json).
+    """Unfolding Test (K S8 19 Dec; the button was 'Poisson's Ratio'): the fold (no pull) Poisson's ratios of the relaxed piece, from its geometry alone (scripts/tools/fold_poisson.py, 1-5 s on this PC, writes fold_poisson.json),
+    then the two-phase graph (scripts/tools/two_phase.py) when a cached jersey biaxial run of the same setting exists.
     Not blocked by a simulation of ANOTHER result (the folder is only read); refused while THIS result is being simulated."""
     d = _folder(rid)
     if _alive(rid): raise HTTPException(409, "this result is being simulated: wait for it to finish")
@@ -422,11 +423,13 @@ def poisson(rid: str):
         if str(SCRIPTS / "tools") not in sys.path: sys.path.insert(0, str(SCRIPTS / "tools"))
         import fold_poisson
         fold_poisson.run(str(d))
+        try: import two_phase; two_phase.run(str(d))          # refreshes two_phase.csv / .png / .json whenever a cached jersey biaxial run of this setting exists
+        except (Exception, SystemExit): pass          # two_phase sys.exit()s when there is no cache: the unfolding result stands alone
         return _read_json(d / "fold_poisson.json")          # read back: NaN -> null, as the state endpoint does
     except Exception as e: raise HTTPException(500, str(e))
 
 def _tests_view(d):
-    """Saved results of the two tests for the fabric details (K S8 19 Dec): the Poisson's Ratio fold test (fold_poisson.json) and the Uniaxial Test pulls (strain/<dir>/report_summary.json).
+    """Saved results of the tests for the fabric details (K S8 19 Dec): the Unfolding Test (fold_poisson.json), the Uniaxial Test pulls (strain/<dir>/report_summary.json), the Biaxial Test (strain/biaxial) and the two-phase NPR (two_phase.json).
     A missing or unreadable file skips its entry; never raises."""
     uni = {}
     for dr in ("wale", "course"):
@@ -439,7 +442,24 @@ def _tests_view(d):
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"))
         except Exception: continue
-    return {"poisson": _read_json(d / "fold_poisson.json"), "uniaxial": uni}
+    bx = None          # Biaxial Test (K S8 19 Dec): summary of strain/biaxial plus the last row of its curve (None when absent)
+    try:
+        bs = _read_json(d / "strain" / "biaxial" / "biaxial_summary.json")
+        if isinstance(bs, dict):
+            import csv
+            def num(v):
+                try: x = float(v)
+                except (TypeError, ValueError): return None
+                return x if math.isfinite(x) else None
+            try:
+                with open(d / "strain" / "biaxial" / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
+            except (OSError, csv.Error, UnicodeDecodeError): rows = []          # the summary still shows
+            last = rows[-1] if rows else {}
+            bx = dict({k: bs.get(k) for k in ("unfold_end", "first_break", "peak", "torn_at", "clips", "finished")}, last=dict({k: num(last.get(k)) for k in ("s_mm", "force_N", "work_J", "eps_x", "eps_y", "eps_A", "nu_x", "nu_y", "nu_area")}, phase=last.get("phase")))
+    except Exception: bx = None
+    tp = _read_json(d / "two_phase.json")
+    if isinstance(tp, dict) and (d / "two_phase.png").is_file(): tp["version"] = int((d / "two_phase.png").stat().st_mtime)          # image URL carries it (no stale cached graph)
+    return {"poisson": _read_json(d / "fold_poisson.json"), "uniaxial": uni, "biaxial": bx, "two_phase": tp if isinstance(tp, dict) else None}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -550,6 +570,13 @@ def strain_image(rid: str, p: str):
     d = _folder(rid)
     if not re.fullmatch(r"(wale|course)/[A-Za-z0-9_.-]{1,80}\.png", p): raise HTTPException(404)
     f = d / "strain" / p
+    if not f.is_file(): raise HTTPException(404)
+    return FileResponse(f, media_type="image/png")
+
+@app.get("/api/results/{rid}/two-phase-image")
+def two_phase_image(rid: str):
+    """The two-phase NPR graph (scripts/tools/two_phase.py, K S8 19 Dec): <result>/two_phase.png."""
+    f = _folder(rid) / "two_phase.png"
     if not f.is_file(): raise HTTPException(404)
     return FileResponse(f, media_type="image/png")
 

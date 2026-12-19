@@ -16,7 +16,7 @@ tmp = Path(tempfile.mkdtemp(prefix='poissonapi_')); main.RESULTS = tmp
 d = tmp / 'm1'; d.mkdir(); (d / 'meta.json').write_text(json.dumps(dict(name='m', R=0.1, structure=dict(units='mm'))))
 c = TestClient(main.app)
 check('no folded fabric yet: 422', c.post('/api/results/m1/poisson').status_code == 422)
-check('state without tests: poisson None, no uniaxial entry', c.get('/api/results/m1/state').json()['tests'] == {'poisson': None, 'uniaxial': {}})
+check('state without tests: poisson None, no uniaxial entry, no biaxial / two-phase (S8 19 Dec)', c.get('/api/results/m1/state').json()['tests'] == {'poisson': None, 'uniaxial': {}, 'biaxial': None, 'two_phase': None})
 check('Uniaxial Test default: clamps held as folded (clamp_flat 0)', main.StretchBody().clamp_flat == 0)
 src = Path(ROOT) / 'webui' / 'results' / 't-rib-12-pn'
 if not (src / 'relaxed_axis.csv').exists(): print('SKIP  fixture webui/results/t-rib-12-pn missing')

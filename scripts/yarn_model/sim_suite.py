@@ -23,8 +23,9 @@ COURSE_BENCHMARKS = ('hu2011_fig2d_course.csv', 'liu2010_fig6_c12w12_course.csv'
 def pull_state(out):
     """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
     step, so it does not mean finished (review 2026-12-12: a resumed suite skipped a half-done pull)."""
-    sp = os.path.join(out, 'stretch_summary.json')
-    if os.path.exists(sp) and json.load(open(sp)).get('finished'): return 'done'
+    for f in ('stretch_summary.json', 'biaxial_summary.json'):          # K S8 19 Dec: the biaxial clip test writes its own summary (and the same stretch_state.pkl checkpoint)
+        sp = os.path.join(out, f)
+        if os.path.exists(sp) and json.load(open(sp)).get('finished'): return 'done'
     return 'resume' if os.path.exists(os.path.join(out, 'stretch_state.pkl')) else 'new'
 
 def save(folder, rec):
@@ -117,17 +118,21 @@ def main():
     def strain():
         if not os.path.exists(os.path.join(d, 'relaxed_axis.csv')): raise RuntimeError('no relaxed finite fabric to stretch')
         bad = []
-        for dr in [x for x in g.directions.split(',') if x in ('wale', 'course')]:
-            out = os.path.join(d, 'strain', dr)
-            if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
+        for dr in [x for x in g.directions.split(',') if x in ('wale', 'course', 'biaxial')]:          # K S8 19 Dec: 'biaxial' = the clip test (stretch_test --direction biaxial): no jaws, no tape report
+            out = os.path.join(d, 'strain', dr); bx = dr == 'biaxial'
+            if os.path.exists(os.path.join(out, 'biaxial_summary.json' if bx else 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             st = pull_state(out)
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []))
             if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
+            if bx:          # K S8 19 Dec: a plain jersey (only knits) is the REFERENCE of its setting: cache it for two_phase.py; no stretch_report for a biaxial run
+                if all(v == 1 for r_ in json.load(open(os.path.join(d, 'meta.json'))).get('matrix') or [[0]] for v in r_):
+                    shutil.copy2(os.path.join(d, 'meta.json'), os.path.join(out, 'meta.json')); run([py, os.path.join(os.path.dirname(HERE), 'tools', 'two_phase.py'), '--cache', out], os.path.join(d, 'strain', dr + '.log'))
+                continue
             bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))

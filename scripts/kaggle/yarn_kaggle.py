@@ -24,7 +24,7 @@ import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
 INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json', 'stretch_state.pkl', 'relaxed_turns.csv', 'relaxed_turns_l0.csv')          # S6 2026-12-17: selvedge turn yarns (shell_fold --edges turns) travel to a pull / resume
-FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'edge_ties.csv')
+FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'biaxial_', 'axis_biax', 'edge_ties.csv')          # K S8 19 Dec: 'biaxial_' / 'axis_biax' = the biaxial clip test's curve, summary and axes (stretch_test --direction biaxial)
 # edge_ties.csv (2026-12-10): the knitted-sample ties (shell_fold --edges knitted) travel with a fold's fetch and a stretch / resume push; without them a stretch
 # test of a knitted fold ran with free cut edges
 # fold_summary.json (2026-12-10): stretch_test --contact-law source reads the fold's contact law and stiffness rule from it; without it the kernel fell back to
