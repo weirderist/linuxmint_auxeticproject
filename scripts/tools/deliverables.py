@@ -175,7 +175,7 @@ def break_row(p):
     conv = sum(r["converged"].strip().lower() == "true" for r in use) if "converged" in h else None
     st = rs.get("strength") or {}; m = _meta(p)          # S6: force_at_break = the force AT the breaking strain (not the pre-cut overshoot, not the last step before it); no break -> largest force
     return dict(folder=p.name, direction=S.get("direction"), ne=m["ne"], cpi=m["cpi"], wpi=m["wpi"], tpi=m["tpi"], grip_strain_at_break=(float(fb["eps_grip"]) if fb else gb),
-                force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, steps=len(use), converged_steps=conv,
+                force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, nu_singal_pre=(rs.get('singal_preconditioned') or {}).get('nu'), steps=len(use), converged_steps=conv,
                 width_nominal_mm=st.get('width_nominal_mm'), force_at_break_N_per_cm=st.get('first_break_force_N_per_cm'), peak_force_N=st.get('peak_force_N'),
                 peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
                 **gauge_break(p, st.get('width_nominal_mm')))
