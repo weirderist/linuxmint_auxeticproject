@@ -1,15 +1,32 @@
-"""Two-phase Poisson's ratio curve (K's method, S8 19 Dec 21:15): mechanical work against NPR x, NPR y and NPR by area for a fabric, without pulling it.
-  UNFOLDING phase  = the fabric's own fold test (scripts/tools/fold_poisson.py: folded -> fully open, no pull; secant NPRs, constant along a linear unfolding path).
-                     Its work is ESTIMATED: the jersey reference's unfolding work per mm^2 of area gained (biaxial clip test, up to its unfold_end) x the fabric's own area
-                     gain on unfolding (K: unfolding needs very little force and yarn movement, so the cost is set by how much area opens; estimate, not a pull).
-  AFTER UNFOLDING  = the cached jersey reference of the SAME setting (Ne, TPI, CPI, WPI), biaxial clip test from its unfold_end to the break (K's assumption: every pattern
-                     of one setting shares this phase; pre-registered check in REPORT_NOTES S8 21:40). Its work is added on top of the fabric's unfolding work.
-CACHE: data/jersey_biaxial/<key>/ holds biaxial_curve.csv + biaxial_summary.json of the jersey run, key = setting_key(meta).
-    python scripts/tools/two_phase.py <relaxed fabric folder>            (needs fold_poisson.json; writes two_phase.csv and two_phase.png into the folder)
-    python scripts/tools/two_phase.py --cache <jersey biaxial run folder>  (stores a finished jersey biaxial run in the cache under its setting)"""
+"""Two-phase Poisson's ratio curve (K's method, S8 19 Dec 21:15 and 21:40): mechanical work against NPR x, NPR y and NPR by area for a fabric without pulling it,
+from (i) the fabric's UNFOLDING TEST (scripts/tools/fold_poisson.py: folded and as-knit lengths) and (ii) a CACHED BIAXIAL CLIP TEST of a JERSEY of the same setting
+(stretch_test --direction biaxial; data/jersey_biaxial/<setting key>/).
+
+PHASES (K): UNFOLDING (folds open, loops move: little force, large traverse) then AFTER UNFOLDING (folds gone, loops locked: steep force to the break). K: after
+unfolding every fabric of one setting is the same, whatever its pattern.
+1. JERSEY BOUNDARY = the crossover from bending- to stretching-dominated deformation (Ding et al. 2023, arXiv:2307.12360: a knit's J-shaped tensile curve, bending
+   energy dominant first, stretching energy dominant after): the first traverse at which more than HALF of the external work of a step goes into yarn STRETCHING energy
+   (and stays so for the next two steps), interpolated inside the step. Cross-checks recorded: the knee of a two-segment fit of force vs traverse, and the geometric end
+   (folds left below the fold test's noise floor). K suggested the geometric match; for jersey the fold test finds no folds by construction (curl is excluded), so the
+   energy crossover is the primary rule.
+2. LOCKED STATE, common to the setting: the jersey's interior band lengths at the boundary over the same bands in the FLAT BUILD (as-knit grid of the judge's CPI / WPI,
+   shared by every pattern of the setting): lambda_x, lambda_y, lambda_A.
+3. FABRIC UNFOLDING END: (1 + eps_k) = lambda_k x baseline_k / folded_k (fold test lengths of the fabric, per axis; area alike) -> NPR x / y / area at the end of
+   unfolding (fold_poisson.ratios, same floor rule). These can be positive or negative (positive when a pattern is longer than the locked state along one axis).
+4. FABRIC UNFOLDING WORK (K: same force, different distance): force per mm of clipped edge = the jersey's mean unfolding force (its work / traverse to the boundary) over
+   its as-knit perimeter; x the fabric's as-knit perimeter x the fabric's unfolding traverse = max over the axes of (lambda_k baseline_k - folded_k) / 2 (both sides move).
+5. FABRIC UNFOLDING CURVE (K: the jersey's shape, scaled from 0 to the fabric's end value): tau = work / unfolding work; NPR(tau) = end value x the jersey's NPR(tau) /
+   its end value when that is well conditioned (|end| >= 0.05, normalised curve within [-0.5, 1.5]); else the jersey's area-gain progress; else linear in tau.
+6. AFTER UNFOLDING: the jersey's curve from its boundary on, strains CHAINED (finite strains multiply): (1 + eps_total) = (1 + eps_unfolding_end) x L_jersey(s) / L_jersey(boundary),
+   so the curve is continuous at the join; NPRs are secants from the fabric's relaxed state. Force scaled by the perimeter ratio, traverse by the size ratio, work by both.
+    python scripts/tools/two_phase.py <relaxed fabric folder>            (needs fold_poisson.json; writes two_phase.csv / .json / .png)
+    python scripts/tools/two_phase.py --cache <jersey biaxial run folder>  (stores a finished jersey biaxial run under its setting)"""
 import csv, json, os, shutil, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); CACHE = os.path.join(ROOT, 'data', 'jersey_biaxial')
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); CACHE = os.path.join(ROOT, 'data', 'jersey_biaxial'); sys.path.insert(0, HERE)
+import fold_poisson as FP
 KGF = 9.80665
+SHARE = 0.5          # 'dominant' = more than half of the step's external work stored as yarn stretching energy (Ding et al. 2023 name the regimes; the 0.5 split is the definition of dominant)
 
 
 def setting_key(m):
@@ -19,56 +36,126 @@ def setting_key(m):
     return 'ne%s_tpi%s_cpi%s_wpi%s' % (f(m.get('ne')), f(m.get('tpi', st.get('tpi'))), f(m.get('cpi')), f(m.get('wpi')))
 
 
-def _rows(p): return list(csv.DictReader(open(p)))
 def _f(v):
-    try: return float(v)
+    try: x = float(v); return x if np.isfinite(x) else None
     except (TypeError, ValueError): return None
 
 
-def combine(fold, jrows, jsum, area_fold_mm2):
-    """fold: fold_poisson.json dict of the fabric; jrows / jsum: the jersey's biaxial_curve.csv rows and biaxial_summary.json. Returns (rows, notes).
-    Work in J (= N m). The unfolding segment is drawn as two points (start, end) carrying the fold test's secant NPRs."""
-    s = fold['surface']; ue = jsum.get('unfold_end') or {}; notes = []
-    loaded = [r for r in jrows if r.get('step') not in (None, '', 'relaxed')]
-    jA0 = _f(next((r.get('A') for r in jrows if r.get('step') == 'relaxed'), None)) or _f(loaded[0].get('A')) if loaded else None
-    Wj, Aj = _f(ue.get('work_J')), _f(ue.get('eps_A'))
-    if Wj is None or not Aj or not jA0: unit = None; notes.append('the jersey run has no unfolding end (folds never measured flat): unfolding work not estimated')
-    else: unit = Wj/(Aj*jA0); notes.append('jersey unfolding cost %.4g J per mm^2 opened (work %.4g J for %.1f %% area gain)' % (unit, Wj, 100*Aj))
-    dA = fold['area']['eps']*area_fold_mm2; Wu = unit*dA if unit is not None else 0.0
-    out = [dict(phase='unfolding', work_J=0.0, nu_x=s['nu_x'], nu_y=s['nu_y'], nu_area=s['nu_area'], source='fold test'),
-           dict(phase='unfolding', work_J=Wu, nu_x=s['nu_x'], nu_y=s['nu_y'], nu_area=s['nu_area'], source='fold test (work estimated)')]
-    k0 = next((i for i, r in enumerate(loaded) if r.get('phase') == 'after_unfolding'), None)
-    if k0 is None: notes.append('the jersey run never reached the after-unfolding phase: second segment empty')
-    else:
-        W0 = _f(loaded[k0]['work_J']) or 0.0
-        for r in loaded[k0:]:
-            out.append(dict(phase='after_unfolding', work_J=Wu + (_f(r['work_J']) or 0.0) - W0, nu_x=_f(r.get('nu_x')), nu_y=_f(r.get('nu_y')), nu_area=_f(r.get('nu_area')),
-                            force_N=_f(r.get('force_N')), source='jersey biaxial (same setting)'))
+def size(m):
+    """(x, y) as-knit size in mm from meta.json: stitches x W, courses x C."""
+    return float(m['stitches_per_course'])*float(m['W']), float(m['courses'])*float(m['C'])
+
+
+def knee(s, F):
+    """Traverse of the knee of a continuous two-segment linear fit of F(s) (least squares over every interior breakpoint)."""
+    s, F = np.asarray(s, float), np.asarray(F, float); best = (np.inf, None)
+    for j in range(2, len(s) - 2):
+        b = s[j]; X = np.c_[np.ones_like(s), s, np.maximum(s - b, 0.0)]; c, *_ = np.linalg.lstsq(X, F, rcond=None); r = float(((X @ c - F)**2).sum())
+        if r < best[0]: best = (r, b)
+    return best[1]
+
+
+def boundary(rows):
+    """Jersey unfolding end from its biaxial rows (steps >= 0, before the first break). Returns dict(s, frac, k, method, estimates)."""
+    R = [r for r in rows if r.get('step') not in (None, '', 'relaxed') and not (_f(r.get('breaks')) or 0)]
+    s = np.array([_f(r['s_mm']) or 0.0 for r in R]); W = np.array([(_f(r['work_J']) or 0.0)*1000 for r in R])          # N mm, as the energies
+    S = np.array([_f(r.get('e_stretch')) if _f(r.get('e_stretch')) is not None else np.nan for r in R])
+    est = {}
+    if np.isfinite(S).all() and len(R) > 3:
+        sh = np.r_[np.nan, np.diff(S)/np.where(np.diff(W) > 1e-12, np.diff(W), np.nan)]          # share of each step's work stored as stretching
+        for k in range(1, len(R)):          # the step where the regime switches MIXES the two regimes: share_k = a (1 - phi) + b phi, a = the share of the step before,
+            nxt = sh[k:k + 3]                 # b = the share of the step after (stretching-dominated); the switch sits phi of the step before its end
+            if np.isfinite(sh[k]) and sh[k] > SHARE and (np.nan_to_num(nxt, nan=0.0) > SHARE).all():
+                a = sh[k - 1] if (k > 1 and np.isfinite(sh[k - 1])) else 0.0; b = sh[k + 1] if (k + 1 < len(sh) and np.isfinite(sh[k + 1])) else sh[k]
+                phi = float(np.clip((sh[k] - a)/(b - a), 0, 1)) if b != a else 1.0
+                F0 = _f(R[k - 1].get('force_N')) or 0.0; dW = W[k] - W[k - 1]          # phi is a share of the step's WORK; before the switch the force is the unfolding force (K: constant
+                sw = s[k - 1] + (1 - phi)*dW/F0 if F0 > 0 else s[k] - phi*(s[k] - s[k - 1])          # while unfolding), so the work before the switch = F0 x distance
+                est['energy'] = dict(s=float(np.clip(sw, s[k - 1], s[k]))); break
+    F = np.array([_f(r['force_N']) or 0.0 for r in R])
+    if len(R) >= 6: kb = knee(s, F); est['force_knee'] = None if kb is None else dict(s=float(kb))
+    g = next((k for k, r in enumerate(R) if r.get('phase') == 'after_unfolding'), None); est['geometric'] = None if g is None else dict(k=g, s=float(s[g]))
+    for m in ('energy', 'force_knee'):
+        e = est.get(m)
+        if e:
+            k = int(np.clip(np.searchsorted(s, e['s']), 1, len(s) - 1)); t = float(np.clip((e['s'] - s[k - 1])/max(s[k] - s[k - 1], 1e-12), 0, 1))
+            return dict(k=k, frac=t, s=e['s'], method=m, estimates=est), R
+    return None, R
+
+
+def at(R, k, t, key):
+    """Value of a row column at the boundary: linear inside step k-1 -> k."""
+    a, b = _f(R[k - 1].get(key)), _f(R[k].get(key))
+    return None if a is None or b is None else a + t*(b - a)
+
+
+def combine(fold, fmeta, jrows, jsum, jmeta):
+    """Returns (rows, info). rows: phase, work_J, work_kgfm, nu_x, nu_y, nu_area, eps_x, eps_y, eps_A, force_N."""
+    info = dict(notes=[]); B, R = boundary(jrows)
+    if B is None: info['notes'].append('jersey run: no unfolding end found (no stretching-dominated step and too few steps for a knee)'); return [], info
+    k, t = B['k'], B['frac']; info['boundary'] = B
+    ref = jsum.get('reference_built') or {}
+    if not ref: info['notes'].append('jersey run has no reference_built (made before S8 22:00): cannot place the locked state'); return [], info
+    Lb = {ax: at(R, k, t, 'L' + ax) for ax in ('x', 'y')}; Ab = at(R, k, t, 'A'); Wb = at(R, k, t, 'work_J')*1000; sb = B['s']
+    lam = dict(x=Lb['x']/ref['Lx'], y=Lb['y']/ref['Ly'], A=Ab/ref['A'])
+    e_unf = dict(x=lam['x']*fold['x']['baseline_mm']/fold['x']['folded_mm'] - 1, y=lam['y']*fold['y']['baseline_mm']/fold['y']['folded_mm'] - 1,
+                 A=lam['A']*fold['area']['baseline_mm2']/fold['area']['folded_mm2'] - 1)
+    nu_end = FP.ratios(e_unf['x'], e_unf['y'], e_unf['A'])
+    (jx, jy), (fx, fy) = size(jmeta), size(fmeta); Pj, Pf = 2*(jx + jy), 2*(fx + fy)
+    f_edge = (Wb/sb)/Pj if sb > 0 else 0.0                                     # N per mm of clipped edge during the jersey's unfolding (mean)
+    s_unf = max(0.0, *((lam[a]*fold[a]['baseline_mm'] - fold[a]['folded_mm'])/2 for a in ('x', 'y')))
+    W_unf = f_edge*Pf*s_unf                                                     # N mm
+    sF, sS = Pf/Pj, (fx + fy)/(jx + jy)                                         # force and traverse scales jersey -> fabric
+    info.update(locked_stretch=lam, unfolding_end_strain=e_unf, nu_unfolding_end=nu_end, unfolding_force_per_mm_edge_N=f_edge, fabric_unfolding_traverse_mm=s_unf,
+                fabric_unfolding_work_J=W_unf/1000, jersey_boundary=dict(s_mm=sb, work_J=Wb/1000, force_N=at(R, k, t, 'force_N')), scale_force=sF, scale_traverse=sS)
+    # unfolding curve: the jersey's shape over tau = W / W_boundary, scaled to the fabric's end values
+    U = [(min(((_f(r['work_J']) or 0)*1000)/Wb, 1.0), {n: _f(r.get(n)) for n in ('nu_x', 'nu_y', 'nu_area', 'eps_A')}) for r in R[:k]] + [(1.0, {n: at(R, k, t, n) for n in ('nu_x', 'nu_y', 'nu_area', 'eps_A')})]
+    out = [dict(phase='unfolding', work_J=0.0, nu_x=0.0 if nu_end['nu_x'] is not None else None, nu_y=0.0 if nu_end['nu_y'] is not None else None, nu_area=0.0 if nu_end['nu_area'] is not None else None, eps_x=0.0, eps_y=0.0, eps_A=0.0, force_N=None)]
+    shapes = {}
+    for n in ('nu_x', 'nu_y', 'nu_area'):
+        endj = U[-1][1][n]; norm = [(tau, v[n]/endj) for tau, v in U if v[n] is not None] if endj is not None and abs(endj) >= 0.05 else []
+        if norm and all(-0.5 <= q <= 1.5 for _, q in norm): shapes[n] = ('jersey NPR', dict(norm))
+        elif (U[-1][1]['eps_A'] or 0) > 1e-3: shapes[n] = ('jersey area progress', {tau: (v['eps_A'] or 0)/U[-1][1]['eps_A'] for tau, v in U if v['eps_A'] is not None})
+        else: shapes[n] = ('linear', {tau: tau for tau, _ in U})
+    info['unfolding_shape'] = {n: v[0] for n, v in shapes.items()}
+    for tau in sorted({tau for _, d in shapes.values() for tau in d if tau > 0}):
+        r = dict(phase='unfolding', work_J=tau*W_unf/1000, force_N=None)
+        for n in ('nu_x', 'nu_y', 'nu_area'): q = shapes[n][1].get(tau); r[n] = None if (q is None or nu_end[n] is None) else nu_end[n]*q
+        for a, ka in (('x', 'eps_x'), ('y', 'eps_y'), ('A', 'eps_A')): r[ka] = None
+        out.append(r)
+    out[-1].update(nu_x=nu_end['nu_x'], nu_y=nu_end['nu_y'], nu_area=nu_end['nu_area'], eps_x=e_unf['x'], eps_y=e_unf['y'], eps_A=e_unf['A'])          # exactly the end value at tau = 1
+    # after unfolding: the jersey from its boundary on, strains chained onto the fabric's unfolding end (continuous at the join)
+    post = [r for r in jrows if r.get('step') not in (None, '', 'relaxed') and (_f(r.get('s_mm')) or 0) > sb]
+    for r in post:
+        ex = (1 + e_unf['x'])*_f(r['Lx'])/Lb['x'] - 1; ey = (1 + e_unf['y'])*_f(r['Ly'])/Lb['y'] - 1; eA = (1 + e_unf['A'])*_f(r['A'])/Ab - 1
+        out.append(dict(phase='after_unfolding', work_J=(W_unf + ((_f(r['work_J']) or 0)*1000 - Wb)*sF*sS)/1000, force_N=(_f(r.get('force_N')) or 0)*sF, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA)))
     fb = jsum.get('first_break') or {}
-    if fb: notes.append('force at the first yarn break %.4g N (jersey reference), work to it %.4g J on this curve' % (_f(fb.get('force_N')) or float('nan'), Wu + (_f(fb.get('work_J')) or 0.0) - (_f(loaded[k0]['work_J']) if k0 is not None else 0.0)))
+    if fb.get('force_N') is not None:
+        info['break'] = dict(force_N=fb['force_N']*sF, work_J=(W_unf + (fb['work_J']*1000 - Wb)*sF*sS)/1000)
+        info['notes'].append('force at the first yarn break %.4g N (jersey %.4g N x perimeter ratio %.3f), work to it %.4g J' % (info['break']['force_N'], fb['force_N'], sF, info['break']['work_J']))
     for r in out: r['work_kgfm'] = r['work_J']/KGF
-    return out, notes
+    info['notes'].append('jersey unfolding end by %s at traverse %.3f mm (estimates: %s)' % (B['method'], sb, json.dumps(B['estimates'], default=float)))
+    return out, info
 
 
 def run(d):
     fold = json.load(open(os.path.join(d, 'fold_poisson.json'))); m = json.load(open(os.path.join(d, 'meta.json'))); key = setting_key(m); c = os.path.join(CACHE, key)
     if not os.path.exists(os.path.join(c, 'biaxial_summary.json')): sys.exit('no cached jersey biaxial run for %s (data/jersey_biaxial/%s): run the jersey reference first' % (key, key))
-    rows, notes = combine(fold, _rows(os.path.join(c, 'biaxial_curve.csv')), json.load(open(os.path.join(c, 'biaxial_summary.json'))), fold['area']['folded_mm2'])
-    keys = ['phase', 'work_J', 'work_kgfm', 'nu_x', 'nu_y', 'nu_area', 'force_N', 'source']
+    rows, info = combine(fold, m, list(csv.DictReader(open(os.path.join(c, 'biaxial_curve.csv')))), json.load(open(os.path.join(c, 'biaxial_summary.json'))), json.load(open(os.path.join(c, 'meta.json'))))
+    keys = ['phase', 'work_J', 'work_kgfm', 'nu_x', 'nu_y', 'nu_area', 'eps_x', 'eps_y', 'eps_A', 'force_N']
     with open(os.path.join(d, 'two_phase.csv'), 'w', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=keys, restval=''); w.writeheader(); w.writerows(rows)
-    json.dump(dict(setting=key, notes=notes, source='scripts/tools/two_phase.py'), open(os.path.join(d, 'two_phase.json'), 'w'), indent=1)
+        w = csv.DictWriter(fh, fieldnames=keys, restval='', extrasaction='ignore'); w.writeheader(); w.writerows(rows)
+    json.dump(dict(setting=key, source='scripts/tools/two_phase.py', **info), open(os.path.join(d, 'two_phase.json'), 'w'), indent=1, default=float)
     try:
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
         fig, ax = plt.subplots(figsize=(7, 4))
         for k, lab in (('nu_x', 'NPR x (pull along the courses)'), ('nu_y', 'NPR y (pull along the wales)'), ('nu_area', 'NPR by area')):
             pts = [(r['work_J'], r[k]) for r in rows if r[k] is not None]
-            if pts: ax.plot(*zip(*pts), marker='.', label=lab)
-        Wu = rows[1]['work_J']; ax.axvline(Wu, color='grey', lw=0.8, ls='--'); ax.text(Wu, ax.get_ylim()[1], ' unfolding ends', va='top', fontsize=8, color='grey')
+            if pts: ax.plot(*zip(*pts), marker='.', ms=3, label=lab)
+        if info.get('fabric_unfolding_work_J') is not None: Wu = info['fabric_unfolding_work_J']; ax.axvline(Wu, color='grey', lw=0.8, ls='--'); ax.text(Wu, 0.02, ' unfolding ends', transform=ax.get_xaxis_transform(), fontsize=8, color='grey')
         ax.axhline(0, color='k', lw=0.5); ax.set_xlabel('mechanical work (J = N m)'); ax.set_ylabel("Poisson's ratio"); ax.legend(fontsize=8); ax.set_title(os.path.basename(os.path.normpath(d)) + ' | ' + key, fontsize=9)
         fig.tight_layout(); fig.savefig(os.path.join(d, 'two_phase.png'), dpi=120); plt.close(fig)
-    except Exception as e: notes.append('plot skipped: %s' % e)
-    return rows, notes
+    except Exception as e: info['notes'].append('plot skipped: %s' % e)
+    return rows, info
 
 
 def cache(run_dir):
@@ -80,4 +167,4 @@ def cache(run_dir):
 if __name__ == '__main__':
     if sys.argv[1] == '--cache': print('cached in', cache(sys.argv[2]))
     else:
-        rows, notes = run(sys.argv[1]); print('\n'.join(notes)); print('%d points written (two_phase.csv / .png)' % len(rows))
+        rows, info = run(sys.argv[1]); print('\n'.join(info['notes'])); print('%d points written (two_phase.csv / .json / .png)' % len(rows))

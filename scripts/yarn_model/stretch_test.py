@@ -357,13 +357,13 @@ def main():
             rx, ry = folds(); Q = getP(); m_ = biax_measure(Q, Bxy, xb, yb); r0 = Z['m_ref']; ex, ey, eA = m_['Lx']/r0['Lx'] - 1, m_['Ly']/r0['Ly'] - 1, m_['A']/r0['A'] - 1; F5 = F5 or [None]*5
             if rx is not None and ry is not None and np.isfinite([rx, ry]).all(): Z['phase'] = 'unfolding' if max(rx, ry) >= FP.FLOOR else 'after_unfolding'          # a failed measure keeps the last phase
             r = dict(step=step, phase=('relaxed' if step == 'relaxed' else Z['phase']), s_mm=Z['s'], eg=Z['s']/Lh, force_N=F5[0], force_bottom_N=F5[1], force_top_N=F5[2], force_left_N=F5[3], force_right_N=F5[4], work_J=Z['W']/1000, work_kgfm=Z['W']/1000/9.80665,
-                     **m_, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA), fold_rem_x=rx, fold_rem_y=ry, max_yarn_strain=emax(), breaks=Z['nb'], breaks_step=nbs, energy=E, converged=conv, stalled=stl, seconds=time.time() - T0, **kw)
+                     **m_, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA), fold_rem_x=rx, fold_rem_y=ry, max_yarn_strain=emax(), breaks=Z['nb'], breaks_step=nbs, energy=E, **{'e_' + k_: v_ for k_, v_ in sv.energy_parts(sim, kc, g.E).items() if k_ in ('stretch', 'bend', 'contact')}, converged=conv, stalled=stl, seconds=time.time() - T0, **kw)          # S8 22:00: energy parts per step (the unfolding end = bending- to stretching-dominated crossover, Ding et al. 2023)
             if step != 'relaxed' and Z['phase'] == 'after_unfolding' and Z['ue'] is None: Z['ue'] = {k_: r[k_] for k_ in ('step', 's_mm', 'eg', 'force_N', 'work_J', 'eps_x', 'eps_y', 'eps_A')}          # the first step with the folds gone
             return r
         def saveb():
             with open(os.path.join(g.out, 'biaxial_curve.csv'), 'w', newline='') as f_:
                 w_ = csv.DictWriter(f_, fieldnames=list(dict.fromkeys(k_ for r_ in Z['rows'] for k_ in r_)), restval=''); w_.writeheader(); w_.writerows(Z['rows'])
-            json.dump(dict(src=os.path.abspath(g.src), clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], reference=Z['m_ref'], unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
+            json.dump(dict(src=os.path.abspath(g.src), clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
         if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
             Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
