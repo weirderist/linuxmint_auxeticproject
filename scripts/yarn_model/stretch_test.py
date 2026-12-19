@@ -21,6 +21,10 @@ YARN: linear to its break; --yarn-tenacity (yarn_defaults.YARN_TENACITY, sourced
 strain, with the bending share rescaled so EI is unchanged. The first break is located (material position along the gauge, rec first_break) and the state just before
 the cut is saved (precut_grip*.csv). Solves stop at strict convergence, by the project's stall rule, or at --rounds. Rest lengths fixed (no slip / plastic set / creep).
 Corotation (--corotate, default on): the rest curvature kb0 turns with the fabric (relax_solver.corotate_kb0) from the loaded relaxed frame; see corot_reference / corot_apply. Every step is saved as it is reached (stretch_curve.csv, stretch_summary.json, axis_grip<strain>.csv): a stopped run keeps its curve.
+BIAXIAL (--direction biaxial, S8 19 Dec, K's clip test; needs --align): the piece is clipped all round its edge by one clip per stitch (clip_groups), where it lies (folded: the clips sit at different heights). Stage 1 LEVEL: every clip
+moves vertically (rigidly) to the average clip height, in --level-stages stages, each relaxed with all clips fixed (so the folds can be removed). Stage 2 PULL: every clip moves outward at the same rate along its own in-plane direction
+(side centres straight out, corners at 45 deg), every step relaxed, yarn breaks cut as above, to the tear or --max-strain (traverse over the half size Lh). Per step: total and per-side force (dE/ds of the clip shifts), work, strains
+of the interior bands vs the relaxed piece (biax_measure), the folds still left (fold_poisson on the current course positions) and the step where they are gone (unfold_end). Writes biaxial_curve.csv, biaxial_summary.json, axis_biax*.csv.
 Usage: python stretch_test.py --src <relaxed result folder> --out <folder> [--direction wale|course] [--solver lbfgs|fire]; then stretch_report.py <folder> for the graphs.
 The source folder is only read (relax_state.load is NOT used: it rewrites state.json)."""
 import argparse, copy, csv, json, os, pickle, sys, time
@@ -82,6 +86,26 @@ def cut_over(sim, limit):
     if n: sim.yarns = ys; sim.kb0 = np.concatenate(kb).reshape(-1, 3); sim.corot_in = None          # 2026-12-12: the in-energy corotation reference has the old rows; the next corot_apply (solve) sets it again
     return n
 
+def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C):
+    """S8 19 Dec (K), BIAXIAL clips: the edge points (material x / y within half a pitch of a side; a corner point goes to the side it is nearer to, distance / pitch) grouped into clips of ONE stitch:
+    bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
+    pull straight out, the corners at 45 deg (bottom: th = 45 deg x (x_c - x_mid) / half width, d = (sin th, -cos th); top (sin, cos); left th from y, (-cos, sin); right (cos, sin))."""
+    x, y = Bxy[:, 0], Bxy[:, 1]; d = np.c_[(y - ymin)/C, (ymax - y)/C, (x - xmin)/W, (xmax - x)/W]; side = d.argmin(1); edge = d.min(1) <= 0.5; out = []          # NaN rows (turn yarns) are never edge
+    for k, name in enumerate(('bottom', 'top', 'left', 'right')):
+        sel = np.flatnonzero(edge & (side == k)); t, lo, hi, p = (x, xmin, xmax, W) if k < 2 else (y, ymin, ymax, C)
+        b = np.minimum(np.floor((t[sel] - lo)/p + 1e-9).astype(int), max(int(round((hi - lo)/p)), 1) - 1)
+        for v in np.unique(b):
+            i = sel[b == v]; a = np.clip(np.pi/4*(t[i].mean() - 0.5*(lo + hi))/(0.5*(hi - lo)), -np.pi/4, np.pi/4); s_, c_ = np.sin(a), np.cos(a)
+            out.append((i, name, np.array([(s_, -c_), (s_, c_), (-c_, s_), (c_, s_)][k])))
+    return out
+
+def biax_measure(P, Bxy, xb, yb):
+    """S8 19 Dec (K), BIAXIAL strains from the interior: Lx = |cx(B2) - cx(B1)| along WORLD x, B1 / B2 = the points with material x in [20, 30] % / [70, 80] % of the material x range and material y in
+    [25, 75] %; Ly likewise with the roles swapped; A = Lx Ly. xb / yb = (min, max) of the material x / y. Interior bands stay clear of the clips and the cut sides (as the tape rectangle)."""
+    fx, fy = (Bxy[:, 0] - xb[0])/(xb[1] - xb[0]), (Bxy[:, 1] - yb[0])/(yb[1] - yb[0]); band = lambda f, a: (f >= a) & (f <= a + 0.1); mid = lambda f: (f >= 0.25) & (f <= 0.75)
+    L = lambda f, o, j: float(abs(P[band(f, 0.7) & mid(o), j].mean() - P[band(f, 0.2) & mid(o), j].mean()))
+    Lx, Ly = L(fx, fy, 0), L(fy, fx, 1); return dict(Lx=Lx, Ly=Ly, A=Lx*Ly)
+
 def interior_index(sim): return sv.interior_index(sim)          # shared with relax_job (relax_solver, 2026-12-10 review); a function, not an alias, so a stubbed relax_solver in tests still imports
 def corot_reference(sim, kb0=None):
     """Reference for corotation (relax_solver.corotate_kb0), taken from the loaded relaxed piece BEFORE any cut: P0 = its positions, kb_full = its rest curvature (already in that
@@ -101,7 +125,8 @@ def corot_apply(sim, ref):
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
-    A.add_argument('--direction', choices=('wale', 'course'), default='wale', help='stretch axis: wale = y (along the wales), course = x')
+    A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
+    A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
@@ -148,8 +173,9 @@ def main():
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
     if g.probe and not g.resume: sys.exit('--probe needs --resume (it probes a saved equilibrium; settle first with --max-strain 0)')
+    if g.direction == 'biaxial' and not g.align: sys.exit('--direction biaxial needs --align (the clip directions are world x / y = the material x / y of the built fabric)')
     CK = os.path.join(g.out, 'stretch_state.pkl')
-    if os.path.exists(os.path.join(g.out, 'stretch_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
+    if any(os.path.exists(os.path.join(g.out, f)) for f in ('stretch_curve.csv', 'biaxial_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
     sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
@@ -257,7 +283,7 @@ def main():
             for sgn in (1.0, -1.0): Q2 = X.copy(); Q2[idx, ax] += sgn*h; Ep.append(fE(Q2.ravel()))
             return (Ep[0] - Ep[1])/(2*h)
         Ff, Fn = pull(farv), pull(nearv); return 0.5*(Ff - Fn), Ff + Fn
-    def save_axis(eg): np.savetxt(os.path.join(g.out, 'axis_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns if y.course >= 0]),          # courses only (S6: turn yarns are in stretch_state.pkl)
+    def save_axis(eg, pre='axis_grip'): np.savetxt(os.path.join(g.out, '%s%.3f.csv' % (pre, eg)), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns if y.course >= 0]),          # courses only (S6: turn yarns are in stretch_state.pkl)
                                    delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     def save():
         with open(os.path.join(g.out, 'stretch_curve.csv'), 'w', newline='') as f:
@@ -309,6 +335,68 @@ def main():
         if bad: sys.exit('--resume: the checkpoint was made with other settings (%s: %s vs now %s); start a new test in a new folder' % (', '.join(bad), [sc.get(k) for k in bad], [cfg[k] for k in bad]))          # incl. checkpoints from before the material clamps (2026-12-11)
         sim, cref = S['sim'], S['cref']; print('RESUMED from %s: phase %s%s' % (CK, S['phase'], (', grip strain %.3f' % S['eg']) if S['phase'] == 'steps' else ', %d settle tries done' % S.get('tries', 0)), flush=True)
     elif g.resume: print('--resume: no %s, starting from the beginning' % CK, flush=True)
+    if g.direction == 'biaxial':          # S8 19 Dec (K): BIAXIAL CLIP TEST (module docstring). After the shared resume load / cfg guard above; the uniaxial path below is untouched. sim / cref are main's (a resume rebinds them)
+        sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import fold_poisson as FP          # folds still left each step (scripts/tools/fold_poisson.py)
+        okc = cid >= 0; Bxy = np.where(okc[:, None], Pb[:, :2], np.nan); xb, yb = (float(np.nanmin(Bxy[:, 0])), float(np.nanmax(Bxy[:, 0]))), (float(np.nanmin(Bxy[:, 1])), float(np.nanmax(Bxy[:, 1])))
+        Wp, Cp = float(st.get('W') or meta['W']), float(st.get('C') or meta['C']); SIDES = ('bottom', 'top', 'left', 'right'); xm, ym = 0.5*sum(xb), 0.5*sum(yb); Lh = 0.5*0.5*((xb[1] - xb[0]) + (yb[1] - yb[0]))          # half size = 0.5 x mean(x extent, y extent)
+        clips = clip_groups(Bxy, *xb, *yb, Wp, Cp); sd = np.full(len(cid), -1); Dpt = np.zeros((len(cid), 3))          # sd = side index of a clip point (-1 free), Dpt = its in-plane pull direction
+        for i_, side_, d_ in clips: sd[i_] = SIDES.index(side_); Dpt[i_, :2] = d_
+        cm = sd >= 0; fixed = np.repeat(cm, 3); nclip = {s_: sum(c_[1] == s_ for c_ in clips) for s_ in SIDES}          # every clip point is fixed in every solve
+        gx = np.nan_to_num(np.c_[(Bxy[:, 0] - xm)/(0.5*(xb[1] - xb[0])), (Bxy[:, 1] - ym)/(0.5*(yb[1] - yb[0]))])          # start guess of a free point: its share of the traverse, from its material offset from the centre
+        fab = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1)
+        print('biaxial clip test of %s: %d clips (%s), Lh %.3f mm (half size), %d level stages, solver %s' % (g.src, len(clips), nclip, Lh, g.level_stages, g.solver), flush=True)
+        def folds():          # (x, y) unfolding strain still left (fold_poisson.measure on the CURRENT course positions); (None, None) on any failure: never stops the pull
+            try:
+                G, Gb = (FP.stitch_average(H) for H in FP.grid(np.c_[cid, getP()][okc], fab, int(meta['courses']), int(meta['stitches_per_course']), 2))
+                r_ = FP.measure(G, Gb, FP.period(meta['matrix'], 1), FP.period(meta['matrix'], 0), 2); return float(r_['x']['eps']), float(r_['y']['eps'])
+            except Exception as e_: print('fold measure failed: %r' % (e_,), flush=True); return None, None
+        def fbiax():          # [total, bottom, top, left, right] force N = dE/ds by central difference of the total energy (friction included) when the clips of that set are shifted +-h along their own directions; positive = the fabric resists
+            h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+            return [(fE((X + h*Dpt*m_[:, None]).ravel()) - fE((X - h*Dpt*m_[:, None]).ravel()))/(2*h) for m_ in [cm] + [sd == k_ for k_ in range(4)]]
+        def mkrow(step, F5, E, conv, stl, nbs, **kw):          # one curve row: strains against the relaxed reference, folds left, phase, forces, work
+            rx, ry = folds(); Q = getP(); m_ = biax_measure(Q, Bxy, xb, yb); r0 = Z['m_ref']; ex, ey, eA = m_['Lx']/r0['Lx'] - 1, m_['Ly']/r0['Ly'] - 1, m_['A']/r0['A'] - 1; F5 = F5 or [None]*5
+            if rx is not None and ry is not None and np.isfinite([rx, ry]).all(): Z['phase'] = 'unfolding' if max(rx, ry) >= FP.FLOOR else 'after_unfolding'          # a failed measure keeps the last phase
+            r = dict(step=step, phase=('relaxed' if step == 'relaxed' else Z['phase']), s_mm=Z['s'], eg=Z['s']/Lh, force_N=F5[0], force_bottom_N=F5[1], force_top_N=F5[2], force_left_N=F5[3], force_right_N=F5[4], work_J=Z['W']/1000, work_kgfm=Z['W']/1000/9.80665,
+                     **m_, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA), fold_rem_x=rx, fold_rem_y=ry, max_yarn_strain=emax(), breaks=Z['nb'], breaks_step=nbs, energy=E, converged=conv, stalled=stl, seconds=time.time() - T0, **kw)
+            if step != 'relaxed' and Z['phase'] == 'after_unfolding' and Z['ue'] is None: Z['ue'] = {k_: r[k_] for k_ in ('step', 's_mm', 'eg', 'force_N', 'work_J', 'eps_x', 'eps_y', 'eps_A')}          # the first step with the folds gone
+            return r
+        def saveb():
+            with open(os.path.join(g.out, 'biaxial_curve.csv'), 'w', newline='') as f_:
+                w_ = csv.DictWriter(f_, fieldnames=list(dict.fromkeys(k_ for r_ in Z['rows'] for k_ in r_)), restval=''); w_.writeheader(); w_.writerows(Z['rows'])
+            json.dump(dict(src=os.path.abspath(g.src), clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], reference=Z['m_ref'], unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
+        if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
+        else:
+            Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
+            zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['dz'] = (zc.mean() - zc)/max(g.level_stages, 1)          # per-stage vertical shift of each clip towards the average clip height
+            Z['rows'].append(mkrow('relaxed', None, sv.energy_parts(sim, kc, g.E)['total'], None, None, 0)); saveb()
+        if Z['torn'] is not None: print('already TORN at traverse %.3f mm: nothing to continue' % Z['torn']['s_mm'], flush=True); return
+        for k in range(Z['lvl'], Z['nlev']):          # STAGE 1: LEVEL
+            Q = getP()
+            for (i_, _, _), dz_ in zip(clips, Z['dz']): Q[i_, 2] += dz_
+            setP(Q); E, conv, stl = solve(); Z['lvl'] = k + 1; checkpoint('biax_level', Z=Z); Q = getP()
+            print('level stage %d / %d: clip height spread now %.4f mm, E %.6g, converged %s, stalled %s, t %.0f s' % (k + 1, Z['nlev'], np.ptp([Q[i_, 2].mean() for i_, _, _ in clips]), E, conv, stl, time.time() - T0), flush=True)
+        if len(Z['rows']) < 2:          # step 0 = levelled
+            E, conv, stl = solve(); F5 = fbiax(); Z['F'] = F5[0]; Z['rows'].append(mkrow(0, F5, E, conv, stl, 0)); Z['pk'] = dict(step=0, s_mm=0.0, eg=0.0, force_N=F5[0], work_J=0.0, work_kgfm=0.0); saveb(); save_axis(0.0, 'axis_biax'); checkpoint('biax_steps', Z=Z)
+        while Z['s']/Lh < g.max_strain - 1e-12:          # STAGE 2: PULL
+            dd = min(g.fine_step if (Z['nb'] or emax() > 0.5*g.break_strain) else g.step, g.max_strain - Z['s']/Lh); ds = dd*Lh; step = len(Z['rows']) - 1; Q0 = getP(); Q = Q0 + ds*np.c_[gx, np.zeros(len(gx))]; Q[cm, :2] = Q0[cm, :2] + ds*Dpt[cm, :2]
+            setP(Q); Z['s'] += ds; E, conv, stl = solve(); nstep = 0; Fp = None
+            if emax() > g.break_strain:          # the state AT the break, before any cut: its force is the force at break
+                Fp = fbiax()[0]; Wpre = Z['W'] + 0.5*(Z['F'] + Fp)*ds; save_axis(Z['s']/Lh, 'precut_biax')
+                if Z['fb'] is None: Z['fb'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=Fp, work_J=Wpre/1000)
+            for _ in range(g.cut_rounds):
+                c = cut_over(sim, g.break_strain)
+                if not c: break
+                nstep += c; E, conv, stl = solve()
+            Z['nb'] += nstep; F5 = fbiax(); F = F5[0]; Z['W'] += 0.5*(Z['F'] + F)*ds; Z['F'] = F
+            for f_, w_ in [(F, Z['W'])] + ([(Fp, Wpre)] if Fp is not None else []):          # the peak counts the pre-cut force too (as the uniaxial Fmax)
+                if f_ > Z['pk']['force_N']: Z['pk'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=f_, work_J=w_/1000, work_kgfm=w_/1000/9.80665)
+            Z['rows'].append(mkrow(step, F5, E, conv, stl, nstep, **({} if Fp is None else dict(force_N_precut=Fp)))); r = Z['rows'][-1]
+            print('biaxial step %d: traverse %.3f mm (%.3f of the half size), force %.4g N (bottom %.3g top %.3g left %.3g right %.3g), work %.4g J, eps x %+.4f y %+.4f A %+.4f, folds left x %s y %s (%s), largest yarn strain %.2f %%, breaks %d (+%d), E %.6g, converged %s, stalled %s, t %.0f s' % (
+                step, Z['s'], Z['s']/Lh, F, *F5[1:], Z['W']/1000, r['eps_x'], r['eps_y'], r['eps_A'], r['fold_rem_x'], r['fold_rem_y'], r['phase'], 100*r['max_yarn_strain'], Z['nb'], nstep, E, conv, stl, time.time() - T0), flush=True)
+            save_axis(Z['s']/Lh, 'axis_biax'); saveb(); checkpoint('biax_steps', Z=Z)
+            i1 = next((i for i, r_ in enumerate(Z['rows']) if r_['breaks']), len(Z['rows'])); Fpost = max([r_['force_N'] for r_ in Z['rows'][max(i1 - 1, 0):] if r_['force_N'] is not None] or [0.0])          # as the uniaxial tear rule
+            if Z['nb'] and F < g.tear_frac*Fpost: Z['torn'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=F); saveb(); checkpoint('biax_steps', Z=Z); print('TORN at traverse %.3f mm: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (Z['s'], F, 100*g.tear_frac, Fpost, Z['nb']), flush=True); break
+        Z['fin'] = time.strftime('%Y-%m-%dT%H:%M:%S'); saveb(); return
     if S is None or S['phase'] in ('settle', 'jaw'):
         if g.clamp_flat > 0 and (S is None or S['phase'] == 'jaw'):          # JAWS (K 2026-12-13/14: clamp as a person does in a tensile tester; the folds open in a small band at the ends, the body takes a waist)
             # Real-life sequence (ISO 13934-1 / ASTM D5035 strip test: two flat, parallel jaw faces close on the specimen end, then hold it without slip).
