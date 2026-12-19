@@ -177,7 +177,16 @@ def break_row(p):
     return dict(folder=p.name, direction=S.get("direction"), ne=m["ne"], cpi=m["cpi"], wpi=m["wpi"], tpi=m["tpi"], grip_strain_at_break=(float(fb["eps_grip"]) if fb else gb),
                 force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, steps=len(use), converged_steps=conv,
                 width_nominal_mm=st.get('width_nominal_mm'), force_at_break_N_per_cm=st.get('first_break_force_N_per_cm'), peak_force_N=st.get('peak_force_N'),
-                peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'))          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
+                peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
+                **gauge_break(p, st.get('width_nominal_mm')))
+
+
+def gauge_break(p, width_mm):
+    """S7 19 Dec: the first break AWAY FROM THE JAWS (break_sites.py; ASTM D5034-21 discards a break at the edge of or in the jaws). Body yarns only (turn yarns are not in axis_grip*.csv)."""
+    import break_sites as bs
+    if not list(Path(p).glob("axis_grip*.csv")): return dict(first_break_at_jaw=None, first_gauge_break_N=None, first_gauge_break_N_per_cm=None)
+    rows, fi = bs.sites(str(p)); w = (width_mm or 0)/10
+    return dict(first_break_at_jaw=(bool(rows[0][3]) if rows else None), first_gauge_break_N=(fi[4] if fi else None), first_gauge_break_N_per_cm=(fi[4]/w if fi and w else None))
 
 
 def write_table(rows, out):
