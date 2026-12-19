@@ -393,6 +393,20 @@ def main():
         notes.append('Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N): %s; force cap %s (UNSOURCED width scaling of 30 N x stitches/31; bands %.1f-%.1f UNSOURCED)' % (
             ('nu = %.3f from %d points, strain %.3f to %.3f' % (sg[0], sg[1], sg[2][0], sg[2][1])) if sg else 'fewer than 2 usable points, no fit',
             ('%.1f N (%d stitches across)' % (Fcap, ns)) if Fcap else 'none (stitch count not in meta.json: all steps before the first break)', *SINGAL_BAND_RANGE))
+    # S8 19 Dec: Singal protocol from a PRECONDITIONED start. Singal 2024 SI p. 17: a first full run is discarded "to break apart initial fiber connections and handling
+    # bias", the fabric is reset to its resting length and briefly stretched across, and each counted run starts from that relaxed state with the dynamometer zeroed.
+    # A small simulated piece starts rolled instead, and its unrolling (length up at ~zero force) would enter the fit. Same clamp-mark / waist-pin strains and cap, both
+    # re-zeroed at the first loaded step (FIRST_LOAD_FRAC, the centre-line protocol's origin). Unloading is not simulated (K 16 Dec), so this is the cheap analog.
+    sgp = None
+    if np.isfinite(etw_all).any():
+        Ft = F - F0; thr = FIRST_LOAD_FRAC*(Fcap if Fcap else SINGAL_F_CAP_N)
+        j0 = next((i for i in range(min(b1, len(etw_all))) if np.isfinite(Ft[i]) and Ft[i] > thr and np.isfinite(etw_all[i])), None)
+        if j0 is not None:
+            eLp = (1.0 + egg)/(1.0 + egg[j0]) - 1.0; eTp = (1.0 + etw_all)/(1.0 + etw_all[j0]) - 1.0; fp = singal_fit(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], Fcap)
+            sgp = dict(nu=fp[0] if fp else None, points=fp[1] if fp else 0, strain_range=list(fp[2]) if fp else None, first_load_grip_strain=float(egg[j0]), first_load_force_N=float(Ft[j0]))
+            notes.append('Singal protocol, PRECONDITIONED start (SI p. 17; strains re-zeroed at the first load, grip strain %.3f, %.3g N): nu = %s%s' % (
+                egg[j0], Ft[j0], ('%.3f' % fp[0]) if fp else 'none', (' from %d points, strain %.3f to %.3f' % (fp[1], *fp[2])) if fp else ''))
+    summ['singal_preconditioned'] = sgp
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
     cl = None; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])

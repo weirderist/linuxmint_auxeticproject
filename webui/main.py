@@ -377,11 +377,11 @@ def simulate(rid: str, b: SimBody):
     return {"started": rid, "shell": sid, "stitches": n}
 
 class StretchBody(BaseModel):
-    """Induce force to break (K 2026-12-13): the stretch test of the relaxed fold to the first yarn break, per direction, where the user chooses."""
+    """Uniaxial Test (K 2026-12-13, renamed S8 19 Dec; was 'Induce force to break'): the stretch test of the relaxed fold to the first yarn break, per direction, where the user chooses."""
     model_config = ConfigDict(allow_inf_nan=False, extra="ignore")
     where: str = Field("kaggle_cpu", pattern="^(thinkpad|kaggle_cpu|kaggle_gpu)$")          # S6 2026-12-17: Kaggle only
     directions: str = Field("wale,course", pattern="^(wale|course)(,(wale|course))?$")
-    clamp_flat: int = Field(10, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")
+    clamp_flat: int = Field(0, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")          # K S8 19 Dec: default 0 = clamps held as folded, the production pull judged against Singal 2024 (REPORT_NOTES 6.63); 10 presses the ends flat
     probe_every: int = Field(0, ge=0, le=50, description="tangent probe (incremental nu_t and stiffness, with / without friction) at step 0 and every N-th step (stretch_test --probe-every; 0 = off)")
     grip: float = Field(2.0, ge=0.5, le=30.0, description="rows (wale pull) or columns (course pull) held in each jaw (stretch_test --grip); Liu 2010 1.4, Anas 2022 4 on a 24-row piece (REPORT_NOTES 6.24)")
 
@@ -410,6 +410,36 @@ def stretch(rid: str, b: StretchBody):
            "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--probe-every", str(b.probe_every), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)]
     _launch(rid, d, cmd)
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
+
+@app.post("/api/results/{rid}/poisson")
+def poisson(rid: str):
+    """Poisson's Ratio test (K S8 19 Dec): the fold (no pull) Poisson's ratios of the relaxed piece, from its geometry alone (scripts/tools/fold_poisson.py, 1-5 s on this PC, writes fold_poisson.json).
+    Not blocked by a simulation of ANOTHER result (the folder is only read); refused while THIS result is being simulated."""
+    d = _folder(rid)
+    if _alive(rid): raise HTTPException(409, "this result is being simulated: wait for it to finish")
+    if not all((d / f).exists() for f in ("relaxed_axis.csv", "fab_axis.csv", "meta.json")): raise HTTPException(422, "no folded fabric yet: press Simulate first")
+    try:
+        if str(SCRIPTS / "tools") not in sys.path: sys.path.insert(0, str(SCRIPTS / "tools"))
+        import fold_poisson
+        fold_poisson.run(str(d))
+        return _read_json(d / "fold_poisson.json")          # read back: NaN -> null, as the state endpoint does
+    except Exception as e: raise HTTPException(500, str(e))
+
+def _tests_view(d):
+    """Saved results of the two tests for the fabric details (K S8 19 Dec): the Poisson's Ratio fold test (fold_poisson.json) and the Uniaxial Test pulls (strain/<dir>/report_summary.json).
+    A missing or unreadable file skips its entry; never raises."""
+    uni = {}
+    for dr in ("wale", "course"):
+        try:
+            rs = _read_json(d / "strain" / dr / "report_summary.json")
+            if not isinstance(rs, dict): continue
+            sg = rs.get("strength") or {}; w = sg.get("width_nominal_mm"); n = lambda k: sg.get(k)          # N/cm: from the report, else force / width_nominal_mm * 10
+            cm = lambda k, f: sg.get(k) if sg.get(k) is not None else (sg[f] / w * 10 if sg.get(f) is not None and w else None)
+            uni[dr] = dict(finished=(_read_json(d / "strain" / dr / "stretch_summary.json") or {}).get("finished"), nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
+                           first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
+                           width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"))
+        except Exception: continue
+    return {"poisson": _read_json(d / "fold_poisson.json"), "uniaxial": uni}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -545,7 +575,7 @@ def state(rid: str):
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
             "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d),
-            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v]}
+            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v], "tests": _tests_view(d)}
 
 def _stretch_view(d):
     """The stretch test to the first yarn break (scripts/yarn_model/stretch_test.py + stretch_report.py, task 77 step 6; 2026-12-12): the three graphs against
