@@ -367,14 +367,16 @@ def main():
         if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
             Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
-            zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['dz'] = (zc.mean() - zc)/max(g.level_stages, 1)          # per-stage vertical shift of each clip towards the average clip height
+            zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['nlev'] = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))) if g.level_stages > 0 else 0          # S8 smoke 22:20: at most ONE yarn radius of height change per stage
+            Z['dz'] = (zc.mean() - zc)/max(Z['nlev'], 1)          # per-stage vertical shift of each clip towards the average clip height (the rolled 12 x 12 jersey: 2 stages of mm -> yarn 727 %, 159 breaks)
             Z['rows'].append(mkrow('relaxed', None, sv.energy_parts(sim, kc, g.E)['total'], None, None, 0)); saveb()
         if Z['torn'] is not None: print('already TORN at traverse %.3f mm: nothing to continue' % Z['torn']['s_mm'], flush=True); return
         for k in range(Z['lvl'], Z['nlev']):          # STAGE 1: LEVEL
             Q = getP()
             for (i_, _, _), dz_ in zip(clips, Z['dz']): Q[i_, 2] += dz_
-            setP(Q); E, conv, stl = solve(); Z['lvl'] = k + 1; checkpoint('biax_level', Z=Z); Q = getP()
-            print('level stage %d / %d: clip height spread now %.4f mm, E %.6g, converged %s, stalled %s, t %.0f s' % (k + 1, Z['nlev'], np.ptp([Q[i_, 2].mean() for i_, _, _ in clips]), E, conv, stl, time.time() - T0), flush=True)
+            zf = np.zeros((len(cm), 3), bool); zf[cm, 2] = True          # while levelling a clip holds only its HEIGHT (in-plane free: the edge unrolls as under a hand), fixed fully for the pull
+            setP(Q); E, conv, stl = solve(fx=zf.ravel()); Z['lvl'] = k + 1; checkpoint('biax_level', Z=Z); Q = getP()
+            print('level stage %d / %d: clip height spread now %.4f mm, largest yarn strain %.2f %%, E %.6g, converged %s, stalled %s, t %.0f s' % (k + 1, Z['nlev'], np.ptp([Q[i_, 2].mean() for i_, _, _ in clips]), 100*emax(), E, conv, stl, time.time() - T0), flush=True)
         if len(Z['rows']) < 2:          # step 0 = levelled
             E, conv, stl = solve(); F5 = fbiax(); Z['F'] = F5[0]; Z['rows'].append(mkrow(0, F5, E, conv, stl, 0)); Z['pk'] = dict(step=0, s_mm=0.0, eg=0.0, force_N=F5[0], work_J=0.0, work_kgfm=0.0); saveb(); save_axis(0.0, 'axis_biax'); checkpoint('biax_steps', Z=Z)
         while Z['s']/Lh < g.max_strain - 1e-12:          # STAGE 2: PULL
@@ -438,12 +440,13 @@ def main():
             Q = getP(); pt = float(rec['pitch_trans']); cl = []                # position), clipped where the fabric lies, every clip moved vertically to the AVERAGE clip height in --level-stages stages
             for idx in (nearv, farv):
                 b_ = np.floor((Pb[idx, tr] - Pb[idx, tr].min())/pt + 1e-9).astype(int); cl += [idx[b_ == v] for v in np.unique(b_)]
-            zc = np.array([Q[i_, 2].mean() for i_ in cl]); dz = (zc.mean() - zc)/g.level_stages; sp0 = float(np.ptp(zc))
-            for k_ in range(g.level_stages):
+            zc = np.array([Q[i_, 2].mean() for i_ in cl]); nst = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))); dz = (zc.mean() - zc)/nst; sp0 = float(np.ptp(zc))          # <= 1 R per stage
+            zf = np.zeros((len(near), 3), bool); zf[near | far, 2] = True          # levelling: the jaw clips hold only their height (in-plane free), then the jaws lock as before
+            for k_ in range(nst):
                 Q = getP()
                 for i_, d_ in zip(cl, dz): Q[i_, 2] += d_
-                setP(Q); El, cl_c, cl_s = solve(); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s' % (k_ + 1, g.level_stages, El, cl_c, cl_s), flush=True)
-            Q = getP(); rec['level'] = dict(stages=g.level_stages, clips=len(cl), clip_height_spread_mm=[sp0, float(np.ptp([Q[i_, 2].mean() for i_ in cl]))], rule="K S8: clips as the fabric lies, moved to the average clip height")
+                setP(Q); El, cl_c, cl_s = solve(fx=zf.ravel()); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s, largest yarn strain %.2f %%' % (k_ + 1, nst, El, cl_c, cl_s, 100*emax()), flush=True)
+            Q = getP(); rec['level'] = dict(stages=nst, clips=len(cl), clip_height_spread_mm=[sp0, float(np.ptp([Q[i_, 2].mean() for i_ in cl]))], rule="K S8: clips as the fabric lies, moved to the average clip height")
             print('jaw clips levelled: %d clips, height spread %.3f -> %.3f mm' % (len(cl), *rec['level']['clip_height_spread_mm']), flush=True); checkpoint('settle', tries=0, c0=False, s0=False, E0=None)
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if (S and S['phase'] == 'settle') else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
         while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
