@@ -1,4 +1,5 @@
 pattern,folder,direction,ne,cpi,wpi,tpi,grip_strain_at_break,force_at_break_N,nu_singal,steps,converged_steps,width_nominal_mm,force_at_break_N_per_cm,peak_force_N,peak_force_N_per_cm,grip_strain_at_peak,torn_at_grip_strain,first_break_at_jaw,first_gauge_break_N,first_gauge_break_N_per_cm,note
+anas,pb-t-anas-24-bar-course,course,10,22,16,10.12,1.99,38.37,0.3529,52,28,27.71,,,,,,,,,
 garter,pb-t-garter-12-course,course,10,22,16,10.12,1.908,23.41,0.2618,94,55,13.85,16.91,46.56,33.6,2.1,2.33,False,23.41,16.9,
 garter,pb-t-garter-12-wale,wale,10,22,16,10.12,1.173,86.44,0.1034,116,92,19.05,45.37,86.43,45.37,1.173,1.7,True,71.46,37.51,
 garter,pb-t-garter-12-wale-nt,wale,10,22,16,10.12,1.572,54.91,0.02958,87,46,19.05,28.82,54.91,28.82,1.572,1.59,False,54.91,28.82,"no selvedge turn yarns (--no-turns, cut sides); "
