@@ -105,11 +105,11 @@ def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER):
 def jaw_capture(P, clips, free, depth):
     """S8 20 Dec (smoke 5: the clips held only the edge yarn, the core of a rolled edge, and the pull dragged it through the roll's own outer layers: contact energy 0.1 -> 180, 1.9 kN):
     a clip closed on the fabric where it lies grips EVERY layer in its jaw. Jaw of a clip = its points' extent along the side (world) x from the fabric's outermost point in that strip inward by
-    `depth` (and as far inward of the clip's innermost point as the outermost point lies outward of it: a roll wound round the edge) (one stitch pitch, UNSOURCED numerical choice), all heights. Returns, per clip, the indices of the FREE points (mask `free`) inside its jaw (each point to the first clip that takes it)."""
+    `depth` (and at least to the clip's own innermost point) (one stitch pitch, UNSOURCED numerical choice), all heights. Returns, per clip, the indices of the FREE points (mask `free`) inside its jaw (each point to the first clip that takes it)."""
     out, took = [], ~free.copy()
     for i, side, _ in clips:
         t, n = (0, 1) if side in ('bottom', 'top') else (1, 0); sg = -1.0 if side in ('bottom', 'left') else 1.0          # tangent / normal world axes; sg = outward sign along the normal
-        u = sg*P[:, n]; lo, hi = P[i, t].min(), P[i, t].max(); st = (P[:, t] >= lo) & (P[:, t] <= hi); o = u[st].max(); inner = min(2*u[i].min() - o, o - depth)          # o = the fabric's outermost point in the strip (a roll's outer wrap); a roll is wound round its core (the edge yarn), so it reaches as far inward of the core as outward
+        u = sg*P[:, n]; lo, hi = P[i, t].min(), P[i, t].max(); st = (P[:, t] >= lo) & (P[:, t] <= hi); o = u[st].max(); inner = min(u[i].min(), o - depth)          # o = the fabric's outermost point in the strip (a roll's outer wrap); jaw one pitch deep from it, at least to the clip's own points (smoke 6: reaching as far inward of the core as outward took 2992 of 4860 points of the rolled 12 x 12 and tore it)
         j = np.flatnonzero(~took & st & (u >= inner)); took[j] = True; out.append(j)
     return out
 
