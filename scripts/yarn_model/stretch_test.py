@@ -245,7 +245,7 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns))          # a resume must match (checkpoints)
+    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages))          # a resume must match (checkpoints)
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -328,7 +328,7 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
-        sc = dict({'clamp_flat': 0, 'no_turns': False}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
+        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
         if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
         g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
@@ -434,6 +434,17 @@ def main():
             rec.update(grip_lo=lo, grip_hi=hi); rec['clamp_flat'] = dict(stages=g.clamp_flat, solves=k, rounds_each=g.jaw_rounds or g.settle, rule='jaw plates: close from the folded height towards one as-knit layer, points beyond a plate held on it in z, all else free; stop at resistance; then all coordinates locked (no slip)', closed_fraction=t, stopped_at_resistance=stopped is not None, gap_final_mm=gf, gap_one_layer_mm=[j_[3] for j_ in J], layers=[(a_/b_ if b_ > 0 else None) for a_, b_ in zip(gf, [j_[3] for j_ in J])],
                                      jaw_width_folded_mm=w0, jaw_width_closed_mm=w1, jaw_width_built_mm=wb)
             print('jaws closed: gripped width %s mm (folded %s, as knitted %s); gauge %.3f mm' % (['%.2f' % v for v in w1], ['%.2f' % v for v in w0], ['%.2f' % v for v in wb], hi - lo), flush=True)
+        if S is None and g.level_stages > 0 and g.clamp_flat == 0:          # S8 19 Dec (K): CLIP JAWS as in the biaxial test: each jaw's points in clips of one stitch across (material transverse
+            Q = getP(); pt = float(rec['pitch_trans']); cl = []                # position), clipped where the fabric lies, every clip moved vertically to the AVERAGE clip height in --level-stages stages
+            for idx in (nearv, farv):
+                b_ = np.floor((Pb[idx, tr] - Pb[idx, tr].min())/pt + 1e-9).astype(int); cl += [idx[b_ == v] for v in np.unique(b_)]
+            zc = np.array([Q[i_, 2].mean() for i_ in cl]); dz = (zc.mean() - zc)/g.level_stages; sp0 = float(np.ptp(zc))
+            for k_ in range(g.level_stages):
+                Q = getP()
+                for i_, d_ in zip(cl, dz): Q[i_, 2] += d_
+                setP(Q); El, cl_c, cl_s = solve(); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s' % (k_ + 1, g.level_stages, El, cl_c, cl_s), flush=True)
+            Q = getP(); rec['level'] = dict(stages=g.level_stages, clips=len(cl), clip_height_spread_mm=[sp0, float(np.ptp([Q[i_, 2].mean() for i_ in cl]))], rule="K S8: clips as the fabric lies, moved to the average clip height")
+            print('jaw clips levelled: %d clips, height spread %.3f -> %.3f mm' % (len(cl), *rec['level']['clip_height_spread_mm']), flush=True); checkpoint('settle', tries=0, c0=False, s0=False, E0=None)
         tries, c0, s0, E0 = (S['tries'], S.get('c0', False), S.get('s0', False), S.get('E0')) if (S and S['phase'] == 'settle') else (0, False, False, None)          # c0 / E0 kept (review 2026-12-11)
         while tries < g.settle_tries and not (c0 or s0):          # settled = strictly converged or stalled (the fold was already settled; 2026-12-11: before, only strict convergence ended it, ~60 h on the strip)
             E0, c0, s0 = solve(g.settle); tries += 1; checkpoint('settle', tries=tries, c0=c0, s0=s0, E0=E0)
