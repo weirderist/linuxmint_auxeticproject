@@ -379,6 +379,9 @@ def parse(argv):
     A('--tpi', type=float, default=0.0, help='yarn twist, turns per inch: sets the free yarn radius (soft-phase cap) from Neckar\'s packing density (yarn_defaults.outer_cap); 0 = unknown, cap OUTER_MAX_R')
     A('--outer-k', choices=('modulus', 'tension'), default='modulus', help='soft-phase stiffness: modulus = the measured transverse compression modulus of cotton ring yarn (yarn_defaults.YARN_EC, El Messiry & Eltahan 2023; mm builds); tension = a fully pressed crossing pushes with the knitting tension (UNSOURCED, folds before 2026-12-09)'); A('--outer-stiff', type=float, default=0.0, help='soft-phase contact stiffness, x EA/R^3 (length-weighted energy); 0 = from the knitting tension: a crossing fully pressed to 2R pushes with the tension T, so taut yarn squeezes the bulky layer and loops close (UNSOURCED rule; Sperl fits it)')
     A('--settle-rounds', type=int, default=0, help='final relaxation: the first N outer rounds are elastic only (no plastic set, no creep) so the knitting tension is kept while the yarn settles; the set and creep then act in the remaining rounds (UNSOURCED; 0 = from the first round, as before)')
+    A('--outer-accel', type=int, default=0, help='ghost 2026-12-19, opt-in (0 = off, default): Anderson acceleration of the outer round map of the final relaxation with memory M (relax_state.Anderson; Walker & Ni 2011) with the safeguards adaptive cap and residual-growth restart (= env AUX_AA=M AUX_AA_ADAPT=1 AUX_AA_GROW=2)')
+    A('--settle-at-stall', action='store_true', help='ghost 2026-12-19, opt-in: the elastic settling (--settle-rounds) also ends when the final relaxation stalls, so a run that settles before round N still gets the plastic set (= env AUX_SETTLE_STALL=1)')
+    A('--pn-lazy', type=int, default=0, help='ghost 2026-12-19, opt-in (0 = off, default): pn reuses its factorised Hessian for up to K Newton steps across passes (lazy Hessian, Doikov, Chayti & Jaggi 2023); the exact-Hessian PCG corrects it (= env PN_LAZY=K)')
     A('--spacing-tol', type=float, default=YD.LOOP_SPACING_TOL, help='loop shape limit on the distance between neighbouring loop centres (0 = none)')
     A('--fold-to', type=float, default=1.0, help='stop the fold at this share of the shell path (with --rules the rules choose instead)'); A('--final-solver', choices=['lbfgs', 'fire', 'tr', 'pn'], default=None, help='solver for the final relaxation only (default: --solver). Ghost 2026-12-18: L-BFGS stages + pn final rounds in one job, instead of 20 capped L-BFGS rounds and a pn resume'); A('--solver', choices=['lbfgs', 'fire', 'tr', 'pn'], default='lbfgs', help='fire for a Kaggle GPU; pn = projected Newton (pn_solver.py, CPU)'); A('--fire-stage-steps', type=int, default=1000, help='FIRE step cap per solve during the stages (UNSOURCED)')
     A('--friction-law', choices=['sqrt', 'ipc'], default=None, help='Coulomb smoothing (relax_solver.FRICTION_LAW; ghost 2026-12-16; unset = env AUX_FRICTION_LAW or sqrt): sqrt = as before; ipc = Li et al. 2020 f1, full mu Fn from the drag lag eps on (no re-slide creep)')
@@ -507,6 +510,10 @@ def run_fold(g, out, sh, meta):
     except Exception as e_: loop_id = None; print('note: loop identity not available (%s): loop spacing measured on the W x C cell grid' % e_, flush=True)
     sv.set_spacing(sp_layout if g.spacing_tol else None, g.spacing_tol, YD.SPACING_STIFF*EA)
     if sv.SPACING is None: print('note: the loop-spacing limit is OFF (default since 2026-12-10): spacing is measured and reported, not forced', flush=True)
+    if g.outer_accel: rs.AA_M = int(g.outer_accel); rs.AA_ADAPT = True; rs.AA_GROW = rs.AA_GROW or 2.0; print('outer acceleration: Anderson, memory %d (adaptive cap %.2f R, restart when the own displacement grows > %.1f x)' % (rs.AA_M, rs.AA_CAP, rs.AA_GROW), flush=True)          # ghost 2026-12-19
+    if g.settle_at_stall: os.environ['AUX_SETTLE_STALL'] = '1'
+    if g.pn_lazy:          # ghost 2026-12-19
+        import pn_solver; pn_solver.LAZY = int(g.pn_lazy); print('pn: lazy Hessian, factor reused for up to %d Newton steps' % pn_solver.LAZY, flush=True)
     sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside); sv.FIRE_MAXIT = g.fire_stage_steps          # FIRE ignores maxiter: the stages get their own step cap
     sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
     d0 = ctx.min_distance()
@@ -580,6 +587,16 @@ def run_fold(g, out, sh, meta):
             elif nround[0] <= g.settle_rounds: print('   settling: no plastic set, no creep yet', flush=True)
             if co is not None: sv.set_corot(s, np.vstack([y.X for y in s.yarns]), ctx.P0, co[1], co[0])          # review 2026-12-10: kb0 in the frame of the END positions, so the logged energy, the checkpoint and stretch_test's reference agree with X (the next round recomputes the same)
         energy = lambda s: sv.energy_parts(s, g.k_contact, g.E)['total']
+        if os.environ.get('AUX_SETTLE_STALL') == '1' and g.settle_rounds and (g.yield_strain or a_creep):          # ghost 2026-12-19 opt-in: the elastic settling ends when it STALLS (or at
+            def on_settle(k):          # --settle-rounds, as before), so a faster solver does not skip the plastic set by settling before round N
+                if nround[0] > g.settle_rounds: return False
+                print('   settled elastically at round %d (stall rule): the plastic set starts now (instead of after round %d)' % (k + 1, g.settle_rounds), flush=True); nround[0] = g.settle_rounds; return True
+            sim.on_settle = on_settle
+        if os.environ.get('AUX_SETTLE_E') and g.settle_rounds and (g.yield_strain or a_creep):          # ghost 2026-12-19 DIAGNOSTIC (equal-energy comparisons): the plastic set starts once E <= AUX_SETTLE_E
+            _or = on_round; eS = float(os.environ['AUX_SETTLE_E'])
+            def on_round(k, E, dmax):
+                _or(k, E, dmax)
+                if nround[0] <= g.settle_rounds and E <= eS: print('   ghost diagnostic: E %.8g <= AUX_SETTLE_E: the plastic set starts now (round %d)' % (E, k + 1), flush=True); nround[0] = g.settle_rounds
         rs.run(sim, relax_final, energy, on_round, k0=(k0 if phase == 'final' else 0)); status = sim.state.value
     dmin_f = ctx.min_distance(); e1 = sv.energy_parts(sim, g.k_contact, g.E); dv = sv.shell_deviation(sim)
     after = measure_state(ctx.flatX, [y.X for y in sim.yarns], [y.l0 for y in sim.yarns], sh, ctx.cell, ctx.uniq)

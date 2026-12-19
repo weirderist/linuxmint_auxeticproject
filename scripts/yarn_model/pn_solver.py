@@ -42,6 +42,10 @@ PN_LAM_MAX = 1e6      # give up the pass beyond this damping (the direction is t
 VERBOSE = False       # print one line per pass (timings); set by the benchmark / --verbose drivers
 for _k, _f in (('PN_PCG', int), ('PN_LAM0', float), ('PN_BOX_ITS', int), ('PN_PROJ', lambda v: v == '1'), ('VERBOSE', lambda v: v == '1')):          # benchmark overrides: env PN_PCG=.. etc.
     if os.environ.get(_k if _k != 'VERBOSE' else 'PN_VERBOSE') is not None: globals()[_k] = _f(os.environ[_k if _k != 'VERBOSE' else 'PN_VERBOSE'])
+LAZY = int(os.environ.get('PN_LAZY', '0') or 0)          # ghost 2026-12-19 (opt-in, default 0 = off): reuse the factorised H~ for up to LAZY Newton steps, ACROSS passes (lazy Hessian,
+                      # Doikov, Chayti & Jaggi 2023, ICML); the exact-Hessian PCG corrects the stale preconditioner; a failed line search refreshes it
+LAZY_PCG = int(os.environ.get('PN_LAZY_PCG', '0') or 0)  # PCG steps with a reused factor (0 = PN_PCG)
+_LZ = dict(lu=None, n=-1, age=0, lam=0.0)
 STATS = []            # per pass: dict(its, conv, bound, t_asm, t_fac, t_pcg, t_ls, n_e) for benchmarks (cleared by the caller)
 
 _I3 = np.eye(3)
@@ -190,18 +194,23 @@ def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=Fal
         if np.abs(g[fa]).max(initial=0.0) < gtol: msg = 'converged' if not act.any() else 'box minimum'; break
         def hv(w):
             ww = np.zeros(len(x)); ww[fi] = w; return np.asarray(F['hvp'](jnp.asarray(x), jnp.asarray(ww), *ja), float)[fi]
-        t0 = time.time(); H = assemble(x, args)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0
-        gf = g[fi]; ok = False
+        stale = bool(LAZY and _LZ['lu'] is not None and _LZ['n'] == len(fi) and _LZ['age'] < LAZY)          # ghost 2026-12-19 lazy Hessian
+        if not stale:
+            t0 = time.time(); H = assemble(x, args)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0
+        gf = g[fi]; ok = False; npcg = (LAZY_PCG or PN_PCG) if stale else PN_PCG
         while lam <= PN_LAM_MAX:
             t0 = time.time()
-            try: lu = spla.splu((H + sp.diags(lam*D)).tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0.0, options=dict(SymmetricMode=True))
-            except RuntimeError: lam *= 10.0; st['t_fac'] += time.time() - t0; continue
+            if stale: lu = _LZ['lu']; _LZ['age'] += 1; st['reuse'] = st.get('reuse', 0) + 1
+            else:
+                try: lu = spla.splu((H + sp.diags(lam*D)).tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0.0, options=dict(SymmetricMode=True))
+                except RuntimeError: lam *= 10.0; st['t_fac'] += time.time() - t0; continue
+                if LAZY: _LZ.update(lu=lu, n=len(fi), age=0, lam=lam)
             st['t_fac'] += time.time() - t0; t0 = time.time()
             # preconditioned CG on the exact Hessian (Steihaug-type: stop at negative curvature, keep the last descent iterate)
             r = -gf; z = lu.solve(r); p = z.copy(); d = z; rz = r @ z
-            if PN_PCG > 0:
+            if npcg > 0:
                 d = np.zeros_like(gf)
-                for k in range(PN_PCG):
+                for k in range(npcg):
                     Hp = hv(p); pHp = p @ Hp
                     if pHp <= 0:
                         if k == 0: d = z
@@ -225,6 +234,8 @@ def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=Fal
                 a *= 0.5
             st['t_ls'] += time.time() - t0
             if ok: break
+            if stale:          # the reused factor gave no descent step: refresh it (assemble + factor at x) and retry before damping
+                stale = False; _LZ['lu'] = None; t0 = time.time(); H = assemble(x, args)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0; npcg = PN_PCG; continue
             lam *= 10.0
         st['its'] = it + 1
         if not ok: msg = 'line search failed (lam %.1e)' % lam; break

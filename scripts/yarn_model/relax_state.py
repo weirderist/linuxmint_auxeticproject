@@ -206,18 +206,69 @@ def release(sim):
     for y in sim.yarns: y.pinned[:] = False                                   # rigid locks dropped
     sim.contacts = build_contacts(sim); sim.to(S.RELEASED, '%d contacts' % len(sim.contacts))
 
+AA_M = int(os.environ.get('AUX_AA', '0') or 0)          # ghost 2026-12-19 (opt-in, default 0 = off): Anderson acceleration of the outer round map, memory m
+AA_CAP = float(os.environ.get('AUX_AA_CAP', '0.25'))    # largest extrapolation of any coordinate beyond the round's own result, x R (contact skin 0.29 R)
+AA_START = int(os.environ.get('AUX_AA_START', '0'))     # first round (k) at which the acceleration may act
+AA_ADAPT = os.environ.get('AUX_AA_ADAPT', '') == '1'          # ghost 2026-12-19: adaptive cap (trust radius): x0.5 after an energy rise, x1.5 (up to AA_CAP) after an accepted accelerated round
+AA_BEAT = int(os.environ.get('AUX_AA_BEAT', '0') or 0)          # ghost 2026-12-19: > 0 = an accelerated round must lower E at least as much as the last plain round, else restart and run this many plain rounds (near an instability the plain creep accelerates; AA, a root finder, would hover at the unstable equilibrium)
+AA_GMAX = float(os.environ.get('AUX_AA_GMAX', '0') or 0)          # ghost 2026-12-19: > 0 = skip the jump (history kept) when sum|gamma| exceeds it (an ill-conditioned extrapolation; a crude form of Scieur, d'Aspremont & Bach 2016's regularisation)
+AA_GROW = float(os.environ.get('AUX_AA_GROW', '0') or 0)          # ghost 2026-12-19: > 0 = restart when the round's own displacement |g(x) - x| grew by more than this factor over the last round's (the map turned expansive, e.g. a snap: plain rounds carry it through)
+AA_TOL = float(os.environ.get('AUX_AA_TOL', '0'))       # relative energy rise tolerated after an accelerated round before the history restarts (lagged friction / corotation wobble ~1e-7)
+class Anderson:
+    """Anderson acceleration (Walker & Ni 2011, SIAM J. Numer. Anal. 49(4) 1715, type II, no damping) of the fixed-point map x -> g(x) = one outer round
+    (friction anchors dragged from x, corotation, converged solve). The tail of a relaxation is this map creeping ~eps per round; AA extrapolates over the
+    last m rounds. Fixed points are those of the plain map. Safeguards (ghost choices, UNSOURCED numerics): the extrapolation beyond g(x) is capped per
+    coordinate (AA_CAP x R, inside the contact skin, no pass-through possible); an energy rise after an accelerated round restarts the history
+    (Peng et al. 2018, ACM TOG 37(4) 42: fall back to the plain step when the merit rises)."""
+    def __init__(self, m): self.m = m; self.G = []; self.F = []
+    def reset(self): self.G.clear(); self.F.clear()
+    def step(self, x_in, x_out):
+        g = np.asarray(x_out, float).ravel(); f = g - np.asarray(x_in, float).ravel(); self.G.append(g.copy()); self.F.append(f)
+        if len(self.F) > self.m + 1: self.G.pop(0); self.F.pop(0)
+        if len(self.F) < 2: return None, 0.0
+        dF = np.stack([b - a for a, b in zip(self.F[:-1], self.F[1:])], 1); dG = np.stack([b - a for a, b in zip(self.G[:-1], self.G[1:])], 1)
+        gam = np.linalg.lstsq(dF, f, rcond=1e-10)[0]; return g - dG @ gam, float(np.abs(gam).sum())
+
 def run(sim, relax_fn, energy_fn, on_round=None, k0=0):
     """relax_fn(sim) -> None minimises positions at fixed l0 (e.g. L-BFGS-B on the DER + contact energy); energy_fn(sim) -> float."""
     p = sim.params; sim.to(S.RELAXING, 'outer loop start'); E_prev = None; X_prev = None; calm = 0; strict = 0
+    aa = Anderson(AA_M) if AA_M > 0 else None; jumped = False; n_rej = 0; capf = 1.0; dE_pl = None; cool = 0; f_last = None          # ghost 2026-12-19 opt-in AUX_AA (capf: adaptive cap factor; dE_pl: last plain round's energy drop)
     for k in range(k0, p.outer_max):
+        X_in = np.vstack([y.X for y in sim.yarns]) if aa is not None else None
         relax_fn(sim); X_now = np.vstack([y.X for y in sim.yarns])            # positions only change inside relax_fn
-        dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now; sim.last_move = dx          # ghost 2026-12-18: logged by the drivers (the stall rule's move test)
+        dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now; sim.last_move = dx = (float(np.abs(X_now - X_in).max()) if aa is not None and X_in.shape == X_now.shape else dx)          # ghost 2026-12-19: with AUX_AA the move test uses the solve's own displacement (the extrapolation is not creep); ghost 2026-12-18: logged by the drivers (the stall rule's move test)
         sim.round_index = k; sim.contacts = build_contacts(sim); dmax = migrate(sim, getattr(sim, 'slip_stats', None)) if getattr(p, 'capstan_slip', True) else 0.0; E = energy_fn(sim); sim.energy_log.append(dict(iter=k, E=E, max_dl0=dmax, max_dx=dx)); on_round and on_round(k, E, dmax)
         if not np.isfinite(E): return sim.to(S.FAILED, 'non-finite energy')
+        if os.environ.get('AUX_STOP_E') and E <= float(os.environ['AUX_STOP_E']): return sim.to(S.SETTLED, 'ghost diagnostic stop: E %.8g <= AUX_STOP_E' % E)          # ghost 2026-12-18: equal-energy comparisons only (default off)
         strict = strict + 1 if (dmax < p.tol_len and E_prev is not None and abs(E - E_prev) < p.tol_energy*max(1.0, abs(E))) else 0          # ghost 2026-12-18: for stall_rounds
+        if not p.creep_tau and strict >= max(1, p.stall_rounds) and getattr(sim, 'on_settle', None) and sim.on_settle(k): strict = calm = 0; aa and aa.reset(); E_prev = E; continue          # ghost 2026-12-19 opt-in: the driver starts its next phase instead of stopping
         if not p.creep_tau and strict >= max(1, p.stall_rounds): return sim.to(S.SETTLED, 'iter %d' % k)          # rounds in a row (one quiet round of a wobbling energy stopped a garter moving 0.034 R / round)
         calm = calm + 1 if (p.stall_tol > 0 and E_prev is not None and dx is not None and abs(E - E_prev) < p.stall_tol*max(abs(E), 1e-30) and dmax < p.tol_len and dx < p.stall_move*sim.R) else 0
+        if not p.creep_tau and calm >= p.stall_rounds and getattr(sim, 'on_settle', None) and sim.on_settle(k): strict = calm = 0; aa and aa.reset(); E_prev = E; continue
         if not p.creep_tau and calm >= p.stall_rounds: return sim.to(S.SETTLED, 'stalled at iter %d (not strict convergence): energy change < %g, rest-length change < %g, movement < %g R, for %d rounds' % (k, p.stall_tol, p.tol_len, p.stall_move, calm))
+        if aa is not None and k >= AA_START:          # ghost 2026-12-19: the next round starts from the Anderson point instead of X_now
+            f_now = float(np.abs(X_now - X_in).max()) if X_in.shape == X_now.shape else None
+            if X_in.shape != X_now.shape or dmax > 0 or not getattr(sim, 'last_converged', True): aa.reset(); jumped = False          # other vertex set, rest lengths changed, or a box-limited (unconverged) round: not the creep map
+            elif jumped and AA_BEAT and E_prev is not None and dE_pl is not None and (E_prev - E) < dE_pl and E <= E_prev + AA_TOL*abs(E_prev):
+                aa.reset(); jumped = False; n_rej += 1; cool = AA_BEAT; capf = max(capf*0.5, 0.01) if AA_ADAPT else capf
+                print('   aa: accelerated round lowered E by %.3g < last plain round %.3g: history restarted, %d plain rounds (%d)' % (E_prev - E, dE_pl, cool, n_rej), flush=True)
+            elif AA_GROW and f_last is not None and float(np.abs(X_now - X_in).max()) > AA_GROW*f_last:
+                f_last = float(np.abs(X_now - X_in).max()); aa.reset(); jumped = False; cool = max(cool, 3); print('   aa: own displacement grew to %.3g R (> %.2f x the last): history restarted, 3 plain rounds' % (f_last/sim.R, AA_GROW), flush=True)
+            elif cool > 0: cool -= 1; aa.reset(); jumped = False; dE_pl = (E_prev - E) if E_prev is not None else None
+            elif jumped and E_prev is not None and E > E_prev + AA_TOL*abs(E_prev): aa.reset(); jumped = False; n_rej += 1; cool = AA_BEAT; capf = max(capf*0.5, 0.01) if AA_ADAPT else capf; print('   aa: energy rose after an accelerated round (%.8g -> %.8g): history restarted (%d)' % (E_prev, E, n_rej), flush=True)
+            else:
+                if jumped and AA_ADAPT: capf = min(1.0, capf*1.5)          # the last accelerated round lowered the energy
+                if not jumped and E_prev is not None: dE_pl = E_prev - E          # this round was a plain one
+                xa, gs = aa.step(X_in, X_now); jumped = False
+                if xa is not None and AA_GMAX and gs > AA_GMAX: xa = None          # ill-conditioned: no jump this round, history kept
+                if xa is not None:
+                    c = xa.reshape(X_now.shape) - X_now; cm = float(np.abs(c).max()); cap = AA_CAP*capf*sim.R
+                    if cm > cap: c *= cap/cm
+                    if cm > 0:
+                        Xa = X_now + c; o = 0
+                        for y in sim.yarns: y.X = Xa[o:o+len(y.X)].copy(); o += len(y.X)
+                        jumped = True; print('   aa: m %d, extrapolation %.4g R%s, sum|gamma| %.3g' % (len(aa.F) - 1, min(cm, cap)/sim.R, ' (capped from %.3g R)' % (cm/sim.R) if cm > cap else '', gs), flush=True)
+            f_last = f_now
         E_prev = E; sim.to(S.RELAXING, 'iter %d E %.6g dl0 %.3g' % (k, E, dmax))
     if p.creep_tau: return sim.to(S.SETTLED, 'time horizon %g h reached' % p.hours)      # with creep the run is a fixed time, not a convergence test
     sim.to(S.FAILED, 'outer_max reached without settling')
