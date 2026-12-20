@@ -183,6 +183,17 @@ def singal_fit(eps_L, eps_T, force, F_cap):
     if m.sum() < 2 or np.ptp(L[m]) < 1e-12: return None
     return float(-np.polyfit(L[m], T[m], 1)[0]), int(m.sum()), (float(L[m].min()), float(L[m].max()))
 
+def work_nu(eps_L, eps_T, force, upto_frac=1.0):
+    """K S8 20 Dec OVERALL AUXETICITY of a UNIAXIAL pull, derivative-free (ghost G 20 Dec): with dW = F d eps_L and the tangent nu_t = -d eps_T / d eps_L,
+    nu_W = (1 / W) integral nu_t dW = - integral F d eps_T / integral F d eps_L EXACTLY (trapezoids on the logged points: no tangent, no smoothing; at constant F it is
+    the end secant, for a linear sheet it is nu). upto_frac < 1 keeps only the segments whose cumulative work is <= upto_frac x the total (robustness to the near-break
+    steps, where the force, and so the weight, is largest). Returns (nu_W, work integral in N x strain) or (None, 0.0)."""
+    L, T, F = (np.asarray(v, float) for v in (eps_L, eps_T, force)); m = np.isfinite(L) & np.isfinite(T) & np.isfinite(F); L, T, F = L[m], T[m], F[m]
+    if len(L) < 2: return None, 0.0
+    Fm = 0.5*(F[1:] + F[:-1]); wx, wy = Fm*np.diff(L), Fm*np.diff(T); cw = np.cumsum(wx)
+    k = cw <= upto_frac*cw[-1] + 1e-15 if upto_frac < 1 else np.ones(len(wx), bool)
+    W = float(wx[k].sum()); return (-float(wy[k].sum())/W, W) if W > 0 else (None, 0.0)
+
 def singal_widths(f, files, ax, tr, nb=12):
     """Narrowest-waist width (mm) of every saved step: min over the bands of waist_profile whose centre lies in SINGAL_BAND_RANGE. Material coordinates from
     material_coords.csv, else from the fab_axis.csv fallback. Returns ({grip strain: width}, None) or (None, reason)."""
@@ -404,6 +415,10 @@ def main():
         if j0 is not None:
             eLp = (1.0 + egg)/(1.0 + egg[j0]) - 1.0; eTp = (1.0 + etw_all)/(1.0 + etw_all[j0]) - 1.0; fp = singal_fit(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], Fcap)
             sgp = dict(nu=fp[0] if fp else None, points=fp[1] if fp else 0, strain_range=list(fp[2]) if fp else None, first_load_grip_strain=float(egg[j0]), first_load_force_N=float(Ft[j0]))
+            nc_ = next((i for i in range(j0, b1) if Fcap and np.isfinite(Ft[i]) and Ft[i] > Fcap), b1)          # ghost G: K's work-weighted tangent nu on the same strains, three end points
+            sgp.update(nu_work_to_break=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1])[0], nu_work_no_last10=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], 0.9)[0], nu_work_to_cap=work_nu(eLp[j0:nc_], eTp[j0:nc_], Ft[j0:nc_])[0])
+            notes.append('OVERALL AUXETICITY, uniaxial (K S8 20 Dec: work-weighted mean tangent nu = - integral F d eps_T / integral F d eps_L, exact, no derivative; same strains): to the first break %s, without the last 10 %% of the work %s, to the force cap %s' % tuple(
+                ('%.3f' % sgp[k_]) if sgp[k_] is not None else 'none' for k_ in ('nu_work_to_break', 'nu_work_no_last10', 'nu_work_to_cap')))
             notes.append('Singal protocol, PRECONDITIONED start (SI p. 17; strains re-zeroed at the first load, grip strain %.3f, %.3g N): nu = %s%s' % (
                 egg[j0], Ft[j0], ('%.3f' % fp[0]) if fp else 'none', (' from %d points, strain %.3f to %.3f' % (fp[1], *fp[2])) if fp else ''))
     summ['singal_preconditioned'] = sgp

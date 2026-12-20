@@ -55,6 +55,35 @@ def knee(s, F):
     return best[1]
 
 
+def tare(rows, jsum=None):
+    """GHOST G 2026-12-20: TARE the jersey run as a zeroed dynamometer does (Singal 2024 SI p. 17; the uniaxial report's force_tared_N). The flat clipped
+    start (--biax-start built) is pre-stressed: it pushes OUT on the clips (local 12 x 12: step-0 force -1.05 / -1.27 N), so the logged work starts
+    NEGATIVE and the 'unfolding force' read from it is negative. F_t = F - F0, W_t = W - F0 s (F0 = the step-0 force, constant). Returns (rows, jsum, F0)."""
+    r0 = next((r for r in rows if str(r.get('step')) == '0'), None); F0 = _f(r0.get('force_N')) if r0 else None
+    if not F0: return rows, jsum, 0.0
+    # per axis when the run logs per-axis side moves (S8 c26713e equal-tension drive: s_x_mm, s_y_mm differ): W_t = W - F0x s_x - F0y s_y with F0x / F0y the
+    # step-0 normal forces of the x sides (left + right) / y sides (bottom + top); the corner clips' cross components are left out (small; approximation)
+    f0 = [_f(r0.get(k)) for k in ('force_left_N', 'force_right_N', 'force_bottom_N', 'force_top_N')]
+    per_axis = None not in f0 and _f(r0.get('s_x_mm')) is not None
+    F0x, F0y = (f0[0] + f0[1], f0[2] + f0[3]) if per_axis else (None, None)
+    def w0(r):
+        if per_axis and _f(r.get('s_x_mm')) is not None and _f(r.get('s_y_mm')) is not None: return F0x*_f(r['s_x_mm']) + F0y*_f(r['s_y_mm'])
+        return F0*(_f(r.get('s_mm')) or 0.0)
+    out = []
+    for r in rows:
+        q = dict(r)
+        if _f(r.get('work_J')) is not None: q['work_J'] = _f(r['work_J']) - w0(r)/1000
+        if _f(r.get('force_N')) is not None: q['force_N'] = _f(r['force_N']) - F0
+        out.append(q)
+    if jsum and jsum.get('first_break'):
+        jsum = dict(jsum); fb = dict(jsum['first_break']); s_ = _f(fb.get('s_mm')) or 0.0
+        rb = next((r for r in rows if r.get('step') not in (None, '', 'relaxed') and (_f(r.get('breaks')) or 0)), None)          # the break row carries s_x / s_y
+        if _f(fb.get('work_J')) is not None: fb['work_J'] = _f(fb['work_J']) - (w0(rb) if (per_axis and rb is not None) else F0*s_)/1000
+        if _f(fb.get('force_N')) is not None: fb['force_N'] = _f(fb['force_N']) - F0
+        jsum['first_break'] = fb
+    return out, jsum, F0
+
+
 def boundary(rows):
     """Jersey unfolding end from its biaxial rows (steps >= 0, before the first break). Returns dict(s, frac, k, method, estimates)."""
     R = [r for r in rows if r.get('step') not in (None, '', 'relaxed') and not (_f(r.get('breaks')) or 0)]
@@ -114,6 +143,8 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
     ref = jsum.get('reference_built') or {}
     if not ref: info['notes'].append('jersey run has no reference_built (made before S8 22:00): cannot place the locked state'); return [], info
     Lb = {ax: at(R, k, t, 'L' + ax) for ax in ('x', 'y')}; Ab = at(R, k, t, 'A'); Wb = at(R, k, t, 'work_J')*1000; sb = B['s']
+    if not (Wb > 0 and sb > 0):          # GHOST G: a non-positive unfolding work (untared pre-stressed start, or a boundary at the first step) gives every pattern W_unf <= 0
+        info['notes'].append('jersey unfolding work to the boundary %.4g N mm over %.4g mm is not positive: no unfolding force to scale (tare the run; see tare())' % (Wb, sb)); return [], info
     lam = dict(x=Lb['x']/ref['Lx'], y=Lb['y']/ref['Ly'], A=Ab/ref['A'])
     e_unf = dict(x=lam['x']*fold['x']['baseline_mm']/fold['x']['folded_mm'] - 1, y=lam['y']*fold['y']['baseline_mm']/fold['y']['folded_mm'] - 1,
                  A=lam['A']*fold['area']['baseline_mm2']/fold['area']['folded_mm2'] - 1)
@@ -195,7 +226,9 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
 def run(d):
     fold = json.load(open(os.path.join(d, 'fold_poisson.json'))); m = json.load(open(os.path.join(d, 'meta.json'))); key = setting_key(m); c = os.path.join(CACHE, key)
     if not os.path.exists(os.path.join(c, 'biaxial_summary.json')): sys.exit('no cached jersey biaxial run for %s (data/jersey_biaxial/%s): run the jersey reference first' % (key, key))
-    rows, info = combine(fold, m, list(csv.DictReader(open(os.path.join(c, 'biaxial_curve.csv')))), json.load(open(os.path.join(c, 'biaxial_summary.json'))), json.load(open(os.path.join(c, 'meta.json'))))
+    jr, js, F0 = tare(list(csv.DictReader(open(os.path.join(c, 'biaxial_curve.csv')))), json.load(open(os.path.join(c, 'biaxial_summary.json'))))
+    rows, info = combine(fold, m, jr, js, json.load(open(os.path.join(c, 'meta.json'))))
+    if F0: info['notes'].append('jersey run TARED: step-0 clip force %.4g N subtracted (work W - F0 s), as a zeroed dynamometer' % F0)
     keys = ['phase', 'work_J', 'work_kgfm', 'nu_x', 'nu_y', 'nu_area', 'eps_x', 'eps_y', 'eps_A', 'force_N', 'nu_x_tangent', 'nu_y_tangent', 'nu_area_tangent']
     with open(os.path.join(d, 'two_phase.csv'), 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=keys, restval='', extrasaction='ignore'); w.writeheader(); w.writerows(rows)

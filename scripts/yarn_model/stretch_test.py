@@ -88,13 +88,15 @@ def cut_over(sim, limit):
 
 CLIP_COVER = 0.5          # S8 20 Dec: a clip grips the middle half of its stitch, the rest of the edge is free (smoke 4: clips covering the whole edge left no free yarn between neighbours, whose 7 deg direction difference broke 50 end segments in the first 0.25 mm). UNSOURCED numerical choice
 CLIP_DEPTH = 2.0          # S8 20 Dec: a clip holds the first 2 stitch pitches in from its side (MATERIAL coordinates, as the uniaxial production --grip 2): a rolled edge is made of those rows, so the clip holds the roll whole (smokes 5-7: a half-pitch clip dragged the roll core through its own wraps; a WORLD-position jaw on a curled piece took up to 5761 points and tore it). UNSOURCED numerical choice
-def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER, depth=CLIP_DEPTH):
+def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER, depth=CLIP_DEPTH, corner=0.0):
     """S8 19 Dec (K), BIAXIAL clips: the edge points (material x / y within half a pitch of a side; a corner point goes to the side it is nearer to, distance / pitch) grouped into clips of ONE stitch:
     points within `depth` pitches of a side; bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver); each clip keeps only the points in the middle `cover` of its bin (gaps of free fabric between clips). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
     pull straight out, the corners at 45 deg (bottom: th = 45 deg x (x_c - x_mid) / half width, d = (sin th, -cos th); top (sin, cos); left th from y, (-cos, sin); right (cos, sin))."""
     x, y = Bxy[:, 0], Bxy[:, 1]; d = np.c_[(y - ymin)/C, (ymax - y)/C, (x - xmin)/W, (xmax - x)/W]; side = d.argmin(1); edge = d.min(1) <= depth; out = []          # NaN rows (turn yarns) are never edge
     for k, name in enumerate(('bottom', 'top', 'left', 'right')):
         sel = np.flatnonzero(edge & (side == k)); t, lo, hi, p = (x, xmin, xmax, W) if k < 2 else (y, ymin, ymax, C)
+        if corner > 0:          # GHOST G 2026-12-20: a free CORNER square (corner x pitch from both perpendicular sides; cruciform-style, as membrane biaxial specimens leave the corners free, MSAJ/M-02): without it a yarn segment joins clips of two sides (6 + 4 one-vertex bridges on every 12 / 24 jersey) and breaks at the first 2 % step
+            sel = sel[(t[sel] - lo >= corner*p - 1e-9) & (hi - t[sel] >= corner*p - 1e-9)]
         b = np.minimum(np.floor((t[sel] - lo)/p + 1e-9).astype(int), max(int(round((hi - lo)/p)), 1) - 1)
         for v in np.unique(b):
             i = sel[b == v]; i = i[np.abs(t[i] - (lo + (v + 0.5)*p)) <= 0.5*cover*p + 1e-9] if cover < 1 else i          # free yarn between neighbouring clips
@@ -158,6 +160,9 @@ def main():
     A.add_argument('--biax-start', choices=('relaxed', 'built'), default='relaxed', help='biaxial: start from the relaxed piece (clips where it lies) or from the FLAT as-knitted piece with the clips fixed there and the interior relaxed (a rolled jersey: edges unrolled by hand before clipping; S8 20 Dec)')
     A.add_argument('--biax-control', choices=('tension', 'displacement'), default='tension', help='biaxial drive (S8 20 Dec, K): tension = equal edge tension on x and y each step (load ratio 1:1, MSAJ/M-02; tension_split, needs --biax-probe > 0), so an axis that has finished unfolding waits for the other; displacement = every side moves the same distance (runs before 20 Dec 16:00)')
     A.add_argument('--biax-probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
+    A.add_argument('--clip-corner', type=float, default=0.0, help='GHOST G: biaxial clips leave a free corner square of this many pitches (0 = off, the S8 set-up: 6 segments join clips of two sides and break at the first step)')
+    A.add_argument('--biax-probe-reset', action='store_true', help='GHOST G: restore the friction anchors and kb0 before EVERY probe solve (S8 restores them only after all four; -h then starts from the +h slip)')
+    A.add_argument('--biax-probe-diag', action='store_true', help='GHOST G diagnostic: at every biaxial state also probe with h/2, with the friction anchors reset before every probe solve, forward differences and mu 0 (columns *_c_h2, *_cr, *_fr, *_fr_h2, *_m0); changes no default')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
@@ -371,7 +376,7 @@ def main():
         sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import fold_poisson as FP          # folds still left each step (scripts/tools/fold_poisson.py)
         okc = cid >= 0; Bxy = np.where(okc[:, None], Pb[:, :2], np.nan); xb, yb = (float(np.nanmin(Bxy[:, 0])), float(np.nanmax(Bxy[:, 0]))), (float(np.nanmin(Bxy[:, 1])), float(np.nanmax(Bxy[:, 1])))
         Wp, Cp = float(st.get('W') or meta['W']), float(st.get('C') or meta['C']); SIDES = ('bottom', 'top', 'left', 'right'); xm, ym = 0.5*sum(xb), 0.5*sum(yb); Lh = 0.5*0.5*((xb[1] - xb[0]) + (yb[1] - yb[0]))          # half size = 0.5 x mean(x extent, y extent)
-        clips = clip_groups(Bxy, *xb, *yb, Wp, Cp); sd = np.full(len(cid), -1); Dpt = np.zeros((len(cid), 3))          # sd = side index of a clip point (-1 free), Dpt = its in-plane pull direction
+        clips = clip_groups(Bxy, *xb, *yb, Wp, Cp, corner=getattr(g, 'clip_corner', 0.0)); sd = np.full(len(cid), -1); Dpt = np.zeros((len(cid), 3))          # sd = side index of a clip point (-1 free), Dpt = its in-plane pull direction
         for i_, side_, d_ in clips: sd[i_] = SIDES.index(side_); Dpt[i_, :2] = d_
         cm = sd >= 0; fixed = np.repeat(cm, 3); nclip = {s_: sum(c_[1] == s_ for c_ in clips) for s_ in SIDES}          # every clip point is fixed in every solve
         gx = np.nan_to_num(np.c_[(Bxy[:, 0] - xm)/(0.5*(xb[1] - xb[0])), (Bxy[:, 1] - ym)/(0.5*(yb[1] - yb[0]))])          # start guess of a free point: its share of the traverse, from its material offset from the centre
@@ -404,6 +409,8 @@ def main():
                 for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
                     Fs = []
                     for sg_ in (1.0, -1.0):
+                        if getattr(g, 'biax_probe_reset', False):          # GHOST G: every probe solve starts from the base state's friction anchors / kb0 (no +h -> -h -> y history; REPORT_NOTES S8 09:20 'no history')
+                            for a2_, v2_ in keep.items(): setattr(sim, a2_, copy.deepcopy(v2_))
                         Q = Qs.copy(); Q[mv, :2] += sg_*hp*Nrm[mv, :2]; fm = np.zeros((len(cm), 3), bool); fm[cm, :] = True; fm[hd, a_] = False
                         setP(Q); solve(fx=fm.ravel())
                         if emax() > g.break_strain: raise RuntimeError('a yarn passed the break strain in the probe')
@@ -413,7 +420,35 @@ def main():
             except Exception as e_: print('probe failed: %r' % (e_,), flush=True); out = {}
             setP(Qs)
             for a_, v_ in keep.items(): setattr(sim, a_, v_)
+            if getattr(g, 'biax_probe_diag', False) and out: out.update(probe_diag(hp, Lc))
             return out
+        def probe_diag(hp, Lc):          # GHOST G 2026-12-20 DIAGNOSTIC (opt-in --biax-probe-diag; changes no default): the same state probed several ways to measure the friction part of the probe.
+            # variants: c_h2 = as probe() with h/2 (anchors carried through the 4 solves); cr = central +-h, every solve starts from the base state AND its friction anchors;
+            # fr / fr_h2 = forward (F(+h) - F(0)) / h from the base state (loading only: no friction reversal), h and h/2; m0 = cr with mu 0 in the probe solves (elastic part)
+            res = {}; Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; mu_keep = sim.params.mu
+            def restore():
+                setP(Qs)
+                for a_, v_ in keep.items(): setattr(sim, a_, copy.deepcopy(v_))
+            for name, h_, reset, fwd, mu0 in (('c_h2', 0.5*hp, False, False, False), ('cr', hp, True, False, False), ('fr', hp, True, True, False), ('fr_h2', 0.5*hp, True, True, False), ('m0', hp, True, False, True)):
+                t0 = time.time()
+                try:
+                    if mu0: sim.params.mu = 0.0
+                    restore(); F0 = fnorm() if fwd else None; D = [[0.0, 0.0], [0.0, 0.0]]
+                    for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
+                        Fs = []
+                        for sg_ in ((1.0,) if fwd else (1.0, -1.0)):
+                            if reset: restore()
+                            Q = Qs.copy(); Q[mv, :2] += sg_*h_*Nrm[mv, :2]; fm = np.zeros((len(cm), 3), bool); fm[cm, :] = True; fm[hd, a_] = False
+                            setP(Q); solve(fx=fm.ravel())
+                            if emax() > g.break_strain: raise RuntimeError('a yarn passed the break strain in the probe')
+                            Fs.append(fnorm())
+                        dF = (Fs[0] - F0)/h_ if fwd else (Fs[0] - Fs[1])/(2*h_); D[a_] = [0.5*(dF[2] + dF[3]), 0.5*(dF[0] + dF[1])]
+                    pc = probe_constants(D, *Lc); res.update({'%s_%s' % (k_, name): pc[k_] for k_ in ('pnu_xy', 'pnu_yx', 'pnu_area', 'Q11', 'Q21', 'Q12', 'Q22')})
+                    if fwd: res['F0_%s' % name] = [float(v) for v in F0]
+                except Exception as e_: print('probe_diag %s failed: %r' % (name, e_), flush=True)
+                finally: sim.params.mu = mu_keep; restore()
+                print('probe_diag %s: nu_xy %s nu_yx %s Q11 %s Q22 %s (%.0f s)' % (name, res.get('pnu_xy_' + name), res.get('pnu_yx_' + name), res.get('Q11_' + name), res.get('Q22_' + name), time.time() - t0), flush=True)
+            return res
         def mkrow(step, F5, E, conv, stl, nbs, **kw):          # one curve row: strains against the relaxed reference, folds left, phase, forces, work
             rx, ry = folds(); Q = getP(); m_ = biax_measure(Q, Bxy, xb, yb); r0 = Z['m_ref']; ex, ey, eA = m_['Lx']/r0['Lx'] - 1, m_['Ly']/r0['Ly'] - 1, m_['A']/r0['A'] - 1; F5 = F5 or [None]*5
             if rx is not None and ry is not None and np.isfinite([rx, ry]).all(): Z['phase'] = 'unfolding' if max(rx, ry) >= FP.FLOOR else 'after_unfolding'          # a failed measure keeps the last phase

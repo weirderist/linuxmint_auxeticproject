@@ -28,6 +28,19 @@ for nu in (0.42, -0.4):          # isotropic sheet E = 3: Q11 = E/(1-nu^2), Q12 
     q = 3/(1 - nu**2); c = probe_constants(D_of([[q, nu*q], [nu*q, q]], 20.0, 12.0), 20.0, 12.0)
     assert all(abs(c[k] - nu) < 1e-12 for k in ('pnu_xy', 'pnu_yx', 'pnu_area')) and abs(c['B_biax'] - 3/(1 - nu)) < 1e-12 and abs(c['E_x'] - 3) < 1e-12, (nu, c)
 c = probe_constants(D_of([[10.0, 2.0], [2.0, 5.0]], 8.0, 15.0), 8.0, 15.0); assert abs(c['pnu_xy'] - 0.4) < 1e-12 and abs(c['pnu_yx'] - 0.2) < 1e-12, c          # orthotropic: nu_xy = Q21/Q22, nu_yx = Q12/Q11
+# GHOST G 2026-12-20: free corner square. Courses = rows of a fine grid (4 points per pitch); without it, consecutive points of one course are held by clips
+# of two different sides at the corners (they cannot relax: the S8 set-up broke those segments at the first 2 % step); with corner = depth none are
+def bridges(cl_, B_, ny, nx):
+    sd_ = np.full(len(B_), -1)
+    for i_, s_, _ in cl_: sd_[i_] = ('bottom', 'top', 'left', 'right').index(s_)
+    S_ = sd_.reshape(ny, nx); a_, b_ = S_[:, :-1], S_[:, 1:]; one = (a_ >= 0) & (b_ >= 0) & (a_ != b_)
+    two = (S_[:, :-2] >= 0) & (S_[:, 1:-1] < 0) & (S_[:, 2:] >= 0) & (S_[:, :-2] != S_[:, 2:])
+    return int(one.sum()), int(two.sum())
+assert sum(bridges(clip_groups(Bq, 0, 24, 0, 24, 1.0, 1.0), Bq, 97, 97)) > 0, 'the S8 set-up has corner bridges (the case the corner square removes)'
+cc = clip_groups(Bq, 0, 24, 0, 24, 1.0, 1.0, corner=2.0); assert bridges(cc, Bq, 97, 97) == (0, 0), bridges(cc, Bq, 97, 97)
+for i_, s_, _ in cc:
+    t_ = Bq[i_, 0 if s_ in ('bottom', 'top') else 1]; assert t_.min() >= 2.0 - 1e-9 and t_.max() <= 22.0 + 1e-9, (s_, t_.min(), t_.max())          # no clip in a corner square
+assert len(cc) == 4*20, len(cc)          # 24 bins per side, 2 + 2 corner bins left free
 # equal-tension drive (tension_split, S8 20 Dec): after the predicted step the two edge tensions are equal; the larger move = ds; moves never negative
 def after(tx, ty, D, Lx, Ly, hx, hy): return tx + (D[0][0]*hx + D[1][0]*hy)/Ly, ty + (D[0][1]*hx + D[1][1]*hy)/Lx
 for tx, ty, D in ((0.10, 0.10, [[5.0, 1.0], [1.0, 5.0]]), (0.11, 0.10, [[5.0, 1.0], [1.0, 5.0]]), (0.10, 0.11, [[2.0, -0.5], [-0.5, 8.0]])):
