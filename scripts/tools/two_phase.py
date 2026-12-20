@@ -150,6 +150,10 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
         info['notes'].append('force at the first yarn break %.4g N (jersey %.4g N x perimeter ratio %.3f), work to it %.4g J' % (info['break']['force_N'], fb['force_N'], sF, info['break']['work_J']))
     for r in out: r['work_kgfm'] = r['work_J']/KGF
     info['notes'].append('jersey unfolding end by %s at traverse %.3f mm (estimates: %s)' % (B['method'], sb, json.dumps(B['estimates'], default=float)))
+    Wend = info.get('break', {}).get('work_J'); upto = [r for r in out if Wend is None or r['work_J'] <= Wend + 1e-15]          # K S8 20 Dec: work-weighted mean NPR from 0 to the first yarn break
+    info['nu_work_average'] = {n: FP.work_average([r['work_J'] for r in upto], [r.get(n) for r in upto])[0] for n in ('nu_x', 'nu_y', 'nu_area')}
+    info['unfolding_work_share'] = (W_unf/1000)/upto[-1]['work_J'] if upto and upto[-1]['work_J'] > 0 else None
+    info['notes'].append('work-weighted mean NPR (0 -> first break): %s; unfolding takes %s of that work' % ({k_: (None if v_ is None else round(v_, 3)) for k_, v_ in info['nu_work_average'].items()}, info['unfolding_work_share']))
     return out, info
 
 

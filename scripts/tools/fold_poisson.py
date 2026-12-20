@@ -90,6 +90,16 @@ def ratios(ex, ey, eA):
     return dict(nu_x=d(ey, ex), nu_y=d(ex, ey), nu_area=((1 - (1 + eA)/(1 + ep))/ep if ep >= FLOOR else None))
 
 
+def work_average(W, V):
+    """K S8 20 Dec: a curling fabric shows NPR while it unrolls, but cheaply; what counts is the WORK it takes. Work-weighted mean NPR = (integral of nu dW) / (work spanned):
+    trapezoids over consecutive points with both values known (gaps skipped). Returns (mean, work spanned) or (None, 0) when fewer than two usable points."""
+    num = den = 0.0
+    for (w0, v0), (w1, v1) in zip(zip(W, V), list(zip(W, V))[1:]):
+        if None in (w0, v0, w1, v1) or w1 <= w0: continue
+        num += 0.5*(v0 + v1)*(w1 - w0); den += w1 - w0
+    return (num/den, den) if den > 0 else (None, 0.0)
+
+
 def measure(G, Gb, px, py, sub=1):
     """All lengths (mm), areas (mm^2), strains and ratios. px / py: pattern repeats in stitches / courses; G / Gb carry sub samples per stitch.
     The full / folded excess of the FLAT BUILD (loop shape between samples, no fold) is divided out: eps = (S / F) / (S_b / F_b) - 1."""

@@ -9,4 +9,5 @@ FP._self_check()
 assert (FP.period([[1, 2], [1, 2]], 1), FP.period([[1, 2], [1, 2]], 0)) == (2, 1)          # 1 x 1 rib: repeat 2 stitches across, 1 course along
 assert (FP.period([[1, 1], [2, 2]], 1), FP.period([[1, 1], [2, 2]], 0)) == (1, 2)          # garter
 assert (FP.period([[1]], 1), FP.period([[1]], 0)) == (1, 1)                                # jersey
+m_, w_ = FP.work_average([0, 1, 3, None, 4], [-1.0, -1.0, 1.0, 5.0, 1.0]); assert w_ == 3 and abs(m_ - (-1*1 + 0*2)/3) < 1e-12, (m_, w_)          # work-weighted mean: cheap negative part, costly positive part
 print('PASS test_fold_poisson')
