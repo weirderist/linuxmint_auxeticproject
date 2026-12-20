@@ -69,7 +69,7 @@ def boundary(rows):
                 a = sh[k - 1] if (k > 1 and np.isfinite(sh[k - 1])) else 0.0; b = sh[k + 1] if (k + 1 < len(sh) and np.isfinite(sh[k + 1])) else sh[k]
                 phi = float(np.clip((sh[k] - a)/(b - a), 0, 1)) if b != a else 1.0
                 F0 = _f(R[k - 1].get('force_N')) or 0.0; dW = W[k] - W[k - 1]          # phi is a share of the step's WORK; before the switch the force is the unfolding force (K: constant
-                sw = s[k - 1] + (1 - phi)*dW/F0 if F0 > 0 else s[k] - phi*(s[k] - s[k - 1])          # while unfolding), so the work before the switch = F0 x distance
+                sw = s[k - 1] + (1 - phi)*dW/F0 if (F0 > 0 and R[k].get('control') != 'tension') else s[k] - phi*(s[k] - s[k - 1])          # equal-tension runs: W is not force_N x s (per-axis moves)          # while unfolding), so the work before the switch = F0 x distance
                 est['energy'] = dict(s=float(np.clip(sw, s[k - 1], s[k]))); break
     F = np.array([_f(r.get('force_N')) or 0.0 for r in R])
     if len(R) >= 6: kb = knee(s, F); est['force_knee'] = None if kb is None else dict(s=float(kb))
@@ -88,6 +88,24 @@ def at(R, k, t, key):
     return None if a is None or b is None else a + t*(b - a)
 
 
+def axis_lock(R, Wb):
+    """S8 20 Dec (K): does each axis of the JERSEY lock at the same point? Per axis, the knee of its edge force against its own side move (tension columns of an
+    equal-tension run; else the mean side forces of a displacement run against the common traverse), reported as the work at the knee. A displacement-driven run
+    keeps pulling an axis that has finished, so its knees can lie apart; the equal-tension drive (stretch_test --biax-control tension) makes them meet."""
+    out = {}
+    for a, sides, L in (('x', ('force_left_N', 'force_right_N'), 'Ly'), ('y', ('force_bottom_N', 'force_top_N'), 'Lx')):
+        t_ = [_f(r.get('tension_%s_N_mm' % a)) for r in R]
+        if None in t_: t_ = [None if None in (_f(r.get(sides[0])), _f(r.get(sides[1])), _f(r.get(L))) else 0.5*(_f(r[sides[0]]) + _f(r[sides[1]]))/_f(r[L]) for r in R]
+        s_ = [_f(r.get('s_%s_mm' % a)) if _f(r.get('s_%s_mm' % a)) is not None else _f(r.get('s_mm')) for r in R]
+        ok = [i for i in range(len(R)) if t_[i] is not None and s_[i] is not None]
+        if len(ok) < 6: out[a] = None; continue
+        kb = knee([s_[i] for i in ok], [t_[i] for i in ok]); W = [(_f(R[i].get('work_J')) or 0.0)*1000 for i in ok]
+        out[a] = None if kb is None else dict(s_mm=float(kb), work_J=float(np.interp(kb, [s_[i] for i in ok], W))/1000)
+    if out.get('x') and out.get('y') and Wb > 0: out['lag_work_share'] = abs(out['x']['work_J'] - out['y']['work_J'])*1000/Wb
+    out['control'] = next((r.get('control') for r in R if r.get('control')), 'displacement')
+    return out
+
+
 def combine(fold, fmeta, jrows, jsum, jmeta):
     """Returns (rows, info). rows: phase, work_J, work_kgfm, nu_x, nu_y, nu_area, eps_x, eps_y, eps_A, force_N."""
     info = dict(notes=[]); B, R = boundary(jrows)
@@ -101,11 +119,15 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
                  A=lam['A']*fold['area']['baseline_mm2']/fold['area']['folded_mm2'] - 1)
     nu_end = FP.ratios(e_unf['x'], e_unf['y'], e_unf['A'])
     (jx, jy), (fx, fy) = size(jmeta), size(fmeta); Pj, Pf = 2*(jx + jy), 2*(fx + fy)
-    f_edge = (Wb/sb)/Pj if sb > 0 else 0.0                                     # N per mm of clipped edge during the jersey's unfolding (mean)
-    s_unf = max(0.0, *((lam[a]*fold[a]['baseline_mm'] - fold[a]['folded_mm'])/2 for a in ('x', 'y')))
-    W_unf = f_edge*Pf*s_unf                                                     # N mm
+    # K S8 20 Dec 16:00: the axes do NOT unfold over the same distance. Work on the x sides = edge tension x their width (y size) x the x elongation, likewise y; the old
+    # rule charged the whole perimeter with the LONGER axis's traverse (an axis that had finished was still counted as unfolding). Per axis now; elongation = 2 x side move.
+    sxb, syb = (at(R, k, t, c_) for c_ in ('s_x_mm', 's_y_mm')); sxb, syb = (sb if v is None else v for v in (sxb, syb))
+    den = 2*(jy*sxb + jx*syb); f_edge = Wb/den if den > 0 else 0.0              # N per mm of clipped edge during the jersey's unfolding (mean; equal on both axes)
+    d_unf = {a: max(0.0, lam[a]*fold[a]['baseline_mm'] - fold[a]['folded_mm']) for a in ('x', 'y')}          # the fabric's unfolding elongation per axis (mm)
+    W_unf = f_edge*(fy*d_unf['x'] + fx*d_unf['y'])                              # N mm
+    s_unf = {a: d_unf[a]/2 for a in ('x', 'y')}                                 # side move per axis
     sF, sS = Pf/Pj, (fx + fy)/(jx + jy)                                         # force and traverse scales jersey -> fabric
-    info.update(locked_stretch=lam, unfolding_end_strain=e_unf, nu_unfolding_end=nu_end, unfolding_force_per_mm_edge_N=f_edge, fabric_unfolding_traverse_mm=s_unf,
+    info.update(locked_stretch=lam, unfolding_end_strain=e_unf, nu_unfolding_end=nu_end, unfolding_force_per_mm_edge_N=f_edge, fabric_unfolding_traverse_mm=s_unf, axis_lock=axis_lock(R, Wb),
                 fabric_unfolding_work_J=W_unf/1000, jersey_boundary=dict(s_mm=sb, work_J=Wb/1000, force_N=at(R, k, t, 'force_N')), scale_force=sF, scale_traverse=sS)
     # unfolding curve: the jersey's shape over tau = W / W_boundary, scaled to the fabric's end values
     U = [(min(((_f(r['work_J']) or 0)*1000)/Wb, 1.0), {n: _f(r.get(n)) for n in ('nu_x', 'nu_y', 'nu_area', 'eps_A')}) for r in R[:k]] + [(1.0, {n: at(R, k, t, n) for n in ('nu_x', 'nu_y', 'nu_area', 'eps_A')})]
@@ -150,6 +172,10 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
         info['notes'].append('force at the first yarn break %.4g N (jersey %.4g N x perimeter ratio %.3f), work to it %.4g J' % (info['break']['force_N'], fb['force_N'], sF, info['break']['work_J']))
     for r in out: r['work_kgfm'] = r['work_J']/KGF
     info['notes'].append('jersey unfolding end by %s at traverse %.3f mm (estimates: %s)' % (B['method'], sb, json.dumps(B['estimates'], default=float)))
+    al = info['axis_lock']
+    if al.get('lag_work_share') is not None and al['lag_work_share'] > 0.1:          # 0.1 of the boundary work: UNSOURCED reporting threshold
+        info['notes'].append('WARNING: the jersey axes lock apart (knees at %.4g J (x) and %.4g J (y), %.0f %% of the unfolding work)%s' % (al['x']['work_J'], al['y']['work_J'], 100*al['lag_work_share'],
+            ': displacement-driven run, one axis was stretched locked while the other unfolded; rerun with --biax-control tension' if al['control'] != 'tension' else ''))
     Wend = info.get('break', {}).get('work_J'); upto = [r for r in out if Wend is None or r['work_J'] <= Wend + 1e-15]          # K S8 20 Dec: work-weighted mean NPR from 0 to the first yarn break
     # OVERALL AUXETICITY (K S8 20 Dec): work-weighted mean of the TANGENT NPR to the first break. Unfolding at constant force (K): work grows with strain, so the work mean of the
     # tangent over the unfolding equals its end secant value exactly, whatever the curve's shape -> a constant block nu_end over [0, W_unf]; then the jersey's probe tangents.

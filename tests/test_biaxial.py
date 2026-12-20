@@ -3,7 +3,7 @@
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'yarn_model'))
-from stretch_test import clip_groups, biax_measure, probe_constants
+from stretch_test import clip_groups, biax_measure, probe_constants, tension_split
 
 yy, xx = np.mgrid[0:25, 0:25].astype(float); Bxy = np.c_[xx.ravel(), yy.ravel()]
 cl = clip_groups(Bxy, 0, 24, 0, 24, 1.0, 1.0, cover=1.0, depth=0.5); n = {s: [c for c in cl if c[1] == s] for s in ('bottom', 'top', 'left', 'right')}
@@ -28,4 +28,14 @@ for nu in (0.42, -0.4):          # isotropic sheet E = 3: Q11 = E/(1-nu^2), Q12 
     q = 3/(1 - nu**2); c = probe_constants(D_of([[q, nu*q], [nu*q, q]], 20.0, 12.0), 20.0, 12.0)
     assert all(abs(c[k] - nu) < 1e-12 for k in ('pnu_xy', 'pnu_yx', 'pnu_area')) and abs(c['B_biax'] - 3/(1 - nu)) < 1e-12 and abs(c['E_x'] - 3) < 1e-12, (nu, c)
 c = probe_constants(D_of([[10.0, 2.0], [2.0, 5.0]], 8.0, 15.0), 8.0, 15.0); assert abs(c['pnu_xy'] - 0.4) < 1e-12 and abs(c['pnu_yx'] - 0.2) < 1e-12, c          # orthotropic: nu_xy = Q21/Q22, nu_yx = Q12/Q11
+# equal-tension drive (tension_split, S8 20 Dec): after the predicted step the two edge tensions are equal; the larger move = ds; moves never negative
+def after(tx, ty, D, Lx, Ly, hx, hy): return tx + (D[0][0]*hx + D[1][0]*hy)/Ly, ty + (D[0][1]*hx + D[1][1]*hy)/Lx
+for tx, ty, D in ((0.10, 0.10, [[5.0, 1.0], [1.0, 5.0]]), (0.11, 0.10, [[5.0, 1.0], [1.0, 5.0]]), (0.10, 0.11, [[2.0, -0.5], [-0.5, 8.0]])):
+    hx, hy, rule = tension_split(tx, ty, D, 20.0, 15.0, 0.1); a, b = after(tx, ty, D, 20.0, 15.0, hx, hy)
+    assert rule == 'tension' and abs(max(hx, hy) - 0.1) < 1e-12 and min(hx, hy) >= 0 and abs(a - b) < 1e-12, (tx, ty, hx, hy, a, b)
+hx, hy, _ = tension_split(0.05, 0.05, [[400.0, 20.0], [20.0, 0.2]], 20.0, 20.0, 0.1)          # x LOCKED (stiff), y still unfolding (soft): y takes the step, x waits
+assert hy == 0.1 and hx < 0.01*hy, (hx, hy)
+hx, hy, _ = tension_split(0.05, 0.05, [[0.2, 0.0], [0.0, 400.0]], 20.0, 20.0, 0.1); assert hx == 0.1 and hy < 0.01*hx, (hx, hy)          # and the other way round
+hx, hy, _ = tension_split(0.9, 0.1, [[5.0, 1.0], [1.0, 5.0]], 20.0, 20.0, 0.1); assert (hx, hy) == (0.0, 0.1), (hx, hy)          # cannot balance in one step: best feasible (x held)
+assert tension_split(0.1, 0.2, [[0.0, 0.0], [0.0, 0.0]], 20.0, 20.0, 0.1) == (0.1, 0.1, 'equal')          # no stiffness (probe failed / mechanism): equal moves
 print('PASS test_biaxial')

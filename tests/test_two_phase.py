@@ -20,8 +20,9 @@ out, info = TP.combine(fold, fmeta, rows, jsum, jmeta)
 B = info['boundary']; assert abs(B['s'] - 4.0) < 1e-9 and B['method'] == 'energy', B          # boundary at the kink, from mid-step shares
 lam = info['locked_stretch']; assert abs(lam['x'] - 1.08) < 1e-9 and abs(lam['y'] - 1.04) < 1e-9, lam
 e = info['unfolding_end_strain']; assert abs(e['x'] - (1.08*1.2 - 1)) < 1e-9 and abs(e['y'] - 0.04) < 1e-9, e          # x: folded 10 vs as-knit 12; y: not folded
-f_edge = (W4/4)/(2*(24 + 24)); s_unf = max((1.08*12 - 10)/2, (1.04*12 - 12)/2)
-assert abs(info['fabric_unfolding_work_J'] - f_edge*2*(12 + 12)*s_unf/1000) < 1e-12, info
+f_edge = W4/(2*(24*4 + 24*4))          # equal side moves (displacement run): N per mm of edge
+assert abs(info['fabric_unfolding_work_J'] - f_edge*(12*(1.08*12 - 10) + 12*(1.04*12 - 12))/1000) < 1e-12, info          # PER AXIS (K 16:00): x over its own 2.96 mm, y over its own 0.48 mm
+assert info['fabric_unfolding_work_J'] < f_edge*2*(12 + 12)*(1.08*12 - 10)/2/1000          # less than the old rule (whole perimeter x the longer traverse)
 U = [r for r in out if r['phase'] == 'unfolding']; A_ = [r for r in out if r['phase'] == 'after_unfolding']
 assert U[0]['work_J'] == 0 and U[0]['nu_x'] == 0 and abs(U[-1]['work_J'] - info['fabric_unfolding_work_J']) < 1e-12, U
 nx_end = info['nu_unfolding_end']['nu_x']; assert abs(U[-1]['nu_x'] - nx_end) < 1e-12 and abs(nx_end - (-0.04/0.296)) < 1e-9, (U[-1], nx_end)
@@ -39,4 +40,16 @@ assert info3['after_unfolding_nu'].startswith('force') and A3[0]['nu_x_tangent']
 nus = [r['nu_x'] for r in A3]; assert nx_end < nus[0] < nus[-1] < 0.4 and all(b > a for a, b in zip(nus, nus[1:])), (nx_end, nus)          # rises monotonically from the join towards 0.4
 oa = info3['overall_auxeticity']['nu_x']; Wu, Wb_ = info3['fabric_unfolding_work_J'], info3['break']['work_J']          # overall auxeticity: nu_end over the unfolding work, then the tangent 0.4
 assert abs(oa['mean'] - (nx_end*Wu + 0.4*(Wb_ - Wu))/Wb_) < 1e-9 and abs(oa['share'] - Wu/Wb_) < 1e-9, (oa, nx_end, Wu, Wb_)
+# axis lock (K S8 20 Dec 16:00): a displacement run whose x axis locks at 2 mm and y at 6 mm -> the knees are found apart and flagged; equal knees -> no warning
+def side_rows(kx, ky, control=None):
+    r_ = []
+    for k in range(len(s)):
+        tx_, ty_ = 0.01 + (0.5*(s[k] - kx) if s[k] > kx else 0), 0.01 + (0.5*(s[k] - ky) if s[k] > ky else 0)
+        r_.append(dict(step=str(k), s_mm=s[k], work_J=W[k]/1000, Lx=10.0, Ly=8.0, force_left_N=tx_*8, force_right_N=tx_*8, force_bottom_N=ty_*10, force_top_N=ty_*10, **({'control': control} if control else {})))
+    return r_
+al = TP.axis_lock(side_rows(2.0, 6.0), W4); assert abs(al['x']['s_mm'] - 2.0) < 1e-9 and abs(al['y']['s_mm'] - 6.0) < 1e-9 and al['lag_work_share'] > 0.1 and al['control'] == 'displacement', al
+al = TP.axis_lock(side_rows(4.0, 4.0, 'tension'), W4); assert al['lag_work_share'] < 1e-9 and al['control'] == 'tension', al
+# equal-tension rows carry the per-axis side moves: the edge tension uses them (x moved 4 mm, y 1 mm by the boundary)
+rows4 = [r if r['step'] == 'relaxed' else dict(r, s_x_mm=r['s_mm'], s_y_mm=0.25*r['s_mm'], control='tension') for r in rows]
+_, info4 = TP.combine(fold, fmeta, rows4, jsum, jmeta); assert abs(info4['unfolding_force_per_mm_edge_N'] - W4/(2*(24*4 + 24*1))) < 1e-9, info4['unfolding_force_per_mm_edge_N']
 print('PASS test_two_phase')

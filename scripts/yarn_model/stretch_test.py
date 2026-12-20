@@ -115,6 +115,19 @@ def probe_constants(D, Lx, Ly):
     Ex, Ey = Q11 - Q12*Q21/Q22, Q22 - Q12*Q21/Q11; B = 0.5*(Q11 + Q12 + Q21 + Q22)
     return dict(pnu_xy=Q21/Q22, pnu_yx=Q12/Q11, pnu_area=1 - 0.5*(Ex + Ey)/B, Q11=Q11, Q12=Q12, Q21=Q21, Q22=Q22, E_x=Ex, E_y=Ey, B_biax=B)
 
+def tension_split(tx, ty, D, Lx, Ly, ds):
+    """S8 20 Dec (K: one axis finishes unfolding before the other and is then stretched in its locked phase while the other still unfolds). EQUAL-TENSION drive = load
+    ratio 1:1 (MSAJ/M-02 biaxial testing runs at set warp / weft load ratios): per step, side moves (hx, hy) >= 0, the larger = ds, chosen so that the edge tensions
+    t_x = F(x side) / Ly and t_y = F(y side) / Lx (N/mm) are equal after the step, linear prediction from the last probe D (D[a][b] = d F(side of pair b) / dh_a, probe_constants).
+    An axis that has finished unfolding is stiff, so at the unfolding tension it barely moves and waits; both axes enter the locked phase together.
+    Returns (hx, hy, rule); rule 'equal' = no usable stiffness (equal moves, as the displacement drive)."""
+    m = tx - ty; cx = D[0][0]/Ly - D[0][1]/Lx; cy = D[1][0]/Ly - D[1][1]/Lx; tiny = 1e-12*(abs(D[0][0]) + abs(D[1][1]) + 1e-300)/min(Lx, Ly)
+    g = lambda hx, hy: abs(m + cx*hx + cy*hy); cand = []
+    if abs(cy) > tiny: cand.append((ds, float(np.clip(-(m + cx*ds)/cy, 0, ds))))
+    if abs(cx) > tiny: cand.append((float(np.clip(-(m + cy*ds)/cx, 0, ds)), ds))
+    if not cand: return ds, ds, 'equal'
+    hx, hy = min(cand, key=lambda h: g(*h)); return hx, hy, 'tension'
+
 def biax_measure(P, Bxy, xb, yb):
     """S8 19 Dec (K), BIAXIAL strains from the interior: Lx = |cx(B2) - cx(B1)| along WORLD x, B1 / B2 = the points with material x in [20, 30] % / [70, 80] % of the material x range and material y in
     [25, 75] %; Ly likewise with the roles swapped; A = Lx Ly. xb / yb = (min, max) of the material x / y. Interior bands stay clear of the clips and the cut sides (as the tape rectangle)."""
@@ -143,6 +156,7 @@ def main():
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
     A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
     A.add_argument('--biax-start', choices=('relaxed', 'built'), default='relaxed', help='biaxial: start from the relaxed piece (clips where it lies) or from the FLAT as-knitted piece with the clips fixed there and the interior relaxed (a rolled jersey: edges unrolled by hand before clipping; S8 20 Dec)')
+    A.add_argument('--biax-control', choices=('tension', 'displacement'), default='tension', help='biaxial drive (S8 20 Dec, K): tension = equal edge tension on x and y each step (load ratio 1:1, MSAJ/M-02; tension_split, needs --biax-probe > 0), so an axis that has finished unfolding waits for the other; displacement = every side moves the same distance (runs before 20 Dec 16:00)')
     A.add_argument('--biax-probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
@@ -263,7 +277,7 @@ def main():
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages))          # a resume must match (checkpoints)
+    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
@@ -346,7 +360,7 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
-        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
+        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0, 'biax_control': 'displacement'}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
         if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
         g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
@@ -363,6 +377,7 @@ def main():
         gx = np.nan_to_num(np.c_[(Bxy[:, 0] - xm)/(0.5*(xb[1] - xb[0])), (Bxy[:, 1] - ym)/(0.5*(yb[1] - yb[0]))])          # start guess of a free point: its share of the traverse, from its material offset from the centre
         fab = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1)
         print('biaxial clip test of %s: %d clips (%s), Lh %.3f mm (half size), %d level stages, solver %s' % (g.src, len(clips), nclip, Lh, g.level_stages, g.solver), flush=True)
+        if g.biax_control == 'tension' and g.biax_probe <= 0: print('WARNING: --biax-control tension needs the probe stiffness (--biax-probe > 0): every step will move both axes equally', flush=True)
         def folds():          # (x, y) unfolding strain still left (fold_poisson.measure on the CURRENT course positions); (None, None) on any failure: never stops the pull
             try:
                 G, Gb = (FP.stitch_average(H) for H in FP.grid(np.c_[cid, getP()][okc], fab, int(meta['courses']), int(meta['stitches_per_course']), 2))
@@ -376,6 +391,12 @@ def main():
         def fnorm():          # total force along the outward normal on each side [bottom, top, left, right], dE/ds as fbiax
             h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
             return np.array([(fE((X + h*Nrm*m_[:, None]).ravel()) - fE((X - h*Nrm*m_[:, None]).ravel()))/(2*h) for m_ in [sd == k_ for k_ in range(4)]])
+        def fxy():          # S8 20 Dec: forces conjugate to the per-axis side moves of the equal-tension drive: dE/dh with every clip moved h x (Dpt_x, 0) resp. (0, Dpt_y)
+            h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+            return [(fE((X + h*Dpt*e_*cm[:, None]).ravel()) - fE((X - h*Dpt*e_*cm[:, None]).ravel()))/(2*h) for e_ in (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]))]
+        def tens():          # edge tensions N/mm: mean normal force on the x sides / their width Ly, and on the y sides / Lx; widths = the current clip-line distances
+            Q_ = getP(); fn = fnorm(); Lxc, Lyc = float(abs(Q_[sd == 3, 0].mean() - Q_[sd == 2, 0].mean())), float(abs(Q_[sd == 1, 1].mean() - Q_[sd == 0, 1].mean()))
+            return 0.5*(fn[2] + fn[3])/Lyc, 0.5*(fn[0] + fn[1])/Lxc, Lxc, Lyc
         def probe():          # K S8 20 Dec: NPR from FORCES. Per axis: move that pair of sides out by +-hp (central difference), the other pair held but free to slide along the axis (roller clips); relax; the state is restored after
             if g.biax_probe <= 0: return {}
             Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; hp = g.biax_probe*Lh; Lc = [float(abs(Qs[sd == 3, 0].mean() - Qs[sd == 2, 0].mean())), float(abs(Qs[sd == 1, 1].mean() - Qs[sd == 0, 1].mean()))]; D = [[0.0, 0.0], [0.0, 0.0]]          # friction anchors persist across solves: a probe must leave no history
@@ -388,7 +409,7 @@ def main():
                         if emax() > g.break_strain: raise RuntimeError('a yarn passed the break strain in the probe')
                         Fs.append(fnorm())
                     dF = (Fs[0] - Fs[1])/(2*hp); D[a_] = [0.5*(dF[2] + dF[3]), 0.5*(dF[0] + dF[1])]          # [d F_x-side, d F_y-side] / dh
-                out = probe_constants(D, *Lc); out.update(probe_h_mm=hp, probe_Lx=Lc[0], probe_Ly=Lc[1])
+                out = probe_constants(D, *Lc); out.update(probe_h_mm=hp, probe_Lx=Lc[0], probe_Ly=Lc[1]); Z['D'] = D          # the equal-tension drive (tension_split) uses the latest stiffness
             except Exception as e_: print('probe failed: %r' % (e_,), flush=True); out = {}
             setP(Qs)
             for a_, v_ in keep.items(): setattr(sim, a_, v_)
@@ -396,7 +417,8 @@ def main():
         def mkrow(step, F5, E, conv, stl, nbs, **kw):          # one curve row: strains against the relaxed reference, folds left, phase, forces, work
             rx, ry = folds(); Q = getP(); m_ = biax_measure(Q, Bxy, xb, yb); r0 = Z['m_ref']; ex, ey, eA = m_['Lx']/r0['Lx'] - 1, m_['Ly']/r0['Ly'] - 1, m_['A']/r0['A'] - 1; F5 = F5 or [None]*5
             if rx is not None and ry is not None and np.isfinite([rx, ry]).all(): Z['phase'] = 'unfolding' if max(rx, ry) >= FP.FLOOR else 'after_unfolding'          # a failed measure keeps the last phase
-            r = dict(step=step, phase=('relaxed' if step == 'relaxed' else Z['phase']), s_mm=Z['s'], eg=Z['s']/Lh, force_N=F5[0], force_bottom_N=F5[1], force_top_N=F5[2], force_left_N=F5[3], force_right_N=F5[4], work_J=Z['W']/1000, work_kgfm=Z['W']/1000/9.80665,
+            tx_, ty_ = (tens()[:2] if step != 'relaxed' else (None, None)); ax_ = lambda v: None if v is None or not np.isfinite(v) else ('unfolding' if v >= FP.FLOOR else 'after_unfolding')
+            r = dict(step=step, phase=('relaxed' if step == 'relaxed' else Z['phase']), phase_x=ax_(rx), phase_y=ax_(ry), control=g.biax_control, s_x_mm=Z.get('sx', Z['s']), s_y_mm=Z.get('sy', Z['s']), tension_x_N_mm=tx_, tension_y_N_mm=ty_, drive=Z.get('rule'), s_mm=Z['s'], eg=Z['s']/Lh, force_N=F5[0], force_bottom_N=F5[1], force_top_N=F5[2], force_left_N=F5[3], force_right_N=F5[4], work_J=Z['W']/1000, work_kgfm=Z['W']/1000/9.80665,
                      **m_, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA), fold_rem_x=rx, fold_rem_y=ry, max_yarn_strain=emax(), breaks=Z['nb'], breaks_step=nbs, energy=E, **{'e_' + k_: v_ for k_, v_ in sv.energy_parts(sim, kc, g.E).items() if k_ in ('stretch', 'bend', 'contact')}, converged=conv, stalled=stl, seconds=time.time() - T0, **kw)          # S8 21:50: energy parts per step (the unfolding end = bending- to stretching-dominated crossover, Ding et al. 2023)
             if step != 'relaxed' and Z['phase'] == 'after_unfolding' and Z['ue'] is None: Z['ue'] = {k_: r[k_] for k_ in ('step', 's_mm', 'eg', 'force_N', 'work_J', 'eps_x', 'eps_y', 'eps_A')}          # the first step with the folds gone
             return r
@@ -430,18 +452,26 @@ def main():
                 print('levelling STOPS at resistance: stage %d would stretch a yarn to %.2f %% (> half the break strain); undone, clip height spread left %.4f mm' % (k + 1, 100*em, Z['level_stop']['spread_mm']), flush=True); break
             Z['lvl'] = k + 1; checkpoint('biax_level', Z=Z)
         if len(Z['rows']) < 2:          # step 0 = levelled
-            E, conv, stl = solve(); F5 = fbiax(); Z['F'] = F5[0]; Z['rows'].append(mkrow(0, F5, E, conv, stl, 0, **probe())); Z['pk'] = dict(step=0, s_mm=0.0, eg=0.0, force_N=F5[0], work_J=0.0, work_kgfm=0.0); saveb(); save_axis(0.0, 'axis_biax'); checkpoint('biax_steps', Z=Z)
+            E, conv, stl = solve(); F5 = fbiax(); Z['F'] = F5[0]; Z['FXY'] = fxy() if g.biax_control == 'tension' else None; Z['rows'].append(mkrow(0, F5, E, conv, stl, 0, **probe())); Z['pk'] = dict(step=0, s_mm=0.0, eg=0.0, force_N=F5[0], work_J=0.0, work_kgfm=0.0); saveb(); save_axis(0.0, 'axis_biax'); checkpoint('biax_steps', Z=Z)
         while Z['s']/Lh < g.max_strain - 1e-12:          # STAGE 2: PULL
-            dd = min(g.fine_step if (Z['nb'] or emax() > 0.5*g.break_strain) else g.step, g.max_strain - Z['s']/Lh); ds = dd*Lh; step = len(Z['rows']) - 1; Q0 = getP(); Q = Q0 + ds*np.c_[gx, np.zeros(len(gx))]; Q[cm, :2] = Q0[cm, :2] + ds*Dpt[cm, :2]
-            setP(Q); Z['s'] += ds; E, conv, stl = solve(); nstep = 0; Fp = None
+            dd = min(g.fine_step if (Z['nb'] or emax() > 0.5*g.break_strain) else g.step, g.max_strain - Z['s']/Lh); ds = dd*Lh; step = len(Z['rows']) - 1; Q0 = getP(); hx = hy = ds; Z['rule'] = 'displacement'
+            if g.biax_control == 'tension':          # K S8 20 Dec: equal edge tension on both axes (tension_split): an axis done unfolding waits for the other
+                if Z.get('D') is not None: tx_, ty_, Lxc, Lyc = tens(); hx, hy, Z['rule'] = tension_split(tx_, ty_, Z['D'], Lxc, Lyc, ds)
+                else: Z['rule'] = 'equal (no probe stiffness yet)'
+                print('equal-tension drive (%s): side moves x %.4f mm, y %.4f mm' % (Z['rule'], hx, hy), flush=True)
+            H_ = np.array([hx, hy]); Q = Q0 + np.c_[gx*H_, np.zeros(len(gx))]; Q[cm, :2] = Q0[cm, :2] + Dpt[cm, :2]*H_
+            setP(Q); Z['s'] += ds; Z['sx'] = Z.get('sx', Z['s'] - ds) + hx; Z['sy'] = Z.get('sy', Z['s'] - ds) + hy; E, conv, stl = solve(); nstep = 0; Fp = None
             if emax() > g.break_strain:          # the state AT the break, before any cut: its force is the force at break
-                Fp = fbiax()[0]; Wpre = Z['W'] + 0.5*(Z['F'] + Fp)*ds; save_axis(Z['s']/Lh, 'precut_biax')
+                Fp = fbiax()[0]; Wpre = Z['W'] + (0.5*(Z['F'] + Fp)*ds if Z.get('FXY') is None else sum(0.5*(a_ + b_)*h_ for a_, b_, h_ in zip(Z['FXY'], fxy(), (hx, hy)))); save_axis(Z['s']/Lh, 'precut_biax')
                 if Z['fb'] is None: Z['fb'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=Fp, work_J=Wpre/1000)
             for _ in range(g.cut_rounds):
                 c = cut_over(sim, g.break_strain)
                 if not c: break
                 nstep += c; E, conv, stl = solve()
-            Z['nb'] += nstep; F5 = fbiax(); F = F5[0]; Z['W'] += 0.5*(Z['F'] + F)*ds; Z['F'] = F
+            Z['nb'] += nstep; F5 = fbiax(); F = F5[0]
+            if Z.get('FXY') is None: Z['W'] += 0.5*(Z['F'] + F)*ds
+            else: FXY = fxy(); Z['W'] += sum(0.5*(a_ + b_)*h_ for a_, b_, h_ in zip(Z['FXY'], FXY, (hx, hy))); Z['FXY'] = FXY          # work of the per-axis moves
+            Z['F'] = F
             for f_, w_ in [(F, Z['W'])] + ([(Fp, Wpre)] if Fp is not None else []):          # the peak counts the pre-cut force too (as the uniaxial Fmax)
                 if f_ > Z['pk']['force_N']: Z['pk'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=f_, work_J=w_/1000, work_kgfm=w_/1000/9.80665)
             Z['rows'].append(mkrow(step, F5, E, conv, stl, nstep, **probe(), **({} if Fp is None else dict(force_N_precut=Fp)))); r = Z['rows'][-1]
