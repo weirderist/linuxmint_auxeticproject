@@ -130,7 +130,7 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
         try: os.makedirs(wd); break
         except FileExistsError: time.sleep(1.0)
     dsd = os.path.join(wd, 'dataset'); kd = os.path.join(wd, 'kernel'); os.makedirs(dsd); os.makedirs(kd)
-    skip = lambda tarinfo: None if ('__pycache__' in tarinfo.name or tarinfo.name.endswith('.pyc') or '/legacy' in tarinfo.name) else tarinfo
+    skip = lambda tarinfo: None if ('__pycache__' in tarinfo.name or tarinfo.name.endswith('.pyc') or '/legacy' in tarinfo.name or '/run_knit' in tarinfo.name) else tarinfo
     with tarfile.open(os.path.join(dsd, 'code.tar'), 'w') as tf: tf.add(SCRIPTS, arcname='scripts', filter=skip)
     items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
     if os.path.isfile(os.path.join(folder, 'stretch_state.pkl')):          # a stretch RESUME also carries the earlier steps' files (review 2026-12-11: else a --to fetch of the next
