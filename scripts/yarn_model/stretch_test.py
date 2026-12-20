@@ -87,11 +87,12 @@ def cut_over(sim, limit):
     return n
 
 CLIP_COVER = 0.5          # S8 20 Dec: a clip grips the middle half of its stitch, the rest of the edge is free (smoke 4: clips covering the whole edge left no free yarn between neighbours, whose 7 deg direction difference broke 50 end segments in the first 0.25 mm). UNSOURCED numerical choice
-def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER):
+CLIP_DEPTH = 2.0          # S8 20 Dec: a clip holds the first 2 stitch pitches in from its side (MATERIAL coordinates, as the uniaxial production --grip 2): a rolled edge is made of those rows, so the clip holds the roll whole (smokes 5-7: a half-pitch clip dragged the roll core through its own wraps; a WORLD-position jaw on a curled piece took up to 5761 points and tore it). UNSOURCED numerical choice
+def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER, depth=CLIP_DEPTH):
     """S8 19 Dec (K), BIAXIAL clips: the edge points (material x / y within half a pitch of a side; a corner point goes to the side it is nearer to, distance / pitch) grouped into clips of ONE stitch:
-    bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver); each clip keeps only the points in the middle `cover` of its bin (gaps of free fabric between clips). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
+    points within `depth` pitches of a side; bottom / top sides binned by material x (width W), left / right by material y (width C; the last bin takes any sliver); each clip keeps only the points in the middle `cover` of its bin (gaps of free fabric between clips). Returns [(point indices, side, in-plane pull direction)]: K's rule, the side centres
     pull straight out, the corners at 45 deg (bottom: th = 45 deg x (x_c - x_mid) / half width, d = (sin th, -cos th); top (sin, cos); left th from y, (-cos, sin); right (cos, sin))."""
-    x, y = Bxy[:, 0], Bxy[:, 1]; d = np.c_[(y - ymin)/C, (ymax - y)/C, (x - xmin)/W, (xmax - x)/W]; side = d.argmin(1); edge = d.min(1) <= 0.5; out = []          # NaN rows (turn yarns) are never edge
+    x, y = Bxy[:, 0], Bxy[:, 1]; d = np.c_[(y - ymin)/C, (ymax - y)/C, (x - xmin)/W, (xmax - x)/W]; side = d.argmin(1); edge = d.min(1) <= depth; out = []          # NaN rows (turn yarns) are never edge
     for k, name in enumerate(('bottom', 'top', 'left', 'right')):
         sel = np.flatnonzero(edge & (side == k)); t, lo, hi, p = (x, xmin, xmax, W) if k < 2 else (y, ymin, ymax, C)
         b = np.minimum(np.floor((t[sel] - lo)/p + 1e-9).astype(int), max(int(round((hi - lo)/p)), 1) - 1)
@@ -100,17 +101,6 @@ def clip_groups(Bxy, xmin, xmax, ymin, ymax, W, C, cover=CLIP_COVER):
             if not len(i): continue
             a = np.clip(np.pi/4*(t[i].mean() - 0.5*(lo + hi))/(0.5*(hi - lo)), -np.pi/4, np.pi/4); s_, c_ = np.sin(a), np.cos(a)
             out.append((i, name, np.array([(s_, -c_), (s_, c_), (-c_, s_), (c_, s_)][k])))
-    return out
-
-def jaw_capture(P, clips, free, depth):
-    """S8 20 Dec (smoke 5: the clips held only the edge yarn, the core of a rolled edge, and the pull dragged it through the roll's own outer layers: contact energy 0.1 -> 180, 1.9 kN):
-    a clip closed on the fabric where it lies grips EVERY layer in its jaw. Jaw of a clip = its points' extent along the side (world) x from the fabric's outermost point in that strip inward by
-    `depth` (and at least to the clip's own innermost point) (one stitch pitch, UNSOURCED numerical choice), all heights. Returns, per clip, the indices of the FREE points (mask `free`) inside its jaw (each point to the first clip that takes it)."""
-    out, took = [], ~free.copy()
-    for i, side, _ in clips:
-        t, n = (0, 1) if side in ('bottom', 'top') else (1, 0); sg = -1.0 if side in ('bottom', 'left') else 1.0          # tangent / normal world axes; sg = outward sign along the normal
-        u = sg*P[:, n]; lo, hi = P[i, t].min(), P[i, t].max(); st = (P[:, t] >= lo) & (P[:, t] <= hi); o = u[st].max(); inner = min(u[i].min(), o - depth)          # o = the fabric's outermost point in the strip (a roll's outer wrap); jaw one pitch deep from it, at least to the clip's own points (smoke 6: reaching as far inward of the core as outward took 2992 of 4860 points of the rolled 12 x 12 and tore it)
-        j = np.flatnonzero(~took & st & (u >= inner)); took[j] = True; out.append(j)
     return out
 
 def biax_measure(P, Bxy, xb, yb):
@@ -378,20 +368,13 @@ def main():
             with open(os.path.join(g.out, 'biaxial_curve.csv'), 'w', newline='') as f_:
                 w_ = csv.DictWriter(f_, fieldnames=list(dict.fromkeys(k_ for r_ in Z['rows'] for k_ in r_)), restval=''); w_.writeheader(); w_.writerows(Z['rows'])
             json.dump(dict(src=os.path.abspath(g.src), clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], level_stop=Z.get('level_stop'), reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
-        def capture(cap):          # the jaw-captured points join their clip (same side, same pull direction); clips / sd / Dpt / cm / fixed updated in place
-            nonlocal clips, fixed
-            clips = [(np.r_[i_, np.asarray(j_, int)], s_, d_) for (i_, s_, d_), j_ in zip(clips, cap)]
-            for i_, s_, d_ in clips: sd[i_] = SIDES.index(s_); Dpt[i_, :2] = d_
-            cm[:] = sd >= 0; fixed = np.repeat(cm, 3)
-        if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; capture(Z.get('cap', [[]]*len(clips))); print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
+        if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
             Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
-            Z['cap'] = [j_.tolist() for j_ in jaw_capture(Q, clips, ~cm & okc, max(Wp, Cp))]; n0 = int(cm.sum()); capture(Z['cap'])
-            print('jaw capture: %d clip points + %d points of the layers inside the jaws (one stitch deep, all heights)' % (n0, int(cm.sum()) - n0), flush=True)
             zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['nlev'] = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))) if g.level_stages > 0 else 0          # S8 smoke 22:20: at most ONE yarn radius of height change per stage
             dzp = np.zeros(len(cm))
             for (i_, _, _), z_ in zip(clips, zc): dzp[i_] = zc.mean() - z_
-            Z['dz'] = dzp/max(Z['nlev'], 1)          # S8 20 Dec: each clip (jaw with every layer it holds) moves RIGIDLY to the average clip height; the free gaps between clips (CLIP_COVER) take up the differences, stop at resistance guards the rest
+            Z['dz'] = dzp/max(Z['nlev'], 1)          # S8 20 Dec: each clip (with the rows it holds) moves RIGIDLY to the average clip height; the free gaps between clips (CLIP_COVER) take up the differences, stop at resistance guards the rest
             Z['rows'].append(mkrow('relaxed', None, sv.energy_parts(sim, kc, g.E)['total'], None, None, 0)); saveb()
         if Z['torn'] is not None: print('already TORN at traverse %.3f mm: nothing to continue' % Z['torn']['s_mm'], flush=True); return
         for k in range(Z['lvl'], Z['nlev']):          # STAGE 1: LEVEL
