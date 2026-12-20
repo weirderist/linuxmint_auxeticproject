@@ -404,8 +404,8 @@ def main():
             with open(os.path.join(g.out, 'biaxial_curve.csv'), 'w', newline='') as f_:
                 w_ = csv.DictWriter(f_, fieldnames=list(dict.fromkeys(k_ for r_ in Z['rows'] for k_ in r_)), restval=''); w_.writeheader(); w_.writerows(Z['rows'])
             pre = [r_ for r_ in Z['rows'] if r_['step'] != 'relaxed' and not r_['breaks']]          # K S8 20 Dec: work-weighted mean of the FORCE NPRs up to the first break
-            nwa = {k_: FP.work_average([r_['work_J'] for r_ in pre], [r_.get(k_) for r_ in pre])[0] for k_ in ('pnu_xy', 'pnu_yx', 'pnu_area')}
-            json.dump(dict(src=os.path.abspath(g.src), nu_work_average=nwa, clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], level_stop=Z.get('level_stop'), start=Z.get('start', 'relaxed'), reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
+            oa = {k_: FP.auxeticity([r_['work_J'] for r_ in pre], [r_.get(k_) for r_ in pre]) for k_ in ('pnu_xy', 'pnu_yx', 'pnu_area')}; nwa = {k_: v_['mean'] for k_, v_ in oa.items()}
+            json.dump(dict(src=os.path.abspath(g.src), nu_work_average=nwa, overall_auxeticity=oa, clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], level_stop=Z.get('level_stop'), start=Z.get('start', 'relaxed'), reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
         if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
             if g.biax_start == 'built':          # S8 20 Dec (bx-probe-jersey-24: the 24 x 24 jersey's edges are 10 mm rolls; clips on the roll core dragged it through its own wraps, 2.9 kN, breaks at 0.5 mm):

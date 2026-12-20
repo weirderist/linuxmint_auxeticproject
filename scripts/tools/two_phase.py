@@ -151,9 +151,18 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
     for r in out: r['work_kgfm'] = r['work_J']/KGF
     info['notes'].append('jersey unfolding end by %s at traverse %.3f mm (estimates: %s)' % (B['method'], sb, json.dumps(B['estimates'], default=float)))
     Wend = info.get('break', {}).get('work_J'); upto = [r for r in out if Wend is None or r['work_J'] <= Wend + 1e-15]          # K S8 20 Dec: work-weighted mean NPR from 0 to the first yarn break
-    info['nu_work_average'] = {n: FP.work_average([r['work_J'] for r in upto], [r.get(n) for r in upto])[0] for n in ('nu_x', 'nu_y', 'nu_area')}
+    # OVERALL AUXETICITY (K S8 20 Dec): work-weighted mean of the TANGENT NPR to the first break. Unfolding at constant force (K): work grows with strain, so the work mean of the
+    # tangent over the unfolding equals its end secant value exactly, whatever the curve's shape -> a constant block nu_end over [0, W_unf]; then the jersey's probe tangents.
+    # An axis that does not unfold (below the floor, nu_end None) contributes 0 over the unfolding (no measurable cross strain).
+    aft = [r for r in upto if r['phase'] == 'after_unfolding']; info['overall_auxeticity'] = {}
+    for n in ('nu_x', 'nu_y', 'nu_area'):
+        ve = nu_end[n] if nu_end[n] is not None else 0.0; tk = n + '_tangent' if any(r.get(n + '_tangent') is not None for r in aft) else n
+        Wp = [0.0, W_unf/1000] + ([W_unf/1000] if aft else []) + [r['work_J'] for r in aft]; Vp = [ve, ve] + ([aft[0].get(tk)] if aft else []) + [r.get(tk) for r in aft]
+        info['overall_auxeticity'][n] = FP.auxeticity(Wp, Vp)
+    info['nu_work_average'] = {n: v_['mean'] for n, v_ in info['overall_auxeticity'].items()}
     info['unfolding_work_share'] = (W_unf/1000)/upto[-1]['work_J'] if upto and upto[-1]['work_J'] > 0 else None
-    info['notes'].append('work-weighted mean NPR (0 -> first break): %s; unfolding takes %s of that work' % ({k_: (None if v_ is None else round(v_, 3)) for k_, v_ in info['nu_work_average'].items()}, info['unfolding_work_share']))
+    info['notes'].append('OVERALL AUXETICITY (work-weighted mean of the tangent NPR, 0 -> first break): %s; auxetic share of the work %s; unfolding takes %s of the work' % (
+        {k_: (None if v_ is None else round(v_, 3)) for k_, v_ in info['nu_work_average'].items()}, {k_: (None if v_['share'] is None else round(v_['share'], 3)) for k_, v_ in info['overall_auxeticity'].items()}, info['unfolding_work_share']))
     return out, info
 
 

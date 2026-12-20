@@ -100,6 +100,22 @@ def work_average(W, V):
     return (num/den, den) if den > 0 else (None, 0.0)
 
 
+def auxeticity(W, V):
+    """K S8 20 Dec: OVERALL AUXETICITY of a work-NPR curve whose V are TANGENT NPRs (the response to each extra bit of work): mean = (integral of nu dW) / W_span (work-weighted
+    mean NPR), share = fraction of the work spent while nu < 0 (zero crossings split linearly), strength = (integral of min(nu, 0) dW) / W_span. Trapezoids; a point repeated at
+    the same W makes a step. Returns dict(mean, share, strength, work) or None values when fewer than two usable points."""
+    num = neg = dep = den = 0.0
+    P = [(w, v) for w, v in zip(W, V) if w is not None and v is not None]
+    for (w0, v0), (w1, v1) in zip(P, P[1:]):
+        dw = w1 - w0
+        if dw <= 0: continue
+        num += 0.5*(v0 + v1)*dw; den += dw
+        if v0 < 0 and v1 < 0: neg += dw; dep += 0.5*(v0 + v1)*dw
+        elif (v0 < 0) != (v1 < 0):          # crosses zero inside the segment
+            f = v0/(v0 - v1); wn = f*dw if v0 < 0 else (1 - f)*dw; neg += wn; dep += 0.5*min(v0, v1)*wn
+    return dict(mean=num/den, share=neg/den, strength=dep/den, work=den) if den > 0 else dict(mean=None, share=None, strength=None, work=0.0)
+
+
 def measure(G, Gb, px, py, sub=1):
     """All lengths (mm), areas (mm^2), strains and ratios. px / py: pattern repeats in stitches / courses; G / Gb carry sub samples per stitch.
     The full / folded excess of the FLAT BUILD (loop shape between samples, no fold) is divided out: eps = (S / F) / (S_b / F_b) - 1."""

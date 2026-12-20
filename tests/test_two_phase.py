@@ -37,4 +37,6 @@ rows3 = [dict(r, pnu_xy=0.4, pnu_yx=0.4, pnu_area=0.4) if r['step'] != 'relaxed'
 out3, info3 = TP.combine(fold, fmeta, rows3, jsum, jmeta); A3 = [r for r in out3 if r['phase'] == 'after_unfolding']
 assert info3['after_unfolding_nu'].startswith('force') and A3[0]['nu_x_tangent'] == 0.4, info3
 nus = [r['nu_x'] for r in A3]; assert nx_end < nus[0] < nus[-1] < 0.4 and all(b > a for a, b in zip(nus, nus[1:])), (nx_end, nus)          # rises monotonically from the join towards 0.4
+oa = info3['overall_auxeticity']['nu_x']; Wu, Wb_ = info3['fabric_unfolding_work_J'], info3['break']['work_J']          # overall auxeticity: nu_end over the unfolding work, then the tangent 0.4
+assert abs(oa['mean'] - (nx_end*Wu + 0.4*(Wb_ - Wu))/Wb_) < 1e-9 and abs(oa['share'] - Wu/Wb_) < 1e-9, (oa, nx_end, Wu, Wb_)
 print('PASS test_two_phase')
