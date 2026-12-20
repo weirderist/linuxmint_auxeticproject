@@ -301,6 +301,7 @@ def main():
         if 'theory' in bf: continue
         B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
         pl = [ln.split(':', 1)[1].split()[0] for ln in open(bf) if ln.startswith('# protocol:')]; pk = pl[0] if pl else 'tape'
+        if pk not in curves: continue          # 'singal' (preconditioned clamp / waist strains) is scored below, once those strains exist
         mx, my = (np.asarray(c, float) for c in curves[pk]); kk = np.isfinite(mx) & np.isfinite(my)
         if kk.sum() < 2 or not len(B): continue
         o = np.argsort(mx[kk]); xs, ys = mx[kk][o], my[kk][o]; inr = (B[:, 0] >= xs[0]) & (B[:, 0] <= xs[-1]) & (B[:, 0] > 0)
@@ -422,6 +423,20 @@ def main():
             notes.append('Singal protocol, PRECONDITIONED start (SI p. 17; strains re-zeroed at the first load, grip strain %.3f, %.3g N): nu = %s%s' % (
                 egg[j0], Ft[j0], ('%.3f' % fp[0]) if fp else 'none', (' from %d points, strain %.3f to %.3f' % (fp[1], *fp[2])) if fp else ''))
     summ['singal_preconditioned'] = sgp
+    # S9 20 Dec: FULL-CURVE score against Singal's raw runs (data/benchmarks/singal2024_*.csv, protocol 'singal'): the model's secant nu on the SAME preconditioned
+    # clamp / waist strains (zero at the first load, as Singal's counted runs start relaxed with the dynamometer zeroed), RMS over the paper's points in the model's range.
+    summ['singal_curve'] = {}
+    for bf in g.benchmark:
+        if not any(ln.startswith('# protocol: singal') for ln in open(bf)) or not sgp: continue
+        B = np.array([[float(v) for v in ln.split(',')[:2]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 2)
+        j0_ = next(i for i in range(len(egg)) if abs(egg[i] - sgp['first_load_grip_strain']) < 1e-12)
+        xs = ((1.0 + egg)/(1.0 + egg[j0_]) - 1.0)[j0_:b1]; ys = -(((1.0 + etw_all)/(1.0 + etw_all[j0_]) - 1.0)[j0_:b1])/np.where(np.abs(xs) > 1e-9, xs, np.nan)
+        kk = np.isfinite(xs) & np.isfinite(ys) & (xs > 0); xs, ys = xs[kk], ys[kk]; o = np.argsort(xs); xs, ys = xs[o], ys[o]
+        inr = (B[:, 0] >= xs[0]) & (B[:, 0] <= xs[-1]) if len(xs) > 1 else np.zeros(len(B), bool)
+        if not inr.any(): notes.append('vs %s (singal protocol): no overlap of strain ranges' % os.path.basename(bf)); continue
+        d = np.interp(B[inr, 0], xs, ys) - B[inr, 1]; nm = os.path.splitext(os.path.basename(bf))[0]
+        summ['singal_curve'][nm] = dict(rms=float(np.sqrt(np.mean(d**2))), bias=float(np.mean(d)), points=int(inr.sum()), strain_range=[float(B[inr, 0].min()), float(B[inr, 0].max())])
+        notes.append('vs %s (singal protocol, preconditioned strains): RMS nu difference %.3f, mean model - paper %+.3f, over %d points (strain %.2f-%.2f)' % (nm, summ['singal_curve'][nm]['rms'], summ['singal_curve'][nm]['bias'], int(inr.sum()), B[inr, 0].min(), B[inr, 0].max()))
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
     cl = None; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])

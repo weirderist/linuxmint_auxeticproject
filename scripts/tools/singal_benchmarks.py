@@ -41,7 +41,7 @@ def main():
             fh.write('# source: Singal K. et al. (2024) Programming mechanics in knitted materials, stitch by stitch. Nat. Commun. 15, 2622; raw data github.com/sabetta/stitch-by-stitch (MIT), %s\n' % os.path.basename(p))
             fh.write('# sample: Halcyon 082L pearl cotton 3/2, machine knit (Taitexma), 31 x 31 stitches, %s, pulled along %s (Singal %s axis) to 30 N\n' % (pat, d, ax))
             fh.write('# method: scripts/tools/singal_benchmarks.py: runs 2..%d (run 1 = initialisation, discarded), secant nu = -eps_t/eps_l per frame, mean per eps_l bin of 0.02; run-wise linear-fit nu %s (mean %.3f)\n' % (len(rs) + 1, ' '.join('%.3f' % x for x in fits), np.mean(fits)))
-            fh.write('# protocol: grip_marks (axial from the clamp marks, transverse from the left / right pins)\n')
+            fh.write('# protocol: singal (preconditioned: axial from the clamp marks, transverse from the left / right pins, zero at the start of a counted run)\n')
             fh.write('eps_long,nu,force_N,nu_sd\n' + ''.join('%.3f,%.4f,%.3f,%.4f\n' % r for r in rows))
         print('%-28s fit nu %.3f, %d points to eps %.2f' % (os.path.basename(fn), np.mean(fits), len(rows), rows[-1][0] if rows else 0))
 

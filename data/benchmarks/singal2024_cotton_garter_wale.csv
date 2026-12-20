@@ -1,7 +1,7 @@
 # source: Singal K. et al. (2024) Programming mechanics in knitted materials, stitch by stitch. Nat. Commun. 15, 2622; raw data github.com/sabetta/stitch-by-stitch (MIT), outputData_Pearlized Cotton Garter Y.h5
 # sample: Halcyon 082L pearl cotton 3/2, machine knit (Taitexma), 31 x 31 stitches, Garter, pulled along wale (Singal Y axis) to 30 N
 # method: scripts/tools/singal_benchmarks.py: runs 2..5 (run 1 = initialisation, discarded), secant nu = -eps_t/eps_l per frame, mean per eps_l bin of 0.02; run-wise linear-fit nu 0.198 0.204 0.225 0.223 (mean 0.213)
-# protocol: grip_marks (axial from the clamp marks, transverse from the left / right pins)
+# protocol: singal (preconditioned: axial from the clamp marks, transverse from the left / right pins, zero at the start of a counted run)
 eps_long,nu,force_N,nu_sd
 0.030,-0.0214,0.328,0.0932
 0.050,-0.0089,0.383,0.0943
