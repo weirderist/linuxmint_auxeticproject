@@ -157,6 +157,7 @@ def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
     A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
+    A.add_argument('--uni-start', choices=('relaxed', 'built'), default='relaxed', help='uniaxial: start from the relaxed (curled) piece, or lay it FLAT as knitted first (Singal 2024 SI p. 17 reset: briefly stretched across, curl out) and let the settle with free sides bring back what friction allows (S9 20 Dec)')
     A.add_argument('--biax-start', choices=('relaxed', 'built'), default='relaxed', help='biaxial: start from the relaxed piece (clips where it lies) or from the FLAT as-knitted piece with the clips fixed there and the interior relaxed (a rolled jersey: edges unrolled by hand before clipping; S8 20 Dec)')
     A.add_argument('--biax-control', choices=('tension', 'displacement'), default='tension', help='biaxial drive (S8 20 Dec, K): tension = equal edge tension on x and y each step (load ratio 1:1, MSAJ/M-02; tension_split, needs --biax-probe > 0), so an axis that has finished unfolding waits for the other; displacement = every side moves the same distance (runs before 20 Dec 16:00)')
     A.add_argument('--biax-probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
@@ -519,6 +520,10 @@ def main():
             if Z['nb'] and Fpost > 0 and ld(r) < g.tear_frac*Fpost: Z['torn'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=F); saveb(); checkpoint('biax_steps', Z=Z); print('TORN at traverse %.3f mm: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (Z['s'], F, 100*g.tear_frac, Fpost, Z['nb']), flush=True); break
         Z['fin'] = time.strftime('%Y-%m-%dT%H:%M:%S'); saveb(); return
     if S is None or S['phase'] in ('settle', 'jaw'):
+        if S is None and g.uni_start == 'built':          # S9 20 Dec (K): Singal's reset before every counted run (SI p. 17: "reset to their initial resting length and briefly stretched in
+            Q = getP(); ok_ = np.isfinite(Pb).all(1); Q[ok_] = Pb[ok_]; setP(Q)          # their transverse direction", then 5 min rest) takes the edge curl out; here the piece is laid FLAT as knitted, the jaws
+            P = getP(); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean()); rec.update(grip_lo=lo, grip_hi=hi, uni_start='built')          # close on the flat ends, and the settle below lets the free sides curl back as far as friction allows
+            print('uniaxial start from the FLAT as-knitted piece (Singal reset: curl taken out, then the settle lets it return): gauge %.3f mm, height range %.3f mm' % (hi - lo, float(np.ptp(P[:, 2]))), flush=True)
         if g.clamp_flat > 0 and (S is None or S['phase'] == 'jaw'):          # JAWS (K 2026-12-13/14: clamp as a person does in a tensile tester; the folds open in a small band at the ends, the body takes a waist)
             # Real-life sequence (ISO 13934-1 / ASTM D5035 strip test: two flat, parallel jaw faces close on the specimen end, then hold it without slip).
             # JAW PLATES (session 2, 2026-12-14; replaces the 12-13 rule that drove the gripped rows to the single-layer as-knit profile: on Liu half and on
