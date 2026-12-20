@@ -31,6 +31,10 @@ caveats inside it, and state it with its argument in the write-up. History: docs
 - **The two-phase curve** (`two_phase.py`) per pattern:
   1. its unfolding phase, ending at the locked state;
   2. then the jersey's probe tangents, chained onto the pattern's unfolding end.
+- **Both axes leave the unfolding phase together** (K 20 Dec 15:20). The biaxial test is driven at **equal edge tension** on x and y (load ratio 1:1,
+  MSAJ/M-02; `--biax-control tension`, the default), not at equal side moves. An axis that finishes unfolding first is stiff, so at the low unfolding tension
+  it barely moves and waits. It is never stretched in its locked phase while the other axis still unfolds. In `two_phase.py`, unfolding work is charged **per
+  axis**, each over its own distance, and `axis_lock` reports where each jersey axis locks.
 - **New runs are needed only for a new setting**, never for a new pattern of a cached setting.
 - **A biaxial run of a non-jersey pattern** is a demonstration figure, not a gate.
 

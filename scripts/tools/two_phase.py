@@ -119,7 +119,7 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
                  A=lam['A']*fold['area']['baseline_mm2']/fold['area']['folded_mm2'] - 1)
     nu_end = FP.ratios(e_unf['x'], e_unf['y'], e_unf['A'])
     (jx, jy), (fx, fy) = size(jmeta), size(fmeta); Pj, Pf = 2*(jx + jy), 2*(fx + fy)
-    # K S8 20 Dec 16:00: the axes do NOT unfold over the same distance. Work on the x sides = edge tension x their width (y size) x the x elongation, likewise y; the old
+    # K S8 20 Dec 15:20: the axes do NOT unfold over the same distance. Work on the x sides = edge tension x their width (y size) x the x elongation, likewise y; the old
     # rule charged the whole perimeter with the LONGER axis's traverse (an axis that had finished was still counted as unfolding). Per axis now; elongation = 2 x side move.
     sxb, syb = (at(R, k, t, c_) for c_ in ('s_x_mm', 's_y_mm')); sxb, syb = (sb if v is None else v for v in (sxb, syb))
     den = 2*(jy*sxb + jx*syb); f_edge = Wb/den if den > 0 else 0.0              # N per mm of clipped edge during the jersey's unfolding (mean; equal on both axes)

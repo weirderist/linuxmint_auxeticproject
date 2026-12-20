@@ -40,7 +40,7 @@ assert info3['after_unfolding_nu'].startswith('force') and A3[0]['nu_x_tangent']
 nus = [r['nu_x'] for r in A3]; assert nx_end < nus[0] < nus[-1] < 0.4 and all(b > a for a, b in zip(nus, nus[1:])), (nx_end, nus)          # rises monotonically from the join towards 0.4
 oa = info3['overall_auxeticity']['nu_x']; Wu, Wb_ = info3['fabric_unfolding_work_J'], info3['break']['work_J']          # overall auxeticity: nu_end over the unfolding work, then the tangent 0.4
 assert abs(oa['mean'] - (nx_end*Wu + 0.4*(Wb_ - Wu))/Wb_) < 1e-9 and abs(oa['share'] - Wu/Wb_) < 1e-9, (oa, nx_end, Wu, Wb_)
-# axis lock (K S8 20 Dec 16:00): a displacement run whose x axis locks at 2 mm and y at 6 mm -> the knees are found apart and flagged; equal knees -> no warning
+# axis lock (K S8 20 Dec 15:20): a displacement run whose x axis locks at 2 mm and y at 6 mm -> the knees are found apart and flagged; equal knees -> no warning
 def side_rows(kx, ky, control=None):
     r_ = []
     for k in range(len(s)):
