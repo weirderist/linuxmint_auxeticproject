@@ -355,7 +355,9 @@ function infoText() {
       const ue = B.unfold_end, fb = B.first_break, l = B.last || {};
       t += '\n\n--- Biaxial Test --- (clips levelled to their average height, then pulled outward at one rate)' + (B.finished ? '' : ' (not finished)') + '\n' + (ue ? 'unfolding ends at traverse ' + f2(ue.s_mm) + ' mm, force ' + w3(ue.force_N) + ' N, work ' + w3(ue.work_J) + ' J' : 'folds never measured flat');
       t += '\n' + (fb ? 'first yarn break: force ' + w3(fb.force_N) + ' N, work ' + w3(fb.work_J) + ' J' : 'no yarn break yet') + '; peak force ' + (B.peak ? w3(B.peak.force_N) + ' N' : 'n/a');
-      t += '\nlast row (' + (l.phase || '?') + ', traverse ' + f2(l.s_mm) + ' mm): NPR x = ' + v(l.nu_x) + '\nNPR y = ' + v(l.nu_y) + '\nNPR area = ' + v(l.nu_area);
+      const nw = B.nu_work_average || {};          // S8 20 Dec (K): under a four-side pull every fabric opens; the NPR comes from the FORCES (probes), averaged over the work
+      t += '\nNPR from forces, work-weighted mean (0 to the first break): NPR x = ' + v(nw.pnu_xy) + '\nNPR y = ' + v(nw.pnu_yx) + '\nNPR area = ' + v(nw.pnu_area);
+      t += '\nlast row (' + (l.phase || '?') + ', traverse ' + f2(l.s_mm) + ' mm): force NPR x = ' + v(l.pnu_xy) + ', y = ' + v(l.pnu_yx) + ', area = ' + v(l.pnu_area) + '\n(strain ratios of the pull, not an NPR when all four sides are pulled: x ' + v(l.nu_x) + ', y ' + v(l.nu_y) + ')';
     } else if (folded) t += '\n\n--- Biaxial Test ---\nnot run yet: press Biaxial Test';
     if (TP) t += '\n\n--- Two-phase NPR (unfolding test + cached jersey biaxial) ---\n' + ['setting ' + TP.setting].concat(TP.notes || []).join('\n');
     else if (folded) t += '\n\n--- Two-phase NPR (unfolding test + cached jersey biaxial) ---\nneeds a cached jersey biaxial run of the same setting';

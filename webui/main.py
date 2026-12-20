@@ -455,7 +455,7 @@ def _tests_view(d):
                 with open(d / "strain" / "biaxial" / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
             except (OSError, csv.Error, UnicodeDecodeError): rows = []          # the summary still shows
             last = rows[-1] if rows else {}
-            bx = dict({k: bs.get(k) for k in ("unfold_end", "first_break", "peak", "torn_at", "clips", "finished")}, last=dict({k: num(last.get(k)) for k in ("s_mm", "force_N", "work_J", "eps_x", "eps_y", "eps_A", "nu_x", "nu_y", "nu_area")}, phase=last.get("phase")))
+            bx = dict({k: bs.get(k) for k in ("unfold_end", "first_break", "peak", "torn_at", "clips", "finished", "nu_work_average", "level_stop")}, last=dict({k: num(last.get(k)) for k in ("s_mm", "force_N", "work_J", "eps_x", "eps_y", "eps_A", "nu_x", "nu_y", "nu_area", "pnu_xy", "pnu_yx", "pnu_area")}, phase=last.get("phase")))          # S8 20 Dec: force-probe NPRs and their work-weighted mean
     except Exception: bx = None
     tp = _read_json(d / "two_phase.json")
     if isinstance(tp, dict) and (d / "two_phase.png").is_file(): tp["version"] = int((d / "two_phase.png").stat().st_mtime)          # image URL carries it (no stale cached graph)

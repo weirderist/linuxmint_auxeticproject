@@ -48,6 +48,7 @@ else:
     r = c.post('/api/results/m2/poisson'); check('poisson: 200 without a cached jersey run (SystemExit of two_phase caught), no two_phase.json', r.status_code == 200 and not (d2 / 'two_phase.json').exists(), r.text[:200])
     cd = Path(two_phase.CACHE) / two_phase.setting_key(json.load(open(d2 / 'meta.json'))); cd.mkdir(parents=True)
     (cd / 'biaxial_summary.json').write_text(json.dumps(dict(unfold_end=dict(work_J=1e-3, eps_A=0.05), first_break=dict(force_N=3.0, work_J=0.02))))
+    shutil.copy(d2 / 'meta.json', cd / 'meta.json')          # two_phase.cache copies the jersey's meta.json (its size scales the force and work)
     (cd / 'biaxial_curve.csv').write_text('step,phase,work_J,A,nu_x,nu_y,nu_area,force_N\nrelaxed,relaxed,0,100,,,,\n0,unfolding,0,100,,,,0.1\n1,after_unfolding,1e-3,105,0.2,0.3,0.25,0.5\n2,after_unfolding,5e-3,110,0.2,0.3,0.25,1.0\n')
     r = c.post('/api/results/m2/poisson'); check('poisson with a cached jersey run: two_phase.csv and two_phase.json written', r.status_code == 200 and (d2 / 'two_phase.csv').exists() and (d2 / 'two_phase.json').exists(), r.text[:200])
 # sim_suite: the biaxial arguments, 'done' from biaxial_summary.json, no stretch_report, cache of a plain jersey only

@@ -58,7 +58,7 @@ def knee(s, F):
 def boundary(rows):
     """Jersey unfolding end from its biaxial rows (steps >= 0, before the first break). Returns dict(s, frac, k, method, estimates)."""
     R = [r for r in rows if r.get('step') not in (None, '', 'relaxed') and not (_f(r.get('breaks')) or 0)]
-    s = np.array([_f(r['s_mm']) or 0.0 for r in R]); W = np.array([(_f(r['work_J']) or 0.0)*1000 for r in R])          # N mm, as the energies
+    s = np.array([_f(r.get('s_mm')) or 0.0 for r in R]); W = np.array([(_f(r.get('work_J')) or 0.0)*1000 for r in R])          # N mm, as the energies
     S = np.array([_f(r.get('e_stretch')) if _f(r.get('e_stretch')) is not None else np.nan for r in R])
     est = {}
     if np.isfinite(S).all() and len(R) > 3:
@@ -71,7 +71,7 @@ def boundary(rows):
                 F0 = _f(R[k - 1].get('force_N')) or 0.0; dW = W[k] - W[k - 1]          # phi is a share of the step's WORK; before the switch the force is the unfolding force (K: constant
                 sw = s[k - 1] + (1 - phi)*dW/F0 if F0 > 0 else s[k] - phi*(s[k] - s[k - 1])          # while unfolding), so the work before the switch = F0 x distance
                 est['energy'] = dict(s=float(np.clip(sw, s[k - 1], s[k]))); break
-    F = np.array([_f(r['force_N']) or 0.0 for r in R])
+    F = np.array([_f(r.get('force_N')) or 0.0 for r in R])
     if len(R) >= 6: kb = knee(s, F); est['force_knee'] = None if kb is None else dict(s=float(kb))
     g = next((k for k, r in enumerate(R) if r.get('phase') == 'after_unfolding'), None); est['geometric'] = None if g is None else dict(k=g, s=float(s[g]))
     for m in ('energy', 'force_knee'):
