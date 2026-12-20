@@ -154,13 +154,14 @@ details.box > summary { cursor: pointer; font-weight: 600; }
 .chart text { fill: var(--chart-text); font-family: var(--font); font-size: 13px; text-rendering: geometricPrecision; }
 .chart .gd, .chart .ax { shape-rendering: crispEdges; fill: none; }
 .chart .gd { stroke: var(--chart-grid); stroke-width: 1; } .chart .ax { stroke: var(--chart-axis); stroke-width: 1.5; }
+.chart .zl { fill: none; stroke: var(--chart-text); stroke-width: 1.25; stroke-dasharray: 5 4; shape-rendering: crispEdges; }          /* y = 0 reference line (ChartKit o.zero) */
 .chart .dl { fill: none; stroke: var(--chart-line); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
 .chart .mk { stroke: var(--card); stroke-width: 1.5; }
 .chart svg.nodata rect { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; } .chart svg.nodata text { fill: var(--mut); font-size: var(--fs-sm); }
 /* chart colours by class: run class (Campaigns) and group number (shell comparison graph) */
 .cl-ok, .g0 { --c: var(--chart-1); } .cl-ns, .g1 { --c: var(--chart-2); } .cl-ip, .g2 { --c: var(--chart-3); } .cl-fail, .g3 { --c: var(--chart-4); }
 .g4 { --c: var(--chart-5); } .g5 { --c: var(--chart-6); } .g6 { --c: var(--chart-7); } .g7 { --c: var(--chart-8); }
-.chart .mk { fill: var(--c); } .chart .mk.cross { fill: none; stroke: var(--c); stroke-width: 2; }
+.lgd { color: var(--c); } .chart .mk { fill: var(--c); } .chart .mk.cross { fill: none; stroke: var(--c); stroke-width: 2; }
 /* series lines and error bars (analysis panel): drawn in the colour of their class */
 .chart .dl.ser { stroke: var(--c); } .chart .eb { fill: none; stroke: var(--c); stroke-width: 1.5; }
 /* analysis panel */
@@ -247,7 +248,7 @@ body.sim .topbar .grow { flex: 1; }
 #gview { flex: 1; min-height: 62vh; overflow: auto; padding: 12px var(--pad); background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 #gview[hidden] { display: none; }
 #gview .grow { flex: 1; } #gview .seg:empty { display: none; }
-#gview .tw { flex-shrink: 0; max-height: 360px; } #gview #mainStretch { max-height: none; overflow: visible; }
+#gview #biaxBox { flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; } #gview .tw { flex-shrink: 0; max-height: 360px; } #gview #mainStretch { max-height: none; overflow: visible; }
 #gview th, #gview tbody tr { cursor: default; } #gview tbody tr.brk td { color: var(--chart-3); font-weight: 600; }
 .chart .mk.hol { fill: var(--bg); stroke: var(--c); stroke-width: 1.75; }
 #gtip { position: fixed; z-index: 6; pointer-events: none; white-space: pre; background: var(--card); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-s); padding: 6px 8px; font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.35; }

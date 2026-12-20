@@ -411,26 +411,9 @@ def stretch(rid: str, b: StretchBody):
     _launch(rid, d, cmd)
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
 
-@app.post("/api/results/{rid}/poisson")
-def poisson(rid: str):
-    """Unfolding Test (K S8 19 Dec; the button was 'Poisson's Ratio'): the fold (no pull) Poisson's ratios of the relaxed piece, from its geometry alone (scripts/tools/fold_poisson.py, 1-5 s on this PC, writes fold_poisson.json),
-    then the two-phase graph (scripts/tools/two_phase.py) when a cached jersey biaxial run of the same setting exists.
-    Not blocked by a simulation of ANOTHER result (the folder is only read); refused while THIS result is being simulated."""
-    d = _folder(rid)
-    if _alive(rid): raise HTTPException(409, "this result is being simulated: wait for it to finish")
-    if not all((d / f).exists() for f in ("relaxed_axis.csv", "fab_axis.csv", "meta.json")): raise HTTPException(422, "no folded fabric yet: press Simulate first")
-    try:
-        if str(SCRIPTS / "tools") not in sys.path: sys.path.insert(0, str(SCRIPTS / "tools"))
-        import fold_poisson
-        fold_poisson.run(str(d))
-        try: import two_phase; two_phase.run(str(d))          # refreshes two_phase.csv / .png / .json whenever a cached jersey biaxial run of this setting exists
-        except (Exception, SystemExit): pass          # two_phase sys.exit()s when there is no cache: the unfolding result stands alone
-        return _read_json(d / "fold_poisson.json")          # read back: NaN -> null, as the state endpoint does
-    except Exception as e: raise HTTPException(500, str(e))
-
 def _tests_view(d):
-    """Saved results of the tests for the fabric details (K S8 19 Dec): the Unfolding Test (fold_poisson.json), the Uniaxial Test pulls (strain/<dir>/report_summary.json), the Biaxial Test (strain/biaxial) and the two-phase NPR (two_phase.json).
-    A missing or unreadable file skips its entry; never raises."""
+    """Saved results of the two tests for the fabric details: the Uniaxial Test pulls (strain/<dir>/report_summary.json) and the Biaxial Test (strain/biaxial; S9 20 Dec: the Unfolding Test and the two-phase NPR are shelved).
+    Biaxial: summary fields, the per-step probe series (biaxial_curve.csv; None = blank / NaN) and the last step BEFORE the first break. A missing or unreadable file skips its entry; never raises."""
     uni = {}
     for dr in ("wale", "course"):
         try:
@@ -442,7 +425,7 @@ def _tests_view(d):
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"))
         except Exception: continue
-    bx = None          # Biaxial Test (K S8 19 Dec): summary of strain/biaxial plus the last row of its curve (None when absent)
+    bx = None          # Biaxial Test: NPR x = pnu_xy (load along x = the courses, sigma_y = 0), NPR y = pnu_yx (load along y = the wales), NPR area = pnu_area (stretch_test.probe_constants)
     try:
         bs = _read_json(d / "strain" / "biaxial" / "biaxial_summary.json")
         if isinstance(bs, dict):
@@ -454,12 +437,14 @@ def _tests_view(d):
             try:
                 with open(d / "strain" / "biaxial" / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
             except (OSError, csv.Error, UnicodeDecodeError): rows = []          # the summary still shows
-            last = rows[-1] if rows else {}
-            bx = dict({k: bs.get(k) for k in ("unfold_end", "first_break", "peak", "torn_at", "clips", "finished", "nu_work_average", "level_stop")}, last=dict({k: num(last.get(k)) for k in ("s_mm", "force_N", "work_J", "eps_x", "eps_y", "eps_A", "nu_x", "nu_y", "nu_area", "pnu_xy", "pnu_yx", "pnu_area")}, phase=last.get("phase")))          # S8 20 Dec: force-probe NPRs and their work-weighted mean
+            ks = ("eps_x", "eps_y", "eps_A", "force_N", "pnu_xy", "pnu_yx", "pnu_area"); fb = bs.get("first_break"); fbs = fb.get("step") if isinstance(fb, dict) else None
+            ser = {k: [num(r.get(k)) for r in rows] for k in ks}; step = [r.get("step") for r in rows]
+            at = lambda i: {k: ser[k][i] for k in ks} | {"step": step[i]}
+            pre = [i for i, s_ in enumerate(step) if s_ != "relaxed" and (fbs is None or (num(s_) is not None and num(s_) < fbs))]          # rows before the first break (the relaxed row is not a step)
+            if isinstance(fb, dict) and fbs is not None: fb = dict(next((at(i) for i, s_ in enumerate(step) if num(s_) == fbs), {}), **fb)          # the summary values + the strains of its row
+            bx = dict(finished=bs.get("finished"), first_break=fb, torn_at=bs.get("torn_at"), clips=bs.get("clips"), step=step, **ser, before_break=(at(pre[-1]) | {"index": pre[-1]}) if pre else None)
     except Exception: bx = None
-    tp = _read_json(d / "two_phase.json")
-    if isinstance(tp, dict) and (d / "two_phase.png").is_file(): tp["version"] = int((d / "two_phase.png").stat().st_mtime)          # image URL carries it (no stale cached graph)
-    return {"poisson": _read_json(d / "fold_poisson.json"), "uniaxial": uni, "biaxial": bx, "two_phase": tp if isinstance(tp, dict) else None}
+    return {"uniaxial": uni, "biaxial": bx}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -570,13 +555,6 @@ def strain_image(rid: str, p: str):
     d = _folder(rid)
     if not re.fullmatch(r"(wale|course)/[A-Za-z0-9_.-]{1,80}\.png", p): raise HTTPException(404)
     f = d / "strain" / p
-    if not f.is_file(): raise HTTPException(404)
-    return FileResponse(f, media_type="image/png")
-
-@app.get("/api/results/{rid}/two-phase-image")
-def two_phase_image(rid: str):
-    """The two-phase NPR graph (scripts/tools/two_phase.py, K S8 19 Dec): <result>/two_phase.png."""
-    f = _folder(rid) / "two_phase.png"
     if not f.is_file(): raise HTTPException(404)
     return FileResponse(f, media_type="image/png")
 

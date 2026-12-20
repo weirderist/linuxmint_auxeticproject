@@ -15,6 +15,7 @@ import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
 TO_BREAK = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '100', '--contact-law', 'neckar', '--align', '--max-strain', '40']          # S8 19 Dec: = the judged production pull (CLAUDE.md COMMANDS; cut sides are stretch_test's default since S8; wale adds --step 0.02 below)          # S6 18 Dec (K): no --stop-at-break, pulls run on to the tear for the peak force. S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
+BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '100', '--align', '--max-strain', '0.6', '--step', '0.02', '--fine-step', '0.01', '--biax-start', 'built', '--biax-probe', '0.005', '--biax-control', 'displacement', '--clip-corner', '2', '--biax-probe-reset']          # S9 20 Dec production biaxial: equal displacement on all four sides, free corner squares, probe reset (REPORT_NOTES S9 19:40); TO_BREAK's --max-strain 40 is for the uniaxial tear
 TILE_STRAINS = '0.01,0.03,0.05'
 BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
@@ -125,14 +126,11 @@ def main():
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + TO_BREAK + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []))
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []))
             if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
-            if bx:          # K S8 19 Dec: a plain jersey (only knits) is the REFERENCE of its setting: cache it for two_phase.py; no stretch_report for a biaxial run
-                if all(v == 1 for r_ in json.load(open(os.path.join(d, 'meta.json'))).get('matrix') or [[0]] for v in r_):
-                    shutil.copy2(os.path.join(d, 'meta.json'), os.path.join(out, 'meta.json')); run([py, os.path.join(os.path.dirname(HERE), 'tools', 'two_phase.py'), '--cache', out], os.path.join(d, 'strain', dr + '.log'))
-                continue
+            if bx: continue          # no stretch_report for a biaxial run (the page reads biaxial_curve.csv; two-phase caching shelved, S9 20 Dec)
             bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))

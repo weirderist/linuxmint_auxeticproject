@@ -8,7 +8,7 @@
 <label class="runon" title="Where Simulate and the Uniaxial Test run. This PC: not for production (K runs simulations on Kaggle only; S6 2026-12-17). Kaggle CPU (default): a Kaggle CPU session, projected Newton (pn), up to 11.5 h each, continued automatically). Kaggle GPU: FIRE, limited weekly GPU quota. Kaggle needs the token on this PC.">Run on <select id="fWhere"><option value="thinkpad">This PC (CPU)</option><option value="kaggle_cpu" selected>Kaggle CPU</option><option value="kaggle_gpu">Kaggle GPU</option></select></label> <button id="bGraphs" title="swap the 3-D view for the stretch-test graphs and the table of every calculated value (again to return)">Strain graphs</button> <button id="bReset">Reset view</button> <button id="bFull" title="3D view full screen (Esc or again to return)">&#x26F6; Full screen</button></header>
 <main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div>
 </div>
-<div id="gview" hidden><div class="btnrow"><span class="seg" id="gPulls"></span><span class="grow"></span><button id="gCsv" title="the rows of the table below as a CSV file">Download CSV</button></div><div id="gsum" class="note"></div><div id="gcharts" class="charts"></div><div id="gtab" class="tw"></div><div id="gtip" hidden></div><div id="twoPhase" hidden><div class="note">Mechanical work against NPR x / y / area: unfolding (fabric's unfolding test) then after unfolding (jersey of the same setting, biaxial)</div><img id="twoPhaseImg" alt="two-phase NPR graph" style="max-width:100%;display:block"></div><details id="mainStretch" hidden><summary>Report images: graphs and strain maps (stretch_report.py)</summary><div id="mainStretchBody" class="note"></div></details></div>
+<div id="gview" hidden><div class="btnrow"><span class="seg" id="gPulls"></span><span class="grow"></span><button id="gCsv" title="the rows of the table below as a CSV file">Download CSV</button></div><div id="gsum" class="note"></div><div id="gcharts" class="charts"></div><div id="gtab" class="tw"></div><div id="gtip" hidden></div><div id="biaxBox" hidden><div id="biaxNote" class="note"></div><div class="tw" id="biaxTab"></div><div class="charts"><div class="chart" id="biaxChart"></div></div><div class="note" id="biaxLeg"></div></div><details id="mainStretch" hidden><summary>Report images: graphs and strain maps (stretch_report.py)</summary><div id="mainStretchBody" class="note"></div></details></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
  <p class="note">Simulate: a shell run of this model's pattern (the fold guide), then the yarn fold of the finite cut piece into this model (many hours for a large model). The pulls are the <b>Uniaxial Test</b> button below. Both run where <b>Run on</b> (top bar) says. Yarn twist and count are set when the model is built.</p>
@@ -24,7 +24,6 @@
   <label title="Rows (or columns) held by each bar: Liu 2010 specimen share 1.4 of a 24-row piece, Anas 2022 4"><span>Bar rows</span><input id="fBarRows" type="number" step="0.1" min="0.5" max="30"></label>
  </div>
  <div><button id="bSim" disabled>Simulate</button> <button id="bDefaults" type="button">Defaults</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
- <p class="note">Unfolding Test: no pull. The folds of the relaxed fabric are opened on paper: each axis grows from its folded length to its length along the fabric surface (one pattern repeat per chord, so curl is not counted). NPR x = pull along the courses, NPR y = pull along the wales, NPR area = from the whole-piece area gain. Negative = auxetic. Runs on this PC in seconds.</p>
  <p class="note">Uniaxial Test: the stretch test of the folded piece, clamped at both ends and pulled step by step to the first yarn break (Poisson's ratio, longitudinal and transverse strain against force; graphs under <b>Strain graphs</b>). Runs where <b>Run on</b> says.</p>
  <div class="grid">
   <label title="pull along the wales, the courses, or both one after the other"><span>Pull along</span><select id="fDirs"><option value="wale,course">wales and courses</option><option value="wale">wales</option><option value="course">courses</option></select></label>
@@ -32,7 +31,7 @@
   <label title="Rows (wale pull) or columns (course pull) held in each jaw, as the share of the specimen that sits in a real tester's jaws: Liu 2010 170 mm specimen, 150 mm gauge -> 1.4 on a 24-row piece; Anas 2022 150 mm specimen, 100 mm gauge -> 4 (REPORT_NOTES 6.24)."><span>Rows in each jaw</span><input id="fGrip" type="number" step="0.1" min="0.5" max="30"></label>
   <label title="Tangent probe: at step 0 and every N-th pull step, the incremental Poisson ratio nu_t = -d eps_trans / d eps_long and the incremental stiffness dF/du from one linear solve of the equilibrium (Hessian products), once with yarn friction (stick) and once without (free): the true small-move response lies between them. Drawn as separate dots on the Poisson graph. 0 = off. docs/research/FORCE_METHOD.md"><span>Tangent probe every N steps</span><input id="fProbe" type="number" step="1" min="0" max="50" value="0"></label>
  </div>
- <p class="note">Biaxial Test (K's clip test): every edge stitch clipped where it lies, all clips levelled to their average height, then pulled outward (side centres straight out, corners at 45 degrees). It shows where unfolding ends and the force and work from there to the break. Run it once on a jersey of the same yarn and CPI / WPI: its result is cached and gives every other pattern's after-unfolding phase.</p> <div><button id="bPoisson" disabled title="needs a folded piece (Simulate first)">Unfolding Test</button> <button id="bForce" disabled title="needs a folded piece (Simulate first)">Uniaxial Test</button> <button id="bBiax" disabled title="needs a folded piece (Simulate first)">Biaxial Test</button></div>
+ <p class="note">Biaxial Test: every edge stitch of the flat fabric is clipped and the fabric is pulled out equally on all four sides, step by step, to the first yarn break. At every step small force probes on each axis give the tangent Poisson's ratios NPR x (load along the courses), NPR y (load along the wales) and NPR area; a negative value is auxetic. Results and graph under <b>Strain graphs</b>. Runs where <b>Run on</b> says.</p> <div><button id="bForce" disabled title="needs a folded piece (Simulate first)">Uniaxial Test</button> <button id="bBiax" disabled title="needs a folded piece (Simulate first)">Biaxial Test</button></div>
  <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
  <p class="note" id="eNote"></p>
 </details>
@@ -335,32 +334,19 @@ function infoText() {
     } catch (e) { t += '\n(the end summary holds missing or non-finite values: ' + e.message + ')'; }
   }
   if (st && st.tests) try {          // the two tests of the fold, saved results (K S8 19 Dec): shown for a settled result too, no click needed
-    const T = st.tests, p = T.poisson, U = T.uniaxial || {}, folded = !!(rec.sim && rec.sim.has_relaxed), dirs = ['wale', 'course'].filter(k => U[k]);
-    const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f2 = fx(2), f3 = fx(3), pct = e => (e >= 0 ? '+' : '') + (100 * e).toFixed(1) + ' %';
-    const v = n => n == null ? 'not defined (no fold along the pull axis' + (p ? ': unfolding below the ' + (100 * p.floor).toFixed(0) + ' % noise floor' : '') + ')' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (NPR, auxetic)' : n > 0 ? ' (PPR)' : '');          // K S8 19 Dec: shared by the Unfolding and Biaxial blocks
-    if (p) {
-      t += '\n\n--- Unfolding Test (NPR at the unfolding phase) ---\n(fold test: folded -> fully open, no pull)\npattern repeat' + p.repeat_x_stitches + ' stitches x ' + p.repeat_y_courses + ' courses';
-      for (const [k, label] of [['x', 'x (along the courses)'], ['y', 'y (along the wales)']]) { const a = p[k]; t += '\n' + label + ': folded ' + a.folded_mm.toFixed(2) + ' mm, full ' + a.full_mm.toFixed(2) + ' mm, baseline ' + a.baseline_mm.toFixed(2) + ' mm -> unfolding ' + pct(a.eps); }
-      t += '\narea: folded ' + p.area.folded_mm2.toFixed(1) + ' mm2, full ' + p.area.full_mm2.toFixed(1) + ' mm2, baseline ' + p.area.baseline_mm2.toFixed(1) + ' mm2 -> unfolding ' + pct(p.area.eps);
-      t += '\nNPR x (pull along x) = ' + v(p.surface.nu_x) + '\nNPR y (pull along y) = ' + v(p.surface.nu_y) + '\nNPR area = ' + v(p.surface.nu_area);
-      if (p.curl_counted && p.curl_counted.length) t += '\nflag: curl or roll is counted along ' + p.curl_counted.join(' and ') + ' (the pattern repeats fewer than 2 times there, or the piece rolls)';
-      t += '\nbaseline = the flat build at the given CPI / WPI; full = along the fabric surface; folded = one chord per pattern repeat';
-    } else if (folded) t += '\n\n--- Unfolding Test (NPR at the unfolding phase) ---\nnot computed yet: press Unfolding Test';
+    const T = st.tests, U = T.uniaxial || {}, folded = !!(rec.sim && rec.sim.has_relaxed), dirs = ['wale', 'course'].filter(k => U[k]);
+    const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f2 = fx(2), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
     if (dirs.length) {
       t += '\n\n--- Uniaxial Test --- (pull to the first yarn break; Singal et al. 2024 protocol)';
       for (const k of dirs) { const u = U[k]; t += '\n' + k + ' pull' + (u.finished ? '' : ' (not finished)') + ': Poisson\'s ratio ' + f3(u.nu_singal_pre) + ' (Singal protocol, preconditioned start), ' + f3(u.nu_singal) + ' (from the rolled start), ' + f3(u.nu_centre) + ' (centre line); first break ' + f1(u.first_break_N) + ' N = ' + f1(u.first_break_N_per_cm) + ' N/cm at grip strain ' + f2(u.grip_strain_at_break) + '; peak ' + f1(u.peak_N) + ' N = ' + f1(u.peak_N_per_cm) + ' N/cm'; }
     } else if (folded) t += '\n\n--- Uniaxial Test ---\nnot run yet: press Uniaxial Test';
-    const B = T.biaxial, TP = T.two_phase, w3 = n => n == null ? 'n/a' : (+n).toPrecision(3);          // K S8 19 Dec: Biaxial Test (clip test) and the two-phase NPR
+    const B = T.biaxial;          // S9 20 Dec: Biaxial Test (flat fabric pulled out on all four sides); the Unfolding Test and the two-phase NPR are shelved
     if (B) {
-      const ue = B.unfold_end, fb = B.first_break, l = B.last || {};
-      t += '\n\n--- Biaxial Test --- (clips levelled to their average height, then pulled outward at one rate)' + (B.finished ? '' : ' (not finished)') + '\n' + (ue ? 'unfolding ends at traverse ' + f2(ue.s_mm) + ' mm, force ' + w3(ue.force_N) + ' N, work ' + w3(ue.work_J) + ' J' : 'folds never measured flat');
-      t += '\n' + (fb ? 'first yarn break: force ' + w3(fb.force_N) + ' N, work ' + w3(fb.work_J) + ' J' : 'no yarn break yet') + '; peak force ' + (B.peak ? w3(B.peak.force_N) + ' N' : 'n/a');
-      const nw = B.nu_work_average || {};          // S8 20 Dec (K): under a four-side pull every fabric opens; the NPR comes from the FORCES (probes), averaged over the work
-      t += '\nNPR from forces, work-weighted mean (0 to the first break): NPR x = ' + v(nw.pnu_xy) + '\nNPR y = ' + v(nw.pnu_yx) + '\nNPR area = ' + v(nw.pnu_area);
-      t += '\nlast row (' + (l.phase || '?') + ', traverse ' + f2(l.s_mm) + ' mm): force NPR x = ' + v(l.pnu_xy) + ', y = ' + v(l.pnu_yx) + ', area = ' + v(l.pnu_area) + '\n(strain ratios of the pull, not an NPR when all four sides are pulled: x ' + v(l.nu_x) + ', y ' + v(l.nu_y) + ')';
+      const fb = B.first_break, bb = B.before_break;
+      t += '\n\n--- Biaxial Test --- (flat fabric pulled out equally on all four sides; tangent NPR from force probes)' + (B.finished ? '' : ' (not finished)');
+      t += '\n' + (bb ? 'last step before the first yarn break (step ' + bb.step + ', area strain ' + pct(bb.eps_A) + '): NPR x = ' + npr(bb.pnu_xy) + ', NPR y = ' + npr(bb.pnu_yx) + ', NPR area = ' + npr(bb.pnu_area) : 'no step before the first yarn break');
+      t += '\n' + (fb ? 'first yarn break: step ' + fb.step + ', area strain ' + pct(fb.eps_A) + ', force ' + (fb.force_N == null ? 'n/a' : (+fb.force_N).toPrecision(3)) + ' N' : 'no yarn break yet');
     } else if (folded) t += '\n\n--- Biaxial Test ---\nnot run yet: press Biaxial Test';
-    if (TP) t += '\n\n--- Two-phase NPR (unfolding test + cached jersey biaxial) ---\n' + ['setting ' + TP.setting].concat(TP.notes || []).join('\n');
-    else if (folded) t += '\n\n--- Two-phase NPR (unfolding test + cached jersey biaxial) ---\nneeds a cached jersey biaxial run of the same setting';
   } catch (e) { t += '\n(the saved test results hold missing values: ' + e.message + ')'; }
   if (st && st.log && (st.running || st.state === 'none' || st.state === 'interrupted' || st.state === 'failed')) t += '\n\n' + st.log;
   return t;
@@ -372,7 +358,7 @@ function setVariantButtons() {
   $('#bTube').classList.toggle('on', mode === 'tube'); $('#bAxis').classList.toggle('on', mode === 'axis');
 }
 async function show(id, refit) {
-  const changed = id !== current; current = id; if (changed) { st = null; timer = null; prevRun = null; logRuns = []; logSel = -1; logSig = ''; renderSuite(true); renderTwoPhase(); }
+  const changed = id !== current; current = id; if (changed) { st = null; timer = null; prevRun = null; logRuns = []; logSel = -1; logSig = ''; renderSuite(true); renderBiaxial(); }
   setVariantButtons(); const m = mode, v = variant, tag = ckey(id); statusFor = tag;
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('sel', e.dataset.id === id));
   $('#info').textContent = infoText(); setupSim(); pollState(); loadLog();
@@ -458,9 +444,18 @@ function renderSuite() {          // the parts of the Simulate run (the endless 
   el.textContent = su && su.parts ? 'Parts: ' + Object.entries(su.parts).filter(([k]) => k !== 'infinite').map(([k, q]) => PART[k] + ' ' + (q.state === 'done' ? 'done' : q.state === 'running' && !(st && st.running) ? 'stopped (press the button again to continue)' : q.state) + (q.t0 && q.t1 ? ' (' + fmtDur(q.t1 - q.t0) + ')' : '')).join(' · ') : '';
 }
 
-function renderTwoPhase() {          // K S8 19 Dec: two_phase.png (scripts/tools/two_phase.py) in the strain graphs viewer, whenever the result has one
-  const tp = st && st.tests && st.tests.two_phase; $('#twoPhase').hidden = !tp; if (!tp) return;
-  const u = '/api/results/' + current + '/two-phase-image?v=' + (tp.version || 0); if ($('#twoPhaseImg').getAttribute('src') !== u) $('#twoPhaseImg').src = u;
+let biaxSig = '';
+function renderBiaxial() {          // S9 20 Dec: Biaxial Test in the strain graphs viewer: NPR x / y / area at the last step before the first break (table) and the three tangent NPRs against area strain (graph)
+  const b = st && st.tests && st.tests.biaxial, ok = !!(b && b.step && b.step.length); $('#biaxBox').hidden = !ok; if (!ok || !graphsOn) return;
+  const c = $('#biaxChart'), W = c.clientWidth, sig = current + W + JSON.stringify(b); if (sig === biaxSig) return; biaxSig = sig;
+  const bb = b.before_break, fb = b.first_break, e = (k, o) => o && o[k] != null ? (100 * o[k]).toFixed(2) + ' %' : '-', n3 = v => v == null ? '-' : (v >= 0 ? '+' : '') + v.toFixed(3);
+  $('#biaxNote').textContent = 'Biaxial Test' + (b.finished ? '' : ' (not finished)') + ': the flat fabric pulled out equally on all four sides to the first yarn break. NPR x = tangent Poisson\'s ratio for a load along the courses, NPR y = along the wales, NPR area = of the whole piece; negative = auxetic. The table gives the last step before the first yarn break; the graph runs from the unstretched fabric up to it.';
+  const row = (lab, o) => '<tr><td>' + lab + '</td><td>' + (o ? o.step : '-') + '</td><td>' + e('eps_x', o) + '</td><td>' + e('eps_y', o) + '</td><td>' + e('eps_A', o) + '</td><td>' + (o && o.force_N != null ? (+o.force_N).toPrecision(3) : '-') + '</td><td>' + n3(o && o.pnu_xy) + '</td><td>' + n3(o && o.pnu_yx) + '</td><td>' + n3(o && o.pnu_area) + '</td></tr>';
+  $('#biaxTab').innerHTML = '<table><thead><tr><th></th><th>step</th><th>strain x</th><th>strain y</th><th>area strain</th><th>force (N)</th><th>NPR x</th><th>NPR y</th><th>NPR area</th></tr></thead><tbody>' + row('last step before the first break', bb) + (fb ? row('first yarn break', fb) : '') + '</tbody></table>';
+  const S = [['pnu_xy', 'g0', 'NPR x'], ['pnu_yx', 'g1', 'NPR y'], ['pnu_area', 'g2', 'NPR area']], pts = [];
+  for (let i = 0; bb && i <= bb.index; i++) for (const [k, cls, nm] of S) if (b[k][i] != null && b.eps_A[i] != null) pts.push({ x: 100 * b.eps_A[i], y: b[k][i], cls, tip: nm + ' = ' + n3(b[k][i]) + '\nstep ' + b.step[i] + ', area strain ' + (100 * b.eps_A[i]).toFixed(2) + ' %' });
+  c.innerHTML = ChartKit.scatter(pts, { xlabel: 'area strain (%)', ylabel: 'tangent Poisson\'s ratio (NPR)', line: 'cls', zero: true }, ChartKit.size(c));
+  $('#biaxLeg').innerHTML = S.map(([k, cls, nm]) => '<span class="lgd ' + cls + '">&#9679;</span> ' + nm).join(' &nbsp; ') + ' &nbsp; dashed line = 0 (below it: auxetic)';
 }
 let mainStretchSig = '';
 function renderMainStretch() {          // the report's PNG graphs and strain maps, inside the strain graph viewer
@@ -509,14 +504,14 @@ function setGraphs(on) {
 $('#bGraphs').onclick = () => setGraphs(!graphsOn);
 new ResizeObserver(() => { if (graphsOn) renderGraphs(); }).observe($('#gview'));
 function renderGraphs(force) {
-  if (!graphsOn) return;
+  renderBiaxial(); if (!graphsOn) return;
   const all = [st && st.stretch, ...((st && st.stretch_sub) || [])].filter(Boolean), W = $('#gcharts').clientWidth;
   if (!all.some(sx => pullName(sx) === gPull)) gPull = all.length ? pullName(all[0]) : '';
   const sig = current + gPull + W + JSON.stringify(all); if (!force && sig === gSig) return; gSig = sig;
   const sx = all.find(x => pullName(x) === gPull), seg = $('#gPulls'); seg.textContent = '';
   all.forEach(x => { const b = document.createElement('button'); b.textContent = pullName(x); b.classList.toggle('on', x === sx); b.onclick = () => { gPull = pullName(x); renderGraphs(true); }; seg.append(b); });
   $('#gCsv').disabled = !sx; $('#gcharts').textContent = ''; $('#gtab').textContent = '';
-  if (!sx) { $('#gsum').textContent = current ? 'No stretch test in this result yet. Simulate runs the stretch test to break along the wales and the courses; a stretch-test result shows its own pull.' : 'Select a result.'; return; }
+  if (!sx) { $('#gsum').textContent = current ? 'No Uniaxial Test in this result yet: press Uniaxial Test (a Biaxial Test result, if any, is below).' : 'Select a result.'; return; }
   const rows = sx.rows || [], F = r => r.force_tared_N != null ? r.force_tared_N : r.force_N, brk = rows.find(r => r.kind === 'first yarn break'), steps = rows.filter(r => r.kind !== 'first yarn break'), nus = rows.map(r => r.nu).filter(v => v != null);
   $('#gsum').textContent = gPull + ': ' + steps.length + ' grip steps, ' + steps.filter(r => r.converged).length + ' converged. ' + (nus.length ? '\u03bd from ' + Math.min(...nus).toFixed(3) + ' to ' + Math.max(...nus).toFixed(3) + '. ' : '') +
     (brk ? 'First yarn break at grip strain ' + gFmt('pct', brk.eps_grip) + ', force ' + gFmt('N', F(brk)) + ' N.' : 'No yarn break yet.') + ' Filled point = converged step, hollow = not converged (a snapshot), diamond = first yarn break. Hover a point for its values.';
@@ -575,8 +570,7 @@ function updateSimButtons() {
   const ok = current && $('#fMu').value !== '' && $('#fE').value !== '';
   $('#bSim').disabled = !ok || !!busy; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
   const folded = !!(recOf(current) && recOf(current).sim && recOf(current).sim.has_relaxed); $('#bForce').disabled = !current || !folded || !!busy; $('#bForce').title = folded ? 'pull the folded piece to the first yarn break' : 'needs a folded piece: press Simulate first';
-  $('#bBiax').disabled = !current || !folded || !!busy; $('#bBiax').title = folded ? 'clip the edge, level the clips, pull outward to the tear (the clip test)' : 'needs a folded piece: press Simulate first';          // K S8 19 Dec: enabled like #bForce
-  $('#bPoisson').disabled = !current || !folded || !!mine; $('#bPoisson').title = folded ? 'open the folds of the relaxed fabric on paper (no pull): fold Poisson ratios' : 'needs a folded piece: press Simulate first';          // pure geometry on this PC: only this result's own simulation blocks it (K S8 19 Dec)
+  $('#bBiax').disabled = !current || !folded || !!busy; $('#bBiax').title = folded ? 'clip every edge stitch and pull the flat fabric out equally on all four sides to the first yarn break' : 'needs a folded piece: press Simulate first';          // K S8 19 Dec: enabled like #bForce
   const el = $('#simState'), pr = $('#simProg');
   showKaggle(st && st.kaggle);
   if (!st) { el.textContent = current ? '' : 'Select a result.'; pr.hidden = true; return; }
@@ -693,10 +687,10 @@ $('#bForce').onclick = async () => {
   } catch (e) { toast('Could not start: ' + e); }
   prevRun = true; pollState();
 };
-$('#bBiax').onclick = async () => {          // K S8 19 Dec: the Biaxial Test (stretch_test --direction biaxial), same launch route as the Uniaxial Test
+$('#bBiax').onclick = async () => {          // the Biaxial Test (stretch_test --direction biaxial; sim_suite.BIAX), same launch route as the Uniaxial Test
   const body = { where: $('#fWhere').value, directions: 'biaxial', clamp_flat: 0, grip: 2, probe_every: 0 };
   const lane = { thinkpad: 'this PC', kaggle_cpu: 'a Kaggle CPU session', kaggle_gpu: 'a Kaggle GPU session' }[body.where];
-  if (!confirm('Biaxial Test on "' + ((recOf(current) || {}).name || current) + '"? Clips all around the edge, levelled to the average clip height, then pulled outward at one rate to the tear, on ' + lane + '. Hours for a large model.')) return;
+  if (!confirm('Biaxial Test on "' + ((recOf(current) || {}).name || current) + '"? Every edge stitch is clipped and the flat fabric is pulled out equally on all four sides to the first yarn break, on ' + lane + '. Hours for a large model.')) return;
   $('#bBiax').disabled = true;
   try {
     const r = await fetch('/api/results/' + current + '/stretch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
@@ -704,15 +698,6 @@ $('#bBiax').onclick = async () => {          // K S8 19 Dec: the Biaxial Test (s
     toast('Biaxial Test started on ' + lane + '.');
   } catch (e) { toast('Could not start: ' + e); }
   prevRun = true; pollState();
-};
-$('#bPoisson').onclick = async () => {
-  $('#bPoisson').disabled = true;
-  try {
-    const r = await fetch('/api/results/' + current + '/poisson', { method: 'POST' }); const j = await r.json().catch(() => ({}));
-    if (!r.ok) { toast('Could not compute: ' + (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || r.status))); return; }
-    toast('Unfolding Test computed.');
-  } catch (e) { toast('Could not compute: ' + e); }
-  pollState();
 };
 $('#bCancel').onclick = async () => { $('#bCancel').disabled = true; await fetch('/api/results/' + current + '/cancel', { method: 'POST' }).catch(() => {}); pollState(); poll(); };
 let prevRun = null;
@@ -724,7 +709,7 @@ async function pollState() {
     if (!r.ok) { if (current === id) { timer = null; tickTimer(); $('#simProg').hidden = true; $('#simState').textContent = 'Simulation: status unavailable (server error ' + r.status + ')'; } return; }      // never leave the last running readout and timer on screen
     const s = await r.json(); if (current !== id) return;
     const was = prevRun; st = s; prevRun = s.running; markSrv(true); timer = { base: s.elapsed, at: performance.now(), running: s.running }; tickTimer(); if (s.running || $('#logBox').open) loadLog();
-    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); renderTwoPhase(); renderGraphs();
+    $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); renderGraphs();
     if (was && !s.running) {                                   // the job that was running a moment ago has ended
       await poll(); loadLog();
       if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });

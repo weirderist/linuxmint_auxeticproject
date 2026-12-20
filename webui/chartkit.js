@@ -10,7 +10,7 @@ const ChartKit = (() => {
   function ticks(lo, hi, n) {
     if (!(hi > lo)) return [lo];
     const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, out = [];
-    for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(+v.toPrecision(10));
+    for (let i = Math.ceil(lo / st); i * st <= hi + st * 1e-9; i++) out.push(+(i * st).toPrecision(10));          // integer steps: a tick at 0 is exactly 0, not -2.8e-16
     return out;
   }
   function size(el) { const w = Math.floor(el && el.clientWidth) || CH.fallbackW; const W = Math.max(CH.minW, w); return { W, H: Math.round(W * CH.aspect) }; }
@@ -22,13 +22,13 @@ const ChartKit = (() => {
     return '<circle class="' + c + '" cx="' + x + '" cy="' + y + '" r="' + r + '">' + t + "</circle>";
   }
   // pts: [{x, y, cls, shape, tip, err}]; o: {xlog, xlabel, ylabel, line}; S: {W, H} from size()
-  // optional: err = half-length of a vertical error bar (drawn in the point's colour); line: true = one line through all points, "cls" = one line per class (series)
+  // optional: zero = dashed line at y = 0; err = half-length of a vertical error bar (drawn in the point's colour); line: true = one line through all points, "cls" = one line per class (series)
   function scatter(pts, o, S) {
     const { W, H } = S, L = CH.L, R = CH.R, T = CH.T, B = CH.B;
     if (!pts.length) return '<svg class="nodata" width="' + W + '" height="' + H + '" role="img" aria-label="no data yet"><rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 1) + '" rx="6"/><text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle">no data yet for ' + esc(o.xlabel) + "</text></svg>";
     const fx = o.xlog ? Math.log : (v => v);
     const xs = pts.map(p => fx(p.x)), ys = pts.flatMap(p => p.err > 0 ? [p.y - p.err, p.y + p.err] : [p.y]);
-    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(o.zero ? 0 : -Infinity, ...ys);
     if (x1 === x0) { x0 -= 1; x1 += 1; } if (y1 === y0) y1 = y0 + 1;
     const pad = (x1 - x0) * 0.05; x0 -= pad; x1 += pad; y1 += (y1 - y0) * 0.06;
     const X = v => L + (fx(v) - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B), f1 = v => v.toFixed(1);
@@ -36,6 +36,7 @@ const ChartKit = (() => {
     for (const v of ticks(y0, y1, CH.yTicks)) s += '<line class="gd" x1="' + L + '" x2="' + (W - R) + '" y1="' + half(Y(v)) + '" y2="' + half(Y(v)) + '"/><text x="' + (L - 8) + '" y="' + f1(Y(v) + 4) + '" text-anchor="end">' + esc(num(v)) + "</text>";
     const xt = o.xlog ? (() => { const a = Math.exp(x0), b = Math.exp(x1); return [a, Math.sqrt(a * b), b]; })() : ticks(x0, x1, CH.xTicks);
     for (const v of xt) s += '<line class="ax" x1="' + half(X(v)) + '" x2="' + half(X(v)) + '" y1="' + (H - B) + '" y2="' + (H - B + 5) + '"/><text x="' + f1(X(v)) + '" y="' + (H - B + 20) + '" text-anchor="middle">' + esc(num(+v.toPrecision(3))) + "</text>";
+    if (o.zero && y0 < 0) s += '<line class="zl" x1="' + L + '" x2="' + (W - R) + '" y1="' + half(Y(0)) + '" y2="' + half(Y(0)) + '"/>';          // o.zero: dashed line at y = 0 (Biaxial Test NPR graph)
     s += '<line class="ax" x1="' + L + '" x2="' + (W - R) + '" y1="' + half(H - B) + '" y2="' + half(H - B) + '"/><line class="ax" x1="' + half(L) + '" x2="' + half(L) + '" y1="' + T + '" y2="' + (H - B) + '"/>';
     s += '<text x="' + L + '" y="16" text-anchor="start">' + esc(o.ylabel) + '</text><text x="' + f1(L + (W - L - R) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(o.xlabel + (o.xlog ? " (log scale)" : "")) + "</text>";
     if (o.line === "cls") { for (const c of Array.from(new Set(pts.map(p => p.cls)))) { const q = pts.filter(p => p.cls === c).sort((a, b) => a.x - b.x); s += '<polyline class="dl ser ' + esc(c) + '" points="' + q.map(p => f1(X(p.x)) + "," + f1(Y(p.y))).join(" ") + '"/>'; } }
