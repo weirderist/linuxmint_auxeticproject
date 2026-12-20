@@ -76,7 +76,10 @@ caveats inside it, and state it with its argument in the write-up. History: docs
     no-tuning rule, for this formula only.
   - Rib, garter and seed are then **predictions**, checked against Singal Supp. T12 (garter 0.56, rib 0.21, seed 0.44, ± 0.15).
   - Anas is expected to be negative (Anas Fig. 14: −0.20 at 10 %).
-- **Pre-registered for the jersey** (bx-flat-jersey-24):
+- **Comparison target per axis** (S9 20 Dec 19:10, decided before the cache run landed): ν̄ has a direction. ν̄_x (pull along the courses) is compared with
+  Singal Supp. T12 course values (jersey 0.420, garter 0.561, rib 0.205, seed 0.435) and ν̄_y (pull along the wales) with the wale values (0.412, 0.177,
+  0.289, 0.165); ν̄_area is reported without a benchmark. The one calibration is fixed on the jersey (both axes, one formula); all other cells are predictions.
+- **Pre-registered for the jersey** (bx-flat-jersey-24; S9: the cache is bx-tension-jersey-24b):
   - force ν_xy > 0;
   - ν̄ within 0.42 ± 0.15;
   - probe 0.005 vs 0.0025 differ by less than 0.05.
