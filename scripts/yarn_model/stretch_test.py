@@ -142,7 +142,7 @@ def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
     A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
-    A.add_argument('--probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
+    A.add_argument('--biax-probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
@@ -376,8 +376,8 @@ def main():
             h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
             return np.array([(fE((X + h*Nrm*m_[:, None]).ravel()) - fE((X - h*Nrm*m_[:, None]).ravel()))/(2*h) for m_ in [sd == k_ for k_ in range(4)]])
         def probe():          # K S8 20 Dec: NPR from FORCES. Per axis: move that pair of sides out by +-hp (central difference), the other pair held but free to slide along the axis (roller clips); relax; the state is restored after
-            if g.probe <= 0: return {}
-            Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; hp = g.probe*Lh;          # friction anchors persist across solves: a probe must leave no history Lc = [float(abs(Qs[sd == 3, 0].mean() - Qs[sd == 2, 0].mean())), float(abs(Qs[sd == 1, 1].mean() - Qs[sd == 0, 1].mean()))]; D = [[0.0, 0.0], [0.0, 0.0]]
+            if g.biax_probe <= 0: return {}
+            Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; hp = g.biax_probe*Lh; Lc = [float(abs(Qs[sd == 3, 0].mean() - Qs[sd == 2, 0].mean())), float(abs(Qs[sd == 1, 1].mean() - Qs[sd == 0, 1].mean()))]; D = [[0.0, 0.0], [0.0, 0.0]]          # friction anchors persist across solves: a probe must leave no history
             try:
                 for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
                     Fs = []
