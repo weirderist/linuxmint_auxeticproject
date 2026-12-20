@@ -142,6 +142,7 @@ def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
     A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
+    A.add_argument('--biax-start', choices=('relaxed', 'built'), default='relaxed', help='biaxial: start from the relaxed piece (clips where it lies) or from the FLAT as-knitted piece with the clips fixed there and the interior relaxed (a rolled jersey: edges unrolled by hand before clipping; S8 20 Dec)')
     A.add_argument('--biax-probe', type=float, default=0.005, help='biaxial: tangent probe size as a fraction of the half size (S8 20 Dec, K: NPR from the forces; stretch_test.probe_constants); 0 = off. Numerical choice')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
@@ -404,13 +405,17 @@ def main():
                 w_ = csv.DictWriter(f_, fieldnames=list(dict.fromkeys(k_ for r_ in Z['rows'] for k_ in r_)), restval=''); w_.writeheader(); w_.writerows(Z['rows'])
             pre = [r_ for r_ in Z['rows'] if r_['step'] != 'relaxed' and not r_['breaks']]          # K S8 20 Dec: work-weighted mean of the FORCE NPRs up to the first break
             nwa = {k_: FP.work_average([r_['work_J'] for r_ in pre], [r_.get(k_) for r_ in pre])[0] for k_ in ('pnu_xy', 'pnu_yx', 'pnu_area')}
-            json.dump(dict(src=os.path.abspath(g.src), nu_work_average=nwa, clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], level_stop=Z.get('level_stop'), reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
+            json.dump(dict(src=os.path.abspath(g.src), nu_work_average=nwa, clips=nclip, Lh_mm=Lh, level_stages=Z['nlev'], level_stop=Z.get('level_stop'), start=Z.get('start', 'relaxed'), reference=Z['m_ref'], reference_built=biax_measure(Pb, Bxy, xb, yb), extents_built=dict(x=xb, y=yb), unfold_end=Z['ue'], first_break=Z['fb'], peak=Z['pk'], torn_at=Z['torn'], finished=Z.get('fin')), open(os.path.join(g.out, 'biaxial_summary.json'), 'w'), indent=1, default=float)
         if S is not None and S['phase'] in ('biax_level', 'biax_steps'): Z = S['Z']; print('biaxial resume: %d level stages and %d steps done' % (Z['lvl'], max(len(Z['rows']) - 2, 0)), flush=True)
         else:
-            Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[]); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED state before levelling
+            if g.biax_start == 'built':          # S8 20 Dec (bx-probe-jersey-24: the 24 x 24 jersey's edges are 10 mm rolls; clips on the roll core dragged it through its own wraps, 2.9 kN, breaks at 0.5 mm):
+                Q = getP(); ok_ = np.isfinite(Pb).all(1); Q[ok_] = Pb[ok_]; setP(Q)          # as a person UNROLLS the edge by hand and then clips it: the piece starts FLAT as knitted, clips fixed there, the interior relaxes around them
+                E0_, c0_, s0_ = solve(); print('start from the flat as-knitted piece (edges unrolled by hand, clipped): settled E %.6g, converged %s, stalled %s, largest yarn strain %.2f %%' % (E0_, c0_, s0_, 100*emax()), flush=True)
+            Z = dict(phase='unfolding', s=0.0, W=0.0, F=None, nb=0, ue=None, fb=None, pk=None, torn=None, lvl=0, nlev=g.level_stages, rows=[], start=g.biax_start); Q = getP(); Z['m_ref'] = biax_measure(Q, Bxy, xb, yb)          # reference = the RELAXED (or clipped-flat) state before levelling
             zc = np.array([Q[i_, 2].mean() for i_, _, _ in clips]); Z['nlev'] = max(g.level_stages, int(np.ceil(np.abs(zc.mean() - zc).max()/R))) if g.level_stages > 0 else 0          # S8 smoke 22:20: at most ONE yarn radius of height change per stage
             dzp = np.zeros(len(cm))
             for (i_, _, _), z_ in zip(clips, zc): dzp[i_] = zc.mean() - z_
+            if g.biax_start == 'built': Z['nlev'] = 0          # already level (flat)
             Z['dz'] = dzp/max(Z['nlev'], 1)          # S8 20 Dec: each clip (with the rows it holds) moves RIGIDLY to the average clip height; the free gaps between clips (CLIP_COVER) take up the differences, stop at resistance guards the rest
             Z['rows'].append(mkrow('relaxed', None, sv.energy_parts(sim, kc, g.E)['total'], None, None, 0)); saveb()
         if Z['torn'] is not None: print('already TORN at traverse %.3f mm: nothing to continue' % Z['torn']['s_mm'], flush=True); return
