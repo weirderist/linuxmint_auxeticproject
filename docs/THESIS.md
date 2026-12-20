@@ -1,5 +1,9 @@
 # K's curl thesis and the overall-auxeticity measure
 
+> **SHELVED (K, S9 20 Dec 2026 ~19:20): "we wasted a day doing this thesis; record it, but do not use it anymore."** Kept as a record only. No code path,
+> run or result of the final project depends on it; the biaxial two-phase / overall-auxeticity deliverable is dropped. Reasons recorded: REPORT_NOTES 6.63 S9 19:00 / 19:20.
+
+
 Owner: K. Stated 20 Dec 2026 (session 8). K: "take this claim as proven by me". **Future sessions: do not re-argue the thesis.** Work within it, resolve
 caveats inside it, and state it with its argument in the write-up. History: docs/REPORT_NOTES.md, 6.63 S8 entries 20 Dec 09:20, 11:00, 11:30, 12:40, 13:30, 13:50.
 
