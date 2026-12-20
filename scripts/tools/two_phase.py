@@ -124,10 +124,26 @@ def combine(fold, fmeta, jrows, jsum, jmeta):
         out.append(r)
     out[-1].update(nu_x=nu_end['nu_x'], nu_y=nu_end['nu_y'], nu_area=nu_end['nu_area'], eps_x=e_unf['x'], eps_y=e_unf['y'], eps_A=e_unf['A'])          # exactly the end value at tau = 1
     # after unfolding: the jersey from its boundary on, strains chained onto the fabric's unfolding end (continuous at the join)
+    # S8 20 Dec (K): under the four-side pull every fabric opens, so the jersey's strain ratios say nothing; the after-unfolding NPR is the FORCE-based tangent from the probes
+    # (stretch_test.probe_constants: pnu_xy, pnu_yx, pnu_area). Secant curves stay continuous at the join: each jersey step stretches the pull axis by its own increment
+    # (Lx or Ly ratio; area path: the mean) and the cross strain follows -nu_tangent x that increment, chained onto the fabric's unfolding end (x path, y path, area path).
     post = [r for r in jrows if r.get('step') not in (None, '', 'relaxed') and (_f(r.get('s_mm')) or 0) > sb]
+    has_p = any(_f(r.get('pnu_xy')) is not None for r in post); info['after_unfolding_nu'] = 'force probes (tangent, chained)' if has_p else 'strain ratios of the biaxial pull (NO force probes in this jersey run: every fabric looks auxetic this way; rerun with --probe)'
+    cx = dict(x=1 + e_unf['x'], y=1 + e_unf['y']); cy = dict(x=1 + e_unf['x'], y=1 + e_unf['y']); cA = dict(p=1 + max(e_unf['x'], e_unf['y']), A=1 + e_unf['A'])
+    Lp = dict(x=Lb['x'], y=Lb['y']); last = dict(pnu_xy=None, pnu_yx=None, pnu_area=None)
     for r in post:
-        ex = (1 + e_unf['x'])*_f(r['Lx'])/Lb['x'] - 1; ey = (1 + e_unf['y'])*_f(r['Ly'])/Lb['y'] - 1; eA = (1 + e_unf['A'])*_f(r['A'])/Ab - 1
-        out.append(dict(phase='after_unfolding', work_J=(W_unf + ((_f(r['work_J']) or 0)*1000 - Wb)*sF*sS)/1000, force_N=(_f(r.get('force_N')) or 0)*sF, eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA)))
+        dx, dy = _f(r['Lx'])/Lp['x'] - 1, _f(r['Ly'])/Lp['y'] - 1; Lp = dict(x=_f(r['Lx']), y=_f(r['Ly']))
+        for k_ in last: last[k_] = _f(r.get(k_)) if _f(r.get(k_)) is not None else last[k_]
+        w = dict(phase='after_unfolding', work_J=(W_unf + ((_f(r['work_J']) or 0)*1000 - Wb)*sF*sS)/1000, force_N=(_f(r.get('force_N')) or 0)*sF)
+        if has_p and None not in last.values():
+            cx['x'] *= 1 + dx; cx['y'] *= 1 - last['pnu_xy']*dx; cy['y'] *= 1 + dy; cy['x'] *= 1 - last['pnu_yx']*dy; dp = 0.5*(dx + dy); cA['p'] *= 1 + dp; cA['A'] *= 1 + (1 - last['pnu_area'])*dp
+            ex, ey = cx['x'] - 1, cy['y'] - 1; d_ = lambda num, den: (-num/den if den >= FP.FLOOR else None); ep = cA['p'] - 1
+            w.update(eps_x=ex, eps_y=ey, eps_A=cA['A'] - 1, nu_x=d_(cx['y'] - 1, ex), nu_y=d_(cy['x'] - 1, ey), nu_area=((1 - cA['A']/cA['p'])/ep if ep >= FP.FLOOR else None),
+                     nu_x_tangent=last['pnu_xy'], nu_y_tangent=last['pnu_yx'], nu_area_tangent=last['pnu_area'])
+        else:
+            ex = (1 + e_unf['x'])*_f(r['Lx'])/Lb['x'] - 1; ey = (1 + e_unf['y'])*_f(r['Ly'])/Lb['y'] - 1; eA = (1 + e_unf['A'])*_f(r['A'])/Ab - 1
+            w.update(eps_x=ex, eps_y=ey, eps_A=eA, **FP.ratios(ex, ey, eA))
+        out.append(w)
     fb = jsum.get('first_break') or {}
     if fb.get('force_N') is not None:
         info['break'] = dict(force_N=fb['force_N']*sF, work_J=(W_unf + (fb['work_J']*1000 - Wb)*sF*sS)/1000)
@@ -141,7 +157,7 @@ def run(d):
     fold = json.load(open(os.path.join(d, 'fold_poisson.json'))); m = json.load(open(os.path.join(d, 'meta.json'))); key = setting_key(m); c = os.path.join(CACHE, key)
     if not os.path.exists(os.path.join(c, 'biaxial_summary.json')): sys.exit('no cached jersey biaxial run for %s (data/jersey_biaxial/%s): run the jersey reference first' % (key, key))
     rows, info = combine(fold, m, list(csv.DictReader(open(os.path.join(c, 'biaxial_curve.csv')))), json.load(open(os.path.join(c, 'biaxial_summary.json'))), json.load(open(os.path.join(c, 'meta.json'))))
-    keys = ['phase', 'work_J', 'work_kgfm', 'nu_x', 'nu_y', 'nu_area', 'eps_x', 'eps_y', 'eps_A', 'force_N']
+    keys = ['phase', 'work_J', 'work_kgfm', 'nu_x', 'nu_y', 'nu_area', 'eps_x', 'eps_y', 'eps_A', 'force_N', 'nu_x_tangent', 'nu_y_tangent', 'nu_area_tangent']
     with open(os.path.join(d, 'two_phase.csv'), 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=keys, restval='', extrasaction='ignore'); w.writeheader(); w.writerows(rows)
     json.dump(dict(setting=key, source='scripts/tools/two_phase.py', **info), open(os.path.join(d, 'two_phase.json'), 'w'), indent=1, default=float)

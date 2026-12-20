@@ -32,4 +32,9 @@ assert abs(info['break']['force_N'] - 30.5) < 1e-12 and abs(info['break']['work_
 sb = 4.3; Wc = lambda x: np.where(x <= sb, x, sb + (x - sb) + 5*(x - sb)**2); Sc = lambda x: np.where(x <= sb, 0.05*Wc(x), 0.05*sb + 0.8*(Wc(x) - sb))
 rows2 = [dict(step='relaxed', Lx=10, Ly=8, A=80)] + [dict(step=str(k), s_mm=s[k], work_J=float(Wc(s[k]))/1000, force_N=1.0, Lx=Lx[k], Ly=Ly[k], A=Lx[k]*Ly[k], e_stretch=float(Sc(s[k])), breaks=0) for k in range(len(s))]
 B2, _ = TP.boundary(rows2); assert abs(B2['s'] - sb) < 1e-9, B2
+# force probes present (S8 20 Dec): after the join the secant NPR leaves the fabric's unfolding end value and moves towards the jersey's tangent 0.4 (continuous chain)
+rows3 = [dict(r, pnu_xy=0.4, pnu_yx=0.4, pnu_area=0.4) if r['step'] != 'relaxed' else r for r in rows]
+out3, info3 = TP.combine(fold, fmeta, rows3, jsum, jmeta); A3 = [r for r in out3 if r['phase'] == 'after_unfolding']
+assert info3['after_unfolding_nu'].startswith('force') and A3[0]['nu_x_tangent'] == 0.4, info3
+nus = [r['nu_x'] for r in A3]; assert nx_end < nus[0] < nus[-1] < 0.4 and all(b > a for a, b in zip(nus, nus[1:])), (nx_end, nus)          # rises monotonically from the join towards 0.4
 print('PASS test_two_phase')
