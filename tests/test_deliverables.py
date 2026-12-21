@@ -22,6 +22,12 @@ with tempfile.TemporaryDirectory() as t:
     (p / "report_summary.json").write_text(json.dumps(dict(first_break=dict(force_N=4.2, eps_grip=0.13), strength=dict(width_nominal_mm=20.0, first_break_force_N_per_cm=2.1, peak_force_N=9.0, peak_force_N_per_cm=4.5, peak_grip_strain=0.3, torn_at_grip_strain=0.5))))
     r = dv.break_row(p); assert r["force_at_break_N_per_cm"] == 2.1 and r["peak_force_N"] == 9.0 and r["peak_force_N_per_cm"] == 4.5 and r["torn_at_grip_strain"] == 0.5, r
     (p / "report_summary.json").write_text(json.dumps(dict(nu_singal_fit=0.4))); r = dv.break_row(p); assert r["peak_force_N"] is None and r["width_nominal_mm"] is None, r          # older report: columns empty
+    # S10: two-phase work-NPR + the A37 flag; an older report (no two_phase, or two_phase null) gives None columns
+    assert all(r[k] is None for k in ("nu_phase1_work", "nu_phase2_work", "nu_overall_work", "phase2_ill_conditioned")), r
+    (p / "report_summary.json").write_text(json.dumps(dict(two_phase=None))); r = dv.break_row(p); assert r["nu_phase1_work"] is None and r["phase2_ill_conditioned"] is None, r
+    (p / "report_summary.json").write_text(json.dumps(dict(two_phase=dict(nu_phase1_work=-0.006, nu_phase2_work=1.77, nu_overall_work_from_step0=0.3, phase2_ill_conditioned=True))))
+    r = dv.break_row(p); assert (r["nu_phase1_work"], r["nu_phase2_work"], r["nu_overall_work"], r["phase2_ill_conditioned"]) == (-0.006, 1.77, 0.3, True), r
+    dv.write_table([r], Path(t)); assert "phase2_ill_conditioned" in (Path(t) / "break_force.csv").read_text()
 # 18 Dec: pull-step positions are split back into the relaxed curves (pull_strain_png); a changed row count (cut yarn) gives None
 import numpy as np
 ref = [np.zeros((4, 3)), np.zeros((2, 3)), np.zeros((5, 3))]; pos = np.arange(33.0).reshape(11, 3); sp = dv.split_curves(pos, ref)

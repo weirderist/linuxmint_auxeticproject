@@ -338,7 +338,9 @@ function infoText() {
     const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f2 = fx(2), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
     if (dirs.length) {
       t += '\n\n--- Uniaxial Test --- (pull to the first yarn break; Singal et al. 2024 protocol)';
-      for (const k of dirs) { const u = U[k]; t += '\n' + k + ' pull' + (u.finished ? '' : ' (not finished)') + ': Poisson\'s ratio ' + f3(u.nu_singal_pre) + ' (Singal protocol, preconditioned start), ' + f3(u.nu_singal) + ' (from the rolled start), ' + f3(u.nu_centre) + ' (centre line); first break ' + f1(u.first_break_N) + ' N = ' + f1(u.first_break_N_per_cm) + ' N/cm at grip strain ' + f2(u.grip_strain_at_break) + '; peak ' + f1(u.peak_N) + ' N = ' + f1(u.peak_N_per_cm) + ' N/cm'; }
+      for (const k of dirs) { const u = U[k]; t += '\n' + k + ' pull' + (u.finished ? '' : ' (not finished)') + ': Poisson\'s ratio ' + f3(u.nu_singal_pre) + ' (Singal protocol, preconditioned start), ' + f3(u.nu_singal) + ' (from the rolled start), ' + f3(u.nu_centre) + ' (centre line); first break ' + f1(u.first_break_N) + ' N = ' + f1(u.first_break_N_per_cm) + ' N/cm at grip strain ' + f2(u.grip_strain_at_break) + '; peak ' + f1(u.peak_N) + ' N = ' + f1(u.peak_N_per_cm) + ' N/cm';
+        const p2 = u.two_phase || {}, g = n => n == null ? '-' : (+n).toFixed(3);          // S10: two-phase work-NPR, phase 2 flagged when ill-conditioned (AUDIT A37)
+        t += '\n  Phase 1 (unfolding) work-NPR ' + g(p2.nu_phase1_work) + ' | Phase 2 (after unfolding) work-NPR ' + g(p2.nu_phase2_work) + (p2.phase2_ill_conditioned ? ' [ILL-CONDITIONED (A37: few points under the force cap)]' : '') + ' | overall ' + g(p2.nu_overall_work_from_step0); }
     } else if (folded) t += '\n\n--- Uniaxial Test ---\nnot run yet: press Uniaxial Test';
     const B = T.biaxial;          // S9 20 Dec: Biaxial Test (flat fabric pulled out on all four sides); the Unfolding Test and the two-phase NPR are shelved
     if (B) {
