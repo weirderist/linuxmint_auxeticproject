@@ -172,7 +172,7 @@ def main():
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
-    A.add_argument('--break-strain', type=float, default=None, help='a segment stretched beyond this breaks (default: by the count and twist in meta.json, yarn_defaults.break_strain, sourced there; S9 21 Dec K; was the fixed 7 %%)')
+    A.add_argument('--break-strain', type=float, default=None, help='a segment stretched beyond this breaks (default yarn_defaults.BREAK_STRAIN, 6.25 %% since S9 21 Dec, sourced there; a resume keeps the value of the run)')
     A.add_argument('--tear-frac', type=float, default=0.05, help='torn when, after the first break, the grip force falls below this share of its peak since the first break (UNSOURCED)')
     A.add_argument('--cut-rule', choices=('all', 'weakest'), default='weakest', help="DEFAULT 'weakest' since S9 21 Dec (K adopted D4). GHOST H 21 Dec: 'all' (before) cuts every segment over the break strain after a step; 'weakest' cuts only the most strained one of each yarn piece per cut round, then re-solves (a uniformly tensioned yarn breaks once, not into hundreds of pieces)")
     A.add_argument('--cut-rounds', type=int, default=20, help='most cut + re-relax rounds at one grip position')
@@ -228,8 +228,7 @@ def main():
         g.yarn_tenacity = float(json.load(open(_ys))['yarn']['tenacity_cN_tex']); print('yarn tenacity: %.6g cN/tex, kept from the run being resumed' % g.yarn_tenacity, flush=True)
     if g.break_strain is None and g.resume and os.path.exists(_ys) and json.load(open(_ys)).get('break_strain'):          # a resume keeps the run's own breaking strain (runs before S9 21 Dec: 7 %)
         g.break_strain = float(json.load(open(_ys))['break_strain']); print('breaking strain: %.4g, kept from the run being resumed' % g.break_strain, flush=True)
-    if g.break_strain is None:          # S9 21 Dec (K): by count and twist (yarn_defaults.break_strain)
-        g.break_strain, bnote = YD.break_strain(float(meta['ne']), g.tpi or (meta.get('structure') or {}).get('tpi')) if meta.get('ne') else (YD.BREAK_STRAIN, 'no count in meta.json: the old fixed value'); print('yarn ' + bnote, flush=True)
+    if g.break_strain is None: g.break_strain = YD.BREAK_STRAIN; print('yarn breaking strain %.4g (yarn_defaults.BREAK_STRAIN)' % g.break_strain, flush=True)
     if g.yarn_tenacity is None:          # S6 18 Dec: by count and twist (yarn_defaults.yarn_tenacity, IS 13683 Table 1 bands x twist factor; flagged when extrapolated)
         g.yarn_tenacity, tnote = YD.yarn_tenacity(float(meta['ne']), g.tpi or (meta.get('structure') or {}).get('tpi')) if meta.get('ne') else (YD.YARN_TENACITY, 'no count in meta.json: the Ne 10 value'); print('yarn tenacity: ' + tnote, flush=True)
     if g.yarn_tenacity and meta.get('ne'):          # YARN FIX (2026-12-11, K: "if the yarn is at fault fix it"): E 500 MPa breaks an Ne 10 yarn at 2.3 N, real Ne 10 cotton ring yarn at ~5.1 N
