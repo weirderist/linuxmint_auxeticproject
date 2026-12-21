@@ -174,3 +174,5 @@ bx-garter-12-m3,READY,PRODUCTION biaxial from t-garter-12-m3 (add --accept-faile
 bx-seed-12-m3,READY,PRODUCTION biaxial from t-seed-12-m3-c (add --accept-failed-source)
 pb-jersey-12-wale-m3,KEEP,PRODUCTION jersey wale (curled, mu 0.5; not refused): phase 1 work-nu 0.241 vs Singal 0.485 OUT; phase 2 0.703 vs 0.349 (1 point under cap: indicative); curve RMS 0.495 (mean -0.49) OUT; tester knee 2.5 vs 0.13 (curl unrolls); first break 57.9 N = 30.4 N/cm IN THE GAUGE (0.93; snag warning); 9/40 steps at round cap
 bx-jersey-12-m3,RUNNING,PRODUCTION jersey biaxial (pushed S10 22 Dec 04:22 auxetic-yarn-1222042148-k)
+pb-seed-12-wale-m3,KEEP,PRODUCTION seed wale (curled, mu 0.5): curve vs Singal RMS 0.129 (mean -0.116, strain 0.05-0.61) = close; phase 1 work-nu 0.425 vs 0.210 OUT; phase 2 0.90 vs 0.31 NOT comparable (0 points under the cap); first break 57.0 N = 29.9 N/cm MID-GAUGE (course 6; site uncertain, 2 cuts in one course); 45/47 steps at round cap (poor)
+bx-rib-12-m3,RUNNING,PRODUCTION rib biaxial (pushed S10 22 Dec 04:59 auxetic-yarn-1222045927-k)
