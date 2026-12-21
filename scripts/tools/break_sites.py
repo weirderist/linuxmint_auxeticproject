@@ -25,12 +25,14 @@ def main():
 def sites(d, jaw=JAW):
     """(rows, first_in): rows = (eps_grip, course, gauge_frac, jaw_break 0/1, pre-cut force N) per broken body-yarn segment in break order; writes break_sites.csv."""
     S = json.load(open(os.path.join(d, 'stretch_summary.json'))); ax = int(S['axis']); lim = float(S['break_strain'])
-    meta = json.load(open(os.path.join(d, 'meta.json'))); st = json.load(open(os.path.join(d, 'state.json'))) if os.path.exists(os.path.join(d, 'state.json')) else {}
+    src_ = str(S.get('src') or '')          # GHOST H 21 Dec (A33): a pull written to its own --out has no inputs beside it: fall back to the source folder
+    inp = lambda n: os.path.join(d, n) if os.path.exists(os.path.join(d, n)) or not os.path.exists(os.path.join(src_, n)) else os.path.join(src_, n)
+    meta = json.load(open(inp('meta.json'))); st = json.load(open(inp('state.json'))) if os.path.exists(inp('state.json')) else {}
     pitch = st.get('C' if ax == 1 else 'W') or meta.get('C' if ax == 1 else 'W')
     steps = sorted(glob.glob(os.path.join(d, 'axis_grip*.csv')), key=lambda p: float(re.search(r'grip([\d.]+)\.csv', p).group(1)))
     A0 = load(steps[0]); cid = A0[:, 0].astype(int)
-    Pb = material_coords(A0, load(os.path.join(d, 'fab_axis.csv'))); near, far = grip_sets(Pb, ax, S.get('grip_rows', 2.0), pitch); gl, gh = tape_sets(Pb, ax, near, far)['gauge']
-    L0 = load(os.path.join(d, 'relaxed_l0.csv')); same = cid[1:] == cid[:-1]
+    Pb = material_coords(A0, load(inp('fab_axis.csv'))); near, far = grip_sets(Pb, ax, S.get('grip_rows', 2.0), pitch); gl, gh = tape_sets(Pb, ax, near, far)['gauge']
+    L0 = load(inp('relaxed_l0.csv')); same = cid[1:] == cid[:-1]
     assert same.sum() == len(L0), 'segment count %d vs relaxed_l0 %d' % (same.sum(), len(L0))
     seg = np.where(same)[0]; frac = (0.5*(Pb[seg, ax] + Pb[seg + 1, ax]) - gl)/(gh - gl); course = cid[seg]
     # force that broke the step's yarns: linear between the previous step (largest yarn strain e1, force F1) and the pre-cut state (e2, F2) at the breaking strain,

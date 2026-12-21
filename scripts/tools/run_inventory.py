@@ -57,7 +57,9 @@ def info(d):
             try: rounds = sum(1 for ln in open(f('relax.log'), encoding='utf-8', errors='ignore') if 'outer round' in ln)
             except Exception: pass
         fails = [c.get('name', c) if isinstance(c, dict) else c for c in (st.get('failures') or [])] if isinstance(st, dict) else []
-        res = '%s, %d rounds%s' % (fs.get('state') or st.get('state') or ('no relaxed state' if 'relaxed_axis.csv' not in names else 'relaxed_axis only'), rounds,
+        sj, ss_ = st.get('state') if isinstance(st, dict) else None, fs.get('state')          # GHOST H 21 Dec (AUDIT A43): state.json = the post-run check, it wins over the solver status
+        stt = (sj + (' (solver: %s)' % ss_ if ss_ and ss_ != sj else '')) if sj else ss_
+        res = '%s, %d rounds%s' % (stt or ('no relaxed state' if 'relaxed_axis.csv' not in names else 'relaxed_axis only'), rounds,
                                     (', checks failed: %s' % ','.join(map(str, fails))[:60]) if fails else '')
     return dict(kind=kind, date=date, kernel=kj.get('slug', ''), kstate=kj.get('state', ''), args=key_args(args), result=res)
 

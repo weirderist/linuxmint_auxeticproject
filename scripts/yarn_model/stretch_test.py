@@ -58,6 +58,23 @@ def load_relaxed(src, p, no_turns=False):
     if kb0 is None: print('kb0: no checkpoint of matching size (kb0 None)', flush=True)
     return sim, meta, kb0
 
+UNRAVEL_GATE = 1.0          # GHOST H 21 Dec (AUDIT A45): mean strict cut-side unravel in loop lengths above which a source state is refused (mu-0.2 jersey 12: 3.56; mu 0.5: 0.11)
+def source_gate(src):
+    """(ok, reasons) for a relaxed source folder (GHOST H 21 Dec, AUDIT A25 / A43 / A45): refused when state.json's post-run check says 'failed'
+    (the Munden spacing / strain checks; fold_summary 'state' is only the solver status) or the cut-side unravel (fold_summary 'unravel'
+    strict mean, loop lengths) exceeds UNRAVEL_GATE. A folder without these files passes (synthetic / older fixtures)."""
+    why = []
+    def jl(n):
+        try: return json.load(open(os.path.join(src, n), encoding='utf-8'))
+        except Exception: return None
+    st, fs = jl('state.json') or {}, jl('fold_summary.json') or {}
+    if isinstance(st, dict) and st.get('state') == 'failed':
+        f = ((st.get('summary') or {}).get('checks') or {}).get('failures') if isinstance(st.get('summary'), dict) else None
+        why.append('state.json says failed%s' % (': ' + '; '.join(str(x)[:120] for x in f) if f else ''))
+    um = (((fs.get('unravel') or {}).get('strict') or {}).get('mean')) if isinstance(fs, dict) else None
+    if um is not None and um > UNRAVEL_GATE: why.append('cut-side unravel (strict mean) %.2f loop lengths > %.1f' % (um, UNRAVEL_GATE))
+    return (not why), why
+
 def align_rotation(P, B):
     """Proper rotation Q (det +1) minimising |Q (P - mean P) - (B - mean B)| (Kabsch 1976)."""
     U, _, Vt = np.linalg.svd((P - P.mean(0)).T @ (B - B.mean(0))); d = np.sign(np.linalg.det(Vt.T @ U.T))
@@ -160,6 +177,7 @@ def corot_apply(sim, ref):
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     A.add_argument('--src', required=True); A.add_argument('--out', required=True)
+    A.add_argument('--accept-failed-source', action='store_true', help='GHOST H 21 Dec (AUDIT A45): pull even if the source relaxation failed its checks (state.json) or unravelled; recorded in source_gate.json')
     A.add_argument('--direction', choices=('wale', 'course', 'biaxial'), default='wale', help='stretch axis: wale = y (along the wales), course = x; biaxial = K\'s clip test (S8 19 Dec; needs --align): all edge clips level, then pull outward (see the module docstring)')
     A.add_argument('--uni-start', choices=('relaxed', 'built'), default='relaxed', help='uniaxial: start from the relaxed (curled) piece, or lay it FLAT as knitted first (Singal 2024 SI p. 17 reset: briefly stretched across, curl out) and let the settle with free sides bring back what friction allows (S9 20 Dec)')
     A.add_argument('--biax-start', choices=('relaxed', 'built'), default='relaxed', help='biaxial: start from the relaxed piece (clips where it lies) or from the FLAT as-knitted piece with the clips fixed there and the interior relaxed (a rolled jersey: edges unrolled by hand before clipping; S8 20 Dec)')
@@ -221,6 +239,10 @@ def main():
     if any(os.path.exists(os.path.join(g.out, f)) for f in ('stretch_curve.csv', 'biaxial_curve.csv')) and not (g.resume and os.path.exists(CK)): sys.exit('%s already holds a stretch test; never overwritten (use --resume to continue it)' % g.out)
     os.makedirs(g.out, exist_ok=True); sv.SOLVER = g.solver; sv.COROT_INSIDE = bool(g.corot_inside)
     sv.FRICTION_LAW = g.friction_law or sv.FRICTION_LAW; sv.COROT_BLEND = tuple(float(v) for v in g.corot_blend.split(',')) if g.corot_blend else sv.COROT_BLEND; sv.set_law(sv.LAW)          # ghost 2026-12-16 opt-ins (re-trace the energy)
+    if not g.resume:          # GHOST H 21 Dec (AUDIT A45): never pull a state that failed its own checks or has unravelled, unless accepted on purpose (recorded)
+        _ok, _why = source_gate(g.src)
+        if not _ok and not g.accept_failed_source: sys.exit('source state refused (AUDIT A45): ' + ' | '.join(_why) + ' -> fix the relaxation, or pass --accept-failed-source to pull it anyway (recorded in source_gate.json)')
+        json.dump(dict(ok=_ok, reasons=_why, accepted=bool(g.accept_failed_source and not _ok), unravel_gate=UNRAVEL_GATE), open(os.path.join(g.out, 'source_gate.json'), 'w'), indent=1)
     meta = json.load(open(os.path.join(g.src, 'meta.json'))); R = meta['R']
     E_given, bend_given, yarn = g.E, g.bend_scale, None
     _ys = os.path.join(g.out, 'stretch_summary.json')
@@ -414,6 +436,7 @@ def main():
         def probe():          # K S8 20 Dec: NPR from FORCES. Per axis: move that pair of sides out by +-hp (central difference), the other pair held but free to slide along the axis (roller clips); relax; the state is restored after
             if g.biax_probe <= 0: return {}
             Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; hp = g.biax_probe*Lh; Lc = [float(abs(Qs[sd == 3, 0].mean() - Qs[sd == 2, 0].mean())), float(abs(Qs[sd == 1, 1].mean() - Qs[sd == 0, 1].mean()))]; D = [[0.0, 0.0], [0.0, 0.0]]          # friction anchors persist across solves: a probe must leave no history
+            F0n = fnorm(); asym = {}          # GHOST H 21 Dec (AUDIT A38): side forces at the base state (an evaluation, no solve) -> forward / backward asymmetry per probe
             try:
                 for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
                     Fs = []
@@ -425,7 +448,10 @@ def main():
                         if emax() > g.break_strain: raise RuntimeError('a yarn passed the break strain in the probe')
                         Fs.append(fnorm())
                     dF = (Fs[0] - Fs[1])/(2*hp); D[a_] = [0.5*(dF[2] + dF[3]), 0.5*(dF[0] + dF[1])]          # [d F_x-side, d F_y-side] / dh
-                out = probe_constants(D, *Lc); out.update(probe_h_mm=hp, probe_Lx=Lc[0], probe_Ly=Lc[1]); Z['D'] = D          # the equal-tension drive (tension_split) uses the latest stiffness
+                    mi, hi_ = ((2, 3), (0, 1)) if a_ == 0 else ((0, 1), (2, 3)); fw, bw = (Fs[0] - F0n)/hp, (F0n - Fs[1])/hp          # moved-side (main) and held-side (cross) terms
+                    am = lambda ix: float(abs(np.mean(fw[list(ix)]) - np.mean(bw[list(ix)]))/(abs(np.mean(fw[list(ix)])) + abs(np.mean(bw[list(ix)])) + 1e-300))
+                    asym['probe_asym_%s' % 'xy'[a_]] = am(mi); asym['probe_asym_cross_%s' % 'xy'[a_]] = am(hi_)          # 0 = linear; ~1 = the +h and -h responses disagree
+                out = probe_constants(D, *Lc); out.update(probe_h_mm=hp, probe_Lx=Lc[0], probe_Ly=Lc[1], **asym); Z['D'] = D          # the equal-tension drive (tension_split) uses the latest stiffness
             except Exception as e_: print('probe failed: %r' % (e_,), flush=True); out = {}
             setP(Qs)
             for a_, v_ in keep.items(): setattr(sim, a_, v_)

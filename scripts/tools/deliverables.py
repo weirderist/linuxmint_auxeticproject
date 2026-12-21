@@ -32,7 +32,11 @@ def _csv(path):
 
 
 def _meta(d):
-    m = json.loads((Path(d) / "meta.json").read_text()) if (Path(d) / "meta.json").exists() else {}
+    q = Path(d) / "meta.json"
+    if not q.exists():          # GHOST H 21 Dec (A33): a pull in its own --out folder: the source's meta.json
+        try: q = Path(str(json.loads((Path(d) / "stretch_summary.json").read_text()).get("src") or "")) / "meta.json"
+        except Exception: pass
+    m = json.loads(q.read_text()) if q.exists() else {}
     st = m.get("structure") or {}
     return {k: m.get(k, st.get(k)) for k in ("ne", "cpi", "wpi", "tpi")}
 

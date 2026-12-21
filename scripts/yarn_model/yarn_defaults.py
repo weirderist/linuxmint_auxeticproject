@@ -12,7 +12,8 @@ import math
 STANDARD = dict(
     E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1762 MPa at 13.5 cN/tex since 18 Dec, 1122.5 before; K 2026-12-11: fold and stretch test use
                         # the same stiffness, 1122 MPa). Was 500 MPa (K's choice 2026-11-26, Xiong et al. 2026 yarns, which break at 3-4 cN/tex: too weak for an Ne 10 knitting yarn)
-    mu=0.2,             # S9 21 Dec (K: "do the best for friction"): 0.2 = DIRECT cotton ring yarn-on-yarn friction, Ute 2016 Table 6 (CTT, ASTM D3412) 0.18-0.22, midpoint.
+    mu=0.5,             # S10 21 Dec 20:20 (K: "revert to 0.5 friction"): back to Xiong 2026 fibre-fibre FE fit 0.5 (insensitive 0.4-0.6); 0.2 DESTROYED jersey / rib relaxations (AUDIT A45, unravel 3.56 vs 0.11 loops). 0.2 history below kept.
+                        # S9 21 Dec (K: "do the best for friction"): 0.2 = DIRECT cotton ring yarn-on-yarn friction, CORRECTED CITATION: Ute 2016 Table 6 (p. 6; CTT, ASTM D3412, dynamic 100 m/min; pooled Ne 20 / 30 / 40): yarn-to-YARN mu_YY ring 0.1811 (compact-siro 0.1811, siro 0.1822, compact 0.1833); the 0.20-0.22 values in that table are yarn-to-METAL (mu_YM) - GHOST H 21 Dec 16:55 RETRACTION of its own A10 band 0.18-0.22; 0.2 is ~0.02 above it, midpoint.
                         # Was 0.5 (Xiong fibre-fibre fit, not sensitive between 0.4 and 0.6). Caveats: Ute's value is DYNAMIC (static is usually higher: UNSOURCED here); the
                         # vertex-vertex contact at ds = R adds a sliding barrier of 0.2-0.35 x the normal load at mu 0 (AUDIT A12), so the model's EFFECTIVE friction is above 0.2.
                         # GHOST H 21 Dec (AUDIT A10, value NOT changed): held DIRECT cotton ring yarn-on-yarn friction is 0.18-0.22 (Ute 2016 Table 6, CTT, ASTM D3412, dynamic);
