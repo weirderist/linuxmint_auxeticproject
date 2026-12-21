@@ -156,3 +156,5 @@ pb-jersey-12-course-bc-m3,RUNNING,PRODUCTION jersey course pull from the course-
 t-seed-12-m3-c,KEEP,PRODUCTION mu 0.5 seed relaxation: CONVERGED (10419 rounds, E 7.05414 flat); intact; unravel 0.06; GROWS beyond the knit (WPI 16 -> 12.8, CPI 22 -> 18.9; Munden fails +26.8 / +14.9 %); seed/jersey area 1.09 vs Singal 0.79 OUT; pulled with --accept-failed-source
 pb-seed-12-course-m3,RUNNING,PRODUCTION seed course pull (pushed S10 21 Dec 22:58 auxetic-yarn-1221225748-k; Singal 0.44 after curl)
 pb-seed-12-wale-m3,READY,PRODUCTION seed wale pull from t-seed-12-m3-c (add --step 0.02 --accept-failed-source)
+pb-jersey-12-course-bc-m3,KEEP,PRODUCTION jersey course (bars start, mu 0.5): Singal-protocol nu 0.22 (preconditioned 0.28) vs Singal 0.42 +-0.15 = IN (pre, barely); RMS 0.174 over strain 0.07-0.59; phase 1 work-nu -0.25 (unfolding, ~0 N); phase 2 -28.8 ILL-CONDITIONED (A37, 2 points); first break 60.5 N = 43.7 N/cm AT THE JAW (strip test discards); torn 2.85; 29/60 pre-break steps at round cap
+pb-jersey-12-wale-m3,RUNNING,PRODUCTION jersey wale pull, curled start (pushed S10 22 Dec 00:21 auxetic-yarn-1222002055-k; jaw-overlap risk -> wale bars if refused)
