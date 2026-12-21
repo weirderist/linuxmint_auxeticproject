@@ -97,3 +97,11 @@ pb-jersey-12-course-m2,RUNNING,production jersey course pull from curled t-jerse
 pb-jersey-12-wale-m2,RUNNING,production jersey wale pull (pushed 15:21 auxetic-yarn-1221152135-k)
 pb-rib-12-course-m2,RUNNING,production rib course pull (pushed 15:22 auxetic-yarn-1221152211-k; Singal 0.21 after curl)
 pb-rib-12-wale-m2,RUNNING,production rib wale pull (pushed 15:22 auxetic-yarn-1221152247-k)
+pb-jersey-12-course-m2,DEAD,REFUSED at step 0: jaws overlap (inner gauge -3.22 mm) - jersey rolls at mu 0.2; replaced by t-jersey-12-bc-m2 (course bars) then its course pull
+pb-jersey-12-wale-m2,DEAD,REFUSED at step 0: jaws overlap (inner gauge -4.68 mm); replaced by t-jersey-12-bw-m2 then its wale pull
+pb-rib-12-wale-m2,DEAD,REFUSED at step 0: jaws overlap (inner gauge -0.47 mm); replaced by t-rib-12-bw-m2 then its wale pull
+t-jersey-12-bw-m2,RUNNING,jersey relaxed with end courses on flat bars (--bar-ends wale --bar-rows 2) for the wale pull (pushed 21 Dec 16:20 auxetic-yarn-1221162058-k)
+t-jersey-12-bc-m2,READY,jersey relaxed with end columns on flat bars (--bar-ends course --bar-rows 2) for the course pull; production relax args + those two
+t-rib-12-bw-m2,READY,rib relaxed with end courses on flat bars (--bar-ends wale --bar-rows 2) for the wale pull; production relax args + those two
+pb-seed-12-course-m2,RUNNING,production seed course pull from curled t-seed-12-m2 (pushed 21 Dec 16:20 auxetic-yarn-1221162006-k; Singal 0.44 after curl)
+pb-seed-12-wale-m2,RUNNING,production seed wale pull (pushed 16:20 auxetic-yarn-1221162038-k)
