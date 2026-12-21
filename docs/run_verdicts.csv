@@ -141,3 +141,6 @@ t-*-12-singalin-m2,SUPERSEDED,mu 0.2 READY row never pushed; Singal-fabric calib
 t-rib-12-m3,KEEP,PRODUCTION mu 0.5 rib relaxation: CONVERGED (1766 rounds, E 5.07121 flat); SURFACE A/L^2 0.0246; unravel strict mean 0.07 loops; side view intact flat rib; state.json failed ONLY Munden course spacing 12.0 % (band 10 %, plain jersey, D5) -> pulled with --accept-failed-source (pre-registered)
 pb-rib-12-course-m3,RUNNING,PRODUCTION rib course pull, curled start, mu 0.5 (pushed S10 21 Dec 21:12 auxetic-yarn-1221211243-k; Singal 0.21 after curl)
 pb-rib-12-wale-m3,READY,PRODUCTION rib wale pull from t-rib-12-m3 (add --step 0.02 --accept-failed-source)
+t-jersey-12-m3,KEEP,PRODUCTION mu 0.5 jersey relaxation: CONVERGED (2533 rounds, E 7.74642 flat); state.json PASSED (no failures); unravel strict mean 0.16 loops; curls across the width (plan WPI 69 vs surface 17.6), knit intact; SURFACE A/L^2 0.0448
+pb-jersey-12-course-m3,RUNNING,PRODUCTION jersey course pull, curled start (pushed S10 21 Dec 21:28 auxetic-yarn-1221212832-k; Singal 0.42 after curl; jaw-overlap risk from the curl -> bar-ends relaxation if refused)
+pb-jersey-12-wale-m3,READY,PRODUCTION jersey wale pull from t-jersey-12-m3 (add --step 0.02)
