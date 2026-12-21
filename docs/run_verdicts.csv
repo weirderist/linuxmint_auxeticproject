@@ -166,3 +166,5 @@ pb-rib-12-wale-m3,KEEP,PRODUCTION rib wale (curled, mu 0.5): phase 1 work-nu 0.2
 pb-seed-12-wale-m3,RUNNING,PRODUCTION seed wale pull (pushed S10 22 Dec 02:14 auxetic-yarn-1222021420-k)
 pb-seed-12-course-m3,KEEP,PRODUCTION seed course (curled, mu 0.5): curve vs Singal RMS 0.086 (mean -0.004, strain 0.07-0.61) = MATCH; Singal-protocol pre 0.31 vs 0.44 +-0.15 = IN; phase 1 work-nu 0.286 vs 0.489; phase 2 -10.0 ILL-CONDITIONED (A37); first break 34.9 N = 25.2 N/cm IN THE GAUGE; 27/60 steps at round cap
 t-anas-24-o-m3,RUNNING,PRODUCTION mu 0.5 Anas ORIGINAL orientation 24 (pushed S10 22 Dec 02:37 auxetic-yarn-1222023739-k)
+pb-garter-12-wale-m3,KEEP,PRODUCTION garter wale (curled, mu 0.5): OUT - phase 1 work-nu 0.001 vs Singal 0.215 (accordion opens with no width change); phase 2 0.66 vs 0.39 (1 point under cap: indicative); curve RMS 0.183 (mean -0.133); tester knee 33 = normalisation artefact of the contracted start; first break 46.8 N = 24.5 N/cm at the JAW; 45/54 steps at round cap (poor)
+t-liu-24-m3,RUNNING,PRODUCTION mu 0.5 Liu 24 (pushed S10 22 Dec 03:01 auxetic-yarn-1222030048-k)
