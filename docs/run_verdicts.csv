@@ -84,3 +84,7 @@ t-anas-24-w-m2,READY,production Anas TRANSPOSED (Anas inputs, 24 x 24), new phys
 t-anas-24-o-m2,READY,production Anas ORIGINAL orientation (Anas inputs, 24 x 24), new physics
 t-liu-24-m2,READY,production Liu 24, new physics
 t-*-singalin-m2,READY,Singal-fabric calibration relaxation, new physics (--ne 1.102 --preclear-rounds 300)
+t-garter-12-m2,KEEP,NEW PHYSICS garter relaxed (mu 0.2): converged (E 6.07496 flat at round 1769); SURFACE A/L^2 0.0313 (old mu 0.5 0.0407); SURFACE CPI 38.8 / WPI 15.0; plan A/L^2 0.0090 (strong course fold)
+t-random-12-m2,KEEP,NEW PHYSICS random relaxed (mu 0.2): converged (E 5.47803 flat at round 1646); SURFACE A/L^2 0.0311 (old 0.0401); SURFACE CPI 32.6 / WPI 15.4
+pb-garter-12-course-m2,RUNNING,production garter course pull from curled t-garter-12-m2 (pushed 21 Dec 14:20 auxetic-yarn-1221142013-k; Singal garter course 0.56 after curl)
+pb-garter-12-wale-m2,RUNNING,production garter wale pull from curled t-garter-12-m2 (pushed 21 Dec 14:20 auxetic-yarn-1221142047-k)
