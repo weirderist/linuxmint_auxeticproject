@@ -162,3 +162,5 @@ pb-garter-12-course-m3,KEEP,PRODUCTION garter course (curled, mu 0.5): nu curve 
 pb-garter-12-wale-m3,RUNNING,PRODUCTION garter wale pull, curled start (pushed S10 22 Dec 00:23 auxetic-yarn-1222002258-k)
 pb-rib-12-course-m3,KEEP,PRODUCTION rib course (curled, mu 0.5): phase 1 work-nu 0.233 vs Singal 0.217 (MATCH); Singal-protocol 0.03 (pre 0.10) vs 0.21 +-0.15 = IN; curve RMS 0.134 (mean +0.048, strain 0.03-1.91); phase 2 -9.9 ILL-CONDITIONED (A37); first break 20.7 N = 15.0 N/cm at the JAW (lower bound) at grip 5.72; peak 55.8 N; 69/136 steps at round cap
 pb-rib-12-wale-m3,RUNNING,PRODUCTION rib wale pull, curled start (pushed S10 22 Dec 00:25 auxetic-yarn-1222002452-k)
+pb-rib-12-wale-m3,KEEP,PRODUCTION rib wale (curled, mu 0.5): phase 1 work-nu 0.294 vs Singal 0.286; phase 2 0.199 vs 0.201 (A37 flag False but 1 point under the cap: indicative); Singal-protocol pre 0.18 vs 0.21? (Supp T12 is course only) curve RMS 0.179; first break 66.7 N = 35.0 N/cm IN THE GAUGE (grip 0.94); 16/49 steps at round cap
+pb-seed-12-wale-m3,RUNNING,PRODUCTION seed wale pull (pushed S10 22 Dec 02:14 auxetic-yarn-1222021420-k)
