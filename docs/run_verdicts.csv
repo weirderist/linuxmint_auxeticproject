@@ -1,0 +1,60 @@
+pattern,use,note
+*,DEAD,before the current physics / protocol; nothing to reuse (history in REPORT_NOTES)
+2026*,DEAD,Oct-Dec early prototypes (pre Wadekar builder / pre pn solver)
+fold-*,DEAD,shell-guided fold era (Nov-14 Dec); superseded by the t-*-pn relaxations
+shell-*,DEAD,shell orientation / curl-ratio studies 13-14 Dec; the shell guide is now default settings only
+stretch-*,DEAD,13-14 Dec clamp / jaw experiments; protocol replaced by bar pulls (pb-*)
+probe-*,DEAD,14 Dec tangent-probe trials
+toe-*,DEAD,14 Dec toe trials
+miura-*,DEAD,13-15 Dec Miura seed runs: seeding dropped (K UNSEEDED rule 16 Dec)
+acc-*,DEAD,15 Dec accelerator trials
+val-*,DEAD,15 Dec validation relaxations (old solver)
+n1-*,DEAD,15-16 Dec relaxations (lbfgs / fire); superseded by t-*-pn
+g-*,DEAD,16-17 Dec guided relaxations; superseded by t-*-pn
+p-*,DEAD,17 Dec first pulls on g-* states
+t-*,SUPERSEDED,20-round first try of the t- series; the -pn version replaced it
+t-*-pn,KEEP,production relaxed state (pn solver): every pull / biaxial copy starts from it
+t-*-pn-c,KEEP,production relaxed state (continued to the stall)
+t-liu-24-pn,SUPERSEDED,capped; continued as t-liu-24-pn-c
+t-liu-24-pn-gf,DEAD,failed variant of Liu
+t-anas-24-w-pn,SUPERSEDED,capped; continued as t-anas-24-w-pn-c
+t-rib-24-pn,REFERENCE,rib 24 relaxed (6000 cap); rib/jersey area 0.485 IN; rib 24 size test done
+t-jersey-24-pn,REFERENCE,jersey 24 (6000 cap); the shelved jersey cache
+t-jersey-24-anasin-pn,SUPERSEDED,continued as -c
+t-jersey-24-anasin-pn-c,REFERENCE,Anas-inputs jersey (shelved cache method)
+t-garter-24-pn,DEAD,never relaxed (garter 24 size test not run; K decision pending)
+t-anas-12-bar-hyb,DEAD,hybrid solver trial
+t-p1strip-48x20-pn,DEAD,low-priority strip (never finished; not in the goal)
+t-*-singalin,DEAD,failed 274 s (pre-clear capped at 20 rounds); re-run as -r2
+t-*-singalin-r2,RUNNING,Singal-fabric calibration relaxation (Ne 1.102 CPI 9 WPI 7.6)
+pa-*,SUPERSEDED,17-18 Dec pulls (old args); replaced by pb-*
+pb-*,SUPERSEDED,18-19 Dec pulls WITH yarn turns; replaced by the -nt (no turns) pulls
+pb-*-nt,KEEP,PRODUCTION final pull from the CURLED start (K 21 Dec 06:40)
+pb-t-random-12-wale-nt,READY,never pulled (cancelled for the biaxial pilot): the only missing random cell
+pb-t-anas-24-w-wale-nt,READY,Anas transposed wale pull never ran (0 rounds)
+pb-t-anas-24-w-course-nt,REFERENCE,Anas course: unloaded ~0.01 N over Anas's range = invalid test; cause open (A27 orientation)
+pb-t-anas-12-bar-t6-course-nt,DEAD,never pulled
+pb-t-rib-24-course-nt,REFERENCE,rib 24 course: no break in 12 h; size effect not supported
+pb-t-jersey-12-bar-course-nt,REFERENCE,jersey course 12 bar: OUT (rolled middle)
+pb-t-rib-12-course-c,KEEP,rib course (with turns; best rib course RMS 0.072); no -nt rib course exists
+pb-t-jersey-24-bar-course-c,KEEP,jersey course 24 bar: centre-line IN; no break
+pb-t-liu-24-course-c,KEEP,Liu course 24: OUT (-0.50 expected); no break at grip 12.35
+pb-t-anas-24-bar-*,SUPERSEDED,Anas before the 90 deg rotation (K 19 Dec): VOID
+pb-t-anas-36-bar-*,SUPERSEDED,Anas before the rotation: VOID
+pb-*-flat,REFERENCE,flat-start (Singal reset analog) series: helps edge-curling jersey / garter only; rib / seed worse. DONE: do not extend
+pb-t-random-12-course-flat,DEAD,no Singal benchmark for random: cancelled 21 Dec (run inventory review)
+bx-smoke*,DEAD,biaxial smoke tests 19-20 Dec (clip / probe bugs)
+bx-probe*,DEAD,biaxial probe-size trials
+bx-flat-*,DEAD,jersey-cache method (shelved: jersey-equivalence dropped K 21 Dec)
+bx-tension-*,DEAD,jersey-cache equal-tension drive (shelved)
+bx-cc-*,DEAD,jersey-cache trials (shelved)
+bx-jersey-12,KEEP,biaxial pilot PASSED (displacement control): jersey biaxial result
+bx-rib-12,RUNNING,biaxial rib (pilot args)
+bx-garter-12,RUNNING,biaxial garter (pilot args)
+bx-seed-12,READY,biaxial seed: push when a slot frees
+bx-random-12,READY,biaxial random
+bx-t-anas-24-w,READY,biaxial Anas (state from t-anas-24-w-pn-c)
+bx-liu-24,READY,biaxial Liu
+t-anas-12-pn,SUPERSEDED,Anas before the 90 deg rotation (K 19 Dec): VOID
+t-anas-*-bar*-pn,SUPERSEDED,Anas bar states before the rotation: VOID
+t-anas-12-w-pn,REFERENCE,Anas transposed 12 x 12 (production uses the 24: t-anas-24-w-pn-c)
