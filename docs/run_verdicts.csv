@@ -112,3 +112,10 @@ t-jersey-12-bw-m2,KEEP,jersey bar-ends wale relaxation: settled (E 13.1236 flat 
 pb-jersey-12-wale-bw-m2,RUNNING,production jersey wale pull from t-jersey-12-bw-m2 (pushed 21 Dec 16:52 auxetic-yarn-1221165206-k)
 t-jersey-12-bc-m2,RUNNING,jersey bar-ends course relaxation (pushed 16:52 auxetic-yarn-1221165230-k)
 t-rib-12-bw-m2,RUNNING,rib bar-ends wale relaxation (pushed 16:52 auxetic-yarn-1221165253-k)
+t-jersey-12-m2,DEAD,mu 0.2 jersey: FAILED Munden (wale +225 %) and the knit is DESTROYED (ghost A45 side views: tangle; unravel strict max 11.7 loops) - S9 15:25 'interlooping held' RETRACTED
+t-rib-12-m2,DEAD,mu 0.2 rib: FAILED Munden (+42 %); knit destroyed (ghost A45 side view: tangle)
+t-garter-12-m2,REFERENCE,mu 0.2 garter: FAILED Munden (wale +18 %, course +43 %); crumpled ball, top loops drawn out (ghost A45); not a production state
+t-seed-12-m2,REFERENCE,mu 0.2 seed: FAILED Munden (wale +40 %); still a fabric (ghost A45); not a production state
+t-random-12-m2,REFERENCE,mu 0.2 random: FAILED Munden (wale +19 %); not a production state
+pb-rib-12-course-m2,DEAD,cancelled 21 Dec 17:57: source t-rib-12-m2 is a tangle (ghost A45)
+pb-garter-12-course-m2,REFERENCE,mu 0.2 garter course pull from a FAILED source (A45 / A47): not a production result
