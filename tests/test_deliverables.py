@@ -32,4 +32,16 @@ with tempfile.TemporaryDirectory() as t:
 import numpy as np
 ref = [np.zeros((4, 3)), np.zeros((2, 3)), np.zeros((5, 3))]; pos = np.arange(33.0).reshape(11, 3); sp = dv.split_curves(pos, ref)
 assert [len(x) for x in sp] == [4, 2, 5] and np.array_equal(np.vstack(sp), pos) and dv.split_curves(pos[:-1], ref) is None
+
+
+def test_link_pull(tmp_path):
+    """link_pull copies a wale / course pull's report files into <relaxed>/strain/<direction>/ and names the source; other directions are skipped."""
+    d, pf = tmp_path / "relaxed", tmp_path / "pb-x-wale"; d.mkdir(); pf.mkdir()
+    (pf / "stretch_summary.json").write_text(json.dumps(dict(direction="wale"))); (pf / "report_summary.json").write_text("{}"); (pf / "map_grip0.100.png").write_text("png")
+    dv.link_pull(d, pf); s = d / "strain" / "wale"
+    assert (s / "report_summary.json").exists() and (s / "stretch_summary.json").exists() and (s / "map_grip0.100.png").exists() and not (s / "nu_curve.png").exists()
+    assert (s / "SOURCE_PULL.txt").read_text() == "pb-x-wale"
+    (pf / "stretch_summary.json").write_text(json.dumps(dict(direction="biaxial"))); b = tmp_path / "r2"; dv.link_pull(b, pf); assert not (b / "strain").exists()
+
+
 print("ALL OK")

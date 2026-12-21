@@ -6,6 +6,7 @@ Writes  mesh.png (relaxed yarn centrelines, oblique + along the best-fit plane n
         strain.png (per-stitch fabric strain against the build; yarn axial strain l/l0 - 1 per segment) of the relaxed state,
         <pull>_strain_steps.png/.csv (the same two fields painted on the DEFORMED yarn at 6 grip steps: 0, 25/50/75 % of the first-break grip, first break, peak force; one plane and one colour scale per field),
         <pull>_graphs_vs_force.png / _nu_curve.png / _report_summary.json (copied from stretch_report), break_force.csv/.md (one row per pull folder: force at the first break and the peak force after it, in N and N/cm of nominal width; plus nu_phase1_work / nu_phase2_work / nu_overall_work and phase2_ill_conditioned, the two-phase work-NPR with its AUDIT A37 flag, empty for a pull without 'two_phase').
+        <relaxed>/strain/<wale|course>/ (report_summary.json, stretch_summary.json, graphs_vs_force.csv/.png, nu_curve.png, waist.png, map_grip*.png copied from each wale / course pull + SOURCE_PULL.txt: the web UI tests view reads them there).
 Needs matplotlib (laptop python); runview.py is imported with a stub fastapi when fastapi is missing."""
 import argparse, csv, json, shutil, sys, types
 from pathlib import Path
@@ -235,6 +236,20 @@ def gauge_break(p, width_mm):
     d['strength_status'] = strength_status(d); return d
 
 
+LINK_FILES = ("report_summary.json", "stretch_summary.json", "graphs_vs_force.csv", "graphs_vs_force.png", "nu_curve.png", "waist.png")
+
+
+def link_pull(d, pf):
+    """Copy a pull folder's report files into <relaxed>/strain/<direction>/ (what webui/main.py _tests_view reads) + SOURCE_PULL.txt; wale / course pulls only."""
+    try: dr = json.loads((pf / "stretch_summary.json").read_text()).get("direction")
+    except Exception: dr = None
+    if dr not in ("wale", "course"): return
+    dst = d / "strain" / dr; dst.mkdir(parents=True, exist_ok=True)
+    for src in [pf / n for n in LINK_FILES] + sorted(pf.glob("map_grip*.png")):
+        if src.exists(): shutil.copy(src, dst / src.name)
+    (dst / "SOURCE_PULL.txt").write_text(pf.name); print("linked %s -> %s" % (pf.name, dst))
+
+
 def write_table(rows, out):
     if not rows: return
     h = list(rows[0]); fmt = lambda v: "" if v is None else ("%.4g" % v if isinstance(v, float) else str(v))
@@ -253,7 +268,7 @@ def main():
         for n in ("graphs_vs_force.png", "nu_curve.png", "report_summary.json"):
             if (pf / n).exists(): shutil.copy(pf / n, out / ("%s_%s" % (pf.name, n)))
             else: print("missing %s in %s: run  python scripts/yarn_model/stretch_report.py %s" % (n, pf, pf))
-        rows.append(break_row(pf)); pull_strain_png(rv, d, pf, out, plt)
+        link_pull(d, pf); rows.append(break_row(pf)); pull_strain_png(rv, d, pf, out, plt)
     write_table(rows, out); print("wrote", out)
 
 
