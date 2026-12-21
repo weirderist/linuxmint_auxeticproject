@@ -30,7 +30,7 @@ t-*-singalin-r2,RUNNING,Singal-fabric calibration relaxation (Ne 1.102 CPI 9 WPI
 pa-*,SUPERSEDED,17-18 Dec pulls (old args); replaced by pb-*
 pb-*,SUPERSEDED,18-19 Dec pulls WITH yarn turns; replaced by the -nt (no turns) pulls
 pb-*-nt,KEEP,PRODUCTION final pull from the CURLED start (K 21 Dec 06:40)
-pb-t-random-12-wale-nt,READY,never pulled (cancelled for the biaxial pilot): the only missing random cell
+pb-t-random-12-wale-nt,RUNNING,production random wale pull from the curled start (pushed 21 Dec 12:11, auxetic-yarn-1221121137-k; deliverables 4-5 for random wale; no benchmark)
 pb-t-anas-24-w-wale-nt,READY,Anas transposed wale pull never ran (0 rounds)
 pb-t-anas-24-w-course-nt,REFERENCE,Anas course: unloaded ~0.01 N over Anas's range = invalid test; cause open (A27 orientation)
 pb-t-anas-12-bar-t6-course-nt,DEAD,never pulled
