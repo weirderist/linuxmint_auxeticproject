@@ -119,3 +119,22 @@ t-seed-12-m2,REFERENCE,mu 0.2 seed: FAILED Munden (wale +40 %); still a fabric (
 t-random-12-m2,REFERENCE,mu 0.2 random: FAILED Munden (wale +19 %); not a production state
 pb-rib-12-course-m2,DEAD,cancelled 21 Dec 17:57: source t-rib-12-m2 is a tangle (ghost A45)
 pb-garter-12-course-m2,REFERENCE,mu 0.2 garter course pull from a FAILED source (A45 / A47): not a production result
+pb-jersey-12-wale-bw-m2,DEAD,cancelled S10 21 Dec 20:17: mu 0.2 jersey state (knit destroyed family, A45); friction reverted to 0.5 (K)
+t-jersey-12-bc-m2,REFERENCE,mu 0.2 jersey course-bars relaxation (fetched S10): friction sensitivity only
+t-rib-12-bw-m2,REFERENCE,mu 0.2 rib wale-bars relaxation (fetched S10): friction sensitivity only
+pb-seed-12-course-m2,REFERENCE,mu 0.2 seed course pull from a FAILED source (A45): friction sensitivity only
+t-garter-12-bw-m2,DEAD,mu 0.2 READY row; friction reverted (S10); superseded by m3
+t-seed-12-bw-m2,DEAD,mu 0.2 READY row; friction reverted (S10); superseded by m3
+t-jersey-12-m3,RUNNING,PRODUCTION mu 0.5 relaxation (E 1973 / 6.25 %; pushed S10 21 Dec 20:19 auxetic-yarn-1221201937-k)
+t-garter-12-m3,RUNNING,PRODUCTION mu 0.5 relaxation (pushed 20:20 auxetic-yarn-1221202000-k)
+t-rib-12-m3,RUNNING,PRODUCTION mu 0.5 relaxation (pushed 20:20 auxetic-yarn-1221202023-k)
+t-seed-12-m3,RUNNING,PRODUCTION mu 0.5 relaxation (pushed 20:20 auxetic-yarn-1221202046-k)
+t-anas-24-w-m3,RUNNING,PRODUCTION mu 0.5 Anas transposed 24 (Anas inputs Ne 36.91; pushed 20:19 auxetic-yarn-1221201912-k; 12 h cap -> continuation)
+t-random-12-m3,READY,PRODUCTION mu 0.5 random relaxation
+t-anas-24-o-m3,READY,PRODUCTION mu 0.5 Anas ORIGINAL orientation 24
+t-liu-24-m3,READY,PRODUCTION mu 0.5 Liu 24
+t-jersey-12-bw-m2,REFERENCE,mu 0.2 jersey wale-bars state: friction sensitivity only (friction reverted S10)
+t-anas-24-o-m2,SUPERSEDED,mu 0.2 READY row never pushed; superseded by t-anas-24-o-m3 (mu 0.5, S10)
+t-anas-24-w-m2,SUPERSEDED,mu 0.2 READY row never pushed; superseded by t-anas-24-w-m3 (mu 0.5, S10)
+t-liu-24-m2,SUPERSEDED,mu 0.2 READY row never pushed; superseded by t-liu-24-m3 (mu 0.5, S10)
+t-*-12-singalin-m2,SUPERSEDED,mu 0.2 READY row never pushed; Singal-fabric calibration is low priority (after every production cell); rebuild as -m3 only if slots allow
