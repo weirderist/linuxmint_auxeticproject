@@ -134,6 +134,28 @@ def yarn_tenacity(ne, tpi=None):
     ok = SOURCED_NE[0] <= ne <= SOURCED_NE[1]; tm = tpi/math.sqrt(ne) if tpi else TWIST_MULT; f, tn = twist_factor(tm)
     return t*f, ('IS 13683:2006 Table 1, carded, Ne %g (%.1f tex): %.1f cN/tex%s; %s -> %.2f cN/tex' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE, tn, t*f))
 
+# BREAKING STRAIN BY COUNT AND TWIST (S9 21 Dec, K: "make yarn breaking strain dynamic to count and tpi"; replaces the fixed 7 % in PULLS, AUDIT A01):
+# twist: Assefa & Govindan 2024 (IJFTR 49, Table 1 p. 65), 16 tex cotton ring yarn, 50 cm gauge: elongation 4.82 / 4.56 / 4.27 / 3.99 % at alpha_e 3.2 / 3.6 / 4.0 / 4.4
+# (the knitting-twist range, measured); count: Nagarajan & Ramachandran 2018 (IJCRT IJPUB1802070, Table 6 p. 400), carded ring at the SAME twist (TM 4.4), 500 mm:
+# Ne 10 6.25 %, Ne 16 5.99 % -> elongation ~ tex^0.0904 (coarser yarn stretches more). eps_b = Assefa(alpha_e) x (tex / 16)^0.0904.
+# Ne 10 at alpha_e 3.2: 5.42 % (inside the band of the held sources: IS 13683 Table 1 maximum 5.0-5.2 %, Xiong Y1 / Y2 4.4 / 4.1 %, Nagarajan 6.25 % at TM 4.4).
+# ASSUMPTIONS: Assefa's twist curve holds at every count and Nagarajan's count slope at every twist (two mills, two counts). Sourced range alpha_e 3.2-4.4,
+# Ne 10-36.9; outside it the end segments / power law are extended and the note says EXTRAPOLATED; clamp 2-10 % UNSOURCED (keeps a far extrapolation physical).
+TWIST_ELONG = ((3.2, 4.82), (3.6, 4.56), (4.0, 4.27), (4.4, 3.99))          # (alpha_e, elongation %), Assefa & Govindan 2024 Table 1
+ELONG_TEX_REF, ELONG_TEX_EXP = 16.0, math.log(6.25/5.99)/math.log(16.0/10.0)          # tex of Assefa's yarn; Nagarajan Ne 10 / Ne 16 slope (tex ratio = Ne ratio 16 / 10)
+ELONG_NE_RANGE, ELONG_CLAMP = (10.0, 37.0), (0.02, 0.10)
+
+def break_strain(ne, tpi=None):
+    """(breaking strain as a fraction, note) for a cotton ring single yarn of count Ne and twist tpi (None or 0 = TWIST_MULT): Assefa twist curve x Nagarajan count slope."""
+    tm = tpi/math.sqrt(ne) if tpi else TWIST_MULT; T = TWIST_ELONG
+    if tm <= T[0][0]: e = T[0][1] + (tm - T[0][0])*(T[1][1] - T[0][1])/(T[1][0] - T[0][0])
+    elif tm >= T[-1][0]: e = T[-1][1] + (tm - T[-1][0])*(T[-1][1] - T[-2][1])/(T[-1][0] - T[-2][0])
+    else: e = next(p0 + (tm - a)*(p1 - p0)/(b - a) for (a, p0), (b, p1) in zip(T, T[1:]) if tm <= b)
+    e = e/100.0*(tex_of(ne)/ELONG_TEX_REF)**ELONG_TEX_EXP; ec = min(max(e, ELONG_CLAMP[0]), ELONG_CLAMP[1])
+    ext = [w for w, bad in (('twist multiplier %.2f outside 3.2-4.4' % tm, not (T[0][0] - 0.01 <= tm <= T[-1][0] + 0.01)), ('Ne %g outside %g-%g' % ((ne,) + ELONG_NE_RANGE), not (ELONG_NE_RANGE[0] <= ne <= ELONG_NE_RANGE[1]))) if bad]
+    return ec, 'breaking strain %.2f %% (Ne %g, twist multiplier %.2f: Assefa & Govindan 2024 Table 1 x Nagarajan 2018 count slope%s%s)' % (
+        100*ec, ne, tm, '; EXTRAPOLATED: ' + ', '.join(ext) if ext else '', '; CLAMPED from %.2f %%' % (100*e) if ec != e else '')
+
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).
     Independent of the count (Peirce's section is proportional to tex): 1762 MPa for every Ne at 13.5 cN/tex (1122.5 at the old 8.60). ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""

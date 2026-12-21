@@ -58,3 +58,5 @@ bx-liu-24,READY,biaxial Liu
 t-anas-12-pn,SUPERSEDED,Anas before the 90 deg rotation (K 19 Dec): VOID
 t-anas-*-bar*-pn,SUPERSEDED,Anas bar states before the rotation: VOID
 t-anas-12-w-pn,REFERENCE,Anas transposed 12 x 12 (production uses the 24: t-anas-24-w-pn-c)
+pb-t-anas-24-bar-course,REFERENCE,ORIGINAL Anas orientation at Ne 10 inputs (with turns; 12 h cap at grip 1.99): nu +0.209 at 10 % vs Anas -0.20 (pre-registered test FAILED); superseded for the both-orientations report by t-anas-24-o-pn pulls
+t-anas-24-o-pn,READY,FIRST in the queue: ORIGINAL Anas orientation at Anas inputs (K 21 Dec: report both orientations); twin of t-anas-24-w-pn-c

@@ -60,4 +60,8 @@ check('tenacity by twist (Assefa 2024 Table 1, 1 at TM 3.2): Ne 10 TM 4.0 x 1.28
 check('bending stiffness EI unchanged: E x bend share = 500 x 0.06', abs(S['E']*S['bend_scale'] - 30.0) < 1e-9, S['bend_scale'])
 check('stretch test and fold use the same E (stretch_test --E default = STANDARD E)', "default=YD.STANDARD['E']" in open(os.path.join(ROOT, 'scripts', 'yarn_model', 'stretch_test.py'), encoding='utf8').read())
 check('relax_job reports the largest strain every round and at the end, with the flag', 'max_strain=YD.max_strain(sim.yarns)[0]' in src_rj and "d['summary']['yarn_strain'] = strain" in src_rj and 'YD.strain_report(' in src_rj)
+# S9 21 Dec (K): breaking strain by count and twist
+b16 = YD.break_strain(590.5/16.0, 3.6*(590.5/16.0)**0.5); b10 = YD.break_strain(10.0)
+check('break_strain: Assefa point at 16 tex / alpha_e 3.6 = 4.56 %, Ne 10 default 5.42 %, Ne 16 / Ne 10 at TM 4.4 = 5.99 / 6.25 (Nagarajan slope)', abs(b16[0] - 0.0456) < 1e-4 and abs(b10[0] - 0.0542) < 1e-4 and abs(YD.break_strain(16.0, 4.4*4)[0]/YD.break_strain(10.0, 4.4*10**0.5)[0] - 5.99/6.25) < 1e-9)
+check('break_strain flags extrapolation and clamps', 'EXTRAPOLATED' in YD.break_strain(1.1)[1] and 'EXTRAPOLATED' not in b10[1] and 0.02 <= YD.break_strain(500.0, 100.0)[0] <= 0.10)
 print('\n' + ('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad))); sys.exit(1 if bad else 0)
