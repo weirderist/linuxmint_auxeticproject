@@ -88,3 +88,12 @@ t-garter-12-m2,KEEP,NEW PHYSICS garter relaxed (mu 0.2): converged (E 6.07496 fl
 t-random-12-m2,KEEP,NEW PHYSICS random relaxed (mu 0.2): converged (E 5.47803 flat at round 1646); SURFACE A/L^2 0.0311 (old 0.0401); SURFACE CPI 32.6 / WPI 15.4
 pb-garter-12-course-m2,RUNNING,production garter course pull from curled t-garter-12-m2 (pushed 21 Dec 14:20 auxetic-yarn-1221142013-k; Singal garter course 0.56 after curl)
 pb-garter-12-wale-m2,RUNNING,production garter wale pull from curled t-garter-12-m2 (pushed 21 Dec 14:20 auxetic-yarn-1221142047-k)
+t-jersey-12-m2,KEEP,NEW PHYSICS jersey relaxed (mu 0.2): converged (E 0.914806 flat at round 2672; old 7.856); interlooping held (loose rule max 2.06 loops = top free end); strong roll (top +25 R rot-robust +27.6 R); migration median 0.73 mm (old 0.44); SURFACE A/L^2 0.2387 NOT usable (a roll; strict unravel tracker loses 520/616 crossings to migration)
+t-rib-12-m2,KEEP,NEW PHYSICS rib relaxed (mu 0.2): converged (E 2.56321 flat at round 2630); SURFACE A/L^2 0.0384 (old 0.0298); top/bottom curl +11.1 / -8.9 R; migration median 0.33 mm (old 0.24)
+t-seed-12-m2,KEEP,NEW PHYSICS seed relaxed (mu 0.2): converged (E 6.20014 flat at round 4831); SURFACE A/L^2 0.0421 (old 0.0441); pulls READY (slots full)
+pb-garter-12-wale-m2,DEAD,REFUSED at step 0: jaws overlap (inner gauge -2.34 mm) - mu 0.2 garter folds into an accordion along the wales (plan CPI 108.8); replaced by t-garter-12-bw-m2 (bar ends) then its wale pull
+t-garter-12-bw-m2,READY,garter relaxed with the end courses on flat bars (--bar-ends wale --bar-rows 2) so the wale pull jaws do not overlap; production relax args + those two
+pb-jersey-12-course-m2,RUNNING,production jersey course pull from curled t-jersey-12-m2 (pushed 21 Dec 15:21 auxetic-yarn-1221152104-k; Singal 0.42 after curl)
+pb-jersey-12-wale-m2,RUNNING,production jersey wale pull (pushed 15:21 auxetic-yarn-1221152135-k)
+pb-rib-12-course-m2,RUNNING,production rib course pull (pushed 15:22 auxetic-yarn-1221152211-k; Singal 0.21 after curl)
+pb-rib-12-wale-m2,RUNNING,production rib wale pull (pushed 15:22 auxetic-yarn-1221152247-k)
