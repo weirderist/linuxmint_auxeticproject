@@ -144,3 +144,5 @@ pb-rib-12-wale-m3,READY,PRODUCTION rib wale pull from t-rib-12-m3 (add --step 0.
 t-jersey-12-m3,KEEP,PRODUCTION mu 0.5 jersey relaxation: CONVERGED (2533 rounds, E 7.74642 flat); state.json PASSED (no failures); unravel strict mean 0.16 loops; curls across the width (plan WPI 69 vs surface 17.6), knit intact; SURFACE A/L^2 0.0448
 pb-jersey-12-course-m3,RUNNING,PRODUCTION jersey course pull, curled start (pushed S10 21 Dec 21:28 auxetic-yarn-1221212832-k; Singal 0.42 after curl; jaw-overlap risk from the curl -> bar-ends relaxation if refused)
 pb-jersey-12-wale-m3,READY,PRODUCTION jersey wale pull from t-jersey-12-m3 (add --step 0.02)
+pb-jersey-12-course-m3,DEAD,REFUSED at step 0: jaws overlap (inner gauge -1.95 mm; jersey curl at mu 0.5 too) -> t-jersey-12-bc-m3 then its course pull
+t-jersey-12-bc-m3,RUNNING,PRODUCTION jersey relaxation with end columns on flat bars (--bar-ends course --bar-rows 2) for the course pull (pushed S10 21 Dec 21:40 auxetic-yarn-1221214016-k)
