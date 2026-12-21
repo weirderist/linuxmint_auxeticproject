@@ -168,3 +168,9 @@ pb-seed-12-course-m3,KEEP,PRODUCTION seed course (curled, mu 0.5): curve vs Sing
 t-anas-24-o-m3,RUNNING,PRODUCTION mu 0.5 Anas ORIGINAL orientation 24 (pushed S10 22 Dec 02:37 auxetic-yarn-1222023739-k)
 pb-garter-12-wale-m3,KEEP,PRODUCTION garter wale (curled, mu 0.5): OUT - phase 1 work-nu 0.001 vs Singal 0.215 (accordion opens with no width change); phase 2 0.66 vs 0.39 (1 point under cap: indicative); curve RMS 0.183 (mean -0.133); tester knee 33 = normalisation artefact of the contracted start; first break 46.8 N = 24.5 N/cm at the JAW; 45/54 steps at round cap (poor)
 t-liu-24-m3,RUNNING,PRODUCTION mu 0.5 Liu 24 (pushed S10 22 Dec 03:01 auxetic-yarn-1222030048-k)
+bx-jersey-12-m3,READY,PRODUCTION biaxial (pilot args, displacement) from t-jersey-12-m3
+bx-rib-12-m3,READY,PRODUCTION biaxial from t-rib-12-m3 (add --accept-failed-source)
+bx-garter-12-m3,READY,PRODUCTION biaxial from t-garter-12-m3 (add --accept-failed-source)
+bx-seed-12-m3,READY,PRODUCTION biaxial from t-seed-12-m3-c (add --accept-failed-source)
+pb-jersey-12-wale-m3,KEEP,PRODUCTION jersey wale (curled, mu 0.5; not refused): phase 1 work-nu 0.241 vs Singal 0.485 OUT; phase 2 0.703 vs 0.349 (1 point under cap: indicative); curve RMS 0.495 (mean -0.49) OUT; tester knee 2.5 vs 0.13 (curl unrolls); first break 57.9 N = 30.4 N/cm IN THE GAUGE (0.93; snag warning); 9/40 steps at round cap
+bx-jersey-12-m3,RUNNING,PRODUCTION jersey biaxial (pushed S10 22 Dec 04:22 auxetic-yarn-1222042148-k)
