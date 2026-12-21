@@ -149,3 +149,5 @@ t-jersey-12-bc-m3,RUNNING,PRODUCTION jersey relaxation with end columns on flat 
 t-garter-12-m3,KEEP,PRODUCTION mu 0.5 garter relaxation: CONVERGED (4544 rounds, E 7.95494 flat); unravel strict mean 0.03; intact; contracts along the wales (CPI 22 -> 28.6, garter behaviour); state.json failed ONLY Munden course spacing +23 % (plain-jersey band, D5) -> pulled with --accept-failed-source; SURFACE A/L^2 0.0426
 pb-garter-12-course-m3,RUNNING,PRODUCTION garter course pull, curled start (pushed S10 21 Dec 21:41 auxetic-yarn-1221214133-k; Singal 0.56 after curl)
 pb-garter-12-wale-m3,READY,PRODUCTION garter wale pull from t-garter-12-m3 (add --step 0.02 --accept-failed-source)
+t-seed-12-m3,SUPERSEDED,mu 0.5 seed relaxation capped at outer 6000 NOT converged (E 7.0864 -> 7.0777 over the last 1000 rounds, accelerating); intact; continued as t-seed-12-m3-c
+t-seed-12-m3-c,RUNNING,PRODUCTION seed relaxation continuation to outer 12000 (pushed S10 21 Dec 21:43 auxetic-yarn-1221214312-k)
