@@ -248,6 +248,18 @@ def singal_score(B, xs, ys):
     d = np.interp(B[inr, 0], xs, ys) - B[inr, 1]
     return dict(rms=float(np.sqrt(np.mean(d**2))), bias=float(np.mean(d)), points=int(inr.sum()), strain_range=[float(B[inr, 0].min()), float(B[inr, 0].max())])
 
+def paper_two_phase(bf):
+    """Singal's curve split at ITS OWN force knee (two_phase.knee on the paper's force vs strain, as the model; K S9 21 Dec): eps_T = -nu eps_L from the binned secant nu,
+    a zero point added; phase 1 work-nu from 0 to the knee, phase 2 work-nu with both strains re-zeroed at the knee (finite strain). None when fewer than 6 points."""
+    R = np.array([[float(v) for v in ln.split(',')[:3]] for ln in open(bf) if ln.strip() and not ln.lstrip().startswith(('#', 'eps'))], float).reshape(-1, 3)
+    if len(R) < 6: return None
+    eb = _two_phase_mod().knee(R[:, 0], R[:, 2])
+    if eb is None: return None
+    L, T, F = np.r_[0.0, R[:, 0]], np.r_[0.0, -R[:, 1]*R[:, 0]], np.r_[0.0, R[:, 2]]; k = int(np.searchsorted(L, eb))
+    tb, fb = float(np.interp(eb, L, T)), float(np.interp(eb, L, F)); rz = lambda e, e0: (1.0 + e)/(1.0 + e0) - 1.0
+    L1, T1, F1 = np.r_[L[:k], eb], np.r_[T[:k], tb], np.r_[F[:k], fb]; L2, T2, F2 = np.r_[0.0, rz(L[k:], eb)], np.r_[0.0, rz(T[k:], tb)], np.r_[fb, F[k:]]
+    return dict(knee_strain=float(eb), knee_force_N=fb, nu_phase1_work=work_nu(L1, T1, F1)[0], nu_phase2_work=work_nu(L2, T2, F2)[0])
+
 def _two_phase_mod():
     """scripts/tools/two_phase.py (imported late: it imports fold_poisson, which imports this module)."""
     import sys; d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')
@@ -267,8 +279,12 @@ def uniaxial_two_phase(s, Ft, S, egg, etw, Fcap):
     B, _ = TP.boundary([dict(step=i, s_mm=s[i], work_J=W[i]/1000, e_stretch=S[i], force_N=Ft[i], breaks=0) for i in range(len(s))])
     rz = lambda e, e0: (1.0 + np.asarray(e, float))/(1.0 + e0) - 1.0; L0, T0 = rz(egg, egg[0]), rz(etw, etw[0])
     out = dict(k=None, share=share, W=W, estimates=(B or {}).get('estimates', {}), nu_overall_work=work_nu(L0, T0, Ft)[0], eps_long_from0=L0, eps_trans_from0=T0)
-    if B is None or B['method'] != 'energy': return out
-    k, t = B['k'], B['frac']; lerp = lambda a: float(a[k - 1] + t*(a[k] - a[k - 1])); eb, tb, Fb, Wb = lerp(egg), lerp(etw), lerp(Ft), lerp(W)
+    # K S9 21 Dec 07:40: "when work done (per distance) increases steeply, that is the next phase: removing folds and curls is easy, so the work stays small" -> the PRIMARY
+    # boundary is the knee of the work rate = the force knee (two_phase.knee, continuous two-segment fit of force vs traverse); the energy crossover is the cross-check.
+    est = (B or {}).get('estimates', {}); kn = est.get('force_knee'); sb, meth = (kn['s'], 'force_knee') if kn else ((B['s'], 'energy') if (B and B['method'] == 'energy') else (None, None))
+    if sb is None: return out
+    k = int(np.clip(np.searchsorted(s, sb), 1, len(s) - 1)); t = float(np.clip((sb - s[k - 1])/max(s[k] - s[k - 1], 1e-12), 0, 1)); out['method'] = meth
+    B = dict(s=float(sb), estimates=est); lerp = lambda a: float(a[k - 1] + t*(a[k] - a[k - 1])); eb, tb, Fb, Wb = lerp(egg), lerp(etw), lerp(Ft), lerp(W)
     L1, T1, F1 = np.r_[L0[:k], rz(eb, egg[0])], np.r_[T0[:k], rz(tb, etw[0])], np.r_[Ft[:k], Fb]
     L2, T2, F2 = np.r_[0.0, rz(egg[k:], eb)], np.r_[0.0, rz(etw[k:], tb)], np.r_[Fb, Ft[k:]]
     out.update(k=k, frac=t, s_mm=B['s'], eps_grip_tester=eb, eps_trans_waist=tb, force_N=Fb, work_to_boundary_Nmm=Wb, work_phase2_Nmm=float(W[-1] - Wb), estimates=B['estimates'],
@@ -496,7 +512,7 @@ def main():
         if b1 < 4 or not Lg or not np.isfinite(Ftt[:b1]).all(): raise ValueError('fewer than 4 steps before the first break, or no gauge / force')
         S_, EA_ = stretch_energy_series(f, rec, mj, files, rows[:b1]); u = uniaxial_two_phase(eg_all[:b1]*Lg, Ftt[:b1], S_, egg[:b1], etw_all[:b1], Fcap); kb_ = u['k']
         gs_ = lambda s_: None if s_ is None else float(s_)/Lg          # a traverse in mm as a grip strain on the run's own (centroid) gauge
-        tpd = dict(method='energy' if kb_ is not None else 'none', boundary_grip_strain=gs_(u.get('s_mm')), boundary_grip_strain_tester=u.get('eps_grip_tester'), estimates_grip_strain={m: gs_((v or {}).get('s')) for m, v in u['estimates'].items()},
+        tpd = dict(method=u.get('method') or 'none', boundary_grip_strain=gs_(u.get('s_mm')), boundary_grip_strain_tester=u.get('eps_grip_tester'), estimates_grip_strain={m: gs_((v or {}).get('s')) for m, v in u['estimates'].items()},
                    share_threshold=_two_phase_mod().SHARE, gauge_mm=float(Lg), EA_N=EA_, e_stretch_step0_Nmm=float(S_[0]), energy_logged_step0_Nmm=rows[0].get('energy'), work_ext_to_last_step_Nmm=float(u['W'][-1]),
                    nu_overall_work_from_step0=u['nu_overall_work'], nu_work_to_break_preconditioned=(sgp or {}).get('nu_work_to_break'), no_turns=bool(rec.get('no_turns')))
         if kb_ is not None:
@@ -505,8 +521,8 @@ def main():
                        nu_phase2_fit_points=fit2[1] if fit2 else 0, nu_phase2_fit_strain_range=list(fit2[2]) if fit2 else None, force_cap_N=Fcap)
         summ['two_phase'] = tpd; fm_ = lambda v: 'none' if v is None else '%.3f' % v
         kn_ = tpd['estimates_grip_strain'].get('force_knee')
-        notes.append('TWO-PHASE (uniaxial, K S9 21 Dec; boundary = the step where > %g of the step\'s work is stored as yarn stretching energy, Ding et al. 2023; %s): %s; overall work-nu from step 0 %s (preconditioned %s)' % (
-            tpd['share_threshold'], 'force knee at grip strain %s as cross-check' % ('none' if kn_ is None else '%.3f' % kn_),
+        notes.append('TWO-PHASE (uniaxial, K S9 21 Dec; boundary = %s (K 21 Dec: the work rate rises steeply = the force knee; cross-check: energy crossover, more than %g of a step work stored as yarn stretching, Ding et al. 2023, at %s): %s; overall work-nu from step 0 %s (preconditioned %s)' % (
+            tpd['method'], tpd['share_threshold'], fm_(tpd['estimates_grip_strain'].get('energy')),
             ('boundary at grip strain %.3f (tester %.3f), %.3g N: phase 1 work-nu %s (secant %s), phase 2 work-nu %s (linear fit %s), phase 1 work %.3g J = %.0f %% of %.3g J' % (
                 tpd['boundary_grip_strain'], tpd['boundary_grip_strain_tester'], tpd['force_at_boundary_N'], fm_(tpd['nu_phase1_work']), fm_(tpd['nu_phase1_secant_at_boundary']), fm_(tpd['nu_phase2_work']), fm_(tpd['nu_phase2_fit']),
                 tpd['work_phase1_J'], 100*tpd['work_share_phase1'], (tpd['work_phase1_J'] + tpd['work_phase2_J']))
@@ -519,14 +535,15 @@ def main():
                 if kb_ is not None and i == kb_: fh.write('%.4f,%.6g,,%.6g,,boundary,%.6g,%.6g,0,0' % (tpd['boundary_grip_strain'], u['force_N'], u['work_to_boundary_Nmm'], u['eps_long_from0'][kb_ - 1] + u['frac']*(u['eps_long_from0'][kb_] - u['eps_long_from0'][kb_ - 1]), u['eps_trans_waist']) + chr(10))
                 fh.write('%.4f,%.6g,%.6g,%.6g,%.6g,%s,%.6g,%.6g,%.6g,%.6g' % (eg_all[i], Ftt[i], S_[i], u['W'][i], u['share'][i], ph, u['eps_long_from0'][i], u['eps_trans_from0'][i], *aft) + chr(10))
         if kb_ is not None:
-            xs2 = u['eps_long_after']; ys2 = -u['eps_trans_after']/np.where(np.abs(xs2) > 1e-9, xs2, np.nan)
-            for bf in g.benchmark:
+            for bf in g.benchmark:          # K S9 21 Dec: compare AFTER-CURL values: each curve split at its OWN force knee; per-phase work-weighted nu (no small-strain secant noise)
                 if not any(ln.startswith('# protocol: singal') for ln in open(bf)): continue
-                sc = singal_score(read_curve(bf), xs2, ys2); nm = os.path.splitext(os.path.basename(bf))[0]
-                if sc is None: notes.append('vs %s (singal protocol, after unfolding): no overlap of strain ranges' % nm); continue
-                summ['singal_curve_after_unfolding'][nm] = sc; pc = summ['singal_curve'].get(nm)
-                notes.append('vs %s (singal protocol, strains re-zeroed at the unfolding boundary): RMS nu difference %.3f, mean model - paper %+.3f, over %d points (strain %.2f-%.2f)%s' % (
-                    nm, sc['rms'], sc['bias'], sc['points'], *sc['strain_range'], ('; preconditioned start: RMS %.3f, bias %+.3f' % (pc['rms'], pc['bias'])) if pc else ''))
+                pt = paper_two_phase(bf); nm = os.path.splitext(os.path.basename(bf))[0]
+                if pt is None: notes.append('vs %s (two-phase): paper curve too short for a knee' % nm); continue
+                pt.update(model_knee_strain_tester=u.get('eps_grip_tester'), model_nu_phase1_work=u['nu_phase1_work'], model_nu_phase2_work=u['nu_phase2_work'],
+                          d_nu_phase2=None if u['nu_phase2_work'] is None or pt['nu_phase2_work'] is None else u['nu_phase2_work'] - pt['nu_phase2_work'])
+                summ['singal_curve_after_unfolding'][nm] = pt
+                notes.append('vs %s TWO-PHASE (each curve split at its own force knee): knee strain model %.3f / paper %.3f; phase 1 work-nu model %s / paper %s; AFTER UNFOLDING (phase 2) work-nu model %s / paper %s' % (
+                    nm, u['eps_grip_tester'], pt['knee_strain'], fm_(u['nu_phase1_work']), fm_(pt['nu_phase1_work']), fm_(u['nu_phase2_work']), fm_(pt['nu_phase2_work'])))
     except Exception as e: notes.append('two-phase split not computed: %s: %s' % (type(e).__name__, e))
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
