@@ -290,6 +290,15 @@ def uniaxial_two_phase(s, Ft, S, egg, etw, Fcap):
     out.update(k=k, frac=t, s_mm=B['s'], eps_grip_tester=eb, eps_trans_waist=tb, force_N=Fb, work_to_boundary_Nmm=Wb, work_phase2_Nmm=float(W[-1] - Wb), estimates=B['estimates'],
                work_share_phase1=float(Wb/W[-1]) if W[-1] > 0 else None, nu_phase1_work=work_nu(L1, T1, F1)[0], nu_phase1_secant=float(-T1[-1]/L1[-1]) if abs(L1[-1]) > 1e-9 and np.isfinite(T1[-1]) else None,
                nu_phase2_work=work_nu(L2, T2, F2)[0], nu_phase2_fit=singal_fit(L2, T2, F2, Fcap), eps_long_after=L2[1:], eps_trans_after=T2[1:])
+    # GHOST H 21 Dec (AUDIT A37): reliability of the phase comparison. Phase 2 is the near-jammed regime (small longitudinal increments at high force), where the
+    # work-weighted nu with strains re-zeroed at the knee is ill-conditioned (copies: 3.03, -4.52; curled vs flat start of one cell 0.43 vs 1.09). And the knee of a
+    # two-segment fit moves with the END of the data: the model runs to the first break, Singal's runs stop at 30 N on 31 stitches (Fcap here), so the knee is
+    # also given on the model's data truncated at Fcap (the paper's window). ILL_SPAN 0.02 and |nu| > 1 are UNSOURCED screening values.
+    n2 = int(len(L2) - 1); span2 = float(L2[-1]) if len(L2) > 1 and np.isfinite(L2[-1]) else None; nu2 = out.get('nu_phase2_work')
+    mcap = (Ft <= Fcap) if Fcap else np.ones(len(Ft), bool); kc_ = TP.knee(s[mcap], Ft[mcap]) if mcap.sum() >= 6 else None
+    out.update(phase2_points=n2, phase2_points_under_cap=int((F2[1:] <= Fcap).sum()) if Fcap else n2, phase2_eps_long_span=span2,
+               phase2_ill_conditioned=bool(span2 is None or span2 < 0.02 or (nu2 is not None and abs(nu2) > 1.0)),
+               knee_s_mm_capped=kc_, knee_eps_grip_tester_capped=(float(np.interp(kc_, s, egg)) if kc_ is not None else None))
     return out
 
 def stretch_energy_series(f, rec, mj, files, rows):
@@ -465,7 +474,8 @@ def main():
     # Singal protocol: eps_L = grip strain on the tester gauge (egg), eps_T = narrowest-waist width strain; fit over the steps before the first break with force <= F_cap
     sg = None; ns = None; mj = {}
     try:
-        mj = json.load(open(os.path.join(f, 'meta.json'))); mt = mj.get('matrix'); tl = int(mj.get('tiles') or 1)          # ghost review: matrix may be the repeat (plain patterns: 2 x 2, tiles 6)
+        mp_ = [q for q in (os.path.join(f, 'meta.json'), os.path.join(str(rec.get('src') or ''), 'meta.json')) if os.path.isfile(q)]          # GHOST H 21 Dec (AUDIT A33): a pull written to its
+        mj = json.load(open(mp_[0])); mt = mj.get('matrix'); tl = int(mj.get('tiles') or 1)          # own --out (local lane: sim_suite strain/<dir>) has no meta.json: without the source's, the cap fell back to an UNSCALED 30 N and the first-load zero moved          # ghost review: matrix may be the repeat (plain patterns: 2 x 2, tiles 6)
         ns = (int(mj.get('courses') or len(mt)*tl) if ax == 0 else int(mj.get('stitches_per_course') or len(mt[0])*tl)) if (mt or mj.get('courses')) else None          # stitches across the width: course pull -> number of courses, wale pull -> number of wales
     except Exception: pass
     Fcap = SINGAL_F_CAP_N*ns/SINGAL_STITCHES if ns else None
@@ -486,6 +496,20 @@ def main():
             eLp = (1.0 + egg)/(1.0 + egg[j0]) - 1.0; eTp = (1.0 + etw_all)/(1.0 + etw_all[j0]) - 1.0; fp = singal_fit(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], Fcap)
             sgp = dict(nu=fp[0] if fp else None, points=fp[1] if fp else 0, strain_range=list(fp[2]) if fp else None, first_load_grip_strain=float(egg[j0]), first_load_force_N=float(Ft[j0]))
             nc_ = next((i for i in range(j0, b1) if Fcap and np.isfinite(Ft[i]) and Ft[i] > Fcap), b1)          # ghost G: K's work-weighted tangent nu on the same strains, three end points
+            try:          # GHOST H 21 Dec (AUDIT A30): the judge's graph on the HEADLINE strains: nu of the preconditioned Singal protocol (clamp / waist strains re-zeroed at
+                # the first load, secant) against the tared force, beside the tape-rectangle nu of graphs_vs_force.png, so the graph and the headline number use one estimator
+                xs_ = Ft[j0:b1]; ys_ = np.where(np.abs(eLp[j0:b1]) > 1e-9, -eTp[j0:b1]/np.where(np.abs(eLp[j0:b1]) > 1e-9, eLp[j0:b1], 1.0), np.nan)
+                yt_ = np.array([r.get('nu') if r.get('nu') is not None else np.nan for r in rows[j0:b1]], float)
+                img3 = Image.new('RGB', (1000, 560), 'white'); d3 = ImageDraw.Draw(img3)
+                chart(d3, (90, 60, 960, 420), [(xs_, ys_, (178, 24, 43), 'line', 'Singal protocol, preconditioned (headline): secant nu'), (Ft[j0:b1], yt_, (120, 120, 120), 'dot', 'tape rectangle nu (graphs_vs_force.png), from step 0')],
+                      'tared grip force (N)', 'nu', 'Poisson ratio by the headline protocol (fit %s) vs force, first load to first break' % (('%.3f' % fp[0]) if fp else 'none'))
+                img3.save(os.path.join(f, 'nu_singal_vs_force.png'))
+            except Exception as e_: notes.append('nu_singal_vs_force.png not drawn: %s' % str(e_)[:120])
+            bt_, bf_ = ((rec.get('balance') or {}).get('tol', 0.1) or 0.1), ((rec.get('balance') or {}).get('floor_N', 0.02) or 0.02)          # GHOST H 21 Dec (AUDIT A14): the same fit on the
+            Im_ = np.array([r.get('force_imbalance_N', np.nan) if r.get('force_imbalance_N') is not None else np.nan for r in rows], float)          # EQUILIBRATED steps only (the balance
+            ok_ = np.isfinite(Im_) & (np.abs(Im_) <= bt_*np.abs(F) + bf_); ok_[j0] = True          # loop's own rule |imbalance| <= tol |F| + floor; the zero step is kept)
+            fb_ = singal_fit(eLp[j0:b1][ok_[j0:b1]], eTp[j0:b1][ok_[j0:b1]], Ft[j0:b1][ok_[j0:b1]], Fcap)
+            sgp.update(nu_balanced_only=fb_[0] if fb_ else None, points_balanced_only=fb_[1] if fb_ else 0, steps_unbalanced=int((~ok_[j0:b1]).sum()))
             sgp.update(nu_work_to_break=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1])[0], nu_work_no_last10=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], 0.9)[0], nu_work_to_cap=work_nu(eLp[j0:nc_], eTp[j0:nc_], Ft[j0:nc_])[0])
             notes.append('OVERALL AUXETICITY, uniaxial (K S8 20 Dec: work-weighted mean tangent nu = - integral F d eps_T / integral F d eps_L, exact, no derivative; same strains): to the first break %s, without the last 10 %% of the work %s, to the force cap %s' % tuple(
                 ('%.3f' % sgp[k_]) if sgp[k_] is not None else 'none' for k_ in ('nu_work_to_break', 'nu_work_no_last10', 'nu_work_to_cap')))
@@ -519,6 +543,18 @@ def main():
             fit2 = u['nu_phase2_fit']; tpd.update(force_at_boundary_N=u['force_N'], work_phase1_J=u['work_to_boundary_Nmm']/1000, work_phase2_J=u['work_phase2_Nmm']/1000, work_share_phase1=u['work_share_phase1'],
                        nu_phase1_work=u['nu_phase1_work'], nu_phase1_secant_at_boundary=u['nu_phase1_secant'], nu_phase2_work=u['nu_phase2_work'], nu_phase2_fit=fit2[0] if fit2 else None,
                        nu_phase2_fit_points=fit2[1] if fit2 else 0, nu_phase2_fit_strain_range=list(fit2[2]) if fit2 else None, force_cap_N=Fcap)
+            tpd.update({k_: u.get(k_) for k_ in ('phase2_points', 'phase2_points_under_cap', 'phase2_eps_long_span', 'phase2_ill_conditioned', 'knee_s_mm_capped', 'knee_eps_grip_tester_capped')})          # GHOST H (A37)
+        try:          # GHOST H 21 Dec (AUDIT A36): a GEOMETRIC curl marker beside the energy crossover: the height range of the tape region (2nd-98th percentile of z of
+            # MID) per step over the same region's height range in the FLAT build (material_coords.csv / fab_axis.csv). The crossover marks bending -> stretching (yarn
+            # jamming, just before the break in every judged cell); this ratio says how much curl / fold is still there. CURL_OUT = 1.25 is an UNSOURCED threshold.
+            mcf_ = os.path.join(f, 'material_coords.csv'); A0_ = np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1)
+            Pb_ = np.loadtxt(mcf_, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mcf_) else material_coords(A0_, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1))
+            nr_, fr_ = grip_sets(Pb_, ax, rec.get('grip_rows', 1.0), rec['pitch_long']); M_ = tape_sets(Pb_, ax, nr_, fr_); zf_ = float(np.subtract(*np.percentile(Pb_[M_['MID'], 2], [98, 2])))
+            zr_ = np.array([r.get('z_range', np.nan) if r.get('z_range') is not None else np.nan for r in rows[:b1]], float); rat_ = zr_/zf_ if zf_ > 0 else zr_*np.nan
+            ko_ = next((i for i in range(len(rat_)) if np.isfinite(rat_[i]) and rat_[i] <= 1.25), None)
+            tpd['curl_marker'] = dict(z_flat_mm=zf_, ratio_step0=float(rat_[0]) if len(rat_) else None, ratio_last_before_break=float(rat_[-1]) if len(rat_) else None,
+                                      curl_out_threshold=1.25, curl_out_grip_strain=(float(eg_all[ko_]) if ko_ is not None else None), note='height range of the tape region / its flat-build value; UNSOURCED threshold')
+        except Exception as e_: tpd['curl_marker'] = dict(error=str(e_)[:200])
         summ['two_phase'] = tpd; fm_ = lambda v: 'none' if v is None else '%.3f' % v
         kn_ = tpd['estimates_grip_strain'].get('force_knee')
         notes.append('TWO-PHASE (uniaxial, K S9 21 Dec; boundary = %s (K 21 Dec: the work rate rises steeply = the force knee; cross-check: energy crossover, more than %g of a step work stored as yarn stretching, Ding et al. 2023, at %s): %s; overall work-nu from step 0 %s (preconditioned %s)' % (
@@ -540,10 +576,12 @@ def main():
                 pt = paper_two_phase(bf); nm = os.path.splitext(os.path.basename(bf))[0]
                 if pt is None: notes.append('vs %s (two-phase): paper curve too short for a knee' % nm); continue
                 pt.update(model_knee_strain_tester=u.get('eps_grip_tester'), model_nu_phase1_work=u['nu_phase1_work'], model_nu_phase2_work=u['nu_phase2_work'],
-                          d_nu_phase2=None if u['nu_phase2_work'] is None or pt['nu_phase2_work'] is None else u['nu_phase2_work'] - pt['nu_phase2_work'])
+                          d_nu_phase2=None if u['nu_phase2_work'] is None or pt['nu_phase2_work'] is None else u['nu_phase2_work'] - pt['nu_phase2_work'],
+                          model_knee_strain_tester_capped=u.get('knee_eps_grip_tester_capped'), model_phase2_points_under_cap=u.get('phase2_points_under_cap'),
+                          model_phase2_ill_conditioned=u.get('phase2_ill_conditioned'))          # S9 21 Dec (ghost H A37): the paper's knee is on its 30 N window, so the model's knee on the same window is the fair one
                 summ['singal_curve_after_unfolding'][nm] = pt
-                notes.append('vs %s TWO-PHASE (each curve split at its own force knee): knee strain model %.3f / paper %.3f; phase 1 work-nu model %s / paper %s; AFTER UNFOLDING (phase 2) work-nu model %s / paper %s' % (
-                    nm, u['eps_grip_tester'], pt['knee_strain'], fm_(u['nu_phase1_work']), fm_(pt['nu_phase1_work']), fm_(u['nu_phase2_work']), fm_(pt['nu_phase2_work'])))
+                notes.append('vs %s TWO-PHASE (each curve split at its own force knee): knee strain model %.3f / paper %.3f; phase 1 work-nu model %s / paper %s; AFTER UNFOLDING (phase 2) work-nu model %s / paper %s; SAME FORCE WINDOW (A37): model knee on data <= the scaled cap %s, model phase-2 points under the cap %s, ill-conditioned %s' % (
+                    nm, u['eps_grip_tester'], pt['knee_strain'], fm_(u['nu_phase1_work']), fm_(pt['nu_phase1_work']), fm_(u['nu_phase2_work']), fm_(pt['nu_phase2_work']), fm_(u.get('knee_eps_grip_tester_capped')), u.get('phase2_points_under_cap'), u.get('phase2_ill_conditioned')))
     except Exception as e: notes.append('two-phase split not computed: %s: %s' % (type(e).__name__, e))
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
@@ -569,7 +607,13 @@ def main():
     except Exception: dens = None
     wn = ns*25.4/dens if (ns and dens) else None; fbF = pts[-1].get('force_tared_N') if has_b else None
     post = [(float(r[k]) - F0, r['eps_grip'], r.get('breaks')) for r in rows[b1:] for k in ('force_N',) if r.get(k) is not None] if has_b else []          # pre-cut states hold a yarn past its breaking strain: not a fabric state, left out
-    pk = max(post + ([(fbF, pts[-1].get('eps_grip'), 1)] if fbF is not None else []), default=None, key=lambda t: t[0])
+    eb_ = float(rec.get('break_strain') or 0.07); atb = []          # GHOST H 21 Dec (AUDIT A20): the AT-BREAK state of every later break step (interpolated in the largest yarn
+    for i_ in range(b1 + 1, len(rows)):          # strain to the breaking strain, as break_sites does) is a fabric state too; leaving it out put the peak below the in-gauge break force
+        r_, q_ = rows[i_], rows[i_ - 1]
+        if r_.get('force_N_precut') is None or r_.get('max_yarn_strain_precut') is None or q_.get('force_N') is None or q_.get('max_yarn_strain') is None: continue
+        e1_, e2_, F1_, F2_ = float(q_['max_yarn_strain']), float(r_['max_yarn_strain_precut']), float(q_['force_N']), float(r_['force_N_precut'])
+        Fb_ = F2_ if e2_ <= e1_ else F1_ + (F2_ - F1_)*min(max((eb_ - e1_)/(e2_ - e1_), 0.0), 1.0); atb.append((Fb_ - F0, r_['eps_grip'], r_.get('breaks')))
+    pk = max(post + atb + ([(fbF, pts[-1].get('eps_grip'), 1)] if fbF is not None else []), default=None, key=lambda t: t[0])
     went_on = has_b and len(rows) > b1 + 1
     st = dict(width_nominal_mm=wn, width_plan_step0_mm=float(np.subtract(*np.percentile(P0[:, tr], [98, 2]))), first_break_force_N=fbF,
               peak_force_N=pk[0] if (pk and went_on) else None, peak_grip_strain=pk[1] if (pk and went_on) else None, breaks_at_peak=pk[2] if (pk and went_on) else None,

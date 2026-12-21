@@ -66,7 +66,7 @@ sp_ = os.path.join(SM, "campaigns", "smoke1", "spec.json"); orig = open(sp_).rea
 r = c.post(SMK + "/start"); check("start refused: spec changed", r.status_code == 409 and "spec.json changed" in r.json()["detail"], r.text); open(sp_, "w").write(orig)
 # --- simulate allowed when nothing alive
 r = c.post("/api/results/r1/simulate", json=body); check("simulate proceeds when no runner alive", r.status_code == 200 and calls == ["launch"], r.text)
-jr_ = json.loads((main.RESULTS / "r1" / "job_request.json").read_text()); check("job_request.json records the yarn values (form defaults for the omitted ones) and the shell run folder", jr_["E"] == 500 and jr_["bend_scale"] == main.YD.STANDARD["bend_scale"] and jr_["fold_to"] == 0.5 and jr_.get("shell_dir"), jr_)
+jr_ = json.loads((main.RESULTS / "r1" / "job_request.json").read_text()); check("job_request.json records the yarn values (form defaults for the omitted ones) and the shell run folder", jr_["E"] == 500 and jr_["bend_scale"] == main.YD.STANDARD["bend_scale"] and jr_["fold_to"] == main.SimBody.model_fields["fold_to"].default and jr_.get("shell_dir"), jr_)          # ghost H 21 Dec: the form default (1.0 since S6), not a literal 0.5
 # --- datasets, help, pages
 ds = c.get("/api/datasets").json(); print(json.dumps([{k: x[k] for k in ("id", "kind", "role", "provenance", "rows", "warnings")} for x in ds], indent=1)[:1200])
 check("datasets", len(ds) == 2 and all(x["rows"] for x in ds))

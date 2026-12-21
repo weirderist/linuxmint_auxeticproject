@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 """relax_solver.py - quasi-static relaxation of the yarn polylines held in a relax_state.Sim.
+GHOST H 21 Dec (AUDIT A04) - WHAT _energy ACTUALLY CONTAINS (the older description below lists only the first three terms):
+  stretch (Hooke or a measured law) + strain-limit penalty (off in pulls) + loop-spacing wall (off by default) | bending (Bergou 2008 discrete
+  curvature; rest curvature kb0, corotated INSIDE the energy when COROT_INSIDE; production kb0 = 0: ref_scale 0, no bending yield) + bend-radius
+  limit + bending friction (opt-in) | contact: stiff core kc/2 max(0, 2 CORE R - d)^2 between VERTEX pairs (CORE = sqrt(packing / 0.8), Neckar) +
+  soft outer phase (Sperl 2022 sec. 6.3; Neckar compression law, k_out = E_c / (2 r_out), El Messiry 2023) | lagged Coulomb friction (mu 0.5,
+  smoothed over 0.01 R; Li et al. 2020 incremental potential) | knitted-edge ties (tension only) | shell hold (guide stages only) | gravity /
+  table (off) | twist drive (off). Production solver: pn (pn_solver.py, projected Newton), not L-BFGS-B.
 Energy (positions x, rest lengths l0 held fixed inside one solve; slip changes l0 between solves, see relax_state.migrate):
   E = E_stretch + E_bend + E_contact
   E_stretch = sum_i EA/2 (l_i - l0_i)^2 / l0_i                         Hookean axial law (unsourced assumption, EA user-supplied)
@@ -180,6 +187,8 @@ def corot_args(sim):
     P0, nb, kbf = c
     if len(kbf) != len(sim.kb0): raise ValueError('corot_in rows (%d) do not match kb0 (%d): call set_corot after the yarns changed' % (len(kbf), len(sim.kb0)))
     if len(kbf) == 0: return None
+    if not np.any(kbf): return None          # GHOST H 20 Dec (exact): a zero rest curvature turns to zero (R 0 = 0), so the in-energy corotation adds nothing to the
+                                             # energy or its derivatives; production (ref_scale 0, no bending yield) has kbf = 0 for the whole run
     c = getattr(sim, '_corot_A', None)          # ghost 2026-12-18: A depends only on the baseline P0 and the neighbour rows nb (fixed for a run): built once, not every pass
     if c is None or c[0] is not P0 or c[1] is not nb: c = (P0, nb, P0[nb] - P0[nb].mean(1, keepdims=True)); sim._corot_A = c
     return (c[2], nb, kbf)

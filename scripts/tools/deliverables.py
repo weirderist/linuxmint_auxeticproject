@@ -178,7 +178,44 @@ def break_row(p):
                 force_at_break_N=(float(fb["force_N"]) if fb else max(float(r[fc]) for r in use)), nu_singal=sing, nu_singal_pre=(rs.get('singal_preconditioned') or {}).get('nu'), steps=len(use), converged_steps=conv,
                 width_nominal_mm=st.get('width_nominal_mm'), force_at_break_N_per_cm=st.get('first_break_force_N_per_cm'), peak_force_N=st.get('peak_force_N'),
                 peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
-                **gauge_break(p, st.get('width_nominal_mm')))
+                **gauge_break(p, st.get('width_nominal_mm')), **audit_columns(p, S, rows, use, rs))
+
+
+def strength_status(row):
+    """GHOST H 21 Dec (AUDIT A09, A31): one plain label for the force-at-break of a break_row: 'no break', 'jaw break: not a fabric strength (a strip test
+    discards it, ASTM D5034 practice as the project knows it from a secondary summary)', 'break site uncertain: N segments cut in the first break step
+    under cut rule all (one yarn shredded; the force is valid, the site is not)', else 'valid'. The first-break FORCE is interpolated to the breaking
+    strain and is valid in every case but 'no break'."""
+    if row.get('first_gauge_break_N') is None and row.get('first_break_at_jaw') is None: return 'no break'
+    n = row.get('max_cuts_one_course_first_step')
+    if n is not None and n > 1: return 'break site uncertain: one course was cut %d times in the first break step (shredded under cut rule all; the force is valid, the site is not)' % n
+    if row.get('first_break_at_jaw'): return 'jaw break: not a fabric strength (a strip test discards it)'
+    return 'valid'
+
+
+def audit_columns(p, S, rows, use, rs):
+    """GHOST H 21 Dec: caveats that must travel with every break-force row. relaxed_state / relaxed_check_failures (AUDIT A25): the relaxed source's
+    own run_checks verdict (state.json of the pull folder, else of the source folder named in stretch_summary 'src' beside it); cut_rule and
+    segments_cut_first_break_step (A31: under cut rule 'all' a straightened course is shredded, so break SITES after it are artefacts);
+    steps_at_round_cap_pre_break and imbalance_p90 (A14: steps that are not equilibria)."""
+    out = {}
+    cand = [p / 'state.json'] + ([p.parent / Path(str(S.get('src'))).name / 'state.json'] if S.get('src') else [])
+    sj = next((json.loads(c.read_text()) for c in cand if c.is_file()), None)
+    out['relaxed_state'] = (sj or {}).get('state'); out['relaxed_check_failures'] = ' | '.join(((sj or {}).get('summary') or {}).get('checks', {}).get('failures') or []) if sj else None
+    out['cut_rule'] = S.get('cut_rule', 'all')
+    b = next((r for r in rows if r.get('breaks_step') not in (None, '', '0', '0.0')), None)
+    out['segments_cut_first_break_step'] = int(float(b['breaks_step'])) if b else None
+    pre = [r for r in use if r.get('breaks') in (None, '', '0', '0.0')][1:]
+    tf = lambda v: str(v).strip().lower() == 'true'
+    out['steps_at_round_cap_pre_break'] = '%d/%d' % (sum(1 for r in pre if not tf(r.get('converged')) and not tf(r.get('stalled'))), len(pre)) if pre else None
+    ir = rs.get('imbalance_ratio_p90') if isinstance(rs, dict) else None
+    if ir is None:
+        ok_ = [r for r in use if r.get('force_N') not in (None, '') and r.get('force_imbalance_N') not in (None, '')]; F0_ = float(use[0]['force_N']) if use and use[0].get('force_N') not in (None, '') else 0.0
+        F = [abs(float(r['force_N'])) for r in ok_]; Ft = [abs(float(r['force_N']) - F0_) for r in ok_]; I = [abs(float(r['force_imbalance_N'])) for r in ok_]          # steps whose TARED force > 5 % of the peak (as stretch_report)
+        Fm = max(Ft) if Ft else 0.0; q = sorted(i_/f_ for f_, t_, i_ in zip(F, Ft, I) if t_ > 0.05*Fm and f_ > 0)
+        import numpy as _np; ir = float(_np.percentile(q, 90)) if q else None          # linear interpolation, as ghost_tools/pull_quality.py
+    out['imbalance_p90'] = ir
+    return out
 
 
 def gauge_break(p, width_mm):
@@ -186,7 +223,10 @@ def gauge_break(p, width_mm):
     import break_sites as bs
     if not list(Path(p).glob("axis_grip*.csv")): return dict(first_break_at_jaw=None, first_gauge_break_N=None, first_gauge_break_N_per_cm=None)
     rows, fi = bs.sites(str(p)); w = (width_mm or 0)/10
-    return dict(first_break_at_jaw=(bool(rows[0][3]) if rows else None), first_gauge_break_N=(fi[4] if fi else None), first_gauge_break_N_per_cm=(fi[4]/w if fi and w else None))
+    from collections import Counter          # GHOST H 21 Dec (A31): segments cut in ONE course at the first break step (> 1 = that yarn was cut more than once = shredded)
+    mx = max(Counter(r[1] for r in rows if r[0] == rows[0][0]).values()) if rows else None
+    d = dict(first_break_at_jaw=(bool(rows[0][3]) if rows else None), first_gauge_break_N=(fi[4] if fi else None), first_gauge_break_N_per_cm=(fi[4]/w if fi and w else None), max_cuts_one_course_first_step=mx)
+    d['strength_status'] = strength_status(d); return d
 
 
 def write_table(rows, out):

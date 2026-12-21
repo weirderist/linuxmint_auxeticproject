@@ -21,6 +21,30 @@ BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
 COURSE_BENCHMARKS = ('hu2011_fig2d_course.csv', 'liu2010_fig6_c12w12_course.csv', 'liu2010_eq5_c12w12_theory_course.csv', 'anas2022_fig18_cotton_lines_course.csv', 'anas2022_fig14_cotton_zigzag_course.csv')
 
+def singal_pattern(matrix):
+    """GHOST H 21 Dec (AUDIT A21): Singal et al. 2024's pattern name for a knit / purl repeat (rows = courses, 1 = knit, 2 = purl), or None.
+    stockinette = one stitch type; garter = every course one type, neighbouring courses alternate; rib (1 x 1) = every wale one type, neighbouring
+    wales alternate; seed = checkerboard. Anything else (Anas, Liu, random) has no Singal benchmark."""
+    try:
+        import numpy as _np; M = _np.asarray(matrix, int)
+        if M.ndim != 2 or M.size == 0 or not set(_np.unique(M)) <= {1, 2}: return None
+        if (M == M.flat[0]).all(): return 'stockinette'
+        alt = lambda a: (a.shape[0] % 2 == 0) and all((a[i] != a[i + 1]).all() for i in range(a.shape[0] - 1))
+        rows_const, cols_const = (M == M[:, :1]).all(), (M == M[:1, :]).all()
+        if rows_const and alt(M[:, :1]) and M.shape[0] >= 2: return 'garter'
+        if cols_const and alt(M[:1, :].T) and M.shape[1] >= 2: return 'rib'
+        if alt(M) and alt(M.T): return 'seed'
+    except Exception: return None
+    return None
+
+def benchmarks_for(meta, direction):
+    """Curves to overlay on a pull's report: Singal's raw-run curve of the SAME pattern and direction when there is one (data/benchmarks/
+    singal2024_cotton_<pattern>_<direction>.csv, S9); otherwise the published course curves of OTHER fabrics (context only, as before)."""
+    pat = singal_pattern((meta or {}).get('matrix') or [])
+    f = os.path.join(BENCH, 'singal2024_cotton_%s_%s.csv' % (pat, direction)) if pat else None
+    if f and os.path.isfile(f): return [f]
+    return [os.path.join(BENCH, b) for b in (COURSE_BENCHMARKS if direction == 'course' else ())]
+
 def pull_state(out):
     """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
     step, so it does not mean finished (review 2026-12-12: a resumed suite skipped a half-done pull)."""
@@ -131,7 +155,7 @@ def main():
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             if bx: continue          # no stretch_report for a biaxial run (the page reads biaxial_curve.csv; two-phase caching shelved, S9 20 Dec)
-            bm = [x for b in (COURSE_BENCHMARKS if dr == 'course' else ()) for x in ('--benchmark', os.path.join(BENCH, b))]          # published course curves on the page (task 77 item 5)
+            bm = [x for b in benchmarks_for(json.load(open(os.path.join(d, 'meta.json'))) if os.path.exists(os.path.join(d, 'meta.json')) else {}, dr) for x in ('--benchmark', b)]          # GHOST H 21 Dec (A21): Singal's same-pattern curve when there is one; else the other fabrics' course curves (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))
     if g.only and rec['parts'].get(g.only, {}).get('state') == 'done': rec['parts'][g.only] = dict(state='waiting')          # review 2026-12-13: a page button runs its part AGAIN (a half-done pull still continues: pull_state); before, a second press found 'done' and did nothing

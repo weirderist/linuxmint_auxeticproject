@@ -12,17 +12,22 @@ def loop_centres(curves, ids, ncol):
         for a in range(3): G[i, :, a] = np.where(n > 0, np.bincount(v, P[:, a], minlength=ncol)[:ncol] / np.maximum(n, 1), np.nan)
     return G
 
-def _span(G, axis):
-    """Distance between the neighbours on both sides along `axis` (one-sided at the ends)."""
+def _span(G, axis, surface=True):
+    """Length from the neighbour on one side to the neighbour on the other side along `axis` (one-sided at the ends).
+    surface=True (GHOST H 21 Dec, AUDIT A29): ALONG the surface, |G[i+1] - G[i]| + |G[i] - G[i-1]|, so a crease between neighbouring loops that keeps
+    the loop-to-loop distances reads ~0, as the module note says; surface=False: the CHORD |G[i+1] - G[i-1]| used before, which reads a crease of
+    turning angle theta as compression 1 - cos(theta / 2) (90 deg: -29 %) - garter / rib / Anas pleats showed as compression."""
     n = G.shape[axis]
     if n < 2: return np.full(G.shape[:2], np.nan)
     lo = np.clip(np.arange(n) - 1, 0, n - 1); hi = np.clip(np.arange(n) + 1, 0, n - 1)
-    return np.linalg.norm(np.take(G, hi, axis) - np.take(G, lo, axis), axis=-1)
+    if not surface: return np.linalg.norm(np.take(G, hi, axis) - np.take(G, lo, axis), axis=-1)
+    mid = np.arange(n)
+    return np.linalg.norm(np.take(G, hi, axis) - np.take(G, mid, axis), axis=-1) + np.linalg.norm(np.take(G, mid, axis) - np.take(G, lo, axis), axis=-1)
 
-def grid_strain(G0, G1):
-    """(e_course, e_wale, area) per loop from the as-built centres G0 and the shown centres G1 (both (ncourse, ncol, 3))."""
+def grid_strain(G0, G1, surface=True):
+    """(e_course, e_wale, area) per loop from the as-built centres G0 and the shown centres G1 (both (ncourse, ncol, 3)); surface: see _span."""
     with np.errstate(invalid='ignore', divide='ignore'):
-        ec = _span(G1, 1) / _span(G0, 1) - 1.0; ew = _span(G1, 0) / _span(G0, 0) - 1.0
+        ec = _span(G1, 1, surface) / _span(G0, 1, surface) - 1.0; ew = _span(G1, 0, surface) / _span(G0, 0, surface) - 1.0
     return ec, ew, (1.0 + ec) * (1.0 + ew) - 1.0
 
 def per_vertex(grid, ids):
@@ -34,6 +39,9 @@ if __name__ == '__main__':          # self-check: a 10 % course stretch and a pu
     ec, ew, a = grid_strain(G0, G0 * [1.1, 1.0, 1.0]); assert np.allclose(ec, 0.1) and np.allclose(ew, 0) and np.allclose(a, 0.1)
     th = jj * 0.2; G1 = np.stack([np.sin(th) / 0.2, ii, (1 - np.cos(th)) / 0.2], -1)          # rolled about y, arc length kept
     ec, ew, a = grid_strain(G0, G1); assert np.abs(ec).max() < 0.01 and np.allclose(ew, 0), ec
+    c45 = np.cos(np.pi / 4); G2 = np.stack([jj * c45, ii, (jj % 2) * c45], -1)          # GHOST H 21 Dec: an ACCORDION, 90 deg creases at every loop, loop-to-loop lengths kept
+    ec, ew, a = grid_strain(G0, G2); assert np.abs(ec).max() < 1e-12 and np.allclose(ew, 0), ec          # along the surface: no strain
+    ec, ew, a = grid_strain(G0, G2, surface=False); assert np.allclose(ec[:, 1:-1], c45 - 1), ec          # the old chord reading: -29 % 'compression'
     P = [np.c_[np.arange(16.0) / 2, np.full(16, i), np.zeros(16)] for i in range(3)]; ids = [(np.arange(16) // 2) for _ in range(3)]
     G = loop_centres(P, ids, 8); assert np.allclose(G[1, 3], [3.25, 1, 0]) and per_vertex(np.arange(24.0).reshape(3, 8), ids).shape == (48,)
     print('ALL OK')

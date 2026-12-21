@@ -106,6 +106,32 @@ def _wj(p, x):
     os.replace(tmp, p)
 
 
+def code_version(tar_path=None):
+    """GHOST H 21 Dec (AUDIT A23): the code a job runs, for its record: git commit of the repository, whether scripts/ had uncommitted changes
+    (the job ships the WORKING TREE's scripts/, not the commit), the changed paths, and the sha256 of code.tar when given. Never fails a push."""
+    import hashlib, subprocess
+    out = {}
+    try:
+        out['commit'] = subprocess.run(['git', '-C', ROOT, '--no-optional-locks', 'rev-parse', 'HEAD'], capture_output=True, text=True, timeout=30).stdout.strip() or None
+        st = subprocess.run(['git', '-C', ROOT, '--no-optional-locks', 'status', '--porcelain', '--', 'scripts'], capture_output=True, text=True, timeout=30).stdout.splitlines()
+        out['scripts_dirty'] = bool(st); out['dirty_paths'] = [l[3:] for l in st][:20]
+    except Exception as e: out['git_error'] = str(e)[:200]
+    if tar_path and os.path.isfile(tar_path):
+        h = hashlib.sha256()
+        with open(tar_path, 'rb') as f:
+            for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+        out['code_tar_sha256'] = h.hexdigest()
+    return out
+
+
+def gpu_solver_refusal(jobs, gpu):
+    """GHOST H 21 Dec (AUDIT A26): pn (projected Newton, sparse LU on the CPU) on a GPU session spends GPU quota for a CPU solver (CLAUDE.md: GPU push =
+    --solver fire only); 10 earlier jobs did it. Returns the refusal text or None."""
+    if not gpu: return None
+    bad = [j.get('name') for j in jobs if '--solver pn' in ' '.join(j.get('args') or []) if isinstance(j.get('args'), list)] +           [j.get('name') for j in jobs if isinstance(j.get('args'), str) and '--solver pn' in j['args']]
+    return ('job(s) %s use --solver pn (a CPU solver) on a GPU session: push with --cpu, or use --solver fire on the GPU' % bad) if bad else None
+
+
 def _tar(path, items):
     with tarfile.open(path, 'w') as tf:
         for arc, src in items: tf.add(src, arcname=arc)
@@ -122,6 +148,8 @@ def fold_inputs(folder):
 
 
 def push(folder, jobs, gpu=True, log=print, hours=None):
+    why = gpu_solver_refusal(jobs, gpu)
+    if why: raise SystemExit(why)
     user = kc.username()
     if not user: raise SystemExit('no KAGGLE_USERNAME in %s' % kc.ENV)
     folder = os.path.abspath(folder)
@@ -159,7 +187,8 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
     json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=bool(gpu), enable_internet=False,
                    dataset_sources=['%s/%s' % (user, slug)], competition_sources=[], kernel_sources=[]), open(os.path.join(kd, 'kernel-metadata.json'), 'w'))
     rc, o = kc.run(['kernels', 'push', '-p', kd] + (['--accelerator', ACCELERATOR] if gpu else []), timeout=600); log('push:', rc, o.strip()[-200:])
-    rec = dict(slug=ks, dataset=slug, user=user, gpu=bool(gpu), jobs=jobs, workdir=wd, pushed=time.strftime('%Y-%m-%dT%H:%M:%S'), state='pushed' if rc == 0 and 'success' in o.lower() else 'push failed', push_out=o.strip()[-300:])
+    rec = dict(slug=ks, dataset=slug, user=user, gpu=bool(gpu), jobs=jobs, workdir=wd, pushed=time.strftime('%Y-%m-%dT%H:%M:%S'), state='pushed' if rc == 0 and 'success' in o.lower() else 'push failed', push_out=o.strip()[-300:],
+               code=code_version(os.path.join(dsd, 'code.tar')))          # GHOST H 21 Dec (A23): which code made this result
     _wj(os.path.join(folder, 'kaggle.json'), rec); return rec
 
 

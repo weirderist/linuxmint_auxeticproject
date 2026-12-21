@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as d:
     np.savetxt(os.path.join(d, 'relaxed_l0.csv'), L, delimiter=',', header='course,seg,l0', comments='')
     json.dump(dict(R=R, W=1.0, C=1.0, structure=dict(W=1.0, C=1.0)), open(os.path.join(d, 'meta.json'), 'w'))
     res = {}
-    for name, extra in (('flat', ['--clamp-flat', '2']), ('held', [])):
+    for name, extra in (('flat', ['--clamp-flat', '2']), ('held', ['--level-stages', '0']), ('level', [])):          # ghost H 21 Dec: since S8 the DEFAULT levels the jaw clips (--level-stages 5); 'held' = levelling off
         out = os.path.join(d, name)
         r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out, '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
                             '--step', '0.01', '--max-strain', '0.01', '--direction', 'wale', '--no-corotate'] + extra, capture_output=True, text=True)
@@ -26,9 +26,10 @@ with tempfile.TemporaryDirectory() as d:
     dev = np.abs((P[:, 2] - P[:, 2].mean()) - (Pb[:, 2] - Pb[:, 2].mean())).max()
     cf = rec.get('clamp_flat', {})
     assert dev < 1e-6 and 'jaw closing' in log and '-> 1.000 (gaps' in log and cf.get('stages') == 2 and 'jaw_width_closed_mm' in cf and cf.get('closed_fraction') == 1.0 and 'gap_final_mm' in cf, (dev, cf, log[-600:])          # pressed flat by the jaw faces
-    Ph = res['held'][0]; assert np.ptp(Ph[:, 2]) > 0.5 and 'clamp_flat' not in res['held'][2], np.ptp(Ph[:, 2])          # default: held as relaxed (curled)
+    Ph = res['held'][0]; assert np.ptp(Ph[:, 2]) > 0.5 and 'clamp_flat' not in res['held'][2], np.ptp(Ph[:, 2])          # --level-stages 0: held as relaxed (curled)
+    Pl = res['level'][0]; assert np.ptp(Pl[:, 2]) < 1e-6 and 'level' in res['level'][2] and 'clamp_flat' not in res['level'][2], np.ptp(Pl[:, 2])          # default (S8): jaw clips levelled to the mean clip height
     r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', os.path.join(d, 'held'), '--contact-outer', 'off', '--settle', '2', '--settle-tries', '1', '--rounds', '2',
-                        '--step', '0.01', '--max-strain', '0.02', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--resume'], capture_output=True, text=True)
+                        '--step', '0.01', '--max-strain', '0.02', '--direction', 'wale', '--no-corotate', '--clamp-flat', '2', '--level-stages', '0', '--resume'], capture_output=True, text=True)
     assert r.returncode == 0 and 'made with clamp-flat 0: kept that way' in r.stdout, r.stdout[-800:] + r.stderr[-800:]          # a resume keeps the run's own clamping
     # session 2 review: a run stopped inside the jaw closing resumes from its last good stage (not from the folded start)
     env = dict(os.environ, STRETCH_TEST_STOP_JAW='1'); out = os.path.join(d, 'jr')

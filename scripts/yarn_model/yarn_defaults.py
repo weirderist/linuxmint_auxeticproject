@@ -12,7 +12,9 @@ import math
 STANDARD = dict(
     E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1762 MPa at 13.5 cN/tex since 18 Dec, 1122.5 before; K 2026-12-11: fold and stretch test use
                         # the same stiffness, 1122 MPa). Was 500 MPa (K's choice 2026-11-26, Xiong et al. 2026 yarns, which break at 3-4 cN/tex: too weak for an Ne 10 knitting yarn)
-    mu=0.5,             # yarn-yarn friction (2026-12-09; was 0.49, no source): Xiong et al. 2026 (Materials 19, 560) fit cotton fibre-fibre friction 0.5 to tensile tests of
+    mu=0.5,             # GHOST H 21 Dec (AUDIT A10, value NOT changed): held DIRECT cotton ring yarn-on-yarn friction is 0.18-0.22 (Ute 2016 Table 6, CTT, ASTM D3412, dynamic);
+                        # Xiong's 0.5 is a fibre-fibre modulus fit in which mu 0.4-0.6 differ by 2-4 % (Fig. 11); the J. Nat. Fibers range below is 0.36-0.40 for RING yarn (0.52 = open-end).
+                        # yarn-yarn friction (2026-12-09; was 0.49, no source): Xiong et al. 2026 (Materials 19, 560) fit cotton fibre-fibre friction 0.5 to tensile tests of
                         # cotton ring yarns (FE fit error < 2 %, p. 9-10); yarn-on-yarn contact is fibre surface on fibre surface. Cotton yarns from fabrics: 0.36-0.52 (J. Nat. Fibers 2022, abstract only)
     kc_ratio=30.0,      # contact stiffness as a multiple of EA/R (numerical choice, the Simulate page since 13 Nov 2026). NEVER pass an absolute number: it does not scale with the yarn
     ref_scale=0.4,      # YARN SET (2026-12-09, was 0.95 UNSOURCED): stress-free curvature = ref_scale x knitted loop curvature. Cotton relaxes 30-50 % of its stress between 0.1 s and
@@ -66,6 +68,11 @@ STANDARD = dict(
 # 50 mm gauge, 1 mm/s): peak about 44.5 MPa at strain 0.070, linear up to the peak. Used for Ne 12 (49.2 tex), the nearest tested count: an extrapolation.
 # CHECKED 2026-12-11 (value unchanged): Nagarajan & Ramachandran 2018, IJCRT IJPUB1802070, Table 6 p. 400: 100 % cotton carded RING Ne 10 (the Pattern 1 count),
 # Uster Tensorapid 4, ASTM D2256, 500 mm gauge: elongation 6.25 %. Kept 0.070: the 50 mm gauge is nearer the mm-long yarn pieces in a fabric (longer gauges break earlier).
+# GHOST H 21 Dec (AUDIT A01, value NOT changed - K decides): Y4 is Xiong's MOST twisted yarn (twist angles 13.2 / 21.4 / 28.9 / 42.7 deg, Xiong p. 4),
+# the one this file rejects as unrepresentative for strength (below). At the project's alpha_e 3.2 the held sources give ~4-5 %: Xiong Y1 / Y2 4.4 / 4.1 %
+# (graph read by the ghost's helper), Assefa 16 tex alpha_e 3.2-4.4: 4.82-3.99 % (50 cm), IS 13683 Table 1 breaking elongation MAXIMUM 5.0-5.2 %; only
+# Nagarajan's Ne 10 at TM 4.4 (6.25 %, 500 mm) comes near 7 %. The 50 mm-gauge argument above has no gauge-length source. E = load / (A eps_b) would be
+# 2467 MPa at 5 %; the break LOAD is unchanged (linear yarn), the extension at the first break is not.
 BREAK_STRAIN = 0.070
 
 # Yarn BREAKING LOAD (2026-12-11; K: "make sure you have enough literature to calculate force at break", "if the yarn is at fault fix it"). The model yarn is linear to
@@ -90,6 +97,10 @@ BREAK_STRAIN = 0.070
 #   ASSUMPTION: the judge's yarn meets the standard at its own twist (a very low knitting twist could be weaker; Uster SE 586 Fig. 18). Runs relaxed before
 #   this keep E 1122.5 on resume (relax_job stores E in the checkpoint).
 YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
+# GHOST H 21 Dec (AUDIT A02, value NOT changed - K decides): IS 13683 SCOPE 1.1 (p. 6 of the PDF) is ring-spun grey cotton yarn "for use in high speed
+# autolooms and shuttless looms" = WEAVING yarn; "hosiery" appears only in the marking clause 5.1. Knitting yarn is spun ~20 % below warp twist (Uster
+# SE 586 p. 6) and is weaker, so the minimum of a weaving-yarn standard is NOT a conservative strength for a knitting yarn; the two measured ring yarns
+# held (Nagarajan Ne 10 10.69 cN/tex; Behera 21.6 tex 14.51 vs its band's 15.0) lie BELOW their bands, so they do not corroborate it.
 
 # BY COUNT (S6 18 Dec, K: "find appropriate strengths for all counts from ne 0.1 to ne 300"): IS 13683:2006 Table 1 (carded single yarn) gives the minimum
 # tenacity per count band: (lowest tex of the band, cN/tex). The two end bands are open ("<= 10s", "54s and finer"). The bands are SOURCED only where ring-spun

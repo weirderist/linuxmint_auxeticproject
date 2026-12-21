@@ -59,3 +59,8 @@ if __name__ == '__main__':
     for d in (a for a in sys.argv[1:] if a != '--built'):
         L, w, c, r, ws, cs, rs, r1, lo, hi, nc = measure(d, built)
         print('%s%s: L %.3f mm | SURFACE (judged, over 2) w %.3f, c %.3f, A/L^2 %.4f | over 1 %.4f | plan w %.3f, c %.3f, A/L^2 %.4f (courses %d-%d of %d)' % (os.path.basename(os.path.normpath(d)), ' BUILT' if built else '', L, ws, cs, rs, r1, w, c, r, lo, hi, nc))
+        # GHOST H 21 Dec (AUDIT A08): the relaxed stitch densities beside the input ones (CPI = 25.4 / course spacing, WPI = 25.4 / wale spacing, mm), so a
+        # judge's counts (measured on relaxed fabric) can be compared with what the model relaxes to; plan = seen from above, surface = along the fabric
+        try: mj = json.load(open(os.path.join(d, 'meta.json'))); st_ = mj.get('structure') or {}; ci, wi = st_.get('cpi') or mj.get('cpi'), st_.get('wpi') or mj.get('wpi')
+        except Exception: ci = wi = None
+        print('   relaxed counts: SURFACE CPI %.1f, WPI %.1f | PLAN CPI %.1f, WPI %.1f | input (as-knit grid) CPI %s, WPI %s' % (25.4/cs, 25.4/ws, 25.4/c, 25.4/w, ci, wi))

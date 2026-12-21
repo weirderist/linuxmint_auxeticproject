@@ -72,12 +72,16 @@ def marks(P, ax, tr, lo, hi):
 
 def seg_strains(sim): return [np.linalg.norm(np.diff(y.X, axis=0), axis=1)/y.l0 - 1.0 if len(y.l0) else np.zeros(0) for y in sim.yarns]
 
-def cut_over(sim, limit):
+def cut_over(sim, limit, rule='all'):
     """Cut every segment stretched beyond limit: the yarn is split into pieces (same vertices, same order, so all per-vertex arrays stay valid); kb0 loses the two new end vertices.
+    rule 'weakest' (GHOST H 21 Dec, opt-in): per yarn piece only the MOST strained segment over the limit is cut; the caller re-solves and calls again. A straightened
+    course carries nearly uniform tension, so under 'all' every segment passes the limit in the same step and the yarn is shredded (production jersey course
+    -nt: 270 segments of one course at the first break step, 3240 in all); a real yarn breaks once, at its weakest point, and the rest unloads.
     Returns the number of cuts."""
     kb0 = sim.kb0; ys, kb, base, n = [], [], 0, 0
     for y, e in zip(sim.yarns, seg_strains(sim)):
         m = len(y.X); ni = max(m - 2, 0); kby = kb0[base:base + ni]; base += ni; bad = np.where(e > limit)[0]
+        if rule == 'weakest' and len(bad) > 1: bad = bad[[int(np.argmax(e[bad]))]]          # GHOST H: one break per yarn piece per cut round
         if not len(bad): ys.append(y); kb.append(kby); continue
         n += len(bad)
         for a, b in zip([0] + [int(c) + 1 for c in bad], [int(c) for c in bad] + [m - 1]):          # piece = vertices a..b
@@ -170,6 +174,7 @@ def main():
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
     A.add_argument('--break-strain', type=float, default=YD.BREAK_STRAIN, help='a segment stretched beyond this breaks (yarn_defaults.BREAK_STRAIN, sourced there)')
     A.add_argument('--tear-frac', type=float, default=0.05, help='torn when, after the first break, the grip force falls below this share of its peak since the first break (UNSOURCED)')
+    A.add_argument('--cut-rule', choices=('all', 'weakest'), default='all', help="GHOST H 21 Dec: 'all' (as before) cuts every segment over the break strain after a step; 'weakest' cuts only the most strained one of each yarn piece per cut round, then re-solves (a uniformly tensioned yarn breaks once, not into hundreds of pieces)")
     A.add_argument('--cut-rounds', type=int, default=20, help='most cut + re-relax rounds at one grip position')
     A.add_argument('--grip', type=float, default=1.0, help='grip band at each end, in stitch rows (course spacing C) or columns (W)')
     A.add_argument('--solver', choices=('lbfgs', 'fire', 'pn'), default='lbfgs'); A.add_argument('--maxiter', type=int, default=YD.STANDARD['maxiter']); A.add_argument('--rounds', type=int, default=20)
@@ -286,7 +291,7 @@ def main():
     cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
-    rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, bend_min=g.bend_min,
+    rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, cut_rule=g.cut_rule, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
@@ -501,7 +506,7 @@ def main():
                 Fp = fbiax()[0]; Wpre = Z['W'] + (0.5*(Z['F'] + Fp)*ds if Z.get('FXY') is None else sum(0.5*(a_ + b_)*h_ for a_, b_, h_ in zip(Z['FXY'], fxy(), (hx, hy)))); save_axis(Z['s']/Lh, 'precut_biax')
                 if Z['fb'] is None: Z['fb'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=Fp, work_J=Wpre/1000)
             for _ in range(g.cut_rounds):
-                c = cut_over(sim, g.break_strain)
+                c = cut_over(sim, g.break_strain, g.cut_rule)
                 if not c: break
                 nstep += c; E, conv, stl = solve()
             Z['nb'] += nstep; F5 = fbiax(); F = F5[0]
@@ -593,6 +598,7 @@ def main():
     else:
         rows, lo0, Lg, m0, hi, eg, nb, Fmax = (S[k] for k in ('rows', 'lo0', 'Lg', 'm0', 'hi', 'eg', 'nb', 'Fmax'))
         rec = S['rec']; rec.setdefault('resumed', []).append(time.strftime('%Y-%m-%dT%H:%M:%S'))
+        if rec.get('cut_rule', 'all') != g.cut_rule: rec.setdefault('cut_rule_changes', []).append(dict(at_grip=float(S.get('eg', 0.0)), was=rec.get('cut_rule', 'all'), now=g.cut_rule)); rec['cut_rule'] = g.cut_rule          # GHOST H: record the rule actually used from here on
         if rec.get('torn_at_grip_strain') is not None: print('already TORN at grip strain %.3f: nothing to continue' % rec['torn_at_grip_strain'], flush=True); return          # review 2026-12-11
         if g.probe: run_probe(eg, m0, Lg); return          # positions, friction memory and the checkpoint are untouched
         if g.hold:          # convergence check at a fixed grip (2026-12-12): does the state still change, and does the imbalance fall?
@@ -626,7 +632,7 @@ def main():
                 gl, gh = M['gauge']; frs = [round(float((0.5*(Pb[i, ax] + Pb[i + 1, ax]) - gl)/(gh - gl)), 3) for i in locs]
                 rec['first_break'] = dict(grip_strain=eg, segments=len(locs), gauge_frac=frs[:20], course=[int(cid[i]) for i in locs[:20]])
         for _ in range(g.cut_rounds):
-            c = cut_over(sim, g.break_strain)
+            c = cut_over(sim, g.break_strain, g.cut_rule)
             if not c: break
             if getattr(sim, 'fric_frame', None) is not None and not getattr(sim, '_ff_note', False): print('note: a yarn was cut: the vertex set changed, so the friction anchors are GLOBAL from here on', flush=True); sim._ff_note = True
             nstep += c; E, conv, stl = solve()
