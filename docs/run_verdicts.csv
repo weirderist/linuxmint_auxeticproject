@@ -60,3 +60,27 @@ t-anas-*-bar*-pn,SUPERSEDED,Anas bar states before the rotation: VOID
 t-anas-12-w-pn,REFERENCE,Anas transposed 12 x 12 (production uses the 24: t-anas-24-w-pn-c)
 pb-t-anas-24-bar-course,REFERENCE,ORIGINAL Anas orientation at Ne 10 inputs (with turns; 12 h cap at grip 1.99): nu +0.209 at 10 % vs Anas -0.20 (pre-registered test FAILED); superseded for the both-orientations report by t-anas-24-o-pn pulls
 t-anas-24-o-pn,READY,FIRST in the queue: ORIGINAL Anas orientation at Anas inputs (K 21 Dec: report both orientations); twin of t-anas-24-w-pn-c
+t-*-pn,REFERENCE,OLD PHYSICS (mu 0.5 / breaking strain 7 %) relaxed state: kept as the friction-sensitivity reference; production moved to t-*-m2 (K 21 Dec 12:55)
+t-anas-24-w-pn-c,REFERENCE,OLD PHYSICS Anas transposed relaxed state (mu 0.5): sensitivity reference; production t-anas-24-w-m2
+t-liu-24-pn-c,REFERENCE,OLD PHYSICS Liu relaxed state (mu 0.5): sensitivity reference; production t-liu-24-m2
+t-random-12,REFERENCE,OLD PHYSICS random relaxed state (mu 0.5); production t-random-12-m2
+pb-*-nt,REFERENCE,OLD PHYSICS final pull (mu 0.5 / 7 % / cut all): friction-sensitivity reference; production re-pulled from t-*-m2
+pb-t-rib-12-course-c,REFERENCE,OLD PHYSICS rib course (with turns, mu 0.5)
+pb-t-jersey-24-bar-course-c,REFERENCE,OLD PHYSICS jersey course 24 bar (mu 0.5)
+pb-t-liu-24-course-c,REFERENCE,OLD PHYSICS Liu course (mu 0.5)
+bx-jersey-12,REFERENCE,OLD PHYSICS biaxial pilot PASSED (mu 0.5): validates the biaxial protocol; production biaxial from t-*-m2
+bx-rib-12,DEAD,cancelled 21 Dec 12:55 (old physics; K changed friction / breaking strain)
+bx-garter-12,DEAD,cancelled 21 Dec 12:55 (old physics)
+bx-seed-12,DEAD,old-physics biaxial copy never run: production biaxial copies come from t-*-m2
+bx-random-12,DEAD,old-physics copy never run
+bx-t-anas-24-w,DEAD,old-physics copy never run
+bx-liu-24,DEAD,old-physics copy never run
+t-*-singalin-r2,DEAD,cancelled 21 Dec 12:55 (old physics); re-run as -m2
+pb-t-random-12-wale-nt,DEAD,cancelled 21 Dec 12:55 (old physics)
+pb-t-anas-24-w-wale-nt,DEAD,old-physics copy never run
+t-anas-24-o-pn,DEAD,prepared with old physics, never pushed: replaced by t-anas-24-o-m2
+t-*-m2,RUNNING,PRODUCTION relaxation, new physics (mu 0.2 Ute 2016, breaking strain 6.25 % Nagarajan, E 1973 MPa), pushed 21 Dec 12:34-12:36
+t-anas-24-w-m2,READY,production Anas TRANSPOSED (Anas inputs, 24 x 24), new physics; 12 h cap likely -> continuation
+t-anas-24-o-m2,READY,production Anas ORIGINAL orientation (Anas inputs, 24 x 24), new physics
+t-liu-24-m2,READY,production Liu 24, new physics
+t-*-singalin-m2,READY,Singal-fabric calibration relaxation, new physics (--ne 1.102 --preclear-rounds 300)
