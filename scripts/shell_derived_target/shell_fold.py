@@ -406,6 +406,7 @@ def parse(argv):
     A('--in-model', action='store_true', help='--out is the simulator model folder itself (built from the same pattern, CPI, WPI, Ne): no rebuild, the fold is written next to the model (K 2026-12-08: no copy of the baseline per press)')
     A('--no-guide', action='store_true', help='REPORT_NOTES 6.63 (natural protocol, K 15 Dec: no per-pattern starting shape): no fold path, no fold stages; the free final relaxation starts from the flat build (the shell run is still read for the cell bookkeeping; nothing of it moves the yarn)')
     A('--linear-path', action='store_true', help='use the old straight-line fold path flat -> shell (before 2026-11-26) instead of the shell growth equilibria (task 52); only for comparison')
+    A('--preclear-rounds', type=int, default=PRECLEAR_ROUNDS, help='most contact-only flat rounds before stage 1 (numerical; S9 21 Dec: a thick yarn at its densest buildable grid needs more than 20)')
     A('--no-preclear', action='store_true', help='skip the contact-only flat relaxation before stage 1 (task 52 option b)')
     A('--capstan-slip', action=argparse.BooleanOptionalAction, default=False, help='capstan rest-length transfer after every final round (relax_state.migrate, Shiryaev 2018). Default OFF since 2026-12-09: the Coulomb friction of the solver already lets the yarn slide through the crossings, so both would count the same slip twice (docs/research/R5_migration.md); --capstan-slip = the runs before')
     A('--aggregate', nargs='+', metavar='DIR'); g = a.parse_args(argv)
@@ -480,7 +481,7 @@ def run_fold(g, out, sh, meta):
     sim.crossings = 0          # counted from the very first move, pre-clear included
     if not g.no_preclear:          # also on resume: it is deterministic and sets the flat reference (targets, loop spacing)          # task 52 option (b), K 2026-11-28: clear the build's own overlaps flat, with contact only, before any fold stage
         dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear = dict(start=dmin, rounds=0)
-        while dmin < PRECLEAR_TARGET*sv.CORE and preclear['rounds'] < PRECLEAR_ROUNDS:
+        while dmin < PRECLEAR_TARGET*sv.CORE and preclear['rounds'] < g.preclear_rounds:
             sv.relax(sim, g.E, g.k_contact, maxiter=g.maxiter, rounds=1, verbose=False, step=sv.CONTACT_STEP); sim.contacts = rs.build_contacts(sim); dmin = sv.min_axis_distance(sim)/(2*sim.R); preclear['rounds'] += 1
         preclear.update(end=dmin, reached=bool(dmin >= PRECLEAR_TARGET*sv.CORE)); print('pre-clear (flat, contact only): closest axes %.3f -> %.3f x 2R in %d rounds' % (preclear['start'], dmin, preclear['rounds']), flush=True)
         e0 = sv.energy_parts(sim, g.k_contact, g.E)
