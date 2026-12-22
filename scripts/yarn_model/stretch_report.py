@@ -459,7 +459,9 @@ def main():
         pc = rows[b1].get('closest_over_2R_precut'); ep = rows[b1].get('max_yarn_strain_precut')
         core = rec.get('core_over_R') or 0.69; eb_ = float(rec.get('break_strain', 0.07))
         if ep is not None and ep > 1.5*eb_: notes.append('WARNING: the largest yarn strain jumped to %.3f in the breaking step (%.1f x the breaking strain): a contact snag or start-guess jump, not the yarn reaching its strength' % (ep, ep/eb_))
-        if pc is not None and pc < 0.97*core: notes.append('WARNING: at the break two yarns were pushed through the stiff core (closest axes %.4f x 2R < 0.97 x core %.4f): possible snag' % (pc, core))
+        c1_ = next((r['closest_over_2R'] for r in rows[:b1] if r.get('closest_over_2R')), None)          # S10b 22 Dec: the same closest distance at the first step = a pair held in the clamped rows since the start (both m4 wale pulls), not a snag of the pull
+        if None not in (pc, c1_) and pc < 0.97*core and pc >= 0.99*c1_: notes.append('note: the closest two yarns (axes %.4f x 2R, core %.4f) were as close at the first step (%.4f): pressed in the relaxed or clamped state, not a snag that formed during the pull' % (pc, core, c1_))
+        elif pc is not None and pc < 0.97*core: notes.append('WARNING: at the break two yarns were pushed through the stiff core (closest axes %.4f x 2R < 0.97 x core %.4f): possible snag' % (pc, core))
         elif pc is not None and pc < core: notes.append('note: at the break the yarns were pressed onto the stiff core (closest axes %.4f x 2R, core %.4f): normal under load' % (pc, core))
         fb = rec.get('first_break')
         if fb: notes.append('first break: %d segment(s), at %s of the gauge (0 = near clamp, 1 = far clamp; outside 0..1 = at a clamp), course(s) %s' % (fb.get('segments', 0), fb.get('gauge_frac'), fb.get('course')))

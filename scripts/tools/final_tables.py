@@ -1,10 +1,10 @@
 """final_tables.py - every results table and figure of the final report, regenerated from the run folders by ONE command (S10 22 Dec):
 
-    python scripts/tools/final_tables.py            (options: --tag m4  the production set; --results <dir>; --out <dir>)
+    python scripts/tools/final_tables.py            (options: --tag m4,m5  the production set; --results <dir>; --out <dir>)
 
 Writes docs/RESULTS_FINAL.md, docs/img/final_*.png and refreshes the generated tables inside docs/WRITEUP.md (between its '<!-- BEGIN table <name> -->' and
 '<!-- END table <name> -->' lines). Run it after every fetch / verdict: a run enters the tables as soon as docs/run_verdicts.csv calls it KEEP.
-Production set = the folders of webui/results whose name carries the tag (default m4) with use KEEP in docs/run_verdicts.csv (glob patterns, the LAST match wins, as run_inventory.py).
+Production set = the folders of webui/results whose name carries the tag (one of the tags, default m4,m5) with use KEEP in docs/run_verdicts.csv (glob patterns, the LAST match wins, as run_inventory.py).
 Nothing is typed in here: model values come from the run folders (state.json, fold_summary.json, relax.log, meta.json, report_summary.json, stretch_summary.json, biaxial_summary.json,
 biaxial_curve.csv, two_phase_uniaxial.csv) through measure_relaxation.measure, deliverables.break_row and run_inventory.info; published values and the
 acceptance bands come from data/benchmarks/final_reference_values.csv; Singal's curves from data/benchmarks/singal2024_cotton_*.csv.
@@ -40,7 +40,7 @@ def references(path=ROOT / 'data' / 'benchmarks' / 'final_reference_values.csv')
 
 def parse(name, tag):
     """(test, pattern key) of a production folder, None for any other: t- / pb- / bx-<pattern>-<size>[-w | -o][-course | -wale]...-<tag>[-c]. w / o = the transposed / original orientation."""
-    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-%s(-c)*' % re.escape(tag), name)
+    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-(?:%s)(-c)*' % '|'.join(map(re.escape, tag.split(','))), name)
     if not m or m[2] not in NAMES: return None
     words = m[4].split('-'); test = {'t': 'relaxed', 'bx': 'biaxial'}.get(m[1]) or next((w for w in words if w in ('course', 'wale')), None)
     return (test, m[2] + next(('-' + w for w in words if w in ('w', 'o')), '')) if test else None
@@ -89,13 +89,13 @@ def relaxation(runs, ref):
         p = singal_pattern(r['meta'].get('matrix') or []); q = r['a_l2'] / base if base else None; s = al(p) / al('stockinette') if p else None
         v = 'reference' if p == 'stockinette' else 'n/a' if None in (q, s) else 'IN' if abs(q - s) <= band else 'OUT'
         rows.append([label(x['key']) + (', bar ends' if r['bars'] else ''), '`%s`' % x['name'], 'yes' if r['settled'] else 'NO', r['rounds'], r['move'], r['checks'], '%s / %s' % (num(r['unravel'].get('mean'), 2), num(r['unravel'].get('max'), 2)),
-                     num(r['guide'], 1), '%.1f / %.1f' % (r['cpi'], r['wpi']), num(r['a_l2'], 4), num(q, 2), num(s, 2), 'n/a' if r['bars'] else v])
+                     num(r['guide'], 1), '%.1f / %.1f' % (r['cpi'], r['wpi']), num(r['a_l2'], 4), num(q, 2), num(s, 2), '%s to %s' % tuple(num(ref.get(('area_ratio_all_yarns_' + e, p, '')), 2) for e in ('min', 'max')) if p and p != 'stockinette' else 'n/a', 'n/a' if r['bars'] else v])
         c = x['dir'] / 'deliverables' / 'yarn_length_change.csv'
         if c.exists() and not r['bars']:
             G = sorted((float(q_['change']), 'course %s, wale %s' % (q_['course'], q_['wale'])) for q_ in dv._csv(c) if q_['change']); g = np.abs([v for v, _ in G])
             fields.append([label(x['key']), num(r['L'], 2), len(g), '%.1f %%' % (100 * np.median(g)), '%.1f %%' % (100 * np.percentile(g, 90))] + ['%+.1f %% (%s)' % (100 * v, w) for v, w in (G[0], G[-1])] + ['%.3f %%' % (100 * r['strain'])])
     return (table(['Pattern', 'Run', 'Converged', 'Rounds', 'Largest move in the last round, x R', 'Checks failed', 'Unravelled at the cut sides, loops (mean / max)', 'Guide fraction reached', 'Relaxed CPI / WPI',
-                   'A/L²', 'A/L² over jersey', 'Singal et al.', 'Verdict (±%.2f)' % band], rows),
+                   'A/L²', 'A/L² over jersey', 'Singal et al., cotton', 'Singal et al., all yarns', 'Verdict against cotton (±%.2f)' % band], rows),
             table(['Pattern', 'Yarn per loop, mm', 'Loops matched', 'Yarn-length change per loop, median size', '90th percentile of the size', 'Largest loss', 'Largest gain', 'Largest yarn axial strain'], fields))
 
 
@@ -197,7 +197,7 @@ def refresh(text, tables):
 
 def build(res, tag, img, verdicts, sens):
     ref = references(); runs = collect(res, tag, verdicts); keys = list(dict.fromkeys(x['key'] for x in runs)); P = pull_rows(runs)
-    T = {}; T['relaxation'], T['fields'] = relaxation(runs, ref); T['uniaxial'], T['score'], T['phases'] = uniaxial(P, ref); T['start'] = start(P); T['strength'] = strength(P); T['friction'] = friction(runs, collect(res, sens, verdicts)); T['biaxial'] = biaxial(runs, keys)
+    T = {}; T['relaxation'], T['fields'] = relaxation(runs, ref); T['uniaxial'], T['score'], T['phases'] = uniaxial(P, ref); T['start'] = start(P); T['strength'] = strength(P); T['friction'] = friction([], [x for x in collect(res, sens, verdicts) if x['use'] != 'SUPERSEDED']); T['biaxial'] = biaxial(runs, keys)
     T['coverage'] = table(['Pattern', 'Relaxed mesh', 'Course pull', 'Wale pull', 'Biaxial'], [[label(k)] + [cell(runs, k, t) for t in TESTS] for k in keys])
     figs = figures(P, img)
     for x in runs:          # deliverables 1 to 3 of every judged relaxation, as deliverables.py drew them
@@ -211,8 +211,8 @@ def build(res, tag, img, verdicts, sens):
 
 CAPTIONS = (('coverage', 'Coverage: pattern x test', 'done = finished and judged; judged, not usable yet = finished, but the verdict in docs/run_verdicts.csv keeps it out of the tables; running = on Kaggle now; not run = no run exists.'),
             ('relaxation', 'Relaxed state per pattern', 'Converged = ended by the energy rule or the stall rule of the solver, not by the round cap; R = yarn radius. A/L² = relaxed area per stitch along the fabric surface over yarn per loop squared. Singal et al. (2024): Supp. Tables 3 (p. 25) and 5 (p. 26), cotton. '
-             "The tolerance of the verdict is the project's own acceptance band (UNSOURCED). The spacing check is a band for plain jersey, so rib, garter and seed can fail it with an intact knit. The guide fraction is the share of the shell's fold path reached before the yarn-strain guard stopped it. 'Bar ends' = end wales held flat; it is only the start of the jersey course pull."),
-            ('friction', 'Friction sensitivity of the relaxed state', 'The same relaxation with two friction coefficients; the runs at the lower one are not production results. The breaking strain and the modulus are the same.'),
+             "The tolerance of the verdict is the project's own acceptance band (UNSOURCED). The range over all yarns of the paper (Supp. Tables 2, 3, 5, 6, pp. 25-27) was added after the results were seen: context, not a criterion. The spacing check is a band for plain jersey, so rib, garter and seed can fail it with an intact knit. The guide fraction is the share of the shell's fold path reached before the yarn-strain guard stopped it. 'Bar ends' = end wales held flat; it is only the start of the jersey course pull."),
+            ('friction', 'Friction sensitivity of the relaxed state', 'The same relaxation with two friction coefficients; none of them is a production result: all have the older edges (selvedge turn yarns), so only the friction differs. The breaking strain and the modulus are the same.'),
             ('fields', 'Yarn-length change and yarn strain of the relaxed pieces', 'Change of the yarn length of each loop against the as-knitted build, for the loops whose crossings could be followed (courses and wales counted from 0); largest tensile strain of a yarn segment.'),
             ('uniaxial', "Uniaxial pulls: Poisson's ratio by the preconditioned Singal protocol", "ν = minus the slope of a straight-line fit of waist strain against clamp strain, both zero at the first loaded step, up to 30 N scaled by the stitch count (the force cap). Singal et al. (2024), Supp. Table 12 (p. 43). The tolerance of the verdict is the project's own acceptance band "
              "(UNSOURCED; the paper's standard deviations are far smaller). Curve = secant ν against the paper's raw runs over the strain range shown. Inner gauge = free length between the jaws at step 0; every clamp strain is divided by it."),
@@ -224,7 +224,7 @@ CAPTIONS = (('coverage', 'Coverage: pattern x test', 'done = finished and judged
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0]); ap.add_argument('--tag', default='m4'); ap.add_argument('--sensitivity', default='m2', help='tag of the friction-sensitivity relaxations'); ap.add_argument('--results', default=str(ROOT / 'webui' / 'results')); ap.add_argument('--out', default=str(ROOT / 'docs')); g = ap.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0]); ap.add_argument('--tag', default='m4,m5'); ap.add_argument('--sensitivity', default='m2,m3', help='tags of the friction-sensitivity relaxations: both friction coefficients with the SAME (older) edges'); ap.add_argument('--results', default=str(ROOT / 'webui' / 'results')); ap.add_argument('--out', default=str(ROOT / 'docs')); g = ap.parse_args()
     out = Path(g.out); img = out / 'img'; img.mkdir(parents=True, exist_ok=True)
     with open(ROOT / 'docs' / 'run_verdicts.csv', encoding='utf-8') as fh: verdicts = list(csv.DictReader(fh))
     T, figs = build(Path(g.results), g.tag, img, verdicts, g.sensitivity)

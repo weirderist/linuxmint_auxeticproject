@@ -229,3 +229,4 @@ bx-garter-12-m4-probe,DEAD,CANCELLED S10b 13:4x: the h / 2 variant did not reset
 t-rib-12-m5,RUNNING,rib re-fold: L-BFGS guide stages + pn final (m4 kept a guide stage 1 above the breaking strain) (pushed S10b 22 Dec 13:39 auxetic-yarn-1222133839-k)
 t-seed-12-m5,READY,NEXT FREE SLOT: seed re-fold; same solver pair
 t-garter-12-m5,READY,garter re-fold; same solver pair; after seed
+t-jersey-12-bc-m5,READY,jersey re-fold with flat course ends (--bar-ends course --bar-rows 2); L-BFGS stages + pn final: m4 stage 1 reached 6.10 % and the guide stopped at 0.10

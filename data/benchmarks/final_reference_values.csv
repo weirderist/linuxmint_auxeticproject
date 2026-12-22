@@ -21,3 +21,9 @@ stitch_area_mm2,rib,,8.81,,Supp. Table 5 p. 26
 stitch_area_mm2,seed,,11.81,,Supp. Table 5 p. 26
 band_nu,,,0.15,,the project's own acceptance band (UNSOURCED)
 band_area_ratio,,,0.10,,the project's own acceptance band (UNSOURCED)
+area_ratio_all_yarns_min,garter,,0.55,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
+area_ratio_all_yarns_max,garter,,1.18,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
+area_ratio_all_yarns_min,rib,,0.53,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
+area_ratio_all_yarns_max,rib,,0.79,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
+area_ratio_all_yarns_min,seed,,0.72,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
+area_ratio_all_yarns_max,seed,,1.06,,"A/L^2 over jersey of the same yarn, all yarns of the paper: Supp. Tables 2, 3, 5, 6 pp. 25-27 (REPORT_NOTES 18 Dec)"
