@@ -296,3 +296,19 @@ pb-surprise2-wale-m5,READY,PACK 5 wale: SURPRISE TEST wale pull (scripts/kaggle/
 pb-surprise4-wale-m5,READY,PACK 5 wale: SURPRISE TEST wale pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push wale)
 pb-surprise3-wale-m5,DEAD,never pushed: the jaws would overlap (inner gap -1.75 mm before levelling); replaced by the pull from t-surprise3-bw-m5
 t-surprise3-bw-m5,READY,PACK 5 wale: flat-end fold of surprise-3 for its wale pull (the page does the same after a refusal)
+pb-rib-12-course-m5,KEEP,FINAL rib course pull (13.0 cN/tex; clamp force corrected): nu preconditioned 0.472; 60 of 60 steps balanced; 99.9 % looped; first break 20.9 N in the gauge (interpolated inside one step of 0.05: the yarn strain jumped from 2.1 to 7.7 %)
+pb-jersey-12-course-bc-m5,KEEP,"FINAL jersey course pull from the flat-end fold (13.0 cN/tex): nu preconditioned 0.533; widens first (secant nu down to -0.60); 100 % looped; first break 23.3 N in the gauge, but the two grips differ by up to 3.4 N from grip 1.20 on (24 of 35 steps balanced)"
+pb-garter-12-course-m5,KEEP,FINAL garter course pull (13.0 cN/tex; clamp force corrected): nu preconditioned 0.509; 42 of 42 steps balanced; 100 % looped; first break 26.7 N in the gauge; supersedes pb-garter-12-course-m4
+pb-garter-12-course-m4,SUPERSEDED,by pb-garter-12-course-m5 (m5 fold and yarn strength 13.0)
+pb-jersey-12-wale-m5,RUNNING,PACK 3: FINAL jersey wale pull (pushed S11 22 Dec 23:50 auxetic-pack-1222235038-k)
+pb-garter-12-wale-bw-m5,RUNNING,PACK 3: FINAL garter wale pull from the flat-end fold; 100-round arm of the A/B (pushed S11 22 Dec 23:50 auxetic-pack-1222235038-k)
+pb-garter-12-wale-bw-m5-r40,RUNNING,PACK 3: 40-round arm of the A/B; not a production result (pushed S11 22 Dec 23:50 auxetic-pack-1222235038-k)
+t-random-12-m4,RUNNING,PACK 3: random fold (pushed S11 22 Dec 23:50 auxetic-pack-1222235038-k)
+pb-surprise1-course-m5,RUNNING,SURPRISE TEST course pull (pushed S11 22 Dec 23:51 auxetic-pack-1222235113-k)
+pb-surprise2-course-m5,RUNNING,SURPRISE TEST course pull (pushed S11 22 Dec 23:51 auxetic-pack-1222235113-k)
+pb-surprise3-course-m5,RUNNING,SURPRISE TEST course pull (pushed S11 22 Dec 23:51 auxetic-pack-1222235113-k)
+pb-surprise4-course-m5,RUNNING,SURPRISE TEST course pull (pushed S11 22 Dec 23:51 auxetic-pack-1222235113-k)
+pb-surprise1-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
+pb-surprise2-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
+pb-surprise4-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
+t-surprise3-bw-m5,RUNNING,SURPRISE TEST flat-end fold of surprise-3 for its wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)

@@ -11,7 +11,7 @@ State of the evidence: 22 December 2026, before the final (m5) pulls. Numbers ma
    Evidence: RESULTS_FINAL section 8; coverage table, section 1.
 
 3. **How do you know that the simulation is right?**
-   We compare with cotton fabrics measured by Singal et al. (2024). The fitted Poisson's ratio lies within 0.15 of the measurement in 4 of the 6 finished cells (jersey, rib and both garter pulls); both seed pulls are too high (0.76 against 0.44 along the courses, 0.56 against 0.17 along the wales). Over these 6 cells the model is not better than one constant value for every fabric: its root-mean-square difference is 0.22, that of the constant 0.14. The complete curves differ by 0.17 (rib) to 0.78 (jersey) (*). Six cells are too few for a statistical statement.
+   We compare with cotton fabrics measured by Singal et al. (2024). The fitted Poisson's ratio lies within 0.15 of the measurement in 5 of the 8 cells (both jersey pulls, both garter pulls, rib along the wales). It is too high for rib along the courses (0.47 against 0.21) and for seed (0.76 against 0.44 along the courses, 0.56 against 0.17 along the wales). Over the 8 cells the model is not better than one constant value for every fabric: its root-mean-square difference is 0.21, that of the constant 0.14. The complete curves differ by 0.17 (rib) to 1.00 (jersey) (*). Eight cells are too few for a statistical statement.
    Evidence: RESULTS_FINAL sections 5 and 6.
 
 4. **Did you adjust the model until it agreed?**
@@ -23,8 +23,8 @@ State of the evidence: 22 December 2026, before the final (m5) pulls. Numbers ma
    Evidence: WRITEUP 3.1; RESULTS_FINAL section 3.
 
 6. **How accurate is the breaking force?**
-   It depends directly on the assumed yarn strength, 13.0 cN/tex, which is the minimum of IS 834 and not a measured value. When the yarn breaks at a clamp the force is only a lower limit. In a test fixed in advance (Sitotaw and Adamu 2017) rib should be 1.47 times as strong as jersey along the wales; the model gives 1.05 after a correction of the measured clamp forces (0.97 before it). Our limit of 30 % begins at 1.03, so this is a bare pass of one of four ratios, and both forces are lower limits from folds that have since been replaced (*).
-   Evidence: RESULTS_FINAL section 9; REPORT_NOTES 13:39 and the entry on the clamp force error (22 December).
+   It depends directly on the assumed yarn strength, 13.0 cN/tex, which is the minimum of IS 834 and not a measured value. When the yarn breaks at a clamp the force is only a lower limit. The model does not pass the test that we fixed in advance (Sitotaw and Adamu 2017; peak forces, limit 30 %). The real rib is 3.2 times as strong along the wales as along the courses; the model gives 1.34. Along the courses the real rib has 0.64 of the strength of jersey; the model gives 0.88. The two ratios that contain jersey along the wales are still provisional (*).
+   Evidence: RESULTS_FINAL section 9; REPORT_NOTES 09:27 (22 December, the rule) and 00:05 (23 December, the result).
 
 7. **Your sample has 12 x 12 stitches. Is this enough?**
    For balanced patterns it is comparable with published simulations (13 x 12, Ding 2024). For plain jersey it is not enough to compare the width with a real test: both sides roll by about 590 degrees in total, which uses all 12 wales, so there is no flat middle. The reference fabric had 31 wales.

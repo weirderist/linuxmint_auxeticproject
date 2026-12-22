@@ -247,14 +247,14 @@ Every value in the following tables is a result of the model unless the column n
 <!-- BEGIN table coverage (generated) -->
 | Pattern | Relaxed mesh | Course pull | Wale pull | Biaxial |
 | --- | --- | --- | --- | --- |
-| jersey | done | running | done | not run |
+| jersey | done | done | done | not run |
 | garter | done | done | done | judged, not usable yet |
-| 1 x 1 rib | done | running | done | not run |
+| 1 x 1 rib | done | done | done | not run |
 | seed | done | done | done | judged, not usable yet |
-| random | not run | not run | not run | not run |
-| Liu zigzag | not run | not run | not run | not run |
-| Anas zigzag, original | not run | not run | not run | not run |
-| Anas zigzag, transposed | not run | not run | not run | not run |
+| random | running | not run | not run | not run |
+| Liu zigzag | running | not run | not run | not run |
+| Anas zigzag, original | running | not run | not run | not run |
+| Anas zigzag, transposed | running | not run | not run | not run |
 <!-- END table coverage -->
 
 [TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]
@@ -325,16 +325,18 @@ The model value is the slope of the fitted line under the conditions of section 
 <!-- BEGIN table uniaxial (generated) -->
 | Pattern | Pull | ν model (preconditioned) | ν Singal et al. | Verdict (±0.15) | Curve RMS | Curve mean, model − paper | Points | Strain range | Strain at the force cap, model / paper | Inner gauge at step 0, mm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| jersey | course | 0.533 | 0.420 | IN | 1.002 | -0.962 | 27 | 0.07 to 0.59 | 1.00 / 0.59 | 9.45 |
 | jersey | wale | 0.417 | 0.412 | IN | 0.780 | -0.746 | 10 | 0.03 to 0.21 | 0.77 / 0.21 | 3.43 |
-| garter | course | 0.548 | 0.561 | IN | 0.249 | -0.240 | 28 | 0.07 to 0.61 | 1.11 / 0.61 | 8.39 |
+| garter | course | 0.509 | 0.561 | IN | 0.418 | -0.410 | 28 | 0.07 to 0.61 | 1.16 / 0.61 | 9.50 |
 | garter | wale | 0.285 | 0.177 | IN | 0.652 | -0.296 | 40 | 0.03 to 0.81 | 0.67 / 0.81 | 3.91 |
+| 1 x 1 rib | course | 0.472 | 0.205 | OUT | 0.185 | 0.168 | 70 | 0.05 to 1.43 | 1.38 / 1.91 | 4.03 |
 | 1 x 1 rib | wale | 0.363 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
 | seed | course | 0.758 | 0.435 | OUT | 0.175 | 0.142 | 29 | 0.05 to 0.61 | 1.11 / 0.61 | 11.66 |
 | seed | wale | 0.558 | 0.165 | OUT | 0.389 | 0.349 | 30 | 0.03 to 0.61 | 0.67 / 0.61 | 5.11 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
-Score over the 6 cells that have a published value: 4 inside the band; RMS difference 0.215; mean difference (model minus paper) +0.148. For comparison, one constant equal to the mean of the published values (0.340), which uses no model at all, scores 3 inside the band and an RMS difference of 0.143.
+Score over the 8 cells that have a published value: 5 inside the band; RMS difference 0.213; mean difference (model minus paper) +0.154; correlation coefficient 0.40. For comparison, one constant equal to the mean of the published values (0.333), which uses no model at all, scores 5 inside the band and an RMS difference of 0.136.
 <!-- END table score -->
 
 [TO WRITE after the runs: number of cells inside the band; whether the model does better than one constant value for all fabrics; cells in which slope and curve disagree.]
@@ -346,9 +348,11 @@ The next table looks at the beginning of each pull, where the folds and the curl
 <!-- BEGIN table start (generated) -->
 | Pattern | Pull | ν Singal et al., first point (at strain) | Sign of the published curve | ν model, first loaded step (at strain) | ν model from step 0 up to the knee, range | Steps before the knee with ν < 0 |
 | --- | --- | --- | --- | --- | --- | --- |
+| jersey | course | 0.11 at 0.03 | positive from the start | -0.79 at 0.05 | -0.73 to 0.10 | 18 of 20 |
 | jersey | wale | 0.67 at 0.03 | positive from the start | -0.46 at 0.03 | -0.72 to 0.31 | 10 of 30 |
-| garter | course | 0.14 at 0.03 | positive from the start | -0.01 at 0.05 | -0.06 to 0.36 | 5 of 21 |
+| garter | course | 0.14 at 0.03 | positive from the start | -0.06 at 0.05 | 0.03 to 0.30 | 0 of 24 |
 | garter | wale | -0.02 at 0.03 | positive from strain 0.07 | -3.40 at 0.02 | -0.40 to 0.91 | 21 of 36 |
+| 1 x 1 rib | course | -0.09 at 0.03 | positive from strain 0.41 | 0.03 at 0.03 | 0.03 to 0.15 | 0 of 55 |
 | 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.30 | 9 of 41 |
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 0.44 at 0.02 | -0.07 to 0.70 | 2 of 30 |
@@ -363,9 +367,11 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 <!-- BEGIN table phases (generated) -->
 | Pattern | Pull | Knee, grip strain | Knee, N | Phase 1 ν, model | Phase 1 ν, Singal et al. | Phase 2 ν (status) | Phase 1 / 2 ν without the edge stitches | Overall ν from step 0 | Height over the flat build, step 0 / last step before the break |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| jersey | course | 1.05 | 2.9 | 0.670 | 0.430 | 3.19 (ill-conditioned: not a result) | 0.75 / 3.52 | 1.04 | 9.0 / 2.8 |
 | jersey | wale | 0.62 | 9.5 | 0.409 | 0.485 | 0.62 (not comparable with Singal: 1 point(s) in the force window) | 0.08 / 0.81 | 0.29 | 7.6 / 4.0 |
-| garter | course | 1.10 | 3.3 | 0.479 | 0.595 | 1.81 (ill-conditioned: not a result) | 0.49 / 1.58 | 0.40 | 4.3 / 1.3 |
+| garter | course | 1.25 | 4.4 | 0.449 | 0.595 | 1.68 (ill-conditioned: not a result) | 0.45 / 1.77 | 0.36 | 5.1 / 1.2 |
 | garter | wale | 0.74 | 8.1 | 0.664 | 0.215 | 3.06 (ill-conditioned: not a result) | 0.66 / 1.34 | 1.19 | 4.8 / 4.3 |
+| 1 x 1 rib | course | 2.76 | 3.0 | 0.274 | 0.217 | 2.33 (ill-conditioned: not a result) | 0.26 / 2.36 | 0.23 | 3.9 / 1.8 |
 | 1 x 1 rib | wale | 0.84 | 7.1 | 0.456 | 0.286 | 0.46 (ill-conditioned: not a result) | 0.79 / 2.18 | 0.22 | 3.1 / 2.1 |
 | seed | course | 1.35 | 6.3 | 0.507 | 0.489 | 3.03 (ill-conditioned: not a result) | 0.50 / 2.47 | 0.36 | 3.2 / 0.8 |
 | seed | wale | 0.62 | 9.9 | 0.189 | 0.210 | 3.51 (ill-conditioned: not a result) | 0.62 / 0.46 | 1.18 | 1.8 / 2.3 |
@@ -380,9 +386,11 @@ The status column states whether the force is a fabric strength or a lower bound
 <!-- BEGIN table strength (generated) -->
 | Pattern | Pull | First yarn break, N | ± half the grip difference, N | N/cm | Grip strain | Peak, N | Peak, N/cm | Status of the first break | Steps at the round cap before the break | Step 0 settled |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| jersey | course | 23.3 | 1.6 | 16.8 | 1.36 | 46.4 | 33.5 | valid | 0/35 | yes |
 | jersey | wale | 54.6 | 0.0 | 28.7 | 0.76 | 54.6 | 28.7 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.179 (inside the gauge) | 0/40 | yes |
-| garter | course | 24.4 | 0.5 | 17.6 | 1.39 | 36.2 | 26.2 | valid | 0/39 | yes |
+| garter | course | 26.7 | 0.2 | 19.3 | 1.55 | 44.1 | 31.8 | valid | 0/42 | yes |
 | garter | wale | 61.8 | 0.0 | 32.4 | 0.91 | 61.8 | 32.4 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.487 (inside the gauge) | 45/48 | NO |
+| 1 x 1 rib | course | 20.9 | 0.0 | 15.1 | 3.00 | 40.8 | 29.5 | valid | 0/60 | yes |
 | 1 x 1 rib | wale | 52.1 | 0.0 | 27.3 | 0.97 | 54.7 | 28.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.965 (jaw) | 14/50 | yes |
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 57.2 | 0.0 | 30.0 | 0.77 | 57.2 | 30.0 | valid | 40/42 | yes |
@@ -428,7 +436,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 ## 8. Limitations
 
 1. **Specimen size.** The plain patterns are computed with 12 x 12 stitches, the reference tests used 31 x 31 (Singal et al. 2024). Edge curl and grips therefore affect a larger part of the piece. In the literature a similar size of 13 x 12 stitches was used to simulate larger samples (Ding et al. 2024), but this does not prove that it is sufficient here.
-2. **Single runs.** Every cell is one run. No scatter is available, although friction makes the relaxed shape depend on its history.
+2. **Single runs.** Every cell is one run, although friction makes the relaxed shape depend on its history. One comparison exists: garter was pulled along the courses from two relaxations, with yarn strengths of 13.5 and 13.0 cN/tex (`docs/REPORT_NOTES.md`, 23 December, 00:05). The Poisson's ratio was 0.548 and 0.509, the force at the first break 24.4 and 26.7 N, and the peak 36.3 and 44.1 N.
 3. **Breaks at the grips.** A force from a break at or near a grip is a lower bound of the fabric strength.
 4. **Closed edges.** The yarn that closes the first and last courses is a simplification of a real bind-off. Its length is UNSOURCED. [TO WRITE after the runs: result of the run with a shorter edge yarn, or that this run was not made.]
 5. **Yarn data.** The tenacity is the minimum of a standard for hosiery yarn and not a measured mean, the breaking strain from a yarn with more twist than a knitting yarn, and the friction coefficient from contact between fibres (section 3.1). No single yarn was measured for all three.
@@ -438,7 +446,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 9. **Steps that stopped at the limit of the solver.** In some pulls along the wales most steps before the break ended at the limit of 100 solver rounds. In 183 of 184 such steps of six pulls the fastest point was the free end of a yarn at a cut side, which was still straightening; the two grips were in balance in all of them (`docs/REPORT_NOTES.md`, 22 December). The effect of these ends on the Poisson's ratio is not known. One step of a separate trial was followed round by round (garter along the wales, grip strain 0.14 to 0.16, not the starting state of the final pulls). The ratio was still rising slowly at the limit, from 0.003 after 40 rounds to 0.008 after 100. [TO WRITE after the runs: result of the comparison of 40 and 100 rounds, or that it was not made.]
 10. **Acceptance bands.** The bands for the Poisson's ratio, the area and the strength ratios are the project's own (UNSOURCED).
 11. **Reference yarn.** Only the cotton yarn of the reference paper is compared. The range over all its yarns was added after the model results had been seen.
-12. **Blind strength test.** At the time of writing (22 December 2026) only one of the four force ratios can be formed, rib over jersey along the wales, and it lies outside the limit. [TO WRITE after the runs: update this statement.]
+12. **Blind strength test.** The test of section 4.3 is not passed (peak forces; `docs/REPORT_NOTES.md`, 23 December, 00:05). Rib has 0.88 of the strength of jersey along the courses, against 0.64 in the reference, and rib is 1.34 times as strong along the wales as along the courses, against 3.2. Both ratios lie outside the limit of 30 %. The model therefore does not reproduce the high strength of rib along the wales.
 13. **Sheet guide.** The guide leads the yarn towards one folded shape. If the guide stops early or finds another shape, the relaxed fabric can differ, above all for zigzag patterns.
 14. **No laboratory test.** No fabric was knitted or measured in this project.
 

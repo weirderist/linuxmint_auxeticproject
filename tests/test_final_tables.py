@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as t:          # the last matching verdict wi
     runs = ft.collect(R, 'm3', V); assert {x['name']: x['use'] for x in runs} == {'bx-rib-12-m3': 'KEEP', 'bx-seed-12-m3': 'RUNNING', 'bx-garter-12-m3': 'RUNNING', 'pb-rib-12-wale-m3': 'READY'}
     assert [ft.cell(runs, k, 'biaxial') for k in ('rib', 'seed', 'garter', 'jersey')] == ['done', 'running', 'fetched, not judged', 'not run'] and ft.cell(runs, 'rib', 'wale') == 'not run'
     assert ft.cell([dict(key='rib', test='wale', use='REFERENCE', kaggle='fetched')], 'rib', 'wale') == 'judged, not usable yet'
+    assert ft.cell([dict(key='rib', test='wale', use='RUNNING', kaggle='pushed')], 'rib', 'wale') == 'running'
     b = ft.biaxial(runs, ['rib', 'seed']).splitlines(); assert '| done | 2 | 0.10 to 0.30; 0.10 | 0.20 to 0.40; 0.20 | -0.50 to 0.10; -0.30 | 0.25 | 0.30 | 12.3 |' in b[2] and '| running |' in b[3], b
 
 # ---- the number check ----

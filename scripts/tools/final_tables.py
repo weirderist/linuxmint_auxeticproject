@@ -70,7 +70,7 @@ def cell(runs, key, test):
     if 'KEEP' in uses: return 'done'
     if 'REFERENCE' in uses and 'RUNNING' not in uses: return 'judged, not usable yet'
     if 'RUNNING' not in uses: return 'not run'
-    return 'running' if any(x['use'] == 'RUNNING' and x['kaggle'] in ('running', 'queued', '') for x in r) else 'fetched, not judged'
+    return 'running' if any(x['use'] == 'RUNNING' and x['kaggle'] in ('pushed', 'running', 'queued', '') for x in r) else 'fetched, not judged'
 
 
 def relax_row(d):
