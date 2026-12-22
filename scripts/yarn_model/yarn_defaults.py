@@ -10,7 +10,7 @@ Every number is a numerical / modelling choice, not a measured property, unless 
 import math
 
 STANDARD = dict(
-    E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1973 MPa at 13.5 cN/tex and 6.25 % since 21 Dec, 1762 at 7 %, 1122.5 before 18 Dec; K 2026-12-11: fold and stretch test use
+    E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1900 MPa at 13.0 cN/tex and 6.25 % since 21 Dec, 1762 at 7 %, 1122.5 before 18 Dec; K 2026-12-11: fold and stretch test use
                         # the same stiffness, 1122 MPa). Was 500 MPa (K's choice 2026-11-26, Xiong et al. 2026 yarns, which break at 3-4 cN/tex: too weak for an Ne 10 knitting yarn)
     mu=0.5,             # S10 21 Dec 20:20 (K: "revert to 0.5 friction"): back to Xiong 2026 fibre-fibre FE fit 0.5 (insensitive 0.4-0.6); 0.2 DESTROYED jersey / rib relaxations (AUDIT A45, unravel 3.56 vs 0.11 loops). 0.2 history below kept.
                         # S9 21 Dec (K: "do the best for friction"): 0.2 = DIRECT cotton ring yarn-on-yarn friction, CORRECTED CITATION: Ute 2016 Table 6 (p. 6; CTT, ASTM D3412, dynamic 100 m/min; pooled Ne 20 / 30 / 40): yarn-to-YARN mu_YY ring 0.1811 (compact-siro 0.1811, siro 0.1822, compact 0.1833); the 0.20-0.22 values in that table are yarn-to-METAL (mu_YM) - GHOST H 21 Dec 16:55 RETRACTION of its own A10 band 0.18-0.22; 0.2 is ~0.02 above it, midpoint.
@@ -30,7 +30,7 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=None,    # SET BELOW = BEND_E_MPA / E (0.0152 at E 1973; 0.0170 at 1762; 0.0267 at 1122.5): the bending stiffness EI is UNCHANGED by the 2026-12-11 change of E; the notes below are for the
+    bend_scale=None,    # SET BELOW = BEND_E_MPA / E (0.0158 at E 1900; 0.0152 at 1973; 0.0170 at 1762; 0.0267 at 1122.5): the bending stiffness EI is UNCHANGED by the 2026-12-11 change of E; the notes below are for the
                         # share at E 500 MPa (0.06 = EI calibrated on fabric bending). Original note: yarn bending stiffness EI as a share of the solid rod on Peirce's radius. 2026-12-10 07:40: 0.11 -> 0.06 (K 05:40: "research and find the best values").
                         # FROZEN at 0.06 (review 2026-12-10): NOT to be changed on curl or edge results; any change needs K's sign-off. Comparison 0.02 / 0.06 / 0.12 run for K.
                         # The share of the rod transfers between yarn counts only under an assumed scaling of yarn EI with tex (no measured exponent for cotton,
@@ -104,10 +104,11 @@ BREAK_STRAIN = 0.0625
 #   was below the standard's MINIMUM for a compliant Ne 10 carded yarn; the twist ratio (another yarn, another count) is dropped. Ne 10: 7.97 N per yarn.
 #   ASSUMPTION: the judge's yarn meets the standard at its own twist (a very low knitting twist could be weaker; Uster SE 586 Fig. 18). Runs relaxed before
 #   this keep E 1122.5 on resume (relax_job stores E in the checkpoint).
-YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
-# S10b 22 Dec (value NOT changed - K decides): the standard for KNITTING yarn is IS 834:2006 (ring spun grey cotton yarn for hosiery), Table 1 p. 2, carded single yarn, minimum tenacity
-# 13.0 cN/tex at >= 59 tex (37-53.7: 13.5, 29.5-34.2: 14.0, 20.3-28.1: 15.0, 15.11-19.7: 15.5, 14.8 and finer: 16.0), twist multiplier <= 4.0 (cl. 4.1.1). Ne 10: 7.68 N instead of 7.97 N (-3.7 %).
-# GHOST H 21 Dec (AUDIT A02, value NOT changed - K decides): IS 13683 SCOPE 1.1 (p. 6 of the PDF) is ring-spun grey cotton yarn "for use in high speed
+YARN_TENACITY = 13.0          # cN/tex (13.5 = IS 13683, weaving yarn, 18-22 Dec; 8.60 before)
+# S10b 22 Dec 2026 (K: "it can be 13 cN/tex"): the standard for KNITTING yarn, IS 834:2006 (ring spun grey cotton yarn for hosiery), Table 1 p. 2, carded single yarn, minimum tenacity
+# 13.0 cN/tex at >= 59 tex; twist multiplier <= 4.0 (cl. 4.1.1). Ne 10: 7.68 N per yarn, E 1900 MPa (1973 before), EI unchanged. A pull sets its own E from the strength, so folds made at
+# E 1973 stay valid starts (their yarn strain is ~0.01 %).
+# WHY NOT IS 13683 (GHOST H 21 Dec, AUDIT A02): IS 13683 SCOPE 1.1 (p. 6 of the PDF) is ring-spun grey cotton yarn "for use in high speed
 # autolooms and shuttless looms" = WEAVING yarn; "hosiery" appears only in the marking clause 5.1. Knitting yarn is spun ~20 % below warp twist (Uster
 # SE 586 p. 6) and is weaker, so the minimum of a weaving-yarn standard is NOT a conservative strength for a knitting yarn; the two measured ring yarns
 # held (Nagarajan Ne 10 10.69 cN/tex; Behera 21.6 tex 14.51 vs its band's 15.0) lie BELOW their bands, so they do not corroborate it.
@@ -116,7 +117,7 @@ YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
 # tenacity per count band: (lowest tex of the band, cN/tex). The two end bands are open ("<= 10s", "54s and finer"). The bands are SOURCED only where ring-spun
 # cotton is made: Uster SE 586 Fig. 1 p. 5 (100 % cotton ring yarn) spans Ne 5 to 140. Outside that the end band is held (Uster SE 586 p. 17: tenacity hardly depends on
 # count) and the value is flagged EXTRAPOLATED: below ~Ne 5 cotton is plied / rotor / rope, not a single ring yarn; above Ne 140 only rare fine combed yarns exist.
-IS13683_CARDED = ((59.0, 13.5), (36.9, 14.0), (29.5, 14.5), (20.3, 15.0), (15.1, 15.5), (10.9, 16.5), (0.0, 17.0))
+IS834_CARDED = ((59.0, 13.0), (36.9, 13.5), (29.5, 14.0), (20.3, 15.0), (15.1, 15.5), (0.0, 16.0))          # S10b 22 Dec: IS 834:2006 Table 1 (IS 13683 before)
 SOURCED_NE = (5.0, 140.0)
 
 # BY TWIST (S6 18 Dec, K: "make sure yarn strength is still partially decided by yarn twist multiple"): Assefa & Govindan 2024 (IJFTR 49, Table 1 p. 64) measured
@@ -138,15 +139,15 @@ def twist_factor(tm):
     return f, 'twist multiplier %.2f: x %.3f (Assefa & Govindan 2024 Table 1, relative to 3.2%s)' % (tm, f, '; EXTRAPOLATED outside 3.2-4.4' if out else '')
 
 def yarn_tenacity(ne, tpi=None):
-    """(tenacity cN/tex, note) for a carded cotton ring single yarn of count Ne and twist tpi (None or 0 = TWIST_MULT): IS 13683:2006 Table 1 band minimum
+    """(tenacity cN/tex, note) for a carded cotton ring single yarn of count Ne and twist tpi (None or 0 = TWIST_MULT): IS 834:2006 Table 1 (hosiery yarn) band minimum
     x the twist factor; note says sourced or EXTRAPOLATED."""
-    tex = tex_of(ne); t = next(v for lo, v in IS13683_CARDED if tex >= lo)
+    tex = tex_of(ne); t = next(v for lo, v in IS834_CARDED if tex >= lo)
     ok = SOURCED_NE[0] <= ne <= SOURCED_NE[1]; tm = tpi/math.sqrt(ne) if tpi else TWIST_MULT; f, tn = twist_factor(tm)
-    return t*f, ('IS 13683:2006 Table 1, carded, Ne %g (%.1f tex): %.1f cN/tex%s; %s -> %.2f cN/tex' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE, tn, t*f))
+    return t*f, ('IS 834:2006 Table 1 (hosiery), carded, Ne %g (%.1f tex): %.1f cN/tex%s; %s -> %.2f cN/tex' % (ne, tex, t, '' if ok else '; EXTRAPOLATED: outside Ne %g-%g where cotton ring yarn is made (Uster SE 586 Fig. 1), end band held' % SOURCED_NE, tn, t*f))
 
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).
-    Independent of the count (Peirce's section is proportional to tex): 1973 MPa for every Ne at 13.5 cN/tex and 6.25 % (1762 at the old 7 %, 1122.5 at 8.60 cN/tex). ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""
+    Independent of the count (Peirce's section is proportional to tex): 1900 MPa for every Ne at 13.0 cN/tex and 6.25 % (1973 at 13.5, 1762 at the old 7 %, 1122.5 at 8.60 cN/tex). ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""
     tex = tex_of(ne); r = peirce_radius(ne); return tenacity * tex / 100.0 / (math.pi * r * r * break_strain)
 
 # Yarn bending stiffness EI = BEND_E_MPA x pi r_P^4 / 4: the calibrated product E x bend share (500 MPa x 0.06, Assefa 2024 KES; see bend_scale above). Kept when E changed.
@@ -286,7 +287,7 @@ TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & G
 
 def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
 
-STANDARD['E'] = axial_modulus()          # 1973 MPa at 13.5 cN/tex and 6.25 % (1762 at 7 % until 21 Dec, 1122.5 before 18 Dec; K 2026-12-11: the same stiffness for the fold and the stretch test)
+STANDARD['E'] = axial_modulus()          # 1900 MPa at 13.0 cN/tex and 6.25 % (1973 at 13.5 until 22 Dec, 1762 at 7 % until 21 Dec, 1122.5 before 18 Dec; K 2026-12-11: the same stiffness for the fold and the stretch test)
 STANDARD['bend_scale'] = BEND_E_MPA / STANDARD['E']          # EI unchanged
 
 def default_tpi(ne): return TWIST_MULT * math.sqrt(ne)

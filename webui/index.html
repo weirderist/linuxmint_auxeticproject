@@ -12,9 +12,12 @@
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
  <p class="note">Simulate: a shell run of this model's pattern (the fold guide), then the yarn fold of the finite cut piece into this model (many hours for a large model). The pulls are the <b>Uniaxial Test</b> button below. Both run where <b>Run on</b> (top bar) says. Yarn twist and count are set when the model is built.</p>
+ <details id="optBox"><summary>Optional parameters (an empty box uses the default)</summary>
+ <p class="note">Only the stitch matrix, Ne, TPI, CPI and WPI are needed. Fill a box only to replace its default, shown in grey. The strength and the breaking strain also set the stiffness of the yarn, which is linear up to its break.</p>
  <div class="grid">
-  <label title="Axial modulus of the yarn on Peirce's section: 1973 MPa = the breaking load of Ne 10 cotton ring yarn (13.5 cN/tex, the minimum of IS 13683:2006 Table 1) at the 6.25 % breaking strain measured by Nagarajan 2018. The fold and the stretch test use the same value. Changing E with Bending fixed changes EI as well"><span>Yarn modulus E (MPa)</span><input id="fE" type="number" step="any" min="1"></label>
-  <label title="Bending stiffness as a share of a solid rod of modulus E. Default 0.0152 at E 1973 MPa = 0.06 at 500 MPa (EI calibrated on cotton jersey bending, Assefa 2024 KES): same EI. Ucar 2000 measured cotton yarn: upper bound; 0.006 x 500/E = free-fibre lower bound"><span>Bending stiffness &times; rod</span><input id="fBend" type="number" step="any" min="0.0001" max="1"></label>
+  <label title="Yarn breaking strength. Empty = by the count and twist of the model: minimum of IS 834:2006 Table 1 for carded hosiery yarn, 13.0 cN/tex at Ne 10, with the twist factor of Assefa 2024"><span>Yarn strength (cN/tex)</span><input id="fTenac" type="number" step="any" min="0.1" max="100"></label>
+  <label title="Strain at which the yarn breaks. Default 6.25 %: carded ring-spun cotton Ne 10, Nagarajan and Ramachandran 2018, Table 6"><span>Yarn breaking strain (%)</span><input id="fBreak" type="number" step="any" min="0.1" max="50"></label>
+  <label title="Bending stiffness as a share of a solid rod of modulus E. Default 0.0158 at E 1900 MPa = 0.06 at 500 MPa (EI calibrated on cotton jersey bending, Assefa 2024 KES): same EI. Ucar 2000 measured cotton yarn: upper bound; 0.006 x 500/E = free-fibre lower bound"><span>Bending stiffness &times; rod</span><input id="fBend" type="number" step="any" min="0.0001" max="1"></label>
   <label title="Yarn-on-yarn friction coefficient of cotton"><span>Friction &mu;</span><input id="fMu" type="number" step="any" min="0" max="2"></label>
   <label title="Yarn tension during knitting. 10 cN: cotton on a circular knitting machine with passive feeding (Mechanika, Kaunas University of Technology)"><span>Feeder tension (cN)</span><input id="fTen" type="number" step="any" min="0" max="200"></label>
   <label title="How much of its knitted loop shape the yarn keeps as its stress-free shape. Cotton relaxes 30-50 % of its stress within a day (J. Text. Inst. 1954), so a dry-relaxed knit keeps about 0.4; yarn unravelled from washed fabric is fully crimped (Nasir 2013), so nearer 1 after washing. 0 = straight yarn"><span>Yarn set 0&ndash;1</span><input id="fRef" type="number" step="any" min="0" max="1"></label>
@@ -23,6 +26,7 @@
   <label title="Rigid bars (K 2026-12-14; as the T-bar clamps of Liu et al. 2010, Fig. 5): the end rows across the future pull are held FLAT at their as-knit width while the fabric folds, so the body forms a waist. Course = bars on the course ends for a course pull (Liu). Then press Uniaxial Test with Rows in each jaw = Bar rows and Flat-jaw stages 0."><span>Rigid bars</span><select id="fBars"><option value="off">off</option><option value="course">course ends</option><option value="wale">wale ends</option></select></label>
   <label title="Rows (or columns) held by each bar: Liu 2010 specimen share 1.4 of a 24-row piece, Anas 2022 4"><span>Bar rows</span><input id="fBarRows" type="number" step="0.1" min="0.5" max="30"></label>
  </div>
+ </details>
  <div><button id="bSim" disabled>Simulate</button> <button id="bDefaults" type="button">Defaults</button> <button id="bCancel" disabled>Cancel</button> <button id="bResume" hidden>Resume from checkpoint</button> <button id="bRename" disabled>Rename result</button></div>
  <p class="note">Uniaxial Test: the stretch test of the folded piece, clamped at both ends and pulled step by step to the first yarn break (Poisson's ratio, longitudinal and transverse strain against force; graphs under <b>Strain graphs</b>). Runs where <b>Run on</b> says.</p>
  <div class="grid">
@@ -568,7 +572,11 @@ function setupSim() {
   }
   updateSimButtons();
 }
-function simDefaults() { $('#fE').value = CFG.yarn_E_MPa; $('#fBend').value = CFG.bend_scale; $('#fMu').value = CFG.mu; $('#fTen').value = CFG.tension_cN; $('#fRef').value = 0;          /* S6 2026-12-17: production = straight rest yarn */ $('#fFoldTo').value = 1; $('#fSmooth').value = 0; $('#fBars').value = 'off'; $('#fBarRows').value = 1.4; $('#fClamp').value = 0;          /* K S8 19 Dec: clamps held as folded = the production pull (REPORT_NOTES 6.63) */ $('#fGrip').value = 2; $('#fDirs').value = 'wale,course'; }
+function simDefaults() {          /* S10b 22 Dec (K): optional parameters stay EMPTY, the default is the grey text; an empty box is not sent, so the server's own default applies */
+  for (const [k, id] of Object.entries(FLD)) if (!STRF.has(k)) $(id).value = '';
+  const ph = { '#fTenac': CFG.yarn_tenacity.toFixed(1) + ' at Ne 10', '#fBreak': CFG.break_strain_pct, '#fBend': CFG.bend_scale.toFixed(4), '#fMu': CFG.mu, '#fTen': CFG.tension_cN, '#fRef': 0, '#fFoldTo': 1, '#fSmooth': 0, '#fBarRows': 1.4 };
+  for (const [id, v] of Object.entries(ph)) $(id).placeholder = v;
+  $('#fBars').value = 'off'; $('#fClamp').value = 0;          /* K S8 19 Dec: clamps held as folded = the production pull (REPORT_NOTES 6.63) */ $('#fGrip').value = 2; $('#fDirs').value = 'wale,course'; }
 $('#bDefaults').onclick = () => { if (CFG) simDefaults(); updateSimButtons(); };
 let kagWas = '';
 function showKaggle(k) {
@@ -587,7 +595,7 @@ function kaggleText(k) {
 }
 function updateSimButtons() {
   const busy = st && st.busy, mine = st && st.running;
-  const ok = current && $('#fMu').value !== '' && $('#fE').value !== '';
+  const ok = !!current;
   $('#bSim').disabled = !ok || !!busy; $('#bCancel').disabled = !mine; $('#bRename').disabled = !current || !!mine;
   const folded = !!(recOf(current) && recOf(current).sim && recOf(current).sim.has_relaxed); $('#bForce').disabled = !current || !folded || !!busy; $('#bForce').title = folded ? 'pull the folded piece to the first yarn break' : 'needs a folded piece: press Simulate first';
   $('#bBiax').disabled = !current || !folded || !!busy; $('#bBiax').title = folded ? 'clip every edge stitch and pull the flat fabric out equally on all four sides to the first yarn break' : 'needs a folded piece: press Simulate first';          // K S8 19 Dec: enabled like #bForce
@@ -599,12 +607,14 @@ function updateSimButtons() {
   $('#bRename').disabled = !current || !!mine;
   pr.hidden = !(st.running && st.outer && st.stage === 'relax'); if (!pr.hidden) { pr.max = st.outer; pr.value = st.iter; }
 }
-const FLD = { E: '#fE', bend_scale: '#fBend', mu: '#fMu', tension_cN: '#fTen', ref_scale: '#fRef', fold_to: '#fFoldTo', ref_smooth: '#fSmooth', bar_ends: '#fBars', bar_rows: '#fBarRows', where: '#fWhere' };
+const FLD = { tenacity: '#fTenac', break_strain_pct: '#fBreak', bend_scale: '#fBend', mu: '#fMu', tension_cN: '#fTen', ref_scale: '#fRef', fold_to: '#fFoldTo', ref_smooth: '#fSmooth', bar_ends: '#fBars', bar_rows: '#fBarRows', where: '#fWhere' };
 const STRF = new Set(['where', 'bar_ends']);          // text fields (the rest are numbers)
-function getBody() { const o = {}; for (const [k, id] of Object.entries(FLD)) o[k] = STRF.has(k) ? $(id).value : +$(id).value; return o; }
+function getBody() { const o = {}; for (const [k, id] of Object.entries(FLD)) if (STRF.has(k)) o[k] = $(id).value; else if ($(id).value !== '') o[k] = +$(id).value; return o; }
 function applyBody(b) {          // the last Simulate press of this browser's server (presets "_last"); keys of the old form are ignored
   if (!b) return;
-  for (const [k, id] of Object.entries(FLD)) if (k in b) $(id).value = k === 'bar_ends' ? b[k] : k === 'where' ? ({ kaggle: 'kaggle_gpu', kaggle_cpu: 'kaggle_cpu', kaggle_gpu: 'kaggle_gpu' }[b[k]] || 'thinkpad') : b[k];
+  const D = b.defaults || {}, own = b.tenacity || b.break_strain_pct;          /* the bending share that follows from an own strength is not an entry of the user */
+  for (const [k, id] of Object.entries(FLD)) if (k in b) $(id).value = !STRF.has(k) && (b[k] == null || b[k] === D[k] || (k === 'bend_scale' && own)) ? '' : k === 'bar_ends' ? b[k] : k === 'where' ? ({ kaggle: 'kaggle_gpu', kaggle_cpu: 'kaggle_cpu', kaggle_gpu: 'kaggle_gpu' }[b[k]] || 'thinkpad') : b[k];
+  $('#optBox').open = Object.entries(FLD).some(([k, id]) => !STRF.has(k) && $(id).value !== '');
   updateSimButtons();
 }
 // ---- last used settings (server presets "_last")

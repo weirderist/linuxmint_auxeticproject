@@ -103,10 +103,10 @@ Table 1 lists the values that control the results. If the user gives no twist, t
 | Free yarn radius R | 0.182 mm at Ne 10 (packing density 0.373) | Neckář's relation between count, twist and packing density with the constant for carded cotton ring yarn, as taught by Das, lecture 7, pp. 9 to 15 | known through the lecture only |
 | Contact between yarns | pressure follows Neckář's compression law up to a packing density of 0.8; soft-layer stiffness 0.78 N/mm² | law: Das, lecture 7, p. 7; stiffness: El Messiry and Eltahan (2023), Table 4, p. 18, mean of two 50 tex warp yarns | the stiffness of other yarns in the same table is 0.43 to 0.83 N/mm² |
 | Radius for the stiffness of the yarn | 0.143 mm at Ne 10, diameter = 1 / (28 √Ne) inch | Peirce (1937), quoted by Başer (2021), p. 135 | original not read |
-| Tenacity (breaking load / count) | 13.5 cN/tex, that is 7.97 N at Ne 10 | BIS (2006a), IS 13683, Table 1, p. 2: minimum for carded single yarn of 59 tex or coarser | the standard is for weaving yarn (scope 1.1); the standard for hosiery yarn asks for 13.0 cN/tex (BIS 2006b, IS 834, Table 1, p. 2); the one measured Ne 10 yarn has 10.7 cN/tex (Nagarajan and Ramachandran 2018, p. 400) |
+| Tenacity (breaking load / count) | 13.0 cN/tex, that is 7.68 N at Ne 10 | BIS (2006b), IS 834, Table 1, p. 2: minimum for carded single hosiery yarn of 59 tex or coarser | a minimum, not a measured mean; the standard for weaving yarn asks for 13.5 cN/tex (BIS 2006a, IS 13683, Table 1, p. 2); the one measured Ne 10 yarn has 10.7 cN/tex (Nagarajan and Ramachandran 2018, p. 400) |
 | Effect of twist on tenacity | factor 1 / 1.13 / 1.28 / 1.24 at multipliers 3.2 / 3.6 / 4.0 / 4.4 | Assefa and Govindan (2024), Table 1, p. 64 (16 tex) | only the ratios are used; the printed strengths, 1.5 to 2.0 cN/tex, are far too low for cotton yarn |
 | Breaking strain of the yarn | 6.25 % | Nagarajan and Ramachandran (2018), Table 6, p. 400: carded ring yarn, Ne 10, gauge length 500 mm | that yarn has a twist multiplier of 4.4 (p. 397), above the hosiery limit; see the text below |
-| Axial modulus of the yarn | 1973 MPa | derived: the yarn is linear and breaks at its breaking load and breaking strain | a straight line replaces the real curve |
+| Axial modulus of the yarn | 1900 MPa | derived: the yarn is linear and breaks at its breaking load and breaking strain | a straight line replaces the real curve |
 | Bending stiffness of the yarn | 0.0100 N mm² at Ne 10 (0.015 of a solid rod) | fitted once to the bending of a 16 tex cotton jersey measured by Assefa and Govindan (2024), Fig. 3, p. 68 | the change with the square of the count is UNSOURCED |
 | Friction coefficient between yarns | 0.5 | Xiong et al. (2026), pp. 9 to 10: the value for which a finite-element model of cotton ring yarn has the measured tensile modulus | it is friction between fibres, not between yarns; see the text below |
 | Stress-free shape of the yarn | straight | as assumed by Tajiri et al. (2025), p. 5 | a stored yarn or a washed fabric keeps some loop shape |
@@ -247,10 +247,10 @@ Every value in the following tables is a result of the model unless the column n
 <!-- BEGIN table coverage (generated) -->
 | Pattern | Relaxed mesh | Course pull | Wale pull | Biaxial |
 | --- | --- | --- | --- | --- |
-| jersey | done | running | done | not run |
-| garter | done | done | running | judged, not usable yet |
-| 1 x 1 rib | done | running | done | not run |
-| seed | done | not run | not run | judged, not usable yet |
+| jersey | done | not run | done | not run |
+| garter | done | done | done | judged, not usable yet |
+| 1 x 1 rib | done | fetched, not judged | done | not run |
+| seed | done | fetched, not judged | not run | judged, not usable yet |
 | random | not run | not run | not run | not run |
 | Liu zigzag | not run | not run | not run | not run |
 | Anas zigzag, original | not run | not run | not run | not run |
@@ -271,7 +271,7 @@ The table shows whether each mesh reached balance, which checks it failed, and h
 | garter | `t-garter-12-m4` | yes | 1281 | 0.00316 | median interior course spacing (between courses) changed by 30.0 %, beyond the 10 % | 0.13 / 1.04 | 0.1 | 29.3 / 15.1 | 0.0411 | 0.86 | 0.55 | 0.55 to 1.18 | OUT |
 | garter, bar ends | `t-garter-12-bw-m4` | yes | 221 | 0.00193 | median interior course spacing (between courses) changed by 18.7 %, beyond the 10 % | 0.03 / 0.09 | 1.0 | 27.4 / 15.6 | 0.0427 | 0.89 | 0.55 | 0.55 to 1.18 | n/a |
 | 1 x 1 rib | `t-rib-12-m5` | yes | 2277 | 0.00183 | median interior wale spacing (loops along a course) changed by 11.9 %, beyond the 10 %; median interior course spacing (between courses) changed by 11.4 %, beyond the 10 % | 0.14 / 1.68 | 1.0 | 19.8 / 27.9 | 0.0249 | 0.52 | 0.55 | 0.53 to 0.79 | IN |
-| seed | `t-seed-12-m4` | yes | 552 | 0.00494 | median interior wale spacing (loops along a course) changed by 28.4 %, beyond the 10 %; median interior course spacing (between courses) changed by 18.4 %, beyond the 10 % | 0.03 / 0.22 | 0.1 | 18.5 / 12.9 | 0.0494 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
+| seed | `t-seed-12-m5` | yes | 686 | 0.00865 | median interior wale spacing (loops along a course) changed by 23.1 %, beyond the 10 %; median interior course spacing (between courses) changed by 21.0 %, beyond the 10 % | 0.03 / 0.22 | 1.0 | 17.9 / 13.4 | 0.0492 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
 <!-- END table relaxation -->
 
 [TO WRITE after the runs: for each pattern, whether the relaxed area lies inside the band, whether jersey curls in the directions given by Spencer (2001, p. 63), whether rib lies flat, and whether garter and seed lie flat or remain domed.]
@@ -291,7 +291,6 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | jersey | 6.07 | 138 | 3.4 % | 8.7 % | -17.2 % (course 11, wale 9) | +68.7 % (course 11, wale 4) | 0.014 % |
 | garter | 5.96 | 138 | 2.0 % | 8.5 % | -10.4 % (course 1, wale 3) | +31.5 % (course 0, wale 10) | 0.017 % |
 | 1 x 1 rib | 6.86 | 144 | 0.8 % | 5.2 % | -22.4 % (course 11, wale 2) | +45.8 % (course 11, wale 1) | 0.011 % |
-| seed | 7.39 | 144 | 0.4 % | 3.1 % | -13.7 % (course 11, wale 7) | +8.6 % (course 0, wale 6) | 0.016 % |
 <!-- END table fields -->
 
 [TO WRITE after the runs: where yarn moved between loops (interior or edge stitches), the largest change, and that the axial yarn strain of the relaxed pieces is small against the breaking strain.]
@@ -325,11 +324,12 @@ The model value is the slope of the fitted line under the conditions of section 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | jersey | wale | 0.416 | 0.412 | IN | 0.780 | -0.746 | 10 | 0.03 to 0.21 | 0.74 / 0.21 | 3.43 |
 | garter | course | 0.548 | 0.561 | IN | 0.249 | -0.240 | 28 | 0.07 to 0.61 | 1.11 / 0.61 | 8.39 |
+| garter | wale | 0.285 | 0.177 | IN | 0.652 | -0.296 | 40 | 0.03 to 0.81 | 0.67 / 0.81 | 3.91 |
 | 1 x 1 rib | wale | 0.333 | 0.289 | IN | 0.137 | 0.004 | 26 | 0.03 to 0.53 | 1.00 / 0.53 | 3.05 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
-Score over the 3 cells that have a published value: 3 inside the band; RMS difference 0.027; mean difference (model minus paper) +0.012; correlation coefficient 1.00. For comparison, one constant equal to the mean of the published values (0.421), which uses no model at all, scores 3 inside the band and an RMS difference of 0.111.
+Score over the 4 cells that have a published value: 4 inside the band; RMS difference 0.059; mean difference (model minus paper) +0.036; correlation coefficient 0.99. For comparison, one constant equal to the mean of the published values (0.360), which uses no model at all, scores 2 inside the band and an RMS difference of 0.143.
 <!-- END table score -->
 
 [TO WRITE after the runs: number of cells inside the band; whether the model does better than one constant value for all fabrics; cells in which slope and curve disagree.]
@@ -343,6 +343,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | --- | --- | --- | --- | --- | --- | --- |
 | jersey | wale | 0.67 at 0.03 | positive from the start | -0.46 at 0.03 | -0.72 to 0.30 | 10 of 29 |
 | garter | course | 0.14 at 0.03 | positive from the start | -0.01 at 0.05 | -0.06 to 0.35 | 5 of 20 |
+| garter | wale | -0.02 at 0.03 | positive from strain 0.07 | -3.40 at 0.02 | -0.40 to 0.91 | 21 of 36 |
 | 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.09 at 0.02 | -0.16 to 0.27 | 15 of 42 |
 <!-- END table start -->
 
@@ -357,6 +358,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | jersey | wale | 0.60 | 10.2 | 0.417 | 0.485 | 0.60 (not comparable with Singal: 1 point(s) in the force window) | 0.11 / 0.73 | 0.29 | 7.6 / 4.0 |
 | garter | course | 1.05 | 2.6 | 0.496 | 0.595 | 1.68 (ill-conditioned: not a result) | 0.50 / 1.48 | 0.40 | 4.3 / 1.3 |
+| garter | wale | 0.74 | 8.1 | 0.664 | 0.215 | 3.06 (ill-conditioned: not a result) | 0.66 / 1.34 | 1.19 | 4.8 / 4.3 |
 | 1 x 1 rib | wale | 0.86 | 7.4 | 0.423 | 0.286 | -0.43 (ill-conditioned: not a result) | 0.48 / 3.37 | -0.06 | 3.0 / 2.6 |
 <!-- END table phases -->
 
@@ -371,6 +373,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | jersey | wale | 58.1 | 3.1 | 30.5 | 0.76 | 58.1 | 30.5 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.179 (inside the gauge) | 0/40 | yes |
 | garter | course | 24.4 | 0.5 | 17.6 | 1.39 | 36.3 | 26.2 | valid | 0/39 | yes |
+| garter | wale | 61.3 | 0.5 | 32.2 | 0.91 | 61.3 | 32.2 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.487 (inside the gauge) | 45/48 | NO |
 | 1 x 1 rib | wale | 56.6 | 0.7 | 29.7 | 1.03 | 56.6 | 29.7 | mixed: 1 of 5 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.066 (inside the gauge) | 24/56 | yes |
 <!-- END table strength -->
 

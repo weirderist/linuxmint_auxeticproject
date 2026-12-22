@@ -235,3 +235,14 @@ t-rib-12-m5,KEEP,rib re-fold SETTLED (2277 rounds); guide complete with at most 
 pb-garter-12-course-m4,KEEP,BOUND EDGES: FIRST SOUND COURSE PULL: 100 % looped; edge yarns 0.00 N; 38 of 39 steps balanced; all converged; first break in the gauge (course 6) 24.4 N = 17.6 N/cm; peak 36.3 N = 26.2 N/cm; nu pre 0.548 vs Singal 0.561 IN; curve RMS 0.249; from the m4 garter fold (faulty guide): kept if the m5 area moves < 5 %
 t-seed-12-m5,RUNNING,seed re-fold: L-BFGS stages + pn final (pushed S10b 22 Dec 14:48 auxetic-yarn-1222144833-k)
 t-jersey-12-bc-m5,RUNNING,jersey re-fold with flat course ends: L-BFGS stages + pn final (pushed S10b 22 Dec 14:49 auxetic-yarn-1222144859-k)
+t-seed-12-m4,SUPERSEDED,faulty first guide stage; replaced by t-seed-12-m5 (same area)
+t-seed-12-m5,KEEP,seed re-fold SETTLED (686 rounds); guide complete with at most 1.46 % yarn strain; Munden only (wale +23.1 % and course +21.0 %); unravel 0.03; A/L2 0.0492 = 1.03 x jersey (cotton 0.79 OUT; all yarns 0.72-1.06 inside); energy 0.3 % above m4: that check missed
+pb-garter-12-wale-m4,DEAD,REFUSED at step 0 (jaw overlap); replaced by pb-garter-12-wale-bw-m4
+pb-garter-12-wale-bw-m4,KEEP,BOUND EDGES (yarn strength 13.5): 100 % looped; edge yarns 0 N; first break in the gauge (course 6) 61.3 N = 32.2 N/cm; 48 of 48 steps balanced but 46 of 49 at the round cap; nu pre 0.285 vs Singal 0.177 IN; curve RMS 0.652 OUT; repeat at 13.0
+pb-rib-12-course-m4,DEAD,CANCELLED S10b 15:25: old fold (faulty guide) and old yarn strength; replaced by pb-rib-12-course-m5
+pb-jersey-12-course-bc-m4,DEAD,CANCELLED S10b 15:25: old fold and old yarn strength; replaced by a pull from t-jersey-12-bc-m5
+t-garter-12-m5,RUNNING,garter re-fold: L-BFGS stages + pn final (pushed S10b 22 Dec 15:19 auxetic-yarn-1222151901-k)
+pb-rib-12-course-m5,RUNNING,FINAL rib course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 15:25 auxetic-yarn-1222152530-k)
+pb-rib-12-wale-m5,RUNNING,FINAL rib wale pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 15:26 auxetic-yarn-1222152625-k)
+pb-seed-12-course-m5,RUNNING,FINAL seed course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 15:26 auxetic-yarn-1222152558-k)
+pb-seed-12-wale-m5,READY,NEXT FREE SLOT: FINAL seed wale pull (inputs copied; push --stretch wale args)

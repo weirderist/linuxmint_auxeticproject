@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.middleware.gzip import GZipMiddleware
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 app = FastAPI()
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -23,8 +23,8 @@ JOBS = {}                                    # result id -> subprocess.Popen (on
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts' / 'yarn_model')); import yarn_defaults as YD          # the one set of standard settings (2026-11-28)
 import sim_suite                             # munden_only and singal_pattern: the same judgement as the pulls (no solver import)
 CONFIG = {
-    "yarn_E_MPa": 500.0,          # overridden below by yarn_defaults.STANDARD["E"] (1973 MPa since S9 21 Dec); see yarn_E_source
-    "yarn_E_source": "S9 21 Dec 2026: 1973 MPa = 13.5 cN/tex (minimum of IS 13683:2006 Table 1, carded single yarn) at the 6.25 % breaking strain of Ne 10 cotton ring yarn (Nagarajan & Ramachandran 2018), yarn_defaults.axial_modulus(); EI unchanged (bending share 0.0152). BEFORE: 2026-12-11 (K: the fold and the stretch test use the same stiffness): E = yarn_defaults.axial_modulus() = 1122.5 MPa on Peirce's section, so that the yarn breaks at its measured load: 8.60 cN/tex (Nagarajan & Ramachandran 2018, Ne 10 carded cotton ring yarn, 10.69 cN/tex, x Assefa & Govindan 2024 twist-factor ratio 3.2/4.4 = 0.804) at the breaking strain 7 % (Xiong et al. 2026 Fig. 7a); a secant modulus (straight line to the break assumed). Bending share rescaled so EI is unchanged (0.06 at 500 MPa -> 0.0267). EARLIER: 500 MPa = EA 26.9 N on the Peirce area of Ne 12 (R 0.1309 mm). Derived, not measured: Xiong et al. 2026, Materials 19, 560, cotton ring-spun yarns ASTM D2256, Fig. 8b p. 9 and Table 1 p. 4: 36.9 tex (the count nearest to Ne 12 = 49.2 tex) has E 594 MPa on its SEM diameter 0.208 mm, i.e. EA 20.2 N = 0.547 N/tex, scaled to 49.2 tex. Xiong range for 14.8-36.9 tex: 0.55-0.96 N/tex, i.e. 500-880 MPa here. Replace by a measured EA (--ea) from K's tensile test (task 17). Previous default: Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), 'Elastic properties of cotton fabric based "
+    "yarn_E_MPa": 500.0,          # overridden below by yarn_defaults.STANDARD["E"] (1900 MPa since S10b 22 Dec); see yarn_E_source
+    "yarn_E_source": "S10b 22 Dec 2026: 1900 MPa = 13.0 cN/tex (minimum of IS 834:2006 Table 1, carded single hosiery yarn) at the 6.25 % breaking strain of Ne 10 cotton ring yarn (Nagarajan & Ramachandran 2018), yarn_defaults.axial_modulus(); EI unchanged (bending share 0.0158). BEFORE: 2026-12-11 (K: the fold and the stretch test use the same stiffness): E = yarn_defaults.axial_modulus() = 1122.5 MPa on Peirce's section, so that the yarn breaks at its measured load: 8.60 cN/tex (Nagarajan & Ramachandran 2018, Ne 10 carded cotton ring yarn, 10.69 cN/tex, x Assefa & Govindan 2024 twist-factor ratio 3.2/4.4 = 0.804) at the breaking strain 7 % (Xiong et al. 2026 Fig. 7a); a secant modulus (straight line to the break assumed). Bending share rescaled so EI is unchanged (0.06 at 500 MPa -> 0.0267). EARLIER: 500 MPa = EA 26.9 N on the Peirce area of Ne 12 (R 0.1309 mm). Derived, not measured: Xiong et al. 2026, Materials 19, 560, cotton ring-spun yarns ASTM D2256, Fig. 8b p. 9 and Table 1 p. 4: 36.9 tex (the count nearest to Ne 12 = 49.2 tex) has E 594 MPa on its SEM diameter 0.208 mm, i.e. EA 20.2 N = 0.547 N/tex, scaled to 49.2 tex. Xiong range for 14.8-36.9 tex: 0.55-0.96 N/tex, i.e. 500-880 MPa here. Replace by a measured EA (--ea) from K's tensile test (task 17). Previous default: Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), 'Elastic properties of cotton fabric based "
                      "polymer composites', Engineering for Rural Development, Jelgava, 26-27 May 2011: experimentally obtained cotton yarn "
                      "elastic modulus 3.7 GPa (yarn tension tests; yarn modelled as a homogeneous elastic rod).",
     "tension_cN": 10.0,
@@ -40,6 +40,7 @@ CONFIG = {
     "shell_w": 1.0,                          # hold on the shell fold, x EA/R per vertex. Numerical choice, not tested on the real solver.
 }
 CONFIG.update(twist_mult=YD.TWIST_MULT, mu=YD.STANDARD['mu'], yarn_E_MPa=YD.STANDARD["E"], bend_scale=YD.STANDARD["bend_scale"], kc_ratio=YD.STANDARD['kc_ratio'], perturb=YD.STANDARD['perturb'], outer=YD.STANDARD['outer'], maxiter=YD.STANDARD['maxiter'],
+              yarn_tenacity=YD.YARN_TENACITY, break_strain_pct=100*YD.BREAK_STRAIN,
               stall_tol=YD.STANDARD['stall_tol'], tension_cN=YD.STANDARD['tension_cN'], ref_scale=YD.STANDARD['ref_scale'])          # one source: scripts/yarn_model/yarn_defaults.py
 
 def _orphan(d):
@@ -296,7 +297,9 @@ class SimBody(BaseModel):
     """Simulate (K 2026-12-09: only the values the fold uses). Each is a yarn property or a run choice; the source of every default is in yarn_defaults.py / SOURCES.md.
     Old presets and job_request.json files carry many more keys (the relax_job form before 2026-12-09): they are ignored."""
     model_config = ConfigDict(allow_inf_nan=False, extra="ignore")          # pydantic v2 accepts inf/nan by default; an Infinity in job_request.json once broke every resume (2026-11-26)
-    E: float = Field(YD.STANDARD['E'], gt=0, le=20000, description="yarn axial modulus on Peirce's section, MPa (default 1973 = yarn_defaults.axial_modulus(): breaking load of Ne 10 cotton ring yarn, IS 13683:2006 minimum, at 6.25 %)")
+    E: float = Field(YD.STANDARD['E'], gt=0, le=20000, description="yarn axial modulus on Peirce's section, MPa (default 1900 = yarn_defaults.axial_modulus(): 13.0 cN/tex, IS 834:2006 hosiery yarn, at 6.25 %); follows from tenacity and break_strain_pct when one of them is given")
+    tenacity: float | None = Field(None, gt=0, le=100, description="optional: yarn breaking strength, cN/tex (None = by count and twist, yarn_defaults.yarn_tenacity, IS 834:2006 Table 1)")
+    break_strain_pct: float | None = Field(None, gt=0, le=50, description="optional: yarn breaking strain, % (None = 6.25, Nagarajan & Ramachandran 2018)")
     bend_scale: float = Field(YD.STANDARD['bend_scale'], gt=0, le=1, description="yarn bending stiffness as a share of a solid rod of modulus E (spun yarn: fibres slide)")
     mu: float = Field(YD.STANDARD['mu'], ge=0, le=2, description="yarn-yarn friction coefficient")
     tension_cN: float = Field(YD.STANDARD['tension_cN'], ge=0, le=200, description="feeder tension during knitting, cN")
@@ -312,9 +315,20 @@ class SimBody(BaseModel):
     def _old_where(cls, v):          # saved presets and job_request.json from before 2026-12-05 say server / workstation: both mean "the machine running this page"
         return "thinkpad" if v in ("server", "workstation") else "kaggle_gpu" if v == "kaggle" else v          # 'kaggle' (before 2026-12-13) was the GPU
 
+    @model_validator(mode="after")
+    def _modulus(self):          # S10b 22 Dec (K: optional strength): the yarn is linear to its break, so strength and breaking strain fix E; EI is kept unless the bending share is given too
+        if (self.tenacity or self.break_strain_pct) and "E" not in self.model_fields_set:
+            self.E = YD.axial_modulus(self.tenacity or YD.YARN_TENACITY, self.break_strain_pct / 100 if self.break_strain_pct else YD.BREAK_STRAIN)
+            if "bend_scale" not in self.model_fields_set: self.bend_scale = min(YD.BEND_E_MPA / self.E, 1.0)
+        return self
+
+    def pull_args(self):
+        """the optional yarn strength for the pulls (sim_suite -> stretch_test); nothing when the defaults apply"""
+        return (["--yarn-tenacity", repr(self.tenacity)] if self.tenacity else []) + (["--break-strain", repr(self.break_strain_pct / 100)] if self.break_strain_pct else [])
+
     def fold_args(self):
         """shell_fold arguments for these values (short_fold puts them after its fixed settings, so they win)."""
-        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)] + (["--ref-smooth", repr(self.ref_smooth)] if self.ref_smooth else []) + (["--bar-ends", self.bar_ends, "--bar-rows", repr(self.bar_rows)] if self.bar_ends != "off" else [])
+        return ["--E", repr(self.E), "--bend-scale", repr(self.bend_scale), "--mu", repr(self.mu), "--tension", repr(self.tension_cN), "--ref-scale", repr(self.ref_scale), "--fold-to", repr(self.fold_to)] + (["--ref-smooth", repr(self.ref_smooth)] if self.ref_smooth else []) + (["--bar-ends", self.bar_ends, "--bar-rows", repr(self.bar_rows)] if self.bar_ends != "off" else []) + (["--strain-limit", repr(self.break_strain_pct / 100), "--stage-strain-max", repr(self.break_strain_pct / 100)] if self.break_strain_pct else [])
 
 class TileBody(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
@@ -449,7 +463,7 @@ def stretch(rid: str, b: StretchBody):
                 if p.exists(): shutil.move(str(p), str(h / p.name))
     (d / "stretch_request.json").write_text(json.dumps(b.model_dump()))
     cmd = [sys.executable, "-u", str(SUITE), "--folder", str(d), "--only", "strain", "--resume", "--ref-scale", repr(y.ref_scale), "--E", repr(y.E), "--mu", repr(y.mu), "--bend-scale", repr(y.bend_scale),
-           "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--probe-every", str(b.probe_every), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)]
+           "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--probe-every", str(b.probe_every), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)] + y.pull_args()
     _launch(rid, d, cmd)
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
 

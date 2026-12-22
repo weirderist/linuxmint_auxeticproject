@@ -16,5 +16,5 @@ for tpi in (6.0, 15.0):
     t, note = YD.yarn_tenacity(10.0, tpi)
     check('TPI %s (alpha_e %.2f) flagged' % (tpi, tpi/10**0.5), 'EXTRAPOLATED' in note)
 t0, _ = YD.yarn_tenacity(10.0, None); t1, _ = YD.yarn_tenacity(10.0, 10.1)
-check('values unchanged: 13.5 at the default, continuous just below 3.2', abs(t0 - 13.5) < 1e-12 and abs(t1 - 13.5*YD.twist_factor(10.1/10**0.5)[0]) < 1e-12 and 13.4 < t1 < 13.5, (t0, t1))
+check('13.0 (IS 834) at the default, continuous just below 3.2', abs(t0 - 13.0) < 1e-12 and abs(t1 - 13.0*YD.twist_factor(10.1/10**0.5)[0]) < 1e-12 and 12.9 < t1 < 13.0, (t0, t1))
 print('ALL OK' if ok else 'FAILURES')
