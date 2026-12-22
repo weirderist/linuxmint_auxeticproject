@@ -1,13 +1,15 @@
 """Simulate (K 2026-12-09; was Short simulate, K 2026-12-06): the Simulator page's fold of a built model, with the yarn values of the Simulate form (--fold-args).
 1. one pure-shell run of the model's pattern (matrix, tiles, CPI, WPI) with the shell2 settings (the same as New -> Shell, webui/shellsim.py), into <shell-out>;
-2. shell_fold.py on that shell into <out> with the production protocol of REPORT_NOTES 6.63 (S4-S6, 2026-12-17; PROD below): straight rest yarn (ref-scale 0), knitted edges with selvedge turn yarns, gain 0, projected Newton (pn) on CPU, the stall rule stops before --outer.
+2. shell_fold.py on that shell into <out> with the production protocol of REPORT_NOTES 6.63 (S4-S6, 2026-12-17; PROD below): straight rest yarn (ref-scale 0), first and last courses closed by real yarn (--edges bound), gain 0, L-BFGS guide stages and projected Newton (pn) final relaxation on CPU, the stall rule stops before --outer.
 Without --in-model shell_fold builds the yarn mesh again into a new <out>; with --in-model <out> is the model folder and the fold is written next to the built model (the Simulator page).
 Usage: python short_fold.py --settings <shell settings.json> --shell-out <dir> --out <dir> --ne <Ne>"""
 import argparse, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SCRIPTS = os.path.dirname(HERE)
-# PROD = the production guided protocol, REPORT_NOTES 6.63 (S4-S6; S6 2026-12-17): straight rest yarn, knitted edges with selvedge turn yarns, gain 0, full fold (shell_fold's default --fold-to 1.0), stall rule stops before --outer.
-PROD = ['--ref-scale', '0', '--outer', '6000', '--settle-rounds', '400', '--maxiter', '300', '--sides', '16', '--contact-outer', 'auto', '--corotate', '--ds-over-r', '1.0', '--gain', '0', '--edges', 'turns', '--corot-blend', '1e-9,1e-2']
+# PROD = the production guided protocol, REPORT_NOTES 6.63 (S4-S6; S6 2026-12-17): straight rest yarn, bound edges (S10b 22 Dec: with 'turns' a course pull unroves; bound held in pb-garter-12-course-m4), gain 0, full fold (shell_fold's default --fold-to 1.0), stall rule stops before --outer.
+PROD = ['--ref-scale', '0', '--outer', '6000', '--settle-rounds', '400', '--maxiter', '300', '--sides', '16', '--contact-outer', 'auto', '--corotate', '--ds-over-r', '1.0', '--gain', '0', '--edges', 'bound', '--corot-blend', '1e-9,1e-2']
+
+CPU = ['--solver', 'lbfgs', '--final-solver', 'pn']          # S10b 22 Dec: pn in the guide stages left the first stage over the yarn's breaking strain (t-rib-12-m4); L-BFGS stages do not (t-rib-12-m5)
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split(chr(10))[0])
@@ -26,11 +28,11 @@ def main():
     base = [sys.executable, '-u', os.path.join(HERE, 'shell_fold.py'), '--run', g.shell_out, '--out', g.out, '--ne', repr(g.ne)] + (['--in-model'] if g.in_model else [])
     if not g.kaggle:
         print('simulate: step 2 of 2, yarn fold: %s' % ' '.join(fold), flush=True)
-        sys.exit(subprocess.call(base + fold + ['--solver', 'pn'] + (['--resume'] if g.resume else []), cwd=HERE))
+        sys.exit(subprocess.call(base + fold + CPU + (['--resume'] if g.resume else []), cwd=HERE))
     if not g.resume:
         rc = subprocess.call(base + fold + ['--build-only'], cwd=HERE)          # shell.npz and fold_source.json into the model folder: what the Kaggle kernel needs
         if rc: sys.exit('simulate: preparing the Kaggle fold failed (exit %s)' % rc)
-    args = (fold + ['--solver', 'pn'] if cpu else fold + ['--solver', 'fire']) + (['--resume'] if g.resume else [])          # GPU = FIRE (the macro modes are L-BFGS only); Kaggle CPU = pn (S6 2026-12-17)
+    args = (fold + CPU if cpu else fold + ['--solver', 'fire']) + (['--resume'] if g.resume else [])          # GPU = FIRE (the macro modes are L-BFGS only); Kaggle CPU = L-BFGS stages, pn final
     print('simulate: step 2 of 2, yarn fold on Kaggle: %s' % ' '.join(args), flush=True)
     sys.exit(subprocess.call([sys.executable, '-u', os.path.join(SCRIPTS, 'kaggle', 'yarn_kaggle.py'), 'run', g.out, '--fold'] + (['--cpu'] if cpu else []) + ['--job', 'sim', ' '.join(args)], cwd=os.path.join(SCRIPTS, 'kaggle')))
 
