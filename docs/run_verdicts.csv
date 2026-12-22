@@ -280,3 +280,19 @@ t-surprise5-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed se
 t-surprise6-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
 t-surprise7-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
 t-surprise8-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
+t-surprise1-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 1046 rounds; 4711 s; unravelled mean 0.03 / 0.12 loops loose / strict; 0 yarns through each other; guide to 1.00); only the spacing check failed (wale spacing 11.2 %); source of its two pulls
+t-surprise2-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 770 rounds; 2285 s; unravelled mean 0.01 / 0.09 loops loose / strict; 0 yarns through each other; guide to 1.00); only the spacing check failed (wale 10.8 % and course 12.8 %); source of its two pulls
+t-surprise3-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 3879 rounds; 8738 s; unravelled mean 0.01 / 0.13 loops loose / strict; 0 yarns through each other; guide to 1.00); only the spacing check failed (wale 19.3 % and course 20.2 %); source of its two pulls
+t-surprise4-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 1133 rounds; 3460 s; unravelled mean 0.01 / 0.08 loops loose / strict; 0 yarns through each other; guide to 1.00); only the spacing check failed (course 10.4 %); source of its two pulls
+t-anas-24-w-m4,RUNNING,PRODUCTION fold Anas transposed 24 x 24 with closed edges; --pn-lazy 8; one of 3 jobs in the third packed session (pushed S11 22 Dec 21:52 auxetic-pack-1222215152-k)
+t-anas-24-o-m4,RUNNING,PRODUCTION fold Anas original orientation 24 x 24 with closed edges; --pn-lazy 8; one of 3 jobs in the third packed session (pushed S11 22 Dec 21:52 auxetic-pack-1222215152-k)
+t-liu-24-m4,RUNNING,PRODUCTION fold Liu 24 x 24 with closed edges; --pn-lazy 8; one of 3 jobs in the third packed session (pushed S11 22 Dec 21:52 auxetic-pack-1222215152-k)
+pb-surprise1-course-m5,READY,PACK 5 course: SURPRISE TEST course pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push course)
+pb-surprise2-course-m5,READY,PACK 5 course: SURPRISE TEST course pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push course); the jaws may overlap
+pb-surprise3-course-m5,READY,PACK 5 course: SURPRISE TEST course pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push course); the jaws may overlap
+pb-surprise4-course-m5,READY,PACK 5 course: SURPRISE TEST course pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push course)
+pb-surprise1-wale-m5,READY,PACK 5 wale: SURPRISE TEST wale pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push wale)
+pb-surprise2-wale-m5,READY,PACK 5 wale: SURPRISE TEST wale pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push wale)
+pb-surprise4-wale-m5,READY,PACK 5 wale: SURPRISE TEST wale pull (scripts/kaggle/packs/5_surprise_pulls_1-4.sh push wale)
+pb-surprise3-wale-m5,DEAD,never pushed: the jaws would overlap (inner gap -1.75 mm before levelling); replaced by the pull from t-surprise3-bw-m5
+t-surprise3-bw-m5,READY,PACK 5 wale: flat-end fold of surprise-3 for its wale pull (the page does the same after a refusal)
