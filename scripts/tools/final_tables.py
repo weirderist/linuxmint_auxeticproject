@@ -131,9 +131,14 @@ def uniaxial(P, ref):
             table(['Pattern', 'Pull', 'Knee, grip strain', 'Knee, N', 'Phase 1 ν, model', 'Phase 1 ν, Singal et al.', 'Phase 2 ν (status)', 'Phase 1 / 2 ν without the edge stitches', 'Overall ν from step 0', 'Height over the flat build, step 0 / last step before the break'], phase))
 
 
+def grip_gap(S):
+    """half the difference between the two grip forces (N) at the last step before the first yarn break: how well the break force is known from equilibrium alone"""
+    r = [q for q in S.get('rows') or [] if not q.get('breaks')]; v = r[-1].get('force_imbalance_N') if r else None; return None if v is None else abs(v) / 2
+
+
 def strength(P):
-    return table(['Pattern', 'Pull', 'First yarn break, N', 'N/cm', 'Grip strain', 'Peak, N', 'Peak, N/cm', 'Status of the first break', 'Steps at the round cap before the break', 'Step 0 settled'],
-                 [[label(x['key']), x['test'], num(b['force_at_break_N'], 1), num(b['force_at_break_N_per_cm'], 1), num(b['grip_strain_at_break'], 2), num(b['peak_force_N'], 1), num(b['peak_force_N_per_cm'], 1), b['strength_status'],
+    return table(['Pattern', 'Pull', 'First yarn break, N', '± half the grip difference, N', 'N/cm', 'Grip strain', 'Peak, N', 'Peak, N/cm', 'Status of the first break', 'Steps at the round cap before the break', 'Step 0 settled'],
+                 [[label(x['key']), x['test'], num(b['force_at_break_N'], 1), num(grip_gap(S), 1), num(b['force_at_break_N_per_cm'], 1), num(b['grip_strain_at_break'], 2), num(b['peak_force_N'], 1), num(b['peak_force_N_per_cm'], 1), b['strength_status'],
                    b['steps_at_round_cap_pre_break'], 'yes' if any((S.get('settle') or {}).get(k) for k in ('converged', 'stalled')) else 'NO'] for x, b, R, S, p in P])
 
 
@@ -219,7 +224,7 @@ CAPTIONS = (('coverage', 'Coverage: pattern x test', 'done = finished and judged
             ('score', 'Score of the uniaxial cells', ''),
             ('phases', "Uniaxial pulls: the two phases, work-weighted Poisson's ratio", 'Phase 1 = unfolding, phase 2 = after unfolding; the boundary is the force knee. A phase-2 value may be compared with the paper only when its status is comparable. The overall value contains phase 2 and inherits its status. Last column: height range of the middle of the piece over that of the flat as-knitted build; well above 1 = curl or folds still present.'),
             ('start', "Start of the pulls: sign of the Poisson's ratio at small strain", 'Published curves: mean of the raw runs, zero at the start of a counted run. Model, first loaded step: both strains zero at the first load. Model from step 0: secant from the curled relaxed piece, slack included.'),
-            ('strength', 'Force at the first yarn break', 'Width = stitches across times the as-knitted spacing. A jaw break is a lower bound of the fabric strength. A step at the round cap had not met either stopping rule when it was accepted.'),
+            ('strength', 'Force at the first yarn break', 'Width = stitches across times the as-knitted spacing. A jaw break is a lower bound of the fabric strength. At rest the two grips pull equally; half their difference at the last step before the break is given as the uncertainty of the force. A step at the round cap had not met either stopping rule when it was accepted.'),
             ('biaxial', "Biaxial test: Poisson's ratio from the force probes", 'ν_x (probe along the courses), ν_y (probe along the wales) and ν_area up to the first yarn break: smallest to largest probed value; mean weighted by the work done.'))
 
 

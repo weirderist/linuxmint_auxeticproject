@@ -10,6 +10,7 @@ import final_tables as ft
 for n, want in (('t-jersey-12-m3', ('relaxed', 'jersey')), ('t-seed-12-m3-c', ('relaxed', 'seed')), ('pb-jersey-12-course-bc-m3', ('course', 'jersey')), ('pb-rib-12-wale-m3', ('wale', 'rib')), ('bx-garter-12-m3', ('biaxial', 'garter')),
                 ('t-anas-24-w-m3-c', ('relaxed', 'anas-w')), ('t-anas-24-o-m3', ('relaxed', 'anas-o')), ('pb-anas-24-w-course-m3', ('course', 'anas-w')), ('t-jersey-12-m2', None), ('pb-t-rib-12-wale-nt', None), ('t-foo-12-m3', None)):
     assert ft.parse(n, 'm3') == want, (n, ft.parse(n, 'm3'))
+assert ft.grip_gap(dict(rows=[dict(breaks=0, force_imbalance_N=1.0), dict(breaks=0, force_imbalance_N=-6.0), dict(breaks=2, force_imbalance_N=9.0)])) == 3.0 and ft.grip_gap({}) is None
 ref = ft.references(); assert ref['nu', 'rib', 'wale'] == 0.289 and ref['band_nu', '', ''] == 0.15
 assert ft.refresh('a\n<!-- BEGIN table x (generated) -->\nold\n<!-- END table x -->\nb', {'x': 'NEW'}) == 'a\n<!-- BEGIN table x (generated) -->\nNEW\n<!-- END table x -->\nb'
 try: ft.refresh('<!-- BEGIN table gone -->\n<!-- END table gone -->', {}); raise SystemExit('an unknown table name must fail')
