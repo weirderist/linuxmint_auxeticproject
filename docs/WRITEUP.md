@@ -324,11 +324,11 @@ The model value is the slope of the fitted line under the conditions of section 
 | jersey | wale | 0.416 | 0.412 | IN | 0.780 | -0.746 | 10 | 0.03 to 0.21 | 0.74 / 0.21 | 3.43 |
 | garter | course | 0.548 | 0.561 | IN | 0.249 | -0.240 | 28 | 0.07 to 0.61 | 1.11 / 0.61 | 8.39 |
 | garter | wale | 0.285 | 0.177 | IN | 0.652 | -0.296 | 40 | 0.03 to 0.81 | 0.67 / 0.81 | 3.91 |
-| 1 x 1 rib | wale | 0.333 | 0.289 | IN | 0.137 | 0.004 | 26 | 0.03 to 0.53 | 1.00 / 0.53 | 3.05 |
+| 1 x 1 rib | wale | 0.363 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
-Score over the 4 cells that have a published value: 4 inside the band; RMS difference 0.059; mean difference (model minus paper) +0.036; correlation coefficient 0.99. For comparison, one constant equal to the mean of the published values (0.360), which uses no model at all, scores 2 inside the band and an RMS difference of 0.143.
+Score over the 4 cells that have a published value: 4 inside the band; RMS difference 0.066; mean difference (model minus paper) +0.043; correlation coefficient 0.99. For comparison, one constant equal to the mean of the published values (0.360), which uses no model at all, scores 2 inside the band and an RMS difference of 0.143.
 <!-- END table score -->
 
 [TO WRITE after the runs: number of cells inside the band; whether the model does better than one constant value for all fabrics; cells in which slope and curve disagree.]
@@ -343,7 +343,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | jersey | wale | 0.67 at 0.03 | positive from the start | -0.46 at 0.03 | -0.72 to 0.30 | 10 of 29 |
 | garter | course | 0.14 at 0.03 | positive from the start | -0.01 at 0.05 | -0.06 to 0.35 | 5 of 20 |
 | garter | wale | -0.02 at 0.03 | positive from strain 0.07 | -3.40 at 0.02 | -0.40 to 0.91 | 21 of 36 |
-| 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.09 at 0.02 | -0.16 to 0.27 | 15 of 42 |
+| 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.30 | 9 of 41 |
 <!-- END table start -->
 
 [TO WRITE after the runs: for which patterns the model and the published curve have the same sign at small strain.]
@@ -358,7 +358,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | jersey | wale | 0.60 | 10.2 | 0.417 | 0.485 | 0.60 (not comparable with Singal: 1 point(s) in the force window) | 0.11 / 0.73 | 0.29 | 7.6 / 4.0 |
 | garter | course | 1.05 | 2.6 | 0.496 | 0.595 | 1.68 (ill-conditioned: not a result) | 0.50 / 1.48 | 0.40 | 4.3 / 1.3 |
 | garter | wale | 0.74 | 8.1 | 0.664 | 0.215 | 3.06 (ill-conditioned: not a result) | 0.66 / 1.34 | 1.19 | 4.8 / 4.3 |
-| 1 x 1 rib | wale | 0.86 | 7.4 | 0.423 | 0.286 | -0.43 (ill-conditioned: not a result) | 0.48 / 3.37 | -0.06 | 3.0 / 2.6 |
+| 1 x 1 rib | wale | 0.84 | 6.3 | 0.454 | 0.286 | 0.45 (ill-conditioned: not a result) | 0.77 / 2.18 | 0.22 | 3.1 / 2.1 |
 <!-- END table phases -->
 
 [TO WRITE after the runs: whether the work-weighted ratio of the first phase is negative or positive for each pattern, that is, whether the hypothesis of section 2.5 holds, and which values of the second phase are reliable.]
@@ -373,7 +373,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | jersey | wale | 58.1 | 3.1 | 30.5 | 0.76 | 58.1 | 30.5 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.179 (inside the gauge) | 0/40 | yes |
 | garter | course | 24.4 | 0.5 | 17.6 | 1.39 | 36.3 | 26.2 | valid | 0/39 | yes |
 | garter | wale | 61.3 | 0.5 | 32.2 | 0.91 | 61.3 | 32.2 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.487 (inside the gauge) | 45/48 | NO |
-| 1 x 1 rib | wale | 56.6 | 0.7 | 29.7 | 1.03 | 56.6 | 29.7 | mixed: 1 of 5 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.066 (inside the gauge) | 24/56 | yes |
+| 1 x 1 rib | wale | 51.5 | 0.6 | 27.0 | 0.97 | 53.8 | 28.3 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.965 (jaw) | 14/50 | yes |
 <!-- END table strength -->
 
 [TO WRITE after the runs: the order of the forces and elongations of jersey and rib in both directions, the four force ratios against Table 3, and whether the blind test is passed.]

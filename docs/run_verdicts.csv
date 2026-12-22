@@ -252,3 +252,6 @@ pb-seed-12-wale-m5,RUNNING,FINAL seed wale pull: m5 fold; yarn strength 13.0 (pu
 t-garter-12-m4,SUPERSEDED,faulty first guide stage; replaced by t-garter-12-m5
 t-garter-12-m5,KEEP,garter re-fold SETTLED (2166 rounds); guide complete with at most 0.48 % yarn strain; Munden only (wale +10.8 % and course +33.3 %); unravel 0.15; A/L2 0.0383 = 0.80 x jersey (cotton 0.55 OUT; all yarns 0.55-1.18 inside); energy BELOW m4 in total and per inner stitch: every pre-registered check passed; still cupped 38 / 51 deg
 pb-jersey-12-course-bc-m5,RUNNING,FINAL jersey course pull: bc-m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 16:22 auxetic-yarn-1222162145-k)
+pb-rib-12-wale-m4,SUPERSEDED,old fold and yarn strength 13.5; replaced by pb-rib-12-wale-m5
+pb-rib-12-wale-m5,KEEP,FINAL rib wale pull (m5 fold; 13.0 cN/tex): 100 % looped; edge yarns 0 N; first break 51.5 N = 27.0 N/cm (first cuts reach the far jaw: lower bound); peak 53.8 N = 28.3 N/cm; nu pre 0.363 vs Singal 0.289 IN; curve RMS 0.172; 47 of 50 steps balanced; 14 of 51 at the round cap; phase 2 ill-conditioned
+pb-garter-12-course-m5,RUNNING,FINAL garter course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 17:34 auxetic-yarn-1222173352-k)
