@@ -229,6 +229,12 @@ class Anderson:
         dF = np.stack([b - a for a, b in zip(self.F[:-1], self.F[1:])], 1); dG = np.stack([b - a for a, b in zip(self.G[:-1], self.G[1:])], 1)
         gam = np.linalg.lstsq(dF, f, rcond=1e-10)[0]; return g - dG @ gam, float(np.abs(gam).sum())
 
+def own_move(X_now, X_prev):
+    """Largest move of any vertex between two rounds once the best rigid motion (Kabsch 1976) is taken out. S10 22 Dec: a free piece can drift and spin without changing shape (seed m3: 109 deg over 4400 rounds, 0.028 R
+    per round at its rim), and the stall rule asks for less than 0.01 R, so such a piece never counted as settled. Shape changes are measured as before; only the stop test uses this."""
+    a, b = X_prev - X_prev.mean(0), X_now - X_now.mean(0); U, _, Vt = np.linalg.svd(a.T @ b); d = np.sign(np.linalg.det(U @ Vt)); Q = (U*[1.0, 1.0, d]) @ Vt
+    return float(np.abs(b - a @ Q).max())
+
 def run(sim, relax_fn, energy_fn, on_round=None, k0=0):
     """relax_fn(sim) -> None minimises positions at fixed l0 (e.g. L-BFGS-B on the DER + contact energy); energy_fn(sim) -> float."""
     p = sim.params; sim.to(S.RELAXING, 'outer loop start'); E_prev = None; X_prev = None; calm = 0; strict = 0
@@ -236,7 +242,7 @@ def run(sim, relax_fn, energy_fn, on_round=None, k0=0):
     for k in range(k0, p.outer_max):
         X_in = np.vstack([y.X for y in sim.yarns]) if aa is not None else None
         relax_fn(sim); X_now = np.vstack([y.X for y in sim.yarns])            # positions only change inside relax_fn
-        dx = float(np.abs(X_now - X_prev).max()) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now; sim.last_move = dx = (float(np.abs(X_now - X_in).max()) if aa is not None and X_in.shape == X_now.shape else dx)          # ghost 2026-12-19: with AUX_AA the move test uses the solve's own displacement (the extrapolation is not creep); ghost 2026-12-18: logged by the drivers (the stall rule's move test)
+        dx = min(float(np.abs(X_now - X_prev).max()), own_move(X_now, X_prev)) if X_prev is not None and X_prev.shape == X_now.shape else None; X_prev = X_now; sim.last_move = dx = (float(np.abs(X_now - X_in).max()) if aa is not None and X_in.shape == X_now.shape else dx)          # ghost 2026-12-19: with AUX_AA the move test uses the solve's own displacement (the extrapolation is not creep); ghost 2026-12-18: logged by the drivers (the stall rule's move test)
         sim.round_index = k; sim.contacts = build_contacts(sim); dmax = migrate(sim, getattr(sim, 'slip_stats', None)) if getattr(p, 'capstan_slip', True) else 0.0; E = energy_fn(sim); sim.energy_log.append(dict(iter=k, E=E, max_dl0=dmax, max_dx=dx)); on_round and on_round(k, E, dmax)
         if not np.isfinite(E): return sim.to(S.FAILED, 'non-finite energy')
         if os.environ.get('AUX_STOP_E') and E <= float(os.environ['AUX_STOP_E']): return sim.to(S.SETTLED, 'ghost diagnostic stop: E %.8g <= AUX_STOP_E' % E)          # ghost 2026-12-18: equal-energy comparisons only (default off)

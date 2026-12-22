@@ -25,4 +25,9 @@ check('phase 1 work-nu 0.3, phase 2 work-nu 0.1 (strains re-zeroed at the bounda
 # S10 22 Dec: looped_share on 3 courses of 10 stitches (loop heads reach over the next course): 1 as knitted, 0 when every course is a straight parallel yarn, 0.5 with 3 of 4 stitches drawn straight (a loop left counts 4 crossings, 2 are enough: the loss is understated)
 q = np.linspace(0, 10, 401); crs = np.repeat([0, 1, 2], len(q)); knit = lambda amp: np.vstack([np.c_[q + 0.15*np.sin(4*np.pi*q), k + amp*np.cos(2*np.pi*q + 0.4*k), 0*q] for k in range(3)]); al = np.ones(len(crs), bool)
 sh = [looped_share(knit(a), crs, al, 10) for a in (1.5, 0.0, 1.5*(q < 2.5))]; check('looped share 1 as knitted, 0 as straight yarns, ~0.5 with 3 of 4 lost (%s)' % sh, sh[0] == 1.0 and sh[1] == 0.0 and abs(sh[2] - 0.5) < 0.11)
+# S10 22 Dec: the paper's data end when the force first reaches its maximum (p. 17), and the tester gauge is the distance between the inner jaw edges of the clamped rows, not between the two nearest clamped points of a curled piece
+from stretch_report import until_cap, tester_gauge
+check('fit window ends at the first step past the cap', until_cap(np.array([0, 5, 12, 9, 10, 20.0]), 11.6, 0, 6) == 2 and until_cap(np.array([0, 5.0]), 11.6, 0, 2) == 2 and until_cap(np.array([0, 50.0]), None, 0, 2) == 2)
+check('tester gauge: flat piece = its inner edges, curled piece not collapsed, older record unchanged', abs(tester_gauge(dict(gauge_jaws_mm=12.0, gauge_inner_mm=10.0, grip_rows=2.0, pitch_long=1.0))[0] - 10.0) < 1e-12
+      and abs(tester_gauge(dict(gauge_jaws_mm=8.79, gauge_inner_mm=0.23, grip_rows=2.0, pitch_long=1.1545))[0] - 6.481) < 1e-9 and tester_gauge(dict(gauge_jaws_mm=9.0, gauge_inner_mm=8.0))[0] == 8.0)
 print('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad)); sys.exit(1 if bad else 0)

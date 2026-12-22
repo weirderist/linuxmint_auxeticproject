@@ -183,6 +183,18 @@ def singal_fit(eps_L, eps_T, force, F_cap):
     if m.sum() < 2 or np.ptp(L[m]) < 1e-12: return None
     return float(-np.polyfit(L[m], T[m], 1)[0]), int(m.sum()), (float(L[m].min()), float(L[m].max()))
 
+def until_cap(force, F_cap, i0, i1):
+    """End index of the steps i0 .. i1 - 1 up to the FIRST one past F_cap (i1 when none is, or without a cap). S10 22 Dec: Singal pulls 'until reaching its maximum force (30 N)' (Nat. Commun. 2024,
+    arXiv:2302.13467v2 p. 17), so nothing after the first crossing is in the paper's data; the fit took later steps too when the force dipped below the cap again."""
+    return next((i for i in range(i0, i1) if F_cap and np.isfinite(force[i]) and force[i] > F_cap), i1)
+
+def tester_gauge(rec):
+    """(gauge a tester measures between the jaws' inner edges (mm), how). S10 22 Dec: jaw centroid distance minus the grip depth (half a depth per jaw), which IS the distance between the inner edges of a flat
+    clamped piece. Before: the smallest distance between any two clamped points (gauge_inner_mm), which a curled piece makes meaningless (garter wale m3: 0.23 mm of 8.8, so every clamp strain was 38 x too large)."""
+    gj, gi = rec.get('gauge_jaws_mm'), rec.get('gauge_inner_mm'); d = (rec.get('grip_rows') or 0)*(rec.get('pitch_long') or 0)
+    if gj and d and gj > 1.5*d: return gj - d, 'jaw centroids minus the grip depth'
+    return (gi, 'nearest clamped points (older rule)') if (gj and gi and gi > 0) else (gj, 'jaw centroids')
+
 def work_nu(eps_L, eps_T, force, upto_frac=1.0):
     """K S8 20 Dec OVERALL AUXETICITY of a UNIAXIAL pull, derivative-free (ghost G 20 Dec): with dW = F d eps_L and the tangent nu_t = -d eps_T / d eps_L,
     nu_W = (1 / W) integral nu_t dW = - integral F d eps_T / integral F d eps_L EXACTLY (trapezoids on the logged points: no tangent, no smoothing; at constant F it is
@@ -366,7 +378,8 @@ def main():
     # session 2 (K: 'perfect strain, NPR values'): each paper measured differently; the model is also drawn with THAT paper's definitions (Smith, Wootton & Evans
     # 1999: for nonlinear materials nu depends on how strain is defined). tape = central marks both ways (Liu eq. 6-7); grip_marks = axial from the grips, transverse
     # from central marks (Hu, KES); grip_width = axial from the grips, the whole width at mid-gauge (Anas, scale behind the specimen). All engineering, secant vs step 0.
-    gj, gi = rec.get('gauge_jaws_mm'), rec.get('gauge_inner_mm'); gsc = (gj/gi) if (gj and gi and gi > 0) else 1.0          # tester gauge = between the jaws' inner edges (runs before session 2: centroid distance, gsc 1)
+    gj = rec.get('gauge_jaws_mm'); gt_, gt_how = tester_gauge(rec); gsc = (gj/gt_) if (gj and gt_) else 1.0          # tester gauge = between the jaws' inner edges (runs before session 2: centroid distance, gsc 1)
+    if gj: notes.append('tester gauge %.2f mm (%s; nearest clamped points %.2f mm)' % (gt_, gt_how, rec.get('gauge_inner_mm') or float('nan')))
     egg = eg_all*gsc          # grip strain against the tester gauge (protocol curves only; the force chart and file names keep eps_grip)
     etx_all = np.array([r.get('eps_trans_extent', np.nan) if r.get('eps_trans_extent') is not None else np.nan for r in rows], float); gk = np.abs(eg_all) > 1e-9
     alt = dict(grip_marks=(egg[gk], -et_all[gk]/egg[gk], (0, 110, 110), 'line', 'model, Hu protocol (grip strain, central marks)'),
@@ -490,7 +503,7 @@ def main():
     except Exception: pass
     Fcap = SINGAL_F_CAP_N*ns/SINGAL_STITCHES if ns else None
     if np.isfinite(etw_all).any():
-        nb_ = b1; Ft = F - F0; sg = singal_fit(egg[:nb_], etw_all[:nb_], Ft[:nb_], Fcap)
+        Ft = F - F0; nb_ = until_cap(Ft, Fcap, 0, b1); sg = singal_fit(egg[:nb_], etw_all[:nb_], Ft[:nb_], Fcap)
         notes.append('Singal protocol (Singal et al. 2024, Nat. Commun., Supp. Table 12 p. 43 and Methods: clamp-mark strain, pins at the narrowest waist, linear fit to 30 N): %s; force cap %s (UNSOURCED width scaling of 30 N x stitches/31; bands %.1f-%.1f UNSOURCED)' % (
             ('nu = %.3f from %d points, strain %.3f to %.3f' % (sg[0], sg[1], sg[2][0], sg[2][1])) if sg else 'fewer than 2 usable points, no fit',
             ('%.1f N (%d stitches across)' % (Fcap, ns)) if Fcap else 'none (stitch count not in meta.json: all steps before the first break)', *SINGAL_BAND_RANGE))
@@ -503,9 +516,8 @@ def main():
         Ft = F - F0; thr = FIRST_LOAD_FRAC*(Fcap if Fcap else SINGAL_F_CAP_N)
         j0 = next((i for i in range(min(b1, len(etw_all))) if np.isfinite(Ft[i]) and Ft[i] > thr and np.isfinite(etw_all[i])), None)
         if j0 is not None:
-            eLp = (1.0 + egg)/(1.0 + egg[j0]) - 1.0; eTp = (1.0 + etw_all)/(1.0 + etw_all[j0]) - 1.0; fp = singal_fit(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], Fcap)
+            eLp = (1.0 + egg)/(1.0 + egg[j0]) - 1.0; eTp = (1.0 + etw_all)/(1.0 + etw_all[j0]) - 1.0; nc_ = until_cap(Ft, Fcap, j0, b1); fp = singal_fit(eLp[j0:nc_], eTp[j0:nc_], Ft[j0:nc_], Fcap)
             sgp = dict(nu=fp[0] if fp else None, points=fp[1] if fp else 0, strain_range=list(fp[2]) if fp else None, first_load_grip_strain=float(egg[j0]), first_load_force_N=float(Ft[j0]))
-            nc_ = next((i for i in range(j0, b1) if Fcap and np.isfinite(Ft[i]) and Ft[i] > Fcap), b1)          # ghost G: K's work-weighted tangent nu on the same strains, three end points
             try:          # GHOST H 21 Dec (AUDIT A30): the judge's graph on the HEADLINE strains: nu of the preconditioned Singal protocol (clamp / waist strains re-zeroed at
                 # the first load, secant) against the tared force, beside the tape-rectangle nu of graphs_vs_force.png, so the graph and the headline number use one estimator
                 xs_ = Ft[j0:b1]; ys_ = np.where(np.abs(eLp[j0:b1]) > 1e-9, -eTp[j0:b1]/np.where(np.abs(eLp[j0:b1]) > 1e-9, eLp[j0:b1], 1.0), np.nan)
@@ -518,7 +530,7 @@ def main():
             bt_, bf_ = ((rec.get('balance') or {}).get('tol', 0.1) or 0.1), ((rec.get('balance') or {}).get('floor_N', 0.02) or 0.02)          # GHOST H 21 Dec (AUDIT A14): the same fit on the
             Im_ = np.array([r.get('force_imbalance_N', np.nan) if r.get('force_imbalance_N') is not None else np.nan for r in rows], float)          # EQUILIBRATED steps only (the balance
             ok_ = np.isfinite(Im_) & (np.abs(Im_) <= bt_*np.abs(F) + bf_); ok_[j0] = True          # loop's own rule |imbalance| <= tol |F| + floor; the zero step is kept)
-            fb_ = singal_fit(eLp[j0:b1][ok_[j0:b1]], eTp[j0:b1][ok_[j0:b1]], Ft[j0:b1][ok_[j0:b1]], Fcap)
+            fb_ = singal_fit(eLp[j0:nc_][ok_[j0:nc_]], eTp[j0:nc_][ok_[j0:nc_]], Ft[j0:nc_][ok_[j0:nc_]], Fcap)
             sgp.update(nu_balanced_only=fb_[0] if fb_ else None, points_balanced_only=fb_[1] if fb_ else 0, steps_unbalanced=int((~ok_[j0:b1]).sum()))
             sgp.update(nu_work_to_break=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1])[0], nu_work_no_last10=work_nu(eLp[j0:b1], eTp[j0:b1], Ft[j0:b1], 0.9)[0], nu_work_to_cap=work_nu(eLp[j0:nc_], eTp[j0:nc_], Ft[j0:nc_])[0])
             notes.append('OVERALL AUXETICITY, uniaxial (K S8 20 Dec: work-weighted mean tangent nu = - integral F d eps_T / integral F d eps_L, exact, no derivative; same strains): to the first break %s, without the last 10 %% of the work %s, to the force cap %s' % tuple(
@@ -609,7 +621,7 @@ def main():
         wc = np.array([cw.get(round(float(e_), 3), np.nan) for e_ in eg_all], float); Ft = F - F0; thr = FIRST_LOAD_FRAC*(Fcap if Fcap else SINGAL_F_CAP_N)
         i0 = next((i for i in range(min(b1, len(wc))) if np.isfinite(Ft[i]) and Ft[i] > thr and np.isfinite(wc[i]) and wc[i] > 0), None)
         if i0 is not None:
-            eL = (1.0 + egg)/(1.0 + egg[i0]) - 1.0; eT = wc/wc[i0] - 1.0; fit = singal_fit(eL[i0:b1], eT[i0:b1], Ft[i0:b1], Fcap)
+            eL = (1.0 + egg)/(1.0 + egg[i0]) - 1.0; eT = wc/wc[i0] - 1.0; ne_ = until_cap(Ft, Fcap, i0, b1); fit = singal_fit(eL[i0:ne_], eT[i0:ne_], Ft[i0:ne_], Fcap)
             cl = dict(nu=fit[0] if fit else None, points=fit[1] if fit else 0, strain_range=list(fit[2]) if fit else None, first_load_grip_strain=float(egg[i0]),
                       first_load_force_N=float(Ft[i0]), width_first_load_mm=float(wc[i0]), width_step0_mm=float(wc[0]) if np.isfinite(wc[0]) else None)
             with open(os.path.join(f, 'nu_centre.csv'), 'w', newline='') as fh:
@@ -644,6 +656,7 @@ def main():
         ('%.3g N = %.3g N/cm = %.3g N per 50 mm' % (fbF, st['first_break_force_N_per_cm'], st['first_break_force_N_per_50mm'])) if (fbF is not None and wn) else (fbF if fbF is None else '%.3g N' % fbF),
         ('%.3g N = %.3g N/cm at grip strain %.3f after %s yarn breaks%s' % (pk[0], st['peak_force_N_per_cm'] or float('nan'), pk[1], pk[2], ('; torn at %.3f' % rec['torn_at_grip_strain']) if rec.get('torn_at_grip_strain') is not None else '; NOT torn by the last step (peak may be later)')) if st['peak_force_N'] is not None
         else 'not reached (the pull stopped at the first break)', ('%.1f mm' % wn) if wn else 'unknown', 'CPI' if ax == 0 else 'WPI'))
+    summ['tester_gauge'] = dict(mm=gt_, rule=gt_how, nearest_points_mm=rec.get('gauge_inner_mm'), jaw_centroids_mm=gj)
     summ.update(nu_singal_fit=sg[0] if sg else None, singal_fit_points=sg[1] if sg else 0, singal_fit_strain_range=list(sg[2]) if sg else None, singal_F_cap_N=Fcap)
     json.dump(summ, open(os.path.join(f, 'report_summary.json'), 'w'), indent=1, default=float)
     sel = [q for q in pts if q.get('force_tared_N') is not None and q.get('eps_long') is not None and np.isfinite(q['eps_long'])]

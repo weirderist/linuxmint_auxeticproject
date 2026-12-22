@@ -422,7 +422,8 @@ def parse(argv):
 def save_checkpoint(path, sim, ctx, state, phase, k):
     d = {'X%d' % i: y.X for i, y in enumerate(sim.yarns)}; d.update({'l%d' % i: y.l0 for i, y in enumerate(sim.yarns)})
     if hasattr(sim, 'set_kb'): d.update(set_kb=sim.set_kb, set_l=sim.set_l)
-    d.update(crossings=getattr(sim, 'crossings', 0))
+    d.update(crossings=getattr(sim, 'crossings', 0)); m = getattr(sim, 'fric_anchor', None)
+    if m is not None and m[1]: d.update(fa_n=m[0], fa_fr=m[2], fa_ij=np.array(list(m[1].keys()), int), fa_v=np.array(list(m[1].values()), float))          # S10 22 Dec: where each touching pair STUCK (relax_solver.friction_args). A resume forgot it, so every contact let go at once (seed m3-c: 180 rounds' worth of energy fell in the first resumed round)
     tmp = path + '.tmp.npz'; np.savez(tmp, phase=phase, k=k, kb0=sim.kb0, elog=json.dumps(sim.energy_log), frac=state.frac, frozen=state.frozen, last_clear=state.last_clear, frozen_stage=state.frozen_stage, stage_done=state.stage_done, **d)
     os.replace(tmp, path)
 
@@ -532,6 +533,8 @@ def run_fold(g, out, sh, meta):
         sim.energy_log = json.loads(str(ck['elog']));
         if 'crossings' in ck.files: sim.crossings = int(ck['crossings'])
         if 'set_kb' in ck.files: sim.set_kb, sim.set_l = ck['set_kb'].copy(), ck['set_l'].copy()
+        if 'fa_ij' in ck.files: sim.fric_anchor = (int(ck['fa_n']), dict(zip(map(tuple, ck['fa_ij'].tolist()), ck['fa_v'].copy())), bool(ck['fa_fr'])); print('resume: friction memory of %d contacts restored' % len(ck['fa_ij']), flush=True)
+        else: print('resume: the checkpoint holds no friction memory (made before S10 22 Dec): the contacts stick anew where they are', flush=True)
         ck.close(); print('resume: phase %s, k %d, %d stages done' % (phase, k0, state.stage_done), flush=True)
         if phase == 'done': sys.exit('%s is already finished' % out)
     else:
