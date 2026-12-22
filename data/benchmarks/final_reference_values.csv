@@ -1,0 +1,23 @@
+# Published values and acceptance bands that scripts/tools/final_tables.py sets the model results against.
+# Singal K. et al. (2024) Programming mechanics in knitted materials, stitch by stitch. Nat. Commun. 15, 2622, supplementary information
+# (arXiv:2302.13467v2 page numbers); cotton samples (Halcyon 082L pearl cotton 3/2, machine knit). Every value read again from the PDF on 22 Dec 2026.
+# pattern: stockinette = jersey; direction: the pull direction (course = nu_yx, wale = nu_xy in the paper).
+quantity,pattern,direction,value,sd,source
+nu,stockinette,course,0.420,0.003,Supp. Table 12 p. 43
+nu,stockinette,wale,0.412,0.020,Supp. Table 12 p. 43
+nu,garter,course,0.561,0.006,Supp. Table 12 p. 43
+nu,garter,wale,0.177,0.002,Supp. Table 12 p. 43
+nu,rib,course,0.205,0.003,Supp. Table 12 p. 43
+nu,rib,wale,0.289,0.006,Supp. Table 12 p. 43
+nu,seed,course,0.435,0.006,Supp. Table 12 p. 43
+nu,seed,wale,0.165,0.008,Supp. Table 12 p. 43
+loop_length_mm,stockinette,,12.28,0.59,Supp. Table 3 p. 25
+loop_length_mm,garter,,16.05,0.54,Supp. Table 3 p. 25
+loop_length_mm,rib,,17.94,0.40,Supp. Table 3 p. 25
+loop_length_mm,seed,,17.32,1.10,Supp. Table 3 p. 25
+stitch_area_mm2,stockinette,,7.49,,Supp. Table 5 p. 26
+stitch_area_mm2,garter,,7.00,,Supp. Table 5 p. 26
+stitch_area_mm2,rib,,8.81,,Supp. Table 5 p. 26
+stitch_area_mm2,seed,,11.81,,Supp. Table 5 p. 26
+band_nu,,,0.15,,the project's own acceptance band (UNSOURCED)
+band_area_ratio,,,0.10,,the project's own acceptance band (UNSOURCED)
