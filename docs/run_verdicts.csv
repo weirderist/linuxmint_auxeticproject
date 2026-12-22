@@ -205,3 +205,5 @@ t-seed-12-m4,READY,NEXT FREE SLOT: seed fold with --edges bound (needed before i
 t-random-12-m4,READY,random fold with --edges bound (after the garter and seed biaxial)
 t-garter-12-m4,KEEP,BOUND EDGES: garter fold SETTLED (1281 rounds); Munden only (course +30 %); unravel 0.13; A/L2 0.0411 = 0.86 x jersey (Singal 0.55) OUT; length -36 %; cupping: sides 28 deg (m3 51), top / bottom 24 (m3 23)
 bx-garter-12-m4,RUNNING,garter biaxial from the bound-edge state; stops at the first break; half steps (pushed 09:47 auxetic-yarn-1222094731-k)
+t-jersey-12-bc-m4,KEEP,BOUND EDGES + flat course ends: SETTLED (700 rounds; no failed checks); unravel 0.00; A/L2 0.0518 (Singal 0.0497); start state of pb-jersey-12-course-bc-m4
+t-seed-12-m4,RUNNING,seed fold with bound edges (pushed S10b 22 Dec 10:13 auxetic-yarn-1222101243-k)
