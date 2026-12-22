@@ -1,5 +1,5 @@
 # are the wale pulls settled at 100 rounds a step? garter, seed and rib wale again with 300 rounds (same start: --level-rounds 100), and the wale pull of surprise-3 from its flat-end fold: bash scripts/kaggle/packs/8_wale_convergence.sh plan|push
-# rule, written before the runs: REPORT_NOTES 23 Dec 03:00
+# rule, written before the runs: REPORT_NOTES 23 Dec 02:53
 set -e
 M=${1:?plan or push}; R=webui/results
 W="--direction wale --step 0.02 --solver pn --corot-blend 1e-9,1e-2 --contact-law neckar --grip 2 --ref-scale 0 --pull-ties selvedge --align --max-strain 40 --no-turns --tear-frac 0.5"
