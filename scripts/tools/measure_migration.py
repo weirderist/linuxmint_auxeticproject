@@ -171,7 +171,8 @@ def loop_material_shape(Cb, Ca, n):
     up to 17 % against 1-4 %). The values of a course, weighted by the built loops, add up to its change of length. NaN where a leg is not found."""
     ks = sorted(Cb); cen = {}
     for w, C in (('b', Cb), ('a', Ca)):
-        for k in ks: s = _arc(C[k]); j = np.minimum((s/s[-1]*n).astype(int), n - 1); cen[w, k] = np.array([C[k][j == i].mean(0) for i in range(n)])
+        for k in ks:          # loop centres = means over equal arc shares, integrated along the yarn (counting vertices moved a centre when one lay on a border)
+            s = _arc(C[k]); I = np.vstack([np.zeros(3), np.cumsum(0.5*(C[k][1:] + C[k][:-1])*np.diff(s)[:, None], axis=0)]); q = np.linspace(0.0, s[-1], n + 1); cen[w, k] = np.diff(np.stack([np.interp(q, s, I[:, i]) for i in range(3)], 1), axis=0)/(s[-1]/n)
     out = {}
     for r, k in enumerate(ks):
         lo, hi = ks[max(r - 1, 0)], ks[min(r + 1, len(ks) - 1)]; e = {}
