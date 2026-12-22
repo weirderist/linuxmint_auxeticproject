@@ -146,6 +146,42 @@ def loop_material(Cb, Ca, R, bounds, method='track'):
     return out
 
 
+def _sinker_middles(P, v, c, n):
+    """(arc positions of the n - 1 sinker-loop middles of a course of n loops, course length), NaN where one is not found. Height = along the local wale direction v (n, 3) from the loop centres c. The middle of a sinker
+    loop = half way between the points where the falling leg before it and the rising leg after it pass ONE level, midway between the sinker loop and the lower of the two needle-loop heads beside it: the legs are the
+    steepest part of the loop, so both crossings are sharp, and one common level keeps loops of unequal height from shifting the middle."""
+    s = _arc(P); L = s[-1]; ls = L/n; u = s/ls - 0.5; at = lambda A: np.stack([np.interp(u, np.arange(n), A[:, i]) for i in range(3)], 1); w = at(v); w /= np.linalg.norm(w, axis=1)[:, None]; h = np.sum((P - at(c))*w, 1)
+    H = np.r_[0.0, np.cumsum(0.5*(h[1:] + h[:-1])*np.diff(s))]; lo, hi = np.maximum(s - 0.06*ls, 0), np.minimum(s + 0.06*ls, L); h = (np.interp(hi, s, H) - np.interp(lo, s, H))/(hi - lo)          # running mean over an eighth of a loop length
+    T = []
+    for i in range(n): m = np.flatnonzero((s >= i*ls) & (s <= (i + 1)*ls)); T.append(int(m[np.argmax(h[m])]))
+    def cross(i, j, lev):
+        k = np.arange(i, j + 1); g = h[k] - lev; z = np.flatnonzero(g[:-1]*g[1:] <= 0)
+        if j <= i or not len(z): return np.nan
+        q = z[len(z)//2]; f = g[q]/(g[q] - g[q + 1]) if g[q] != g[q + 1] else 0.0; return float(s[k[q]] + f*(s[k[q] + 1] - s[k[q]]))
+    mid = []
+    for a, b in zip(T, T[1:]):
+        o = a + int(np.argmin(h[a:b + 1])); lev = 0.5*(h[o] + min(h[a], h[b])); mid.append(0.5*(cross(a, o, lev) + cross(o, b, lev)))
+    return np.array(mid), float(L)
+
+
+def loop_material_shape(Cb, Ca, n):
+    """{course: relative change of the yarn in each of its n loops, in yarn order}, from the loops' own SHAPE (S10 22 Dec). A loop runs from the middle of one sinker loop to the middle of the next (the first and last from / to
+    the yarn end), a sinker middle = half way between the legs on either side of it (_sinker_middles), measured the same way in the build and in the relaxed piece. No contacts are used: loop_material carried
+    the boundaries by the crossings, and a touching point that wanders along the yarn read as yarn moving between loops (interior values of the m3 fabrics: median 5.8 % for jersey against 1.6 % here, 95th percentile
+    up to 17 % against 1-4 %). The values of a course, weighted by the built loops, add up to its change of length. NaN where a leg is not found."""
+    ks = sorted(Cb); cen = {}
+    for w, C in (('b', Cb), ('a', Ca)):
+        for k in ks: s = _arc(C[k]); j = np.minimum((s/s[-1]*n).astype(int), n - 1); cen[w, k] = np.array([C[k][j == i].mean(0) for i in range(n)])
+    out = {}
+    for r, k in enumerate(ks):
+        lo, hi = ks[max(r - 1, 0)], ks[min(r + 1, len(ks) - 1)]; e = {}
+        for w, C in (('b', Cb), ('a', Ca)):
+            same = lambda q: cen[w, q] if np.linalg.norm(cen['b', q][0] - cen['b', k][0]) <= np.linalg.norm(cen['b', q][-1] - cen['b', k][0]) else cen[w, q][::-1]          # neighbours in this course's loop order (courses may run back and forth)
+            v = same(hi) - same(lo); v = v/np.maximum(np.linalg.norm(v, axis=1), 1e-12)[:, None]; mid, L = _sinker_middles(C[k], v, cen[w, k], n); e[w] = np.r_[0.0, mid, L]
+        out[k] = np.diff(e['a'])/np.diff(e['b']) - 1.0
+    return out
+
+
 def migration(d, method='track'):
     R = json.load(open(os.path.join(d, 'meta.json')))['R']
     Ca = courses(np.loadtxt(os.path.join(d, 'relaxed_axis.csv'), delimiter=',', skiprows=1))

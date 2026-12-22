@@ -246,7 +246,7 @@ def migration_grid(f):
     if f.Xr is None: raise HTTPException(404, "no relaxed axis for this folder")
     Cb = {c: X for c, X in zip(f.courses, f.X0)}; Ca = {c: X for c, X in zip(f.courses, f.Xr)}
     bounds = {c: lg.cum_at(np.r_[0.0, np.cumsum(l)], beta) for c, l, beta in zip(f.courses, f.l_asb, f.beta)}
-    ch = mmig.loop_material(Cb, Ca, f.R, bounds)
+    ch = mmig.loop_material_shape(Cb, Ca, f.ncol) if len(f.courses) > 1 and min(map(len, f.Xr)) >= 8*f.ncol else mmig.loop_material(Cb, Ca, f.R, bounds)          # S10 22 Dec: loop boundaries from the loops' own shape; the crossings only for a polyline too coarse to show its loops
     g = np.full((len(f.courses), f.ncol), np.nan); miss = 0
     for i, c in enumerate(f.courses):
         if ch[c] is None: miss += 1
