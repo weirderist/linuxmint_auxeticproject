@@ -18,6 +18,8 @@ F = {'relaxed_axis.csv': 1, 'fold_summary.json': dict(state='settled', unravel=d
 L = lines(base, dict(F, **{'strain/wale/stretch_summary.json': dict(rows=[row(), row(), row(breaks=1)], first_break=dict(gauge_frac=[0.5]))})); assert has(L, 'ok', 'came to rest') and has(L, 'ok', 'Wale pull: every step') and not has(L, 'check', 'clamp'), L
 L = lines(base, dict(F, **{'strain/course/stretch_summary.json': dict(rows=[row(), row(converged=False), row(balanced=False), row(breaks=2)], first_break=dict(gauge_frac=[0.99, 0.5])), 'strain/course/report_summary.json': dict(looped_share=dict(last_before_break=0.4)), 'strain/wale/stretch_summary.json': dict(refused='jaws overlap')}))
 assert has(L, 'check', '1 of 3 steps stopped') and has(L, 'check', 'unequally in 1 of 3') and has(L, 'bad', 'only 40 %') and has(L, 'check', 'beside a clamp') and has(L, 'bad', 'not possible'), L
+assert has(L, 'check', 'may be too high') and has(L, 'check', 'not a clean fabric strength'), L          # an unsettled pull overstates the force (REPORT_NOTES 23 Dec 02:53): no 'at least this strong'
+L = lines(base, dict(F, **{'strain/wale/stretch_summary.json': dict(rows=[row(), row(), row(breaks=1)], first_break=dict(gauge_frac=[0.99]))})); assert has(L, 'check', 'at least this strong') and not has(L, 'check', 'too high'), L
 L = lines(base, {'relaxed_axis.csv': 1, 'fold_summary.json': dict(state='failed', unravel=dict(strict=dict(mean=3.0)))}); assert has(L, 'bad', 'before the fabric came to rest') and has(L, 'bad', 'unravelled'), L
 assert lines({}) and M._trust(Path('nowhere'), dict(matrix=5, structure=None))          # never raises
 print('ALL OK')

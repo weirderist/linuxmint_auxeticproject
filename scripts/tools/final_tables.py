@@ -39,8 +39,8 @@ def references(path=ROOT / 'data' / 'benchmarks' / 'final_reference_values.csv')
 
 
 def parse(name, tag):
-    """(test, pattern key) of a production folder, None for any other: t- / pb- / bx-<pattern>-<size>[-w | -o][-course | -wale]...-<tag>[-c]. w / o = the transposed / original orientation."""
-    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-(?:%s)(-c)*' % '|'.join(map(re.escape, tag.split(','))), name)
+    """(test, pattern key) of a production folder, None for any other: t- / pb- / bx-<pattern>-<size>[-w | -o][-course | -wale]...-<tag>[-r300][-c]. -r300 = the pull repeated with 300 solver rounds a step (REPORT_NOTES 23 Dec 02:53). w / o = the transposed / original orientation."""
+    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-(?:%s)(-r300)?(-c)*' % '|'.join(map(re.escape, tag.split(','))), name)
     if not m or m[2] not in NAMES: return None
     words = m[4].split('-'); test = {'t': 'relaxed', 'bx': 'biaxial'}.get(m[1]) or next((w for w in words if w in ('course', 'wale')), None)
     return (test, m[2] + next(('-' + w for w in words if w in ('w', 'o')), '')) if test else None

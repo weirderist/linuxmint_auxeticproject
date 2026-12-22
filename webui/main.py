@@ -517,11 +517,11 @@ def _trust(d, meta):
             if S.get("refused"): add("bad", "%s pull: not possible, the clamps would overlap." % dr.capitalize())
             if len(R) < 2: continue
             c, q = sum(not r.get("converged") and not r.get("stalled") for r in R), sum(r.get("balanced") is False for r in R)
-            add("check" if c or q else "ok", "%s pull: %s." % (dr.capitalize(), "; ".join(x for x in ("%d of %d steps stopped before they fully settled" % (c, len(R)) if c else "", "the two clamps pulled unequally in %d of %d steps" % (q, len(R)) if q else "") if x) or "every step before the break settled and both clamps pulled equally"))
+            add("check" if c or q else "ok", "%s pull: %s." % (dr.capitalize(), "; ".join(x for x in ("%d of %d steps stopped before they fully settled, so the force may be too high" % (c, len(R)) if c else "", "the two clamps pulled unequally in %d of %d steps" % (q, len(R)) if q else "") if x) or "every step before the break settled and both clamps pulled equally"))
             lp = ((_read_json(_pull_dir(d, dr) / "report_summary.json") or {}).get("looped_share") or {}).get("last_before_break")
             if lp is not None and lp < 0.95: add("bad", "%s pull: only %.0f %% of the stitches were still looped at the first break, so the force is not a fabric strength." % (dr.capitalize(), 100 * lp))
             gf = (S.get("first_break") or {}).get("gauge_frac") or []; k = sum(x <= 0.05 or x >= 0.95 for x in (gf if isinstance(gf, list) else [gf]))
-            if k: add("check", "%s pull: the yarn broke at or beside a clamp, so the fabric itself is at least this strong." % dr.capitalize())
+            if k: add("check", "%s pull: the yarn broke at or beside a clamp, %s." % (dr.capitalize(), "so the force is not a clean fabric strength" if c else "so the fabric itself is at least this strong"))
         if (_pull_dir(d, "biaxial") / "biaxial_summary.json").exists(): add("check", "Biaxial Test: its Poisson's ratios are provisional; the way they are probed is still being checked.")
     except Exception as e: add("check", "The checks could not be completed (%s)." % type(e).__name__)
     return out
