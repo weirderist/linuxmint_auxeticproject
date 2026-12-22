@@ -207,3 +207,5 @@ t-garter-12-m4,KEEP,BOUND EDGES: garter fold SETTLED (1281 rounds); Munden only 
 bx-garter-12-m4,RUNNING,garter biaxial from the bound-edge state; stops at the first break; half steps (pushed 09:47 auxetic-yarn-1222094731-k)
 t-jersey-12-bc-m4,KEEP,BOUND EDGES + flat course ends: SETTLED (700 rounds; no failed checks); unravel 0.00; A/L2 0.0518 (Singal 0.0497); start state of pb-jersey-12-course-bc-m4
 t-seed-12-m4,RUNNING,seed fold with bound edges (pushed S10b 22 Dec 10:13 auxetic-yarn-1222101243-k)
+t-seed-12-m4,KEEP,BOUND EDGES: seed fold SETTLED; Munden only (wale +28.4 % and course +18.4 %); unravel 0.03; flat (2 and 8 deg); A/L2 0.0494 = 1.03 x jersey (Singal 0.79) OUT
+bx-seed-12-m4,RUNNING,seed biaxial from the bound-edge state; stops at the first break (pushed S10b 22 Dec 10:35 auxetic-yarn-1222103535-k)
