@@ -479,12 +479,14 @@ def main():
             def restore():
                 setP(Qs)
                 for a_, v_ in keep.items(): setattr(sim, a_, copy.deepcopy(v_))
-            for name, h_, reset, fwd, mu0 in (('c_h2', 0.5*hp, False, False, False), ('cr', hp, True, False, False), ('fr', hp, True, True, False), ('fr_h2', 0.5*hp, True, True, False), ('m0', hp, True, False, True)):
+            rst = bool(getattr(g, 'biax_probe_reset', False))          # S10b 22 Dec: c_h2 follows the main probe's own reset rule, so h against h/2 differs in h only; with the reset on, cr IS the main probe and is left out
+            for name, h_, reset, fwd, mu0 in (('c_h2', 0.5*hp, rst, False, False),) + (() if rst else (('cr', hp, True, False, False),)) + (('fr', hp, True, True, False), ('fr_h2', 0.5*hp, True, True, False), ('m0', hp, True, False, True)):
                 t0 = time.time()
                 try:
                     if mu0: sim.params.mu = 0.0
-                    restore(); F0 = fnorm() if fwd else None; D = [[0.0, 0.0], [0.0, 0.0]]
+                    restore(); F0 = None; D = [[0.0, 0.0], [0.0, 0.0]]
                     for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
+                        if fwd: restore(); fm = np.zeros((len(cm), 3), bool); fm[cm, :] = True; fm[hd, a_] = False; solve(fx=fm.ravel()); F0 = fnorm()          # the base SOLVED at h = 0 under this probe's clip condition, as in probe()
                         Fs = []
                         for sg_ in ((1.0,) if fwd else (1.0, -1.0)):
                             if reset: restore()

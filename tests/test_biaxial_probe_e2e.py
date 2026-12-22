@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as d:
     out = os.path.join(d, 'bx')
     r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out, '--direction', 'biaxial', '--align', '--contact-outer', 'off', '--no-corotate',
                         '--settle', '2', '--settle-tries', '1', '--rounds', '3', '--step', '0.02', '--fine-step', '0.02', '--max-strain', '0.04', '--biax-probe', '0.005',
-                        '--biax-control', 'displacement', '--level-stages', '1', '--biax-probe-reset'], capture_output=True, text=True, timeout=900)
+                        '--biax-control', 'displacement', '--level-stages', '1', '--biax-probe-reset', '--biax-probe-diag'], capture_output=True, text=True, timeout=900)
     check('biaxial run ends', r.returncode == 0, r.stdout[-1200:] + r.stderr[-1500:])
     p = os.path.join(out, 'biaxial_curve.csv')
     if os.path.exists(p):
@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as d:
         check('probe rows present', len(has) >= 1, [x.get('step') for x in rr])
         ok = all(all(math.isfinite(fl(x.get(k))) for k in ('pnu_xy', 'pnu_yx', 'pnu_area')) for x in has)
         check('probe constants finite', ok, [{k: x.get(k) for k in ('step', 'pnu_xy', 'pnu_yx')} for x in has])
+        check('probe variants (h / 2, forward, mu 0) finite; no duplicate of the main probe', all(math.isfinite(fl(x.get('pnu_xy_' + k))) for x in has for k in ('c_h2', 'fr', 'm0')) and not any(x.get('pnu_xy_cr') for x in has), [{k: x.get(k) for k in x if k.startswith('pnu_xy')} for x in has])
         asy = [fl(x.get(k)) for x in has for k in ('probe_asym_x', 'probe_asym_y')]
         check('probe asymmetry fields present and in [0, 1]', len(asy) >= 2 and all(0.0 <= a <= 1.0 for a in asy), asy)
     else: check('biaxial_curve.csv written', False, r.stdout[-800:])

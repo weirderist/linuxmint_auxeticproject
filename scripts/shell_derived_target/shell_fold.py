@@ -255,7 +255,7 @@ def run_stages(ctx, state, n_stages, ks_stage, relax_fn, thresh, dmin_fn=None, o
             ctx.apply(state.targets(tk), tk, ks_stage)
             relax_fn(ctx.sim); d = (dmin_fn or ctx.min_distance)(); new += int(update_fractions(state, s, tk, d, thresh).sum()); low = min(low, float(d.min()) if len(d) else np.inf)
         rec = dict(stage=s, t=t, substeps=n, frozen=int(state.frozen.sum()), newly_frozen=new, dmin_min=low if np.isfinite(low) else None, yarn_strain=YD.max_strain(ctx.sim.yarns)[0], conservation_err=ctx.conservation_error(), seconds=round(time.time() - t0, 2))
-        if strain_max and rec['yarn_strain'] > strain_max and s > 1:
+        if strain_max and rec['yarn_strain'] > strain_max:          # S10b 22 Dec: stage 1 too (it was exempt: rib / garter / seed m4 kept a stage 1 at 6.5-8.4 %, over the breaking strain, and relaxed from it); undone at stage 1 = no guide at all, printed as 0.00 of the path
             for y, (X, l0) in zip(ctx.sim.yarns, snap[0]): y.X, y.l0 = X, l0
             if snap[1] is not None: ctx.sim.kb0 = snap[1]
             state.frac[:], state.frozen[:] = snap[2], True; state.stage_done = s - 1
