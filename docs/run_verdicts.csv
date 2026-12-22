@@ -198,3 +198,8 @@ pb-rib-12-course-m4,RUNNING,DECISIVE: rib course pull with bound edges (pushed 0
 t-jersey-12-bc-m4,RUNNING,jersey fold with bound edges and flat course ends for the course pull (jaws overlap by 0.48 mm without) (pushed 09:40 auxetic-yarn-1222094015-k)
 pb-rib-12-wale-m4,RUNNING,rib wale pull with bound edges (pushed 09:40 auxetic-yarn-1222094038-k)
 pb-jersey-12-wale-m4,RUNNING,jersey wale pull with bound edges (pushed 09:41 auxetic-yarn-1222094134-k)
+bx-garter-12-m3,DEAD,never pushed: old open edges; replaced by bx-garter-12-m4 (from t-garter-12-m4)
+bx-seed-12-m3,DEAD,never pushed: old open edges; replaced by bx-seed-12-m4 (from t-seed-12-m4)
+t-random-12-m3,DEAD,never pushed: old open edges; replaced by t-random-12-m4
+t-seed-12-m4,READY,NEXT FREE SLOT: seed fold with --edges bound (needed before its biaxial and pulls)
+t-random-12-m4,READY,random fold with --edges bound (after the garter and seed biaxial)
