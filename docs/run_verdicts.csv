@@ -176,3 +176,5 @@ pb-jersey-12-wale-m3,KEEP,PRODUCTION jersey wale (curled, mu 0.5; not refused): 
 bx-jersey-12-m3,RUNNING,PRODUCTION jersey biaxial (pushed S10 22 Dec 04:22 auxetic-yarn-1222042148-k)
 pb-seed-12-wale-m3,KEEP,PRODUCTION seed wale (curled, mu 0.5): curve vs Singal RMS 0.129 (mean -0.116, strain 0.05-0.61) = close; phase 1 work-nu 0.425 vs 0.210 OUT; phase 2 0.90 vs 0.31 NOT comparable (0 points under the cap); first break 57.0 N = 29.9 N/cm MID-GAUGE (course 6; site uncertain, 2 cuts in one course); 45/47 steps at round cap (poor)
 bx-rib-12-m3,RUNNING,PRODUCTION rib biaxial (pushed S10 22 Dec 04:59 auxetic-yarn-1222045927-k)
+t-anas-24-w-m3,SUPERSEDED,mu 0.5 Anas transposed 24: hit the 12 h Kaggle TIME cap at round 5900 NOT converged (E 3.4717 @5001 -> 3.4671 @5900); no relaxed_axis written; continued as t-anas-24-w-m3-c
+t-anas-24-w-m3-c,RUNNING,PRODUCTION Anas transposed continuation to outer 12000 (pushed S10 22 Dec 07:53 auxetic-yarn-1222075334-k; due ~19:53)
