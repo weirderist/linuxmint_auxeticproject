@@ -216,6 +216,7 @@ def main():
     A.add_argument('--corot-inside', action=argparse.BooleanOptionalAction, default=True, help='2026-12-12 (K): the corotated rest curvature is part of the energy (relax_solver.COROT_INSIDE), so FIRE and L-BFGS minimise the same function; a resume of an older checkpoint keeps the lagged turn')
     A.add_argument('--corotate', action=argparse.BooleanOptionalAction, default=True, help="the rest curvature turns with the fabric (relax_solver.corotate_kb0; Bergou et al. 2008), updated every 4 rounds as in shell_fold. Default ON (2026-12-09): the source piece was relaxed that way, and a curled or folded piece pulled in a fixed global frame would pay spurious bending energy when loops turn. --no-corotate = fixed global kb0 (old behaviour)")
     A.add_argument('--yarn-tenacity', type=float, default=None, help='yarn breaking tenacity, cN/tex (default: by the count and twist in meta.json, yarn_defaults.yarn_tenacity = IS 834:2006 Table 1 band (hosiery yarn) x Assefa 2024 twist factor, sourced there; 0 = off): the axial modulus is set so the yarn breaks at this LOAD at --break-strain, and the bending share is rescaled so EI is unchanged')
+    A.add_argument('--level-rounds', type=int, default=0, help='solver rounds per stage of the jaw levelling (0 = --rounds, as before). Set 100 when --rounds is lowered to save time: with --rounds 40 the levelling ran one stage further and the pull started from another state (ghost I, 22 Dec 2026)')
     A.add_argument('--stall-tol', type=float, default=YD.STANDARD['stall_tol'], help='a solve stops when the relative energy change per round stays below this (and --stall-move), checked over each 4-round chunk: the project stall rule (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
@@ -251,6 +252,10 @@ def main():
         g.yarn_tenacity = float(json.load(open(_ys))['yarn']['tenacity_cN_tex']); print('yarn tenacity: %.6g cN/tex, kept from the run being resumed' % g.yarn_tenacity, flush=True)
     if g.break_strain is None and g.resume and os.path.exists(_ys) and json.load(open(_ys)).get('break_strain'):          # a resume keeps the run's own breaking strain (runs before S9 21 Dec: 7 %)
         g.break_strain = float(json.load(open(_ys))['break_strain']); print('breaking strain: %.4g, kept from the run being resumed' % g.break_strain, flush=True)
+    own = None          # ghost I 22 Dec 2026: a BIAXIAL resume keeps its yarn too (its summary has no yarn record; after the default strength changed, 13.5 -> 13.0 cN/tex, every biaxial --resume was refused)
+    if g.direction == 'biaxial' and g.resume and g.yarn_tenacity is None and os.path.exists(CK):
+        with open(CK, 'rb') as fh: own = pickle.load(fh).get('cfg') or {}
+        if g.break_strain is None and own.get('break_strain'): g.break_strain = float(own['break_strain'])
     if g.break_strain is None: g.break_strain = YD.BREAK_STRAIN; print('yarn breaking strain %.4g (yarn_defaults.BREAK_STRAIN)' % g.break_strain, flush=True)
     if g.yarn_tenacity is None:          # S6 18 Dec: by count and twist (yarn_defaults.yarn_tenacity, IS 13683 Table 1 bands x twist factor; flagged when extrapolated)
         g.yarn_tenacity, tnote = YD.yarn_tenacity(float(meta['ne']), g.tpi or (meta.get('structure') or {}).get('tpi')) if meta.get('ne') else (YD.YARN_TENACITY, 'no count in meta.json: the Ne 10 value'); print('yarn tenacity: ' + tnote, flush=True)
@@ -261,6 +266,9 @@ def main():
         print('yarn: breaking load %.2f N (%.2f cN/tex x %.1f tex) at %.1f %% -> axial modulus %.0f MPa on the Peirce section %.4f mm^2 (given %.0f); bending share %.4f keeps EI (%.4f x %.0f MPa as given)' % (
             Fb, g.yarn_tenacity, tex, 100*g.break_strain, E_eff, np.pi*Rs**2, E_given, g.bend_scale, bend_given, E_given), flush=True)
     elif g.yarn_tenacity: print('yarn: no count (ne) in meta.json: axial modulus as given (%.0f MPa)' % g.E, flush=True)
+    if own and own.get('E') and own.get('bend_scale'):
+        g.E, g.bend_scale = float(own['E']), float(own['bend_scale']); print('yarn: axial modulus %.0f MPa and bending share %.4f, kept from the biaxial run being resumed' % (g.E, g.bend_scale), flush=True)
+        if yarn: g.yarn_tenacity = g.E*yarn['section_mm2']*g.break_strain*100.0/yarn['tex']; yarn.update(tenacity_cN_tex=g.yarn_tenacity, break_load_N=g.yarn_tenacity*yarn['tex']/100.0, break_strain=g.break_strain, E_axial_MPa=g.E, bend_scale=g.bend_scale)
     sv.BEND_SCALE = g.bend_scale; EA, EI = sv.section(g.E, YD.section_radius(meta)); kc = YD.k_contact(g.E, R, g.kc_ratio, None)
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
@@ -622,7 +630,7 @@ def main():
             for k_ in range(nst):
                 Q = getP()
                 Q[:, 2] += dz
-                Qk = getP(); setP(Q); El, cl_c, cl_s = solve(fx=zf.ravel()); em = emax(); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s, largest yarn strain %.2f %%' % (k_ + 1, nst, El, cl_c, cl_s, 100*em), flush=True)
+                Qk = getP(); setP(Q); El, cl_c, cl_s = solve(g.level_rounds or None, fx=zf.ravel()); em = emax(); print('jaw clips level stage %d / %d: E %.6g, converged %s, stalled %s, largest yarn strain %.2f %%' % (k_ + 1, nst, El, cl_c, cl_s, 100*em), flush=True)
                 if em > 0.5*g.break_strain: setP(Qk); print('jaw clips STOP at resistance (stage %d undone, as the biaxial)' % (k_ + 1), flush=True); break
             Q = getP(); rec['level'] = dict(stages=nst, clips=len(cl), clip_height_spread_mm=[sp0, float(np.ptp([Q[i_, 2].mean() for i_ in cl]))], rule="K S8: clips as the fabric lies, moved to the average clip height")
             print('jaw clips levelled: %d clips, height spread %.3f -> %.3f mm' % (len(cl), *rec['level']['clip_height_spread_mm']), flush=True); checkpoint('settle', tries=0, c0=False, s0=False, E0=None)

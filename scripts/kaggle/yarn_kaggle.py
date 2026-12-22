@@ -219,6 +219,7 @@ def cancel(folder, log=print):
     """Stop the Kaggle session of this folder: delete its kernel (frees the GPU slot; as kaggle_controller does for a stuck queue). Returns True when the delete worked."""
     rec = _rj(os.path.join(folder, 'kaggle.json'))
     if not rec or rec.get('fetched') or rec.get('state') in ('fetched', 'cancelled', 'complete', 'error'): return False          # 'fetched' (time) also covers 'job timeout' / 'job failed': a finished kernel is never deleted
+    if rec.get('pack'): log('packed session: the kernel also runs ' + ', '.join(rec['pack']) + ' (yarn_pack.py cancel <folder> --all stops them all)'); return False          # ghost I 22 Dec 2026
     rc, o = kc.run(['kernels', 'delete', '%s/%s' % (rec['user'], rec['slug']), '-y']); log('delete:', rc, o.strip()[-200:])
     if rc == 0: rec['state'] = 'cancelled'; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return rc == 0
@@ -228,7 +229,8 @@ def fetch(folder, into=None, log=print, to=None):
     folder = os.path.abspath(folder); rec = _rj(os.path.join(folder, 'kaggle.json')); od = os.path.join(rec['workdir'], 'output'); os.makedirs(od, exist_ok=True)
     # only the job archives and the manifest (2026-12-09): the kernel's output also holds the unpacked code/ tree (thousands of small files), which over a
     # slow link took >10 min and broke off ('Connection broken') before out_<job>.tar arrived
-    rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od, '--file-pattern', r'(out_[^/]*\.tar|yarn_manifest\.json)$'], timeout=3600); log('output:', rc, o.strip()[-200:])
+    pat = r'(out_[^/]*\.tar|yarn_manifest\.json)$' if not rec.get('pack') else r'(out_%s\.tar|yarn_manifest\.json)$' % (into or rec['jobs'][0]['name'])          # ghost I 22 Dec: a packed session holds other folders' archives too
+    rc, o = kc.run(['kernels', 'output', '%s/%s' % (rec['user'], rec['slug']), '-p', od, '--file-pattern', pat], timeout=3600); log('output:', rc, o.strip()[-200:])
     man = _rj(os.path.join(od, 'yarn_manifest.json'), {}) or {}; name = into or rec['jobs'][0]['name']; tp = os.path.join(od, 'out_%s.tar' % name)
     if not os.path.isfile(tp): raise SystemExit('no output of job %s (manifest: %s)' % (name, json.dumps(man.get('jobs', {}))[:300]))
     ex = os.path.join(od, 'x_' + name); os.makedirs(ex, exist_ok=True)
