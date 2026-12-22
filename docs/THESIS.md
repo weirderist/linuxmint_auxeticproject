@@ -25,7 +25,7 @@ Each phase receives its own Poisson's ratio, weighted by the work done:
 ## 3. Comparison with published data
 Singal et al. (2024, p. 17) discard the first run and stretch the fabric across the pull before the counted runs. Their values are therefore compared only with values after the curl is removed.
 
-## 4. State of the evidence (23 December 2026: eight finished pulls, two of them provisional; update when the last two are judged)
+## 4. State of the evidence (22 December 2026: eight finished pulls, two of them provisional; update when the last two are judged)
 - **Work-weighted ratio of the first phase: positive in all eight** (0.19 to 0.67; `RESULTS_FINAL.md` section 7). It is positive in the published curves as well (0.21 to 0.60). In this measure the hypothesis is not confirmed for the plain patterns.
 - **At small strain the ratio is negative for a part of the first phase** in five of the eight pulls (2 to 21 steps before the knee; section 8); for rib, garter and seed along the courses it is positive throughout. For rib and garter along the wales the published fabric begins negative too. For jersey it is positive from the start in both directions, so there the sign of the model is wrong. For rib and seed along the courses the published fabric begins negative and the model does not.
 - **The second phase cannot be used yet.** In seven of the eight pulls the value is ill-conditioned, and in the eighth only one point lies in the force range of the paper.
