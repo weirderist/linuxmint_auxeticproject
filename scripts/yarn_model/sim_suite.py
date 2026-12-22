@@ -60,8 +60,8 @@ def munden_only(d):
     def jl(n):
         try: return json.load(open(os.path.join(d, n), encoding='utf-8'))
         except Exception: return {}
-    st = jl('state.json'); f = ((st.get('summary') or {}).get('checks') or {}).get('failures') or []; u = ((jl('fold_summary.json').get('unravel') or {}).get('strict') or {}).get('mean')
-    return st.get('state') == 'failed' and bool(f) and all('Munden band' in str(x) for x in f) and u is not None and u <= 1.0          # 1.0 = stretch_test.UNRAVEL_GATE (not imported: it loads jax)
+    st, fs = jl('state.json'), jl('fold_summary.json'); f = ((st.get('summary') or {}).get('checks') or {}).get('failures') or []; u = ((fs.get('unravel') or {}).get('strict') or {}).get('mean')
+    return st.get('state') == 'failed' and fs.get('state') == 'settled' and bool(f) and all('Munden band' in str(x) for x in f) and u is not None and u <= 1.0          # 1.0 = stretch_test.UNRAVEL_GATE (not imported: it loads jax); 'settled' = the solver converged: the check list can miss that (t-seed-12-m3, stopped at the round cap, listed only Munden)
 
 def save(folder, rec):
     p = os.path.join(folder, 'suite.json'); json.dump(rec, open(p + '.tmp', 'w'), indent=1); os.replace(p + '.tmp', p)
@@ -114,7 +114,10 @@ def kaggle_pull(d, out, sargs, gpu, cont):
     a = list(sargs) + (['--solver', 'fire'] if gpu else []) + (['--resume'] if cont else [])          # GPU = FIRE (K 12-12); CPU = pn (TO_BREAK)
     for k in range(8):          # one Kaggle session is 11.5 h: continue in the next until the pull has finished (8 x 11.5 h cap)
         rc = subprocess.call([sys.executable, '-u', os.path.join(os.path.dirname(HERE), 'kaggle', 'yarn_kaggle.py'), 'run', out, '--stretch'] + ([] if gpu else ['--cpu']) + ['--job', 'pull', ' '.join(a)], cwd=os.path.join(os.path.dirname(HERE), 'kaggle'))
-        if pull_state(out) == 'done' or rc: return rc
+        if pull_state(out) == 'done': return rc
+        try: capped = str(json.load(open(os.path.join(out, 'kaggle.json'), encoding='utf-8')).get('state', '')).startswith('job timeout')          # S10: a time-capped session exits 1 like a failure, so the pull was never continued
+        except Exception: capped = False
+        if rc and not (capped and pull_state(out) == 'resume'): return rc
         a = [x for x in a if x != '--resume'] + ['--resume']
     return 1
 

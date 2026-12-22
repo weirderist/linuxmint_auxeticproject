@@ -178,3 +178,4 @@ pb-seed-12-wale-m3,KEEP,PRODUCTION seed wale (curled, mu 0.5): curve vs Singal R
 bx-rib-12-m3,RUNNING,PRODUCTION rib biaxial (pushed S10 22 Dec 04:59 auxetic-yarn-1222045927-k)
 t-anas-24-w-m3,SUPERSEDED,mu 0.5 Anas transposed 24: hit the 12 h Kaggle TIME cap at round 5900 NOT converged (E 3.4717 @5001 -> 3.4671 @5900); no relaxed_axis written; continued as t-anas-24-w-m3-c
 t-anas-24-w-m3-c,RUNNING,PRODUCTION Anas transposed continuation to outer 12000 (pushed S10 22 Dec 07:53 auxetic-yarn-1222075334-k; due ~19:53)
+pb-rib-12-wale-m3,KEEP,PRODUCTION rib wale (curled; mu 0.5): phase 1 work-nu 0.294 vs Singal 0.286; phase 2 0.199 NOT comparable (1 point in the force window); Singal-protocol pre 0.18; curve RMS 0.179; first break 66.7 N = 35.0 N/cm MIXED: 3 of 5 first cuts at the jaw (lower bound; S10 08:40 corrects 'in the gauge'); 16/49 steps at round cap
