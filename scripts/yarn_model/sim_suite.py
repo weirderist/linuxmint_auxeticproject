@@ -53,6 +53,11 @@ def pull_state(out):
         if os.path.exists(sp) and json.load(open(sp)).get('finished'): return 'done'
     return 'resume' if os.path.exists(os.path.join(out, 'stretch_state.pkl')) else 'new'
 
+def refused(out):
+    """The reason when stretch_test refused the pull because the jaws would overlap (stretch_summary.json 'refused'), else ''."""
+    try: return json.load(open(os.path.join(out, 'stretch_summary.json'), encoding='utf-8')).get('refused') or ''
+    except Exception: return ''
+
 def munden_only(d):
     """S10 22 Dec: True when a relaxation failed ONLY the Munden spacing band (a plain-jersey yardstick; rib, garter and seed miss it) and its knit is intact (unravel within
     stretch_test.UNRAVEL_GATE): the production pulls accept such a source on record, so the page's test must too. A changed interlooping, a broken strain limit,
@@ -124,6 +129,7 @@ def kaggle_pull(d, out, sargs, gpu, cont):
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('--folder', required=True); a.add_argument('--finite', default='', help='JSON list: the finite command (not needed with --only strain)')
     a.add_argument('--ref-scale', type=float, default=0.0, help='stress-free yarn curvature, as the finite run (0 = straight yarn)'); a.add_argument('--E', type=float, default=YD.STANDARD['E']); a.add_argument('--mu', type=float, default=None); a.add_argument('--bend-scale', type=float, default=None); a.add_argument('--resume', action='store_true')
+    a.add_argument('--rescue', default='', help='S10b: JSON list, the command of the flat-end fold for a refused pull; {dir} = wale / course, {out} = its folder')
     a.add_argument('--yarn-tenacity', type=float, default=None, help='S10b: optional yarn strength of the form, cN/tex (stretch_test --yarn-tenacity; default by count and twist)'); a.add_argument('--break-strain', type=float, default=None, help='S10b: optional yarn breaking strain, a fraction (stretch_test --break-strain)')
     a.add_argument('--only', choices=PARTS, default=None, help='2026-12-13 (K): run one part only (the page: Simulate = finite, Induce force to break = strain)')
     a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='kaggle_cpu', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
@@ -162,11 +168,20 @@ def main():
             if os.path.exists(os.path.join(out, 'biaxial_summary.json' if bx else 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             st = pull_state(out)
             if st == 'done': continue
-            cont = st == 'resume'
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(d) else [])
-            if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
-            else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
+            os.makedirs(os.path.dirname(out), exist_ok=True); flat = out + '-flat'; has_flat = lambda: os.path.exists(os.path.join(flat, 'relaxed_axis.csv'))
+            for rescued in (False, True):          # S10b 22 Dec (K: any setting must give a result): a piece that curls until the jaws would overlap is folded again with its ends held flat, and pulled from there
+                src = flat if has_flat() else d; cont = pull_state(out) == 'resume' and not refused(out)
+                sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(src) else [])
+                if refused(out) and src == d: rc = 1          # refused in an earlier session: do not run it again
+                elif g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', src, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
+                else: rc = kaggle_pull(src, out, sargs, g.pull_where == 'kaggle_gpu', cont)
+                if not refused(out) or bx or rescued or src == flat or not g.rescue: break
+                print('suite: %s pull refused (%s): folding the piece again with flat %s ends' % (dr, refused(out), dr), flush=True)
+                keep = out + '-refused'; k = 1
+                while os.path.exists(keep): k += 1; keep = '%s-refused%d' % (out, k)
+                os.replace(out, keep)          # kept, never deleted
+                subprocess.call([x.replace('{dir}', dr).replace('{out}', flat) for x in json.loads(g.rescue)], cwd=os.path.dirname(HERE))          # shortcut: one Kaggle session; a flat-end fold cut off at 12 h ends here as an error, continue it when 24 x 24 pieces need it
+                if not has_flat(): rc = 1; bad.append('%s: the fold with flat ends gave no relaxed fabric' % dr); break
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
             if bx: continue          # no stretch_report for a biaxial run (the page reads biaxial_curve.csv; two-phase caching shelved, S9 20 Dec)
             bm = [x for b in benchmarks_for(json.load(open(os.path.join(d, 'meta.json'))) if os.path.exists(os.path.join(d, 'meta.json')) else {}, dr) for x in ('--benchmark', b)]          # GHOST H 21 Dec (A21): Singal's same-pattern curve when there is one; else the other fabrics' course curves (task 77 item 5)

@@ -246,3 +246,6 @@ pb-rib-12-course-m5,RUNNING,FINAL rib course pull: m5 fold; yarn strength 13.0 (
 pb-rib-12-wale-m5,RUNNING,FINAL rib wale pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 15:26 auxetic-yarn-1222152625-k)
 pb-seed-12-course-m5,RUNNING,FINAL seed course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 15:26 auxetic-yarn-1222152558-k)
 pb-seed-12-wale-m5,READY,NEXT FREE SLOT: FINAL seed wale pull (inputs copied; push --stretch wale args)
+t-jersey-12-bc-m4,SUPERSEDED,replaced by t-jersey-12-bc-m5
+t-jersey-12-bc-m5,KEEP,jersey re-fold with flat course ends: SETTLED (627 rounds; no failed checks); guide 0.30 with at most 5.68 % yarn strain; unravel 0.00; A/L2 0.0506 (m4 0.0518; -2.3 %); energy 1.2 % above m4; start of pb-jersey-12-course-bc-m5
+pb-seed-12-wale-m5,RUNNING,FINAL seed wale pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 16:08 auxetic-yarn-1222160801-k)

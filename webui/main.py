@@ -464,6 +464,11 @@ def stretch(rid: str, b: StretchBody):
     (d / "stretch_request.json").write_text(json.dumps(b.model_dump()))
     cmd = [sys.executable, "-u", str(SUITE), "--folder", str(d), "--only", "strain", "--resume", "--ref-scale", repr(y.ref_scale), "--E", repr(y.E), "--mu", repr(y.mu), "--bend-scale", repr(y.bend_scale),
            "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--probe-every", str(b.probe_every), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)] + y.pull_args()
+    sh = Path(jr.get("shell_dir") or "")          # S10b 22 Dec: a pull refused for overlapping jaws is folded again with flat ends by itself (sim_suite --rescue); needs the shell run of this page's fold
+    if jr.get("shell_dir") and y.bar_ends == "off" and (sh / "metrics.json").is_file():
+        fb = y.model_copy(update=dict(bar_ends="course", bar_rows=b.grip, where=b.where)); rc_ = _fold_cmd(d, fb, sh, jr["ne"])
+        rc_ = ["{out}" if x == str(d) else x.replace("--bar-ends course", "--bar-ends {dir}") for x in rc_ if x != "--in-model"] + ["--reuse-shell"]
+        cmd += ["--rescue", json.dumps(rc_)]
     _launch(rid, d, cmd)
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
 
@@ -493,7 +498,7 @@ def _tests_view(d):
             if not isinstance(rs, dict): continue
             sg = rs.get("strength") or {}; w = sg.get("width_nominal_mm"); n = lambda k: sg.get(k)          # N/cm: from the report, else force / width_nominal_mm * 10
             cm = lambda k, f: sg.get(k) if sg.get(k) is not None else (sg[f] / w * 10 if sg.get(f) is not None and w else None)
-            uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=_source_note(pd), nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
+            uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=" ".join(x for x in (_source_note(pd), "Note: this fabric curls so much that the clamps would overlap, so it was relaxed again with its ends held flat before this pull." if (d / "strain" / (dr + "-flat")).is_dir() else None) if x) or None, nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"),
                            two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_phase2_work_centre", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap")})          # S10: stretch_report two_phase (A37 flag)

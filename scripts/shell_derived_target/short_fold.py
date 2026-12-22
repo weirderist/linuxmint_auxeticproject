@@ -18,9 +18,10 @@ def main():
     a.add_argument('--kaggle', action='store_true', help='run the yarn fold on a Kaggle GPU (FIRE) via scripts/kaggle/yarn_kaggle.py: build here, fold there, fetch back')
     a.add_argument('--kaggle-cpu', action='store_true', help='2026-12-13 (K): the same on a Kaggle CPU session (projected Newton pn, the production solver)')
     a.add_argument('--resume', action='store_true', help='skip a finished shell run and resume the fold from its checkpoint')
+    a.add_argument('--reuse-shell', action='store_true', help='S10b 22 Dec: --shell-out holds a finished shell run: use it, start a NEW fold (the flat-end fold of a refused pull)')
     g = a.parse_args(); fold = PROD + g.fold_args.split()
     cpu = g.kaggle_cpu; g.kaggle = g.kaggle or cpu
-    if g.resume and os.path.isfile(os.path.join(g.shell_out, 'metrics.json')): print('simulate: shell run already finished (%s)' % g.shell_out, flush=True)
+    if (g.resume or g.reuse_shell) and os.path.isfile(os.path.join(g.shell_out, 'metrics.json')): print('simulate: shell run already finished (%s)' % g.shell_out, flush=True)
     else:
         print('simulate: step 1 of 2, shell run into %s' % g.shell_out, flush=True)
         rc = subprocess.call([sys.executable, '-u', os.path.join(SCRIPTS, 'campaigns', 'shell_run.py'), '--settings', g.settings, '--out', g.shell_out], cwd=os.path.join(SCRIPTS, 'campaigns'))
