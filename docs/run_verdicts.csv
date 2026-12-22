@@ -275,3 +275,8 @@ t-surprise2-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed ses
 t-surprise3-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed again S10b 22 Dec 19:18 auxetic-pack-1222191805-k; the 19:07 session was refused by two guards)
 t-surprise4-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed again S10b 22 Dec 19:18 auxetic-pack-1222191805-k; the 19:07 session was refused by two guards)
 pb-seed-12-wale-m5,KEEP,FINAL seed wale pull (m5 fold; 13.0 cN/tex; clamp force corrected): nu pre 0.558 vs Singal 0.165 OUT (first cell outside the band); curve RMS 0.389 bias +0.349; 100 % looped; edge yarns 0 N; every step balanced; 40 of 43 at the round cap; first break 57.2 N = 30.0 N/cm at the far jaw: lower bound
+pb-seed-12-course-m5,KEEP,FINAL seed course pull (m5 fold; 13.0 cN/tex; clamp force corrected): nu pre 0.758 vs Singal 0.435 OUT; curve RMS 0.175 bias +0.142 over 29 points; 100 % looped; every step balanced; 0 of 33 steps before the break at the round cap; first break 32.1 N = 23.1 N/cm at grip 1.49 (2 cuts: one in the gauge one at the near jaw: lower bound); peak 51.6 N
+t-surprise5-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
+t-surprise6-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
+t-surprise7-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)
+t-surprise8-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the second packed session (pushed S11 22 Dec 21:23 auxetic-pack-1222212245-k)

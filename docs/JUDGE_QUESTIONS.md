@@ -11,7 +11,7 @@ State of the evidence: 22 December 2026, before the final (m5) pulls. Numbers ma
    Evidence: RESULTS_FINAL section 8; coverage table, section 1.
 
 3. **How do you know that the simulation is right?**
-   We compare with cotton fabrics measured by Singal et al. (2024). The fitted Poisson's ratio of all 4 finished cells lies within 0.15 of the measurement; one constant value for every fabric would place 2 of 4 there. The complete curves agree less well: the root-mean-square difference is 0.14 for rib, 0.25 to 0.65 for garter and 0.78 for jersey (*). Four cells are too few for a statistical statement.
+   We compare with cotton fabrics measured by Singal et al. (2024). The fitted Poisson's ratio lies within 0.15 of the measurement in 4 of the 6 finished cells (jersey, rib and both garter pulls); both seed pulls are too high (0.76 against 0.44 along the courses, 0.56 against 0.17 along the wales). Over these 6 cells the model is not better than one constant value for every fabric: its root-mean-square difference is 0.22, that of the constant 0.14. The complete curves differ by 0.17 (rib) to 0.78 (jersey) (*). Six cells are too few for a statistical statement.
    Evidence: RESULTS_FINAL sections 5 and 6.
 
 4. **Did you adjust the model until it agreed?**
