@@ -421,7 +421,7 @@ def simulate(rid: str, b: SimBody):
     if st.get("swap_types"): raise HTTPException(422, "this model was built with the loop types swapped; the shell run is made from the matrix and would not match it")
     try: s, n = shellsim._settings(shellsim.ShellBody(name=(meta.get("name") or rid)[:80], matrix="/".join(" ".join(str(int(v)) for v in r) for r in meta["matrix"]), cpi=cpi, wpi=wpi, tiles=meta["tiles"]))
     except ValidationError as e: raise HTTPException(422, "this model is outside the shell run limits: %s" % "; ".join("%s %s (%s)" % (x["loc"][0], x["msg"].lower(), x.get("input")) for x in e.errors()))
-    _no_fold(d, "Simulate")
+    _no_fold(d, "Simulate"); _fold_size(n)
     sid = time.strftime("%Y%m%d-%H%M%S"); sd = shellsim.DIR / sid
     if sd.exists(): raise HTTPException(409, "pressed twice within a second: try again")
     sd.mkdir(parents=True); _archive_previous(d)
@@ -978,6 +978,10 @@ async def classify(request: Request, rows: int, cols: int):
     low = [[r, c] for r in range(rows) for c in range(cols) if conf[r][c] < 0.25]
     return {"rows": rows, "cols": cols, "matrix": M, "confidence": conf, "low_confidence": low, "box": [x0, y0, x1, y1], "size": [int(img.shape[1]), int(img.shape[0])]}
 
+MAX_FOLD_STITCHES = 576          # 24 x 24: the largest piece folded with the present settings (one fold took 7 to 13 h on Kaggle, REPORT_NOTES S10b 22 Dec 18:10); the shell alone takes up to shellsim.MAX_STITCHES
+def _fold_size(n):
+    if n > MAX_FOLD_STITCHES: raise HTTPException(422, "%d stitches: the limit of a yarn fold is %d, for example 24 x 24 (a smaller matrix or fewer repeats)" % (n, MAX_FOLD_STITCHES))
+
 class BuildBody(BaseModel):
     name: str = Field(min_length=1, max_length=80, description="model name, chosen by the user")
     matrix: str = Field(pattern=r"^[12 ]+(/[12 ]+)*$", description="rows separated by /, digits 1 front, 2 back; first row = bottom course")
@@ -1011,6 +1015,7 @@ def build(b: BuildBody):
     if len({len(r) for r in rows}) != 1 or not rows[0]:
         raise HTTPException(422, "the matrix rows must all have the same length")
     rows = [r * (b.tiles or -(-12 // len(r))) for r in rows] * (b.tiles or -(-12 // len(rows)))          # S10b 22 Dec: 0 = each direction to at least 12 stitches; the whole piece is ONE matrix: the shell run takes at most 8 tiles, and the clearance check of build_knit finds no interior point on a 1-stitch repeat
+    _fold_size(len(rows)*len(rows[0]))
     try: shellsim._settings(shellsim.ShellBody(name="x", matrix="/".join(" ".join(r) for r in rows), cpi=b.cpi, wpi=b.wpi, tiles=1))          # refuse now what Simulate would refuse after the build
     except ValidationError as e: raise HTTPException(422, "; ".join("%s: %s" % (x["loc"][0].upper(), x["msg"].lower()) for x in e.errors()))
     rid = _unique_id(); tmp = RESULTS / (".build-" + rid)

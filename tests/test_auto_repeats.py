@@ -22,4 +22,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     for b in (dict(matrix='1 2', cpi=100), dict(matrix='1 2', cpi=3), dict(matrix=' '.join(['1']*61)), dict(matrix='1 2', cpi=0)):          # refused before the build, in plain words
         M.BUILD.update(proc=None, done=None); r = c.post('/api/build', json=dict(dict(name='x', cpi=22, wpi=16), **b)); assert r.status_code == 422 and isinstance(r.json()['detail'], str), (b, r.text)
     m, n = built(matrix='/'.join(['1 2 ' * 7] * 13)); assert len(m) == 13 and len(m[0]) == 14 and n == '1'          # already large enough: unchanged
+    m, n = built(matrix='/'.join([' '.join(['1']*24)]*24)); assert len(m) == len(m[0]) == 24          # the largest fold allowed (S11 22 Dec)
+    M.BUILD.update(proc=None, done=None); k = len(got); r = c.post('/api/build', json=dict(name='x', cpi=22, wpi=16, matrix='/'.join([' '.join(['1']*24)]*25))); assert r.status_code == 422 and '600 stitches' in r.json()['detail'] and len(got) == k, r.text          # refused before the build
+    for u in ('/sim', '/strain', '/shellview'): assert 'https://cdn' not in c.get(u).text, u          # three.js is served from webui/vendor: the 3D views work without internet
+    for u in ('/vendor/three.module.min.js', '/vendor/OrbitControls.js'): r = c.get(u); assert r.status_code == 200 and 'javascript' in r.headers['content-type'] and u in c.get('/sim').text, u
 print('ALL OK')

@@ -564,6 +564,10 @@ def js_strain(): return _static("strain.js", "application/javascript")
 @router.get("/run.js")
 def js_run(): return _static("run.js", "application/javascript")
 
+@router.get("/vendor/three.module.min.js")
+def js_three(): return _static("vendor/three.module.min.js", "application/javascript")          # three.js 0.160.0, local copy (S11 22 Dec): the 3D views need no internet
+@router.get("/vendor/OrbitControls.js")
+def js_orbit(): return _static("vendor/OrbitControls.js", "application/javascript")
 @router.get("/viewer_core.js")
 def js_core(): return _static("viewer_core.js", "application/javascript")
 
