@@ -312,3 +312,11 @@ pb-surprise1-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 au
 pb-surprise2-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
 pb-surprise4-wale-m5,RUNNING,SURPRISE TEST wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
 t-surprise3-bw-m5,RUNNING,SURPRISE TEST flat-end fold of surprise-3 for its wale pull (pushed S11 22 Dec 23:52 auxetic-pack-1222235148-k)
+t-surprise5-m5,KEEP,SURPRISE TEST fold: rule 2 PASS (at rest after 1730 rounds; 9730 s; unravelled strict mean 0.07 loops; 0 yarns through each other) but rule 1 FAILED before the run (too dense for its yarn): the fabric cannot pass; spacing check failed (wale 14.6 % and course 13.7 %); source of its pulls
+t-surprise6-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 2965 rounds; 6210 s; unravelled strict mean 0.11 loops; 0 yarns through each other); only the spacing check failed (course 10.4 %); source of its two pulls
+t-surprise7-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 1966 rounds; 4794 s; unravelled strict mean 0.18 loops; 0 yarns through each other); every check passed; source of its two pulls
+t-surprise8-m5,KEEP,SURPRISE TEST fold: rules 1 and 2 PASS (at rest after 1912 rounds; 5904 s; unravelled strict mean 0.10 loops; 0 yarns through each other); every check passed; source of its two pulls
+t-surprise5-bc-m5,RUNNING,PACK 6: flat-end fold for the course pull (jaws overlap by 1.62 mm) (pushed S11 23 Dec 00:52 auxetic-pack-1223005142-k)
+t-surprise6-bw-m5,RUNNING,PACK 6: flat-end fold; used only if the direct wale pull is refused (inner gap 0.91 mm) (pushed S11 23 Dec 00:52 auxetic-pack-1223005142-k)
+t-surprise8-bc-m5,RUNNING,PACK 6: flat-end fold; used only if the direct course pull is refused (inner gap 1.04 mm) (pushed S11 23 Dec 00:52 auxetic-pack-1223005142-k)
+bx-garter-12-m5-probe,RUNNING,PACK 6: BIAXIAL PROBE CHECK from t-garter-12-m5 (rule: REPORT_NOTES 22 Dec 13:05) (pushed S11 23 Dec 00:52 auxetic-pack-1223005142-k)

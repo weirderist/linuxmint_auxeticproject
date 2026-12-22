@@ -60,7 +60,8 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.34.
 - **Auxetic patterns** (Anas and Liu zigzags) relaxed; their pulls with the final model have not been made. An auxetic result is therefore not shown yet.
-- **Running**: the other pulls, and eight random fabrics that were fixed in advance as a test of unseen inputs (`data/surprise_inputs.json`).
+- **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
+  them is too dense for its yarn and has therefore failed the test. Their pulls are running.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
 
 ## Known gaps
