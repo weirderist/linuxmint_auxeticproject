@@ -30,6 +30,7 @@ The source folder is only read (relax_state.load is NOT used: it rewrites state.
 import argparse, copy, csv, json, os, pickle, sys, time
 import numpy as np
 T0 = time.time()          # job start: per-step wall time in the log (S6: solver / hardware benchmark)
+GRIP_H = 1e-7          # x R: step of the central difference that gives the clamp / clip forces (S10b 22 Dec). Pressed yarns overlap their stiff core by only ~1e-5 R: the 1e-3 R used before added up to kc h / 4 = 1.5 N for every contact at a clamp, so pulls at rest looked unbalanced
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relax_solver as sv, relax_state as rs, yarn_defaults as YD
 from stretch_report import material_coords, grip_sets, tape_sets, tape_measure, tape_strains, pull_fraction          # MATERIAL clamps and the tape rectangle (2026-12-11)
@@ -326,7 +327,7 @@ def main():
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, no_turns=bool(g.no_turns), edge_yarns=int(ney), gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
+               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, no_turns=bool(g.no_turns), edge_yarns=int(ney), grip_h=GRIP_H, gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -351,7 +352,7 @@ def main():
         """(grip force N, imbalance N): reaction along the pull at each grip by central difference of the total energy INCLUDING contact friction (review 2026-12-11:
         friction was left out) for a rigid shift of that grip; force = mean of the far grip's pull and the near grip's (sign-flipped) pull, imbalance = their sum
         (0 at equilibrium: a measure of how unsettled the step is). Positions and the friction memory are left unchanged."""
-        h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+        h = GRIP_H*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
         def pull(idx):
             Ep = []
             for sgn in (1.0, -1.0): Q2 = X.copy(); Q2[idx, ax] += sgn*h; Ep.append(fE(Q2.ravel()))
@@ -432,15 +433,15 @@ def main():
                 r_ = FP.measure(G, Gb, FP.period(meta['matrix'], 1), FP.period(meta['matrix'], 0), 2); return float(r_['x']['eps']), float(r_['y']['eps'])
             except Exception as e_: print('fold measure failed: %r' % (e_,), flush=True); return None, None
         def fbiax():          # [total, bottom, top, left, right] force N = dE/ds by central difference of the total energy (friction included) when the clips of that set are shifted +-h along their own directions; positive = the fabric resists
-            h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+            h = GRIP_H*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
             return [(fE((X + h*Dpt*m_[:, None]).ravel()) - fE((X - h*Dpt*m_[:, None]).ravel()))/(2*h) for m_ in [cm] + [sd == k_ for k_ in range(4)]]
         Nrm = np.zeros((len(cid), 3))
         for k_, v_ in enumerate(((0, -1), (0, 1), (-1, 0), (1, 0))): Nrm[sd == k_, :2] = v_          # outward normal of each clip point's side
         def fnorm():          # total force along the outward normal on each side [bottom, top, left, right], dE/ds as fbiax
-            h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+            h = GRIP_H*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
             return np.array([(fE((X + h*Nrm*m_[:, None]).ravel()) - fE((X - h*Nrm*m_[:, None]).ravel()))/(2*h) for m_ in [sd == k_ for k_ in range(4)]])
         def fxy():          # S8 20 Dec: forces conjugate to the per-axis side moves of the equal-tension drive: dE/dh with every clip moved h x (Dpt_x, 0) resp. (0, Dpt_y)
-            h = 1e-3*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
+            h = GRIP_H*R; fE, x = sv.energy_function(sim, kc, g.E); X = x.reshape(-1, 3)
             return [(fE((X + h*Dpt*e_*cm[:, None]).ravel()) - fE((X - h*Dpt*e_*cm[:, None]).ravel()))/(2*h) for e_ in (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]))]
         def tens():          # edge tensions N/mm: mean normal force on the x sides / their width Ly, and on the y sides / Lx; widths = the current clip-line distances
             Q_ = getP(); fn = fnorm(); Lxc, Lyc = float(abs(Q_[sd == 3, 0].mean() - Q_[sd == 2, 0].mean())), float(abs(Q_[sd == 1, 1].mean() - Q_[sd == 0, 1].mean()))

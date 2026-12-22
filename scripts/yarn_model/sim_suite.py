@@ -15,7 +15,7 @@ import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
 TO_BREAK = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '100', '--contact-law', 'neckar', '--align', '--max-strain', '40', '--no-turns']          # S9 21 Dec (K 06:40): production reads the pull FROM THE CURLED (relaxed) START: phase 1 = unfolding (curl out), phase 2 = after unfolding; the flat start (--uni-start built) is only the Singal-comparison reference          # S8 19 Dec: = the judged production pull (CLAUDE.md COMMANDS; cut sides are stretch_test's default since S8; wale adds --step 0.02 below)          # S6 18 Dec (K): no --stop-at-break, pulls run on to the tear for the peak force. S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
-BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '100', '--align', '--max-strain', '0.6', '--step', '0.02', '--fine-step', '0.01', '--biax-start', 'built', '--biax-probe', '0.005', '--biax-control', 'displacement', '--clip-corner', '2', '--biax-probe-reset']          # S9 20 Dec production biaxial: equal displacement on all four sides, free corner squares, probe reset (REPORT_NOTES S9 19:40); TO_BREAK's --max-strain 40 is for the uniaxial tear
+BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '100', '--align', '--max-strain', '0.6', '--step', '0.01', '--fine-step', '0.005', '--stop-at-break', '--biax-start', 'built', '--biax-probe', '0.005', '--biax-control', 'displacement', '--clip-corner', '2', '--biax-probe-reset']          # S9 20 Dec production biaxial: equal displacement on all four sides, free corner squares, probe reset (REPORT_NOTES S9 19:40); TO_BREAK's --max-strain 40 is for the uniaxial tear
 TILE_STRAINS = '0.01,0.03,0.05'
 BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
@@ -67,6 +67,16 @@ def munden_only(d):
         except Exception: return {}
     st, fs = jl('state.json'), jl('fold_summary.json'); f = ((st.get('summary') or {}).get('checks') or {}).get('failures') or []; u = ((fs.get('unravel') or {}).get('strict') or {}).get('mean')
     return st.get('state') == 'failed' and fs.get('state') == 'settled' and bool(f) and all('Munden band' in str(x) for x in f) and u is not None and u <= 1.0          # 1.0 = stretch_test.UNRAVEL_GATE (not imported: it loads jax); 'settled' = the solver converged: the check list can miss that (t-seed-12-m3, stopped at the round cap, listed only Munden)
+
+def refusal(d):
+    """Why stretch_test.source_gate would refuse this fabric ('' = it would not): the same rule, read here before a Kaggle session is spent on the refusal and so that the page can say it."""
+    def jl(n):
+        try: return json.load(open(os.path.join(d, n), encoding='utf-8'))
+        except Exception: return {}
+    st, u = jl('state.json'), ((jl('fold_summary.json').get('unravel') or {}).get('strict') or {}).get('mean')
+    if munden_only(d): return ''
+    if st.get('state') == 'failed': return '; '.join(str(x) for x in ((st.get('summary') or {}).get('checks') or {}).get('failures') or []) or 'it did not come to rest'
+    return 'its cut sides unravelled by %.1f loops' % u if u is not None and u > 1.0 else ''
 
 def save(folder, rec):
     p = os.path.join(folder, 'suite.json'); json.dump(rec, open(p + '.tmp', 'w'), indent=1); os.replace(p + '.tmp', p)
@@ -171,7 +181,8 @@ def main():
             os.makedirs(os.path.dirname(out), exist_ok=True); flat = out + '-flat'; has_flat = lambda: os.path.exists(os.path.join(flat, 'relaxed_axis.csv'))
             for rescued in (False, True):          # S10b 22 Dec (K: any setting must give a result): a piece that curls until the jaws would overlap is folded again with its ends held flat, and pulled from there
                 src = flat if has_flat() else d; cont = pull_state(out) == 'resume' and not refused(out)
-                sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(src) else [])
+                if not cont and refusal(src): rc = 1; bad.append('%s: not pulled, because the relaxed fabric failed its own check (%s)' % (dr, refusal(src))); break
+                sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(src) else [])
                 if refused(out) and src == d: rc = 1          # refused in an earlier session: do not run it again
                 elif g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', src, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
                 else: rc = kaggle_pull(src, out, sargs, g.pull_where == 'kaggle_gpu', cont)

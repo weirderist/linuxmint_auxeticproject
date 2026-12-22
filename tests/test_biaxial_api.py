@@ -51,7 +51,7 @@ def suite(folder, dirs):
     except SystemExit: pass
 suite(d3, 'biaxial'); st_ = [x for x in ran if any('stretch_test.py' in y for y in x)]; sa = st_[0] if st_ else []; val = lambda f: sa[sa.index(f) + 1] if f in sa else None
 check('biaxial pull: --direction biaxial, production args (sim_suite.BIAX), not the uniaxial --max-strain 40, no --grip / --clamp-flat', bool(sa) and val('--direction') == 'biaxial' and '--align' in sa and val('--max-strain') == '0.6' and val('--biax-control') == 'displacement' and val('--clip-corner') == '2'
-      and '--biax-probe-reset' in sa and val('--biax-start') == 'built' and val('--biax-probe') == '0.005' and val('--step') == '0.02' and val('--fine-step') == '0.01' and not {'--grip', '--clamp-flat'} & set(sa), sa)
+      and '--biax-probe-reset' in sa and val('--biax-start') == 'built' and val('--biax-probe') == '0.005' and val('--step') == '0.01' and val('--fine-step') == '0.005' and '--stop-at-break' in sa and not {'--grip', '--clamp-flat'} & set(sa), sa)
 check('biaxial pull: no stretch_report, no two_phase.py (also for a plain jersey)', not any('stretch_report.py' in ' '.join(x) for x in ran) and not any('two_phase.py' in ' '.join(x) for x in ran), ran)
 shutil.rmtree(d3 / 'strain'); suite(d3, 'wale'); sa = [x for x in ran if any('stretch_test.py' in y for y in x)][0]
 check('wale pull unchanged: --step 0.02, --grip, --max-strain 40, stretch_report', any('--step' in x and '--grip' in x for x in ran) and sa[sa.index('--max-strain') + 1] == '40' and any('stretch_report.py' in ' '.join(x) for x in ran))

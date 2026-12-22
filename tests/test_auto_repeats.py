@@ -17,6 +17,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         M.BUILD.update(proc=None, done=None); r = c.post('/api/build', json=dict(dict(name='x', cpi=22, wpi=16), **b)); assert r.status_code == 200, r.text
         a = got[-1]; return [x.split() for x in a[a.index('--matrix') + 1].split('/')], a[a.index('--tiles') + 1]
     m, n = built(matrix='1 2 2 2 1/1 2 1 1 2'); assert n == '1' and len(m) == 12 and all(len(r) == 15 for r in m) and m[2] == m[0] and m[0][5:10] == list('12221'), (len(m), m[0], n)
-    m, n = built(matrix='1 2/2 1', tiles=3); assert n == '3' and m == [['1', '2'], ['2', '1']]
+    m, n = built(matrix='1 2/2 1', tiles=3); assert n == '1' and m == [['1', '2']*3, ['2', '1']*3]*3          # typed repeats too become one matrix
+    m, n = built(matrix='1', tiles=12); assert n == '1' and len(m) == 12 == len(m[0])          # was built, then refused by Simulate (at most 8 tiles), without a clearance check
+    for b in (dict(matrix='1 2', cpi=100), dict(matrix='1 2', cpi=3), dict(matrix=' '.join(['1']*61)), dict(matrix='1 2', cpi=0)):          # refused before the build, in plain words
+        M.BUILD.update(proc=None, done=None); r = c.post('/api/build', json=dict(dict(name='x', cpi=22, wpi=16), **b)); assert r.status_code == 422 and isinstance(r.json()['detail'], str), (b, r.text)
     m, n = built(matrix='/'.join(['1 2 ' * 7] * 13)); assert len(m) == 13 and len(m[0]) == 14 and n == '1'          # already large enough: unchanged
 print('ALL OK')

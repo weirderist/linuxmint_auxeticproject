@@ -220,7 +220,7 @@ pb-garter-12-wale-m4,DEAD,REFUSED at step 0: jaws overlap (inner gauge -3.530 mm
 t-garter-12-bw-m4,RUNNING,garter fold with bound edges and flat wale ends for the wale pull (pushed S10b 22 Dec 12:31 auxetic-yarn-1222123037-k)
 t-garter-12-bw-m4,KEEP,BOUND EDGES + flat wale ends: garter fold SETTLED; Munden only (course +18.7 %); unravel 0.03; A/L2 0.0427; start of the garter wale pull
 pb-garter-12-wale-bw-m4,RUNNING,garter wale pull from the flat-end fold (pushed S10b 22 Dec 12:48 auxetic-yarn-1222124814-k)
-pb-jersey-12-wale-m4,KEEP,BOUND EDGES: jersey wale pull to the tear: 100 % looped; edge yarns 0 N; first break 58.1 N = 30.5 N/cm (m3 57.9) MIXED: 1 of 2 first cuts at the jaw (lower bound) with a snag warning; fitted nu pre 0.416 vs Singal 0.412 IN; but m3 0.612 (check 5 FAILS); curve RMS vs Singal 0.780 (m3 0.427) OUT; only 19 of 41 steps balanced: the nu match is NOT reliable
+pb-jersey-12-wale-m4,KEEP,BOUND EDGES: jersey wale pull to the tear: 100 % looped; edge yarns 0 N; first break 54.6 N = 28.7 N/cm (clamp force corrected; logged 58.1) MIXED: 1 of 2 first cuts at the jaw (lower bound) with a snag warning; fitted nu pre 0.416 vs Singal 0.412 IN; but m3 0.612 (check 5 FAILS); curve RMS vs Singal 0.780 (m3 0.427) OUT; every step balanced after the force correction; weak evidence: the piece stays rolled
 bx-garter-12-m4-probe,RUNNING,probe check: garter biaxial to 4 % drive with a solved h = 0 base and --biax-probe-diag (pushed S10b 22 Dec 12:59 auxetic-yarn-1222125929-k)
 t-anas-24-w-m4,READY,Anas transposed 24 with --edges bound --tpi 18 --ne 36.91; push only after the rib course pull passes (m3 needed 12.6 h: expect one continuation)
 t-anas-24-o-m4,READY,Anas original orientation 24 with --edges bound --tpi 18 --ne 36.91; push only after the rib course pull passes
@@ -238,7 +238,7 @@ t-jersey-12-bc-m5,RUNNING,jersey re-fold with flat course ends: L-BFGS stages + 
 t-seed-12-m4,SUPERSEDED,faulty first guide stage; replaced by t-seed-12-m5 (same area)
 t-seed-12-m5,KEEP,seed re-fold SETTLED (686 rounds); guide complete with at most 1.46 % yarn strain; Munden only (wale +23.1 % and course +21.0 %); unravel 0.03; A/L2 0.0492 = 1.03 x jersey (cotton 0.79 OUT; all yarns 0.72-1.06 inside); energy 0.3 % above m4: that check missed
 pb-garter-12-wale-m4,DEAD,REFUSED at step 0 (jaw overlap); replaced by pb-garter-12-wale-bw-m4
-pb-garter-12-wale-bw-m4,KEEP,BOUND EDGES (yarn strength 13.5): 100 % looped; edge yarns 0 N; first break in the gauge (course 6) 61.3 N = 32.2 N/cm; 48 of 48 steps balanced but 46 of 49 at the round cap; nu pre 0.285 vs Singal 0.177 IN; curve RMS 0.652 OUT; repeat at 13.0
+pb-garter-12-wale-bw-m4,KEEP,BOUND EDGES (yarn strength 13.5): 100 % looped; edge yarns 0 N; first break in the gauge (course 6) 61.8 N = 32.4 N/cm (corrected); 48 of 48 steps balanced but 46 of 49 at the round cap; nu pre 0.285 vs Singal 0.177 IN; curve RMS 0.652 OUT; repeat at 13.0
 pb-rib-12-course-m4,DEAD,CANCELLED S10b 15:25: old fold (faulty guide) and old yarn strength; replaced by pb-rib-12-course-m5
 pb-jersey-12-course-bc-m4,DEAD,CANCELLED S10b 15:25: old fold and old yarn strength; replaced by a pull from t-jersey-12-bc-m5
 t-garter-12-m5,RUNNING,garter re-fold: L-BFGS stages + pn final (pushed S10b 22 Dec 15:19 auxetic-yarn-1222151901-k)
@@ -253,7 +253,7 @@ t-garter-12-m4,SUPERSEDED,faulty first guide stage; replaced by t-garter-12-m5
 t-garter-12-m5,KEEP,garter re-fold SETTLED (2166 rounds); guide complete with at most 0.48 % yarn strain; Munden only (wale +10.8 % and course +33.3 %); unravel 0.15; A/L2 0.0383 = 0.80 x jersey (cotton 0.55 OUT; all yarns 0.55-1.18 inside); energy BELOW m4 in total and per inner stitch: every pre-registered check passed; still cupped 38 / 51 deg
 pb-jersey-12-course-bc-m5,RUNNING,FINAL jersey course pull: bc-m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 16:22 auxetic-yarn-1222162145-k)
 pb-rib-12-wale-m4,SUPERSEDED,old fold and yarn strength 13.5; replaced by pb-rib-12-wale-m5
-pb-rib-12-wale-m5,KEEP,FINAL rib wale pull (m5 fold; 13.0 cN/tex): 100 % looped; edge yarns 0 N; first break 51.5 N = 27.0 N/cm (first cuts reach the far jaw: lower bound); peak 53.8 N = 28.3 N/cm; nu pre 0.363 vs Singal 0.289 IN; curve RMS 0.172; 47 of 50 steps balanced; 14 of 51 at the round cap; phase 2 ill-conditioned
+pb-rib-12-wale-m5,KEEP,FINAL rib wale pull (m5 fold; 13.0 cN/tex): 100 % looped; edge yarns 0 N; first break 52.1 N = 27.3 N/cm (clamp force corrected; first cuts reach the far jaw: lower bound); peak 54.7 N; nu pre 0.363 vs Singal 0.289 IN; curve RMS 0.172; every step balanced; 14 of 51 at the round cap; phase 2 ill-conditioned
 pb-garter-12-course-m5,RUNNING,FINAL garter course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 17:34 auxetic-yarn-1222173352-k)
 t-surprise1-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 23 --tpi 15.3 (12 x 15)
 t-surprise2-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 15 --tpi 15.1 (12 x 12)

@@ -441,6 +441,9 @@ def main():
             print('yarn radius: Neckar free radius %.4f mm (packing %.3f at %.2f TPI%s) = %.3f x Peirce %.4f mm' % (R, mu, tpi, '' if g.tpi else ', placeholder twist multiplier %.2f' % YD.TWIST_MULT, R/R_section, R_section))
         else: neckar = dict(diameter_model='peirce')
     print('W = %.4f  C = %.4f  R = %.4f   (W/R = %.2f, C/R = %.2f)' % (W, C, R, W/R, C/R))
+    if physical and neckar.get('core_over_R'):          # S10b 22 Dec: geometry alone, on the first 12 x 12 stitches (seconds); 0.05 below the stiff core is an UNSOURCED margin
+        gap = rescaled_cells([r[:12] for r in tile_matrix(M0, g.tiles)[:12]], W/R, C/R, g.labels == 'swapped')[0]
+        if gap < neckar['core_over_R'] - 0.05: sys.exit('TOO DENSE: at CPI %g and WPI %g neighbouring yarns would start %.0f %% of a yarn thickness apart; this yarn cannot be pressed below %.0f %%. Use a finer yarn (higher Ne) or fewer wales and courses per inch.' % (g.cpi, g.wpi, 100*gap, 100*neckar['core_over_R']))
     t0 = time.time(); solved, rep = optimise_all(W/R, C/R, cache_dir=g.cache, verbose=True)
     opt_time = time.time()-t0
     print('unit cells ready (%.0f s). Contact distances in units of 2R:' % opt_time)

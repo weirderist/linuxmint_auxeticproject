@@ -125,8 +125,8 @@ def uniaxial(P, ref):
     score = 'No score yet: fewer than 3 cells have a published value.'
     if len(pairs) > 2:
         M, Q = np.array(pairs).T; k = Q.mean(); rms = lambda v: float(np.sqrt(np.mean((v - Q) ** 2))); inn = lambda v: int((np.abs(v - Q) <= band).sum())
-        score = ('Score over the %d cells that have a published value: %d inside the band; RMS difference %.3f; mean difference (model minus paper) %+.3f; correlation coefficient %.2f. For comparison, one constant equal to the mean of the published '
-                 'values (%.3f), which uses no model at all, scores %d inside the band and an RMS difference of %.3f.' % (len(Q), inn(M), rms(M), (M - Q).mean(), np.corrcoef(M, Q)[0, 1], k, inn(k), rms(k)))
+        score = ('Score over the %d cells that have a published value: %d inside the band; RMS difference %.3f; mean difference (model minus paper) %+.3f%s. For comparison, one constant equal to the mean of the published '
+                 'values (%.3f), which uses no model at all, scores %d inside the band and an RMS difference of %.3f.' % (len(Q), inn(M), rms(M), (M - Q).mean(), '; correlation coefficient %.2f' % np.corrcoef(M, Q)[0, 1] if len(Q) >= 8 else '', k, inn(k), rms(k)))
     return (table(['Pattern', 'Pull', 'ν model (preconditioned)', 'ν Singal et al.', 'Verdict (±%.2f)' % band, 'Curve RMS', 'Curve mean, model − paper', 'Points', 'Strain range', 'Strain at the force cap, model / paper', 'Inner gauge at step 0, mm'], nu), score,
             table(['Pattern', 'Pull', 'Knee, grip strain', 'Knee, N', 'Phase 1 ν, model', 'Phase 1 ν, Singal et al.', 'Phase 2 ν (status)', 'Phase 1 / 2 ν without the edge stitches', 'Overall ν from step 0', 'Height over the flat build, step 0 / last step before the break'], phase))
 
