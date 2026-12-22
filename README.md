@@ -50,15 +50,16 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 | Liu et al. 2010, C12-W12 | Miura zigzag, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6), courses only |
 | Hu et al. 2011 | face / reverse rectangles | nu down to about -0.13 near 120 % |
 
-## Status (22 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
+## Status (23 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
 - **Relaxed pieces**: jersey, garter, rib and seed (12 x 12, Ne 10, 22 x 16 per inch) come to rest and keep their loops. Stitch area over jersey:
   rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
-- **Pulls to the first yarn break**: all eight finished, two of them provisional (jersey and garter along the wales). Fitted Poisson's ratio within 0.15 of
-  Singal in five of the eight; too high for rib along the courses (0.47 against 0.21) and for both seed pulls (courses 0.76 against 0.44, wales 0.56
-  against 0.17). The model is not better than one constant value for all fabrics (RMS difference 0.21 against 0.14). The whole curves agree less well
+- **Pulls to the first yarn break**: all eight finished. Fitted Poisson's ratio within 0.15 of Singal in four of the eight (jersey both ways, garter along
+  the courses, rib along the wales); too high for rib along the courses (0.47 against 0.21), garter along the wales (0.41 against 0.18) and both seed
+  pulls (courses 0.76 against 0.44, wales 0.56 against 0.17). The model is worse than one constant value for all fabrics (RMS difference 0.23 against 0.14). The whole curves agree less well
   than the fitted slopes, worst for jersey.
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
-  as along the courses; the model gives 1.34.
+  as along the courses; the model gives 1.34. The forces of garter, seed and rib along the wales are not settled numerically and are probably too high;
+  the three pulls are being repeated with three times as many solver rounds.
 - **Auxetic patterns** (Anas and Liu zigzags) relaxed; their pulls with the final model have not been made. An auxetic result is therefore not shown yet.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
   them is too dense for its yarn and has therefore failed the test. Their pulls are running.
