@@ -482,7 +482,7 @@ def _tests_view(d):
             uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=_source_note(pd), nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"),
-                           two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap")})          # S10: stretch_report two_phase (A37 flag)
+                           two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_phase2_work_centre", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap")})          # S10: stretch_report two_phase (A37 flag)
         except Exception: continue
     bx = None          # Biaxial Test: NPR x = pnu_xy (load along x = the courses, sigma_y = 0), NPR y = pnu_yx (load along y = the wales), NPR area = pnu_area (stretch_test.probe_constants)
     try:

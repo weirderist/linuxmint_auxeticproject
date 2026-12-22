@@ -448,9 +448,12 @@ def main():
         def probe():          # K S8 20 Dec: NPR from FORCES. Per axis: move that pair of sides out by +-hp (central difference), the other pair held but free to slide along the axis (roller clips); relax; the state is restored after
             if g.biax_probe <= 0: return {}
             Qs = getP(); keep = {a_: copy.deepcopy(getattr(sim, a_, None)) for a_ in ('fric_anchor', 'bf_anchor', 'kb0')}; hp = g.biax_probe*Lh; Lc = [float(abs(Qs[sd == 3, 0].mean() - Qs[sd == 2, 0].mean())), float(abs(Qs[sd == 1, 1].mean() - Qs[sd == 0, 1].mean()))]; D = [[0.0, 0.0], [0.0, 0.0]]          # friction anchors persist across solves: a probe must leave no history
-            F0n = fnorm(); asym = {}          # GHOST H 21 Dec (AUDIT A38): side forces at the base state (an evaluation, no solve) -> forward / backward asymmetry per probe
+            asym = {}          # GHOST H 21 Dec (AUDIT A38): forward / backward asymmetry per probe
             try:
                 for a_, (mv, hd) in enumerate((((sd == 2) | (sd == 3), (sd == 0) | (sd == 1)), ((sd == 0) | (sd == 1), (sd == 2) | (sd == 3)))):
+                    # S10b 22 Dec: the base force F0n is SOLVED at h = 0 under this probe's own clip condition (held sides free to slide): an evaluation of the step's state left the relaxation common to +h and -h in F0n and read as asymmetry ~1. The history is restored: the probe values do not change
+                    h0_ = {a2_: copy.deepcopy(getattr(sim, a2_, None)) for a2_ in keep}; fm = np.zeros((len(cm), 3), bool); fm[cm, :] = True; fm[hd, a_] = False; setP(Qs); solve(fx=fm.ravel()); F0n = fnorm()
+                    for a2_, v2_ in h0_.items(): setattr(sim, a2_, v2_)
                     Fs = []
                     for sg_ in (1.0, -1.0):
                         if getattr(g, 'biax_probe_reset', False):          # GHOST G: every probe solve starts from the base state's friction anchors / kb0 (no +h -> -h -> y history; REPORT_NOTES S8 09:20 'no history')

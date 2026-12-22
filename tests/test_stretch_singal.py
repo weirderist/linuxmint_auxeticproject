@@ -30,4 +30,12 @@ from stretch_report import until_cap, tester_gauge
 check('fit window ends at the first step past the cap', until_cap(np.array([0, 5, 12, 9, 10, 20.0]), 11.6, 0, 6) == 2 and until_cap(np.array([0, 5.0]), 11.6, 0, 2) == 2 and until_cap(np.array([0, 50.0]), None, 0, 2) == 2)
 check('tester gauge: flat piece = its inner edges, curled piece not collapsed, older record unchanged', abs(tester_gauge(dict(gauge_jaws_mm=12.0, gauge_inner_mm=10.0, grip_rows=2.0, pitch_long=1.0))[0] - 10.0) < 1e-12
       and abs(tester_gauge(dict(gauge_jaws_mm=8.79, gauge_inner_mm=0.23, grip_rows=2.0, pitch_long=1.1545))[0] - 6.481) < 1e-9 and tester_gauge(dict(gauge_jaws_mm=9.0, gauge_inner_mm=8.0))[0] == 8.0)
+# S10b 22 Dec: centre-line width of a wale pull = the 2nd wale in from EACH side: the points on the far edge are not a column of their own, so a flaring outermost wale does not count
+import tempfile
+from stretch_report import centre_line_widths
+with tempfile.TemporaryDirectory() as d:
+    X, Y = (v.ravel() for v in np.meshgrid(np.linspace(0, 6, 61), np.linspace(0, 6, 61))); Z0 = 0*X; sv_ = lambda n, *c: np.savetxt(os.path.join(d, n), np.c_[tuple(c)], delimiter=',', header='h', comments='')
+    sv_('material_coords.csv', Z0, X, Y, Z0); sv_('axis_grip0.000.csv', Z0, X, Y, Z0); sv_('axis_grip0.100.csv', Z0, np.where(X > 5, X + 3, X), Y, Z0)
+    w_, e_ = centre_line_widths(d, [os.path.join(d, 'axis_grip0.000.csv'), os.path.join(d, 'axis_grip0.100.csv')], 1, 0, 1.0)
+check('centre-line width ignores the outermost wale on the far side (%s %s)' % (w_, e_), w_ is not None and abs(w_[0.1] - w_[0.0]) < 1e-9 and 2.5 < w_[0.0] < 3.5)
 print('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad)); sys.exit(1 if bad else 0)

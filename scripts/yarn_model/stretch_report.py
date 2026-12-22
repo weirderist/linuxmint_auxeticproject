@@ -236,7 +236,7 @@ def centre_line_widths(f, files, ax, tr, pitch):
         Pb = np.loadtxt(mc, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mc) else material_coords(A0, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1))
         a, b = np.nanmin(Pb[:, ax]), np.nanmax(Pb[:, ax]); mid = (Pb[:, ax] >= a + (b - a)/3) & (Pb[:, ax] <= a + 2*(b - a)/3)
         if ax == 0: line = np.searchsorted(np.unique(A0[:, 0]), A0[:, 0])          # course pull: lines = courses
-        else: line = np.floor((Pb[:, tr] - np.nanmin(Pb[:, tr]))/pitch).astype(int)          # wale pull: lines = wale columns
+        else: d_ = Pb[:, tr] - np.nanmin(Pb[:, tr]); line = np.minimum(np.floor(d_/pitch + 1e-9).astype(int), max(int(round(float(np.nanmax(d_))/pitch)), 1) - 1)          # wale pull: lines = wale columns (S10b: the points ON the far edge belong to the last column; as a column of their own they made the outermost stitches the 'second line in')
         n = int(line.max()); lo_, hi_ = mid & (line == 1), mid & (line == n - 1)
         if n < 3 or lo_.sum() < 2 or hi_.sum() < 2: return None, 'fewer than 4 stitch lines across'
         out = {}
@@ -552,7 +552,7 @@ def main():
         notes.append('vs %s (singal protocol, preconditioned strains): RMS nu difference %.3f, mean model - paper %+.3f, over %d points (strain %.2f-%.2f)' % (nm, sc['rms'], sc['bias'], sc['points'], *sc['strain_range']))
     # S9 21 Dec (K): TWO-PHASE split of this uniaxial pull (uniaxial_two_phase: UNFOLDING then AFTER UNFOLDING, boundary = the energy crossover of Ding et al. 2023, stretching
     # energy recomputed per step from the saved axis points). Work-weighted nu of each phase and overall; Singal score again with the strains re-zeroed at the boundary.
-    summ['two_phase'] = None; summ['singal_curve_after_unfolding'] = {}
+    summ['two_phase'] = None; summ['singal_curve_after_unfolding'] = {}; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])
     try:
         Lg = rec.get('gauge_jaws_mm') or rec.get('gauge_mm'); Ftt = F - F0
         if b1 < 4 or not Lg or not np.isfinite(Ftt[:b1]).all(): raise ValueError('fewer than 4 steps before the first break, or no gauge / force')
@@ -566,6 +566,10 @@ def main():
                        nu_phase1_work=u['nu_phase1_work'], nu_phase1_secant_at_boundary=u['nu_phase1_secant'], nu_phase2_work=u['nu_phase2_work'], nu_phase2_fit=fit2[0] if fit2 else None,
                        nu_phase2_fit_points=fit2[1] if fit2 else 0, nu_phase2_fit_strain_range=list(fit2[2]) if fit2 else None, force_cap_N=Fcap)
             tpd.update({k_: u.get(k_) for k_ in ('phase2_points', 'phase2_points_under_cap', 'phase2_eps_long_span', 'phase2_ill_conditioned', 'knee_s_mm_capped', 'knee_eps_grip_tester_capped')})          # GHOST H (A37)
+        wc_ = np.array([(cw or {}).get(round(float(e_), 3), np.nan) for e_ in eg_all[:b1]], float)          # S10b 22 Dec: the waist width counts the outermost stitches, which come loose at a cut side and flare out near the break (pb-rib-12-wale-m4: waist phase 2 -0.43 while every inner wale moved in); same split on the centre-line width
+        uc = uniaxial_two_phase(eg_all[:b1]*Lg, Ftt[:b1], S_, egg[:b1], wc_/wc_[0] - 1.0, Fcap) if np.isfinite(wc_).all() and wc_[0] > 0 else {}
+        tpd.update(nu_phase1_work_centre=uc.get('nu_phase1_work'), nu_phase2_work_centre=uc.get('nu_phase2_work'), nu_overall_work_centre=uc.get('nu_overall_work'))
+        if uc.get('phase2_ill_conditioned'): tpd['phase2_ill_conditioned'] = True          # the same screen (A37: span < 0.02 or |nu| > 1) on the centre-line width: a phase-2 value that depends on the width used is not a result
         try:          # GHOST H 21 Dec (AUDIT A36): a GEOMETRIC curl marker beside the energy crossover: the height range of the tape region (2nd-98th percentile of z of
             # MID) per step over the same region's height range in the FLAT build (material_coords.csv / fab_axis.csv). The crossover marks bending -> stretching (yarn
             # jamming, just before the break in every judged cell); this ratio says how much curl / fold is still there. CURL_OUT = 1.25 is an UNSOURCED threshold.
@@ -585,6 +589,7 @@ def main():
                 tpd['boundary_grip_strain'], tpd['boundary_grip_strain_tester'], tpd['force_at_boundary_N'], fm_(tpd['nu_phase1_work']), fm_(tpd['nu_phase1_secant_at_boundary']), fm_(tpd['nu_phase2_work']), fm_(tpd['nu_phase2_fit']),
                 tpd['work_phase1_J'], 100*tpd['work_share_phase1'], (tpd['work_phase1_J'] + tpd['work_phase2_J']))
              if kb_ is not None else 'no boundary (still unfolding at the first break; the force knee is only an estimate)'), fm_(tpd['nu_overall_work_from_step0']), fm_(tpd['nu_work_to_break_preconditioned'])))
+        notes.append('two-phase work-nu on the CENTRE-LINE width (without the outermost stitches, which can flare at a cut side): phase 1 %s, phase 2 %s, overall %s' % tuple(fm_(tpd[k_]) for k_ in ('nu_phase1_work_centre', 'nu_phase2_work_centre', 'nu_overall_work_centre')))
         if not tpd['no_turns']: notes.append('two-phase: this pull has selvedge turn yarns / ties: their stretching energy is NOT in the axis files, so the recomputed stretching energy is the courses only')
         with open(os.path.join(f, 'two_phase_uniaxial.csv'), 'w', newline='') as fh:
             fh.write('eps_grip,force_tared_N,e_stretch_Nmm,work_ext_Nmm,stretch_share,phase,eps_long_from0,eps_trans_from0,eps_long_after,eps_trans_after' + chr(10)); nan_ = float('nan')
@@ -616,7 +621,7 @@ def main():
     except Exception as e: notes.append('looped share not computed: %s: %s' % (type(e).__name__, e))
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
-    cl = None; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])
+    cl = None
     if cw:
         wc = np.array([cw.get(round(float(e_), 3), np.nan) for e_ in eg_all], float); Ft = F - F0; thr = FIRST_LOAD_FRAC*(Fcap if Fcap else SINGAL_F_CAP_N)
         i0 = next((i for i in range(min(b1, len(wc))) if np.isfinite(Ft[i]) and Ft[i] > thr and np.isfinite(wc[i]) and wc[i] > 0), None)

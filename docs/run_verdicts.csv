@@ -220,3 +220,5 @@ pb-garter-12-wale-m4,DEAD,REFUSED at step 0: jaws overlap (inner gauge -3.530 mm
 t-garter-12-bw-m4,RUNNING,garter fold with bound edges and flat wale ends for the wale pull (pushed S10b 22 Dec 12:31 auxetic-yarn-1222123037-k)
 t-garter-12-bw-m4,KEEP,BOUND EDGES + flat wale ends: garter fold SETTLED; Munden only (course +18.7 %); unravel 0.03; A/L2 0.0427; start of the garter wale pull
 pb-garter-12-wale-bw-m4,RUNNING,garter wale pull from the flat-end fold (pushed S10b 22 Dec 12:48 auxetic-yarn-1222124814-k)
+pb-jersey-12-wale-m4,KEEP,BOUND EDGES: jersey wale pull to the tear: 100 % looped; edge yarns 0 N; first break in the gauge 58.1 N = 30.5 N/cm (m3 57.9) with a snag warning; nu pre 0.416 (m3 0.612: check 5 FAILS); curve RMS vs Singal 0.780 (m3 0.427) OUT; only 19 of 41 steps balanced: nu NOT reliable
+bx-garter-12-m4-probe,RUNNING,probe check: garter biaxial to 4 % drive with a solved h = 0 base and --biax-probe-diag (pushed S10b 22 Dec 12:59 auxetic-yarn-1222125929-k)
