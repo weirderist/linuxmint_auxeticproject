@@ -263,3 +263,10 @@ t-surprise5-m5,READY,SURPRISE TEST fold: push --shellfold with the production ar
 t-surprise6-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 14 --tpi 13.5 (12 x 12)
 t-surprise7-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 11 --tpi 11.9 (12 x 12)
 t-surprise8-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 24 --tpi 16.2 (12 x 12)
+pb-jersey-12-wale-m5,READY,PACK 3: FINAL jersey wale pull (13.0 cN/tex; correct clamp force; --tear-frac 0.5)
+pb-garter-12-wale-bw-m5,READY,PACK 3: FINAL garter wale pull from the flat-end fold (13.0 cN/tex); 100-round arm of the A/B
+pb-garter-12-wale-bw-m5-r40,READY,PACK 3: 40-round arm of the A/B (--rounds 40 --level-rounds 100 --stop-at-break); not a production result
+t-random-12-m4,READY,PACK 3: random fold; --solver lbfgs --final-solver pn --edges bound
+t-anas-24-w-m4,READY,PACK 4 (tonight): Anas transposed; --tpi 18; --pn-lazy 8
+t-anas-24-o-m4,READY,PACK 4 (tonight): Anas original orientation; --tpi 18; --pn-lazy 8
+t-liu-24-m4,READY,PACK 4 (tonight): Liu; --pn-lazy 8
