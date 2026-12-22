@@ -30,7 +30,7 @@ def setup(app, campaign_api, any_running):
 
 def _pc(): return _api._load("platform_compat", SCRIPTS / "campaigns" / "platform_compat.py")
 def _rj(p, d=None):
-    try: return json.loads(Path(p).read_text(encoding="utf8"))
+    try: return json.loads(Path(p).read_text(encoding="utf8"), parse_constant=lambda c: None)          # NaN of a diverged run -> null: the JSON response refused it (500)
     except (OSError, ValueError): return d
 
 

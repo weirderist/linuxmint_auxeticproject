@@ -4,11 +4,11 @@
 <link rel="stylesheet" href="/theme.css"></head><body class="sim">
 <header class="topbar"><h1>Simulator</h1><a href="/">Home</a><a href="/shell">Shell runs</a><span class="grow"></span><span id="fps"></span><span id="vinfo"></span><span id="vcount" style="margin:0 .6em;opacity:.85"></span><span id="srv" class="srv off">connecting</span><span id="sys"></span>
 <span class="seg"><button id="bBase" class="on">Baseline</button><button id="bRelax" disabled>Relaxed</button></span>
-<span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="no colour">No colour</button><button id="bColLoop" title="loop length migration: rest length of each loop against its own as-built value where the run saved it (relaxed_l0.csv), otherwise geometric arc length / as-built mean (does not show migration)">Loop length</button><button id="bColStrain" title="fabric strain map: area change of each stitch against the build, from the stitch centres (the baseline is the build, so 0)">Strain</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
+<span class="seg"><button id="bTube" class="on">Tube</button><button id="bAxis">Axis</button></span><span class="seg" id="colSeg"><button id="bColNone" class="on" title="no colour">No colour</button><button id="bColLoop" title="yarn length change per loop: yarn that slid through the crossings into (orange) or out of (blue) each loop, against the build (the baseline is the build, so 0). Dark grey: a loop at a yarn end whose crossings were lost">Loop length</button><button id="bColStrain" title="fabric strain map: area change of each stitch against the build, from the stitch centres (the baseline is the build, so 0)">Strain</button><button id="bColAxial" title="axial strain of the yarn itself: segment length / rest length - 1 (relaxed fabric only)">Yarn strain</button></span><span id="runNote" hidden></span><button id="bNew" title="New fabric: photo or typed pattern, then build">+ New</button>
 <label class="runon" title="Where Simulate and the Uniaxial Test run. This PC: not for production (K runs simulations on Kaggle only; S6 2026-12-17). Kaggle CPU (default): a Kaggle CPU session, projected Newton (pn), up to 11.5 h each, continued automatically). Kaggle GPU: FIRE, limited weekly GPU quota. Kaggle needs the token on this PC.">Run on <select id="fWhere"><option value="thinkpad">This PC (CPU)</option><option value="kaggle_cpu" selected>Kaggle CPU</option><option value="kaggle_gpu">Kaggle GPU</option></select></label> <button id="bGraphs" title="swap the 3-D view for the stretch-test graphs and the table of every calculated value (again to return)">Strain graphs</button> <button id="bReset">Reset view</button> <button id="bFull" title="3D view full screen (Esc or again to return)">&#x26F6; Full screen</button></header>
-<main><div id="list"></div><div id="right"><div id="view"><div id="legend" class="legend" hidden></div>
+<main><div id="list"></div><div id="right"><div id="view" style="min-height:46vh"><div id="legend" class="legend" hidden></div>
 </div>
-<div id="gview" hidden><div class="btnrow"><span class="seg" id="gPulls"></span><span class="grow"></span><button id="gCsv" title="the rows of the table below as a CSV file">Download CSV</button></div><div id="gsum" class="note"></div><div id="gcharts" class="charts"></div><div id="gtab" class="tw"></div><div id="gtip" hidden></div><div id="biaxBox" hidden><div id="biaxNote" class="note"></div><div class="tw" id="biaxTab"></div><div class="charts"><div class="chart" id="biaxChart"></div></div><div class="note" id="biaxLeg"></div></div><details id="mainStretch" hidden><summary>Report images: graphs and strain maps (stretch_report.py)</summary><div id="mainStretchBody" class="note"></div></details></div>
+<div id="gview" hidden><div class="btnrow"><span class="seg" id="gPulls"></span><span class="grow"></span><button id="gCsv" title="the rows of the table below as a CSV file">Download CSV</button></div><div id="gsum" class="note"></div><div id="gcharts" class="charts"></div><div id="gtab" class="tw"></div><div id="gtip" hidden></div><div id="biaxBox" hidden><div id="biaxNote" class="note"></div><div class="tw" id="biaxTab"></div><div class="charts"><div class="chart" id="biaxChart"></div><div class="chart" id="biaxStrain"></div></div><div class="note" id="biaxLeg"></div></div><details id="mainStretch" hidden><summary>Report images: graphs and strain maps (stretch_report.py)</summary><div id="mainStretchBody" class="note"></div></details></div>
 <div id="tools">
 <details id="simBox" open><summary>Simulate</summary>
  <p class="note">Simulate: a shell run of this model's pattern (the fold guide), then the yarn fold of the finite cut piece into this model (many hours for a large model). The pulls are the <b>Uniaxial Test</b> button below. Both run where <b>Run on</b> (top bar) says. Yarn twist and count are set when the model is built.</p>
@@ -177,7 +177,7 @@ function fit(obj, cam = camera, ctl = controls) {
   cam.near = dist / 100; cam.far = dist * 100; cam.updateProjectionMatrix(); ctl.update(); invalidate();
 }
 
-let results = [], sig = '', current = null, shown = null, mode = 'tube', variant = 'baseline', known = null, CFG = null, st = null;
+let results = [], sig = '', current = null, shown = null, shownOf = '', mode = 'tube', variant = 'baseline', known = null, CFG = null, st = null;
 const recOf = id => results.find(r => r.id === id);
 
 const stamp = (rec, v = variant) => v === 'relaxed' ? ((rec && rec.sim && rec.sim.relaxed_at) || 0) : 0;
@@ -258,12 +258,13 @@ function entry(id, v = variant, m = mode) {
   return e;
 }
 
-const BADGE = { loaded: 'running', armed: 'running', released: 'running', relaxing: 'running', settled: 'settled', failed: 'not settled', cancelled: 'cancelled', interrupted: 'interrupted', fold: 'command-line fold' };   // the first three exist only while a job is starting (tile / shell stages)
+const BADGE = { loaded: 'running', armed: 'running', released: 'running', relaxing: 'running', settled: 'settled', failed: 'not settled', cancelled: 'cancelled', interrupted: 'interrupted', fold: 'not finished' };   // the first three exist only while a job is starting (tile / shell stages)
 const STAGE = { tile: 'computing the yarn tile (shell curvature)', shell: 'folding the shell model', prepare: 'preparing the loops', ramp: 'growing the stress-free state (growth stages)', fold: 'searching for a fold (bending trials)', relax: 'relaxing' };
-const FINAL = { fold: 'shell fold from the command line: running, or stopped before the end', none: 'not simulated', settled: 'settled', failed: 'finished without settling (iteration limit)', cancelled: 'cancelled', interrupted: 'interrupted (the job stopped without finishing; Resume if a checkpoint exists)' };
+const FINAL = { fold: 'fold started outside this page (Kaggle or command line): still running, or stopped before the end', none: 'not simulated', settled: 'settled', failed: 'finished without settling (iteration limit)', cancelled: 'cancelled', interrupted: 'interrupted (the job stopped without finishing; Resume if a checkpoint exists)' };
 function stateLabel(s) {
   if (!s) return '';
   if (s.running) {                                   // a live job: say what it is doing, whatever internal state the solver is in (loaded / armed / released / relaxing)
+    if (s.pull) return (s.pull === 'biaxial' ? 'Biaxial' : 'Uniaxial') + ' Test running (' + s.pull.replace(',', ' and ') + ')';
     let t = (s.stage && STAGE[s.stage]) || (s.state === 'relaxing' ? 'relaxing' : 'starting (compiling the solver)\u2026');
     if (s.stage === 'ramp') { const m = [...(s.log || '').matchAll(/ramp (\d+)\/(\d+)/g)].pop(); if (m) t += ' ' + m[1] + '/' + m[2]; }
     return t;
@@ -287,6 +288,8 @@ function renderShells(el) {
     d.append(a, sm); d.onclick = () => { location.href = '/shellview?sim=' + encodeURIComponent(r.id); }; el.append(d);
   }
 }
+const idT = id => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id || ''); return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6]) : 0; }, when = r => Date.parse(r.created || '') || idT(r.created) || idT(r.id) || 0;
+const finished = r => !!(r.sim && r.sim.has_relaxed && r.physics && r.physics.current && (r.tests || []).length);          // a relaxed fabric with saved pull tests, made with today's production yarn values
 let listSort = (() => { try { return localStorage.getItem('listSort') || 'new'; } catch (e) { return 'new'; } })();
 function renderList() {
   const el = $('#list'); el.textContent = '';
@@ -296,14 +299,17 @@ function renderList() {
   [['new', 'newest first'], ['old', 'oldest first'], ['az', 'name A–Z'], ['za', 'name Z–A']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
   sel.value = listSort; sel.onchange = () => { listSort = sel.value; try { localStorage.setItem('listSort', listSort); } catch (e) {} renderList(); };
   lab.append(sel); bar.append(lab, ' ' + results.length + ' models'); el.append(bar);
-  const idT = id => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id || ''); return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6]) : 0; }, when = r => Date.parse(r.created || '') || idT(r.created) || idT(r.id) || 0, nm = r => (r.name || r.id || '').toLowerCase();
+  const nm = r => (r.name || r.id || '').toLowerCase();
   const order = [...results].sort(listSort === 'az' ? (a, b) => nm(a).localeCompare(nm(b)) : listSort === 'za' ? (a, b) => nm(b).localeCompare(nm(a)) : listSort === 'old' ? (a, b) => when(a) - when(b) || a.id.localeCompare(b.id) : (a, b) => when(b) - when(a) || b.id.localeCompare(a.id));
-  for (const r of order) {
+  const done = order.filter(finished), head = t => { const h = document.createElement('div'); h.className = 'item head'; h.textContent = t; el.append(h); };          // S10 22 Dec: the finished fabrics first, or a judge has to find them among 300 models
+  if (done.length) head('Finished fabrics');
+  for (const r of done.length ? [...done, null, ...order.filter(r => !finished(r))] : order) {
+    if (!r) { head('Other models'); continue; }
     const d = document.createElement('div'); d.className = 'item' + (r.id === current ? ' sel' : ''); d.dataset.id = r.id;
     const a = document.createElement('div');
     const x = document.createElement('span'); x.className = 'del'; x.textContent = '\u{1F5D1}'; x.title = 'Delete this result'; x.onclick = ev => { ev.stopPropagation(); delResult(r); };
     if (RUNID) a.append(r.name || fmt(r)); else a.append(x, r.name || fmt(r));
-    if (r.sim && r.sim.state) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = BADGE[r.sim.state] || r.sim.state; a.append(b); }
+    if (r.sim && r.sim.state) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = r.sim.state === 'failed' && r.sim.failures.length ? 'failed a check' : BADGE[r.sim.state] || r.sim.state; b.title = r.sim.failures ? r.sim.failures.join('; ') || r.sim.note : ''; a.append(b); }
     const s = document.createElement('small'); s.textContent = r.id + ' | ' + (r.matrix_text ? r.matrix_text + ' | ' : '') + fmt(r); d.title = r.id;
     d.append(a, s); d.onclick = () => show(r.id, true); el.append(d);
   }
@@ -316,40 +322,47 @@ async function delResult(r) {
   if (current === r.id) current = null;
   await poll(); toast('Deleted ' + r.id + '.');
 }
+const notEnd = (done, brk) => done ? '' : brk != null ? ' (stopped after the first yarn break, before the tear)' : ' (not finished: no yarn break yet)';
 function infoText() {
   const rec = recOf(current); if (!rec) return current || '';
-  let t = rec.info && rec.info.length ? rec.info.join('\n') : (rec.id + '\n' + JSON.stringify(rec.settings) + '\n\n' + rec.report);
+  const il = rec.info || [], top = x => /^(Name: |Id: |Fabric: |Ne |Run )/.test(x), build = il.some(top) ? il.filter(x => !top(x)) : [];          // S10 22 Dec: what the fabric is, the test results, the simulation; the notes of the as-built start mesh go to the end
+  const intro = il.length ? il.filter(x => !build.includes(x)).join('\n') : (rec.id + '\n' + JSON.stringify(rec.settings) + '\n\n' + rec.report);
+  let t = '';
   if (st && ((st.state && st.state !== 'none') || st.running)) {
-    t += '\n\n--- simulation ---\nstate: ' + stateLabel(st);
+    t += '\n\n--- simulation ---\nstate: ' + stateLabel(st) + (st.note ? '\nspacing note: ' + st.note : '');
+    if (st.physics) t += '\nyarn values used: E ' + st.physics.E.toFixed(0) + ' MPa, friction ' + st.physics.mu + ', yarn set ' + st.physics.ref_scale + (st.physics.ref_scale ? '' : ' (rest yarn straight)') + (st.physics.current ? ' = the current production values' : ' - NOT the current production values' + (CFG ? ' (E ' + CFG.yarn_E_MPa.toFixed(0) + ' MPa, friction ' + CFG.mu + ', yarn set 0)' : ''));
     if (st.last && st.last.E != null && st.last.max_dl0 != null) t += '\niteration ' + st.iter + '/' + (st.outer || '?') + ', energy ' + (+st.last.E).toPrecision(6) + ', largest rest-length change ' + (+st.last.max_dl0).toExponential(2);
     if (st.summary) try {          // a failed run can store null (NaN) energies: show a note instead of breaking the page (2026-11-26)
       const a = st.summary.start, b = st.summary.end;
       t += '\nenergy start ' + a.total.toPrecision(5) + ' (stretch ' + a.stretch.toPrecision(3) + ', bend ' + a.bend.toPrecision(3) + ', contact ' + a.contact.toPrecision(3) + ')';
       t += '\nenergy end   ' + b.total.toPrecision(5) + ' (stretch ' + b.stretch.toPrecision(3) + ', bend ' + b.bend.toPrecision(3) + ', contact ' + b.contact.toPrecision(3) + ')';
-      t += '\nmin axis distance ' + (100 * st.summary.min_dist_over_2R_start).toFixed(1) + '% -> ' + (100 * st.summary.min_dist_over_2R_end).toFixed(1) + '% of 2R';
+      if (st.summary.min_dist_over_2R_start != null && st.summary.min_dist_over_2R_end != null) t += '\nmin axis distance ' + (100 * st.summary.min_dist_over_2R_start).toFixed(1) + '% -> ' + (100 * st.summary.min_dist_over_2R_end).toFixed(1) + '% of 2R';
       if (st.summary.shell) t += '\nshell hold ' + st.summary.shell.w + ' x EA/R: cell means end ' + st.summary.shell.rms_dev_over_R.toFixed(2) + ' (rms) and ' + st.summary.shell.max_dev_over_R.toFixed(2) + ' (max) yarn radii from the shell shape';
       if (st.summary.dims) t += '\nrelaxed size against the built size: x ' + (100 * st.summary.dims.shrink_x).toFixed(1) + '%, y ' + (100 * st.summary.dims.shrink_y).toFixed(1) + '% (folding also shrinks these); thickness ' + st.summary.dims.z_range_over_R_start.toFixed(2) + ' R -> ' + st.summary.dims.z_range_over_R_end.toFixed(2) + ' R' + (st.summary.dims.rest_length_per_stitch != null ? '; rest length per stitch ' + st.summary.dims.rest_length_per_stitch.toPrecision(5) : '');
       if (st.state === 'settled' && st.summary.settled_by && st.summary.settled_by.startsWith('stalled')) t += '\nstopped early: ' + st.summary.settled_by;
-      if (st.state === 'failed') t += '\nthe iteration limit was reached before the energy and rest lengths settled; the relaxed shape is the last iterate';
+      if (st.state === 'failed' && !(st.failures || []).length) t += '\nthe iteration limit was reached before the energy and rest lengths settled; the relaxed shape is the last iterate';
     } catch (e) { t += '\n(the end summary holds missing or non-finite values: ' + e.message + ')'; }
   }
+  const simText = t; t = intro;
   if (st && st.tests) try {          // the two tests of the fold, saved results (K S8 19 Dec): shown for a settled result too, no click needed
     const T = st.tests, U = T.uniaxial || {}, folded = !!(rec.sim && rec.sim.has_relaxed), dirs = ['wale', 'course'].filter(k => U[k]);
-    const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f2 = fx(2), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
+    const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
     if (dirs.length) {
-      t += '\n\n--- Uniaxial Test --- (pull to the first yarn break; Singal et al. 2024 protocol)';
-      for (const k of dirs) { const u = U[k]; t += '\n' + k + ' pull' + (u.finished ? '' : ' (not finished)') + ': Poisson\'s ratio ' + f3(u.nu_singal_pre) + ' (Singal protocol, preconditioned start), ' + f3(u.nu_singal) + ' (from the rolled start), ' + f3(u.nu_centre) + ' (centre line); first break ' + f1(u.first_break_N) + ' N = ' + f1(u.first_break_N_per_cm) + ' N/cm at grip strain ' + f2(u.grip_strain_at_break) + '; peak ' + f1(u.peak_N) + ' N = ' + f1(u.peak_N_per_cm) + ' N/cm';
+      t += '\n\n--- Uniaxial Test --- (pull to the first yarn break; Singal et al. 2024 protocol; a negative Poisson\'s ratio is auxetic)';
+      for (const k of dirs) { const u = U[k]; t += '\n' + k + ' pull' + notEnd(u.finished, u.first_break_N) + ': FORCE AT BREAK (first yarn) ' + f1(u.first_break_N) + ' N = ' + f1(u.first_break_N_per_cm) + ' N per cm of fabric width, at grip strain ' + pct(u.grip_strain_at_break) + (u.break_strain != null ? ' (the yarn breaks at ' + +(100 * u.break_strain).toFixed(2) + ' % strain)' : '') + '; largest force ' + f1(u.peak_N) + ' N = ' + f1(u.peak_N_per_cm) + ' N/cm' + (u.strength_status && u.strength_status !== 'valid' ? '\n  ' + u.strength_status : '') +
+          '\n  Poisson\'s ratio ' + f3(u.nu_singal_pre) + ' (Singal protocol, preconditioned start), ' + f3(u.nu_singal) + ' (from the rolled start), ' + f3(u.nu_centre) + ' (centre line)';
         const p2 = u.two_phase || {}, g = n => n == null ? '-' : (+n).toFixed(3);          // S10: two-phase work-NPR, phase 2 flagged when ill-conditioned (AUDIT A37)
-        t += '\n  Phase 1 (unfolding) work-NPR ' + g(p2.nu_phase1_work) + ' | Phase 2 (after unfolding) work-NPR ' + g(p2.nu_phase2_work) + (p2.phase2_ill_conditioned ? ' [ILL-CONDITIONED: not a result]' : p2.phase2_points_under_cap != null && p2.phase2_points_under_cap < 2 ? ' [not comparable with Singal: ' + p2.phase2_points_under_cap + ' point(s) in the force window]' : '') + ' | overall ' + g(p2.nu_overall_work_from_step0); }
+        t += '\n  Phase 1 (unfolding) work-NPR ' + g(p2.nu_phase1_work) + ' | Phase 2 (after unfolding) work-NPR ' + g(p2.nu_phase2_work) + (p2.nu_phase2_work == null ? '' : p2.phase2_ill_conditioned ? ' [ILL-CONDITIONED: not a result]' : p2.phase2_points_under_cap == null ? ' [not checked against Singal\'s force window (older report): do not compare]' : p2.phase2_points_under_cap < 2 ? ' [not comparable with Singal: ' + p2.phase2_points_under_cap + ' point(s) in the force window]' : '') + ' | overall ' + g(p2.nu_overall_work_from_step0) + (u.source_note ? '\n  ' + u.source_note : ''); }
     } else if (folded) t += '\n\n--- Uniaxial Test ---\nnot run yet: press Uniaxial Test';
     const B = T.biaxial;          // S9 20 Dec: Biaxial Test (flat fabric pulled out on all four sides); the Unfolding Test and the two-phase NPR are shelved
     if (B) {
       const fb = B.first_break, bb = B.before_break;
-      t += '\n\n--- Biaxial Test --- (flat fabric pulled out equally on all four sides; tangent NPR from force probes)' + (B.finished ? '' : ' (not finished)');
+      t += '\n\n--- Biaxial Test --- (flat fabric pulled out equally on all four sides; tangent NPR from force probes)' + notEnd(B.finished, fb);
       t += '\n' + (bb ? 'last step before the first yarn break (step ' + bb.step + ', area strain ' + pct(bb.eps_A) + '): NPR x = ' + npr(bb.pnu_xy) + ', NPR y = ' + npr(bb.pnu_yx) + ', NPR area = ' + npr(bb.pnu_area) : 'no step before the first yarn break');
-      t += '\n' + (fb ? 'first yarn break: step ' + fb.step + ', area strain ' + pct(fb.eps_A) + ', force ' + (fb.force_N == null ? 'n/a' : (+fb.force_N).toPrecision(3)) + ' N' : 'no yarn break yet');
+      t += '\n' + (fb ? 'first yarn break: step ' + fb.step + ', area strain ' + pct(fb.eps_A) + ', force ' + (fb.force_N == null ? 'n/a' : (+fb.force_N).toPrecision(3)) + ' N' : 'no yarn break yet') + (B.source_note ? '\n' + B.source_note : '');
     } else if (folded) t += '\n\n--- Biaxial Test ---\nnot run yet: press Biaxial Test';
   } catch (e) { t += '\n(the saved test results hold missing values: ' + e.message + ')'; }
+  t += simText; if (build.length) t += '\n\n--- start mesh (as built, before the relaxation) ---\n' + build.join('\n');
   if (st && st.log && (st.running || st.state === 'none' || st.state === 'interrupted' || st.state === 'failed')) t += '\n\n' + st.log;
   return t;
 }
@@ -368,7 +381,7 @@ async function show(id, refit) {
     const obj = await entry(id)[m];
     if (current !== id || mode !== m || variant !== v) return;          // user already moved on
     if (shown) scene.remove(shown);
-    shown = obj; scene.add(obj); if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } $('#vinfo').textContent = '';
+    shown = obj; shownOf = [id, v, m].join('|'); scene.add(obj); if (statusFor === tag) { statusFor = null; $('#fps').textContent = ''; } $('#vinfo').textContent = '';
     if (refit) fit(obj);
     invalidate();
     paint(obj, id, v, m); showCounts(id);          // after the load: a baseline tube may only now have been built
@@ -394,16 +407,16 @@ function toast(text, label, fn) {
 
 // ---- colour by loop length: per-vertex Uint8 RGB from /api/results/<id>/colors (the mesh itself is not reloaded)
 let colMode = 'none';
-const FIELD = { loop: 'loop', strain: 'fabric' };          // colour button -> server field (runview.py); strain = fabric strain per stitch (fabric_strain.py)
+const FIELD = { loop: 'migration', strain: 'fabric', axial: 'strain' };          // colour button -> server field (runview.py); loop = yarn length change per loop as in deliverables.py (S10 22 Dec: the rest length shown before is the same for every loop of a production fold, one flat colour); strain = fabric strain per stitch (fabric_strain.py); axial = yarn axial strain
 function setLegend(l, el = $('#legend')) {
   if (!l) { el.hidden = true; return; }
-  const g = l.stops.map(c => 'rgb(' + c.join(',') + ')').join(','), f = x => (+x).toFixed(3);
-  el.innerHTML = '<b>' + l.label + '</b><div class="bar" style="background:linear-gradient(to right,' + g + ')"></div><div class="tk"><span>' + f(l.vmin) + '</span><span>' + f(l.ticks[1]) + '</span><span>' + f(l.vmax) + '</span></div>';
-  el.title = l.end_labels && l.end_labels[0] === 'compression' ? 'green = compressed, grey = as built, red = stretched' : 'low = shorter, centre = ' + (l.centre_label || 'as-built mean') + ', high = longer | data ' + f(l.data_min) + ' to ' + f(l.data_max) + (l.note ? ' | ' + l.note : '');
+  const g = l.stops.map(c => 'rgb(' + c.join(',') + ')').join(','), f = x => l.ticks[1] !== 0 ? (+x).toFixed(3) : (x > 0 ? '+' : '') + +(100 * x).toPrecision(3) + ' %', e = l.end_labels || ['', ''];          // centred on 0 = a relative change: in per cent
+  el.innerHTML = '<b>' + l.label + '</b><div class="bar" style="background:linear-gradient(to right,' + g + ')"></div><div class="tk"><span>' + f(l.vmin) + '</span><span>' + f(l.ticks[1]) + '</span><span>' + f(l.vmax) + '</span></div><div class="tk"><span>' + e[0] + '</span><span>' + (l.centre_label || '') + '</span><span>' + e[1] + '</span></div>';
+  el.title = l.end_labels && l.end_labels[0] === 'compression' ? 'green = compressed, grey = ' + (l.centre_label || 'as built') + ', red = stretched' : 'low = shorter, centre = ' + (l.centre_label || 'as-built mean') + ', high = longer | data ' + f(l.data_min) + ' to ' + f(l.data_max) + (l.note ? ' | ' + l.note : '');
   el.hidden = false;
 }
-function setColButtons() { $('#bColNone').classList.toggle('on', colMode === 'none'); $('#bColLoop').classList.toggle('on', colMode === 'loop'); $('#bColStrain').classList.toggle('on', colMode === 'strain'); }
-async function colourOf(obj, id, v, m, field) {
+function setColButtons() { $('#bColNone').classList.toggle('on', colMode === 'none'); $('#bColLoop').classList.toggle('on', colMode === 'loop'); $('#bColStrain').classList.toggle('on', colMode === 'strain'); $('#bColAxial').classList.toggle('on', colMode === 'axial'); }
+async function colourOf(obj, id, v, m, field, still) {
   // per-vertex colours of one field on one object: fetched once per geometry (shared by the main view and a comparison pane) and put on its colour attribute; returns the legend
   const hold = obj.isMesh ? obj.geometry.userData : obj.userData; hold.cols = hold.cols || {};
   if (!hold.cols[field]) {
@@ -411,6 +424,7 @@ async function colourOf(obj, id, v, m, field) {
     if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || ('HTTP ' + r.status)); }
     hold.cols[field] = { rgb: new Uint8Array(await r.arrayBuffer()), legend: JSON.parse(r.headers.get('X-Legend')) };
   }
+  if (!still()) return null;          // S10 22 Dec: the user picked another colour or view meanwhile; before, the late colours stayed on the mesh under the other legend
   const rgb = hold.cols[field].rgb;
   if (hold.colField !== field) {
     if (obj.isMesh) obj.geometry.setAttribute('color', new THREE.BufferAttribute(rgb, 3, true));
@@ -427,17 +441,16 @@ function useColour(obj, on) {
 }
 async function paint(obj, id, v, m) {
   if (!obj) return;
-  const cm = colMode;
-  if (cm === 'none') { useColour(obj, false); setLegend(null); invalidate(); return; }
+  const cm = colMode, still = () => current === id && mode === m && variant === v && colMode === cm;
+  if (cm === 'none') { useColour(obj, false); setLegend(null); $('#vinfo').textContent = ''; invalidate(); return; }
   try {
     $('#vinfo').textContent = 'colouring\u2026';
-    const l = await colourOf(obj, id, v, m, FIELD[cm]);
-    if (current !== id || mode !== m || variant !== v || colMode !== cm) return;
+    const l = await colourOf(obj, id, v, m, FIELD[cm], still); if (!l) return;
     useColour(obj, true); setLegend(l); $('#vinfo').textContent = ''; invalidate();
-  } catch (e) { useColour(obj, false); setLegend(null); $('#vinfo').textContent = ''; toast((cm === 'loop' ? 'Loop-length' : 'Strain') + ' colour is not available for this view: ' + e.message); invalidate(); }
+  } catch (e) { if (!still()) return; useColour(obj, false); setLegend(null); $('#vinfo').textContent = ''; toast((cm === 'loop' ? 'Loop-length' : 'Strain') + ' colour is not available for this view: ' + e.message); invalidate(); }
 }
-function setColour(c) { colMode = c; setColButtons(); paint(shown, current, variant, mode); }
-$('#bColNone').onclick = () => setColour('none'); $('#bColLoop').onclick = () => setColour('loop'); $('#bColStrain').onclick = () => setColour('strain');
+function setColour(c) { colMode = c; setColButtons(); if (shownOf === [current, variant, mode].join('|')) paint(shown, current, variant, mode); }          // while another view is still loading, show() paints it when it arrives (the colours of one view were put on the mesh of the other and kept)
+$('#bColNone').onclick = () => setColour('none'); $('#bColLoop').onclick = () => setColour('loop'); $('#bColStrain').onclick = () => setColour('strain'); $('#bColAxial').onclick = () => setColour('axial');
 
 const PART = { finite: 'finite piece', strain: 'stretch to break' };
 let suiteSig = '';
@@ -447,17 +460,19 @@ function renderSuite() {          // the parts of the Simulate run (the endless 
 }
 
 let biaxSig = '';
-function renderBiaxial() {          // S9 20 Dec: Biaxial Test in the strain graphs viewer: NPR x / y / area at the last step before the first break (table) and the three tangent NPRs against area strain (graph)
+function renderBiaxial() {          // S9 20 Dec: Biaxial Test in the strain graphs viewer: NPR x / y / area at the last step before the first break (table), the three tangent NPRs against area strain and the strains against force (graphs)
   const b = st && st.tests && st.tests.biaxial, ok = !!(b && b.step && b.step.length); $('#biaxBox').hidden = !ok; if (!ok || !graphsOn) return;
   const c = $('#biaxChart'), W = c.clientWidth, sig = current + W + JSON.stringify(b); if (sig === biaxSig) return; biaxSig = sig;
   const bb = b.before_break, fb = b.first_break, e = (k, o) => o && o[k] != null ? (100 * o[k]).toFixed(2) + ' %' : '-', n3 = v => v == null ? '-' : (v >= 0 ? '+' : '') + v.toFixed(3);
-  $('#biaxNote').textContent = 'Biaxial Test' + (b.finished ? '' : ' (not finished)') + ': the flat fabric pulled out equally on all four sides to the first yarn break. NPR x = tangent Poisson\'s ratio for a load along the courses, NPR y = along the wales, NPR area = of the whole piece; negative = auxetic. The table gives the last step before the first yarn break; the graph runs from the unstretched fabric up to it.';
-  const row = (lab, o) => '<tr><td>' + lab + '</td><td>' + (o ? o.step : '-') + '</td><td>' + e('eps_x', o) + '</td><td>' + e('eps_y', o) + '</td><td>' + e('eps_A', o) + '</td><td>' + (o && o.force_N != null ? (+o.force_N).toPrecision(3) : '-') + '</td><td>' + n3(o && o.pnu_xy) + '</td><td>' + n3(o && o.pnu_yx) + '</td><td>' + n3(o && o.pnu_area) + '</td></tr>';
+  $('#biaxNote').textContent = 'Biaxial Test' + notEnd(b.finished, fb) + ': the flat fabric pulled out equally on all four sides to the first yarn break. NPR x = tangent Poisson\'s ratio for a load along the courses, NPR y = along the wales, NPR area = of the whole piece; negative = auxetic. The table gives the last step before the first yarn break; the graphs run from the unstretched fabric up to it.';
+  const row = (lab, o) => '<tr><td>' + lab + '</td><td>' + (o ? +o.step : '-') + '</td><td>' + e('eps_x', o) + '</td><td>' + e('eps_y', o) + '</td><td>' + e('eps_A', o) + '</td><td>' + (o && o.force_N != null ? (+o.force_N).toPrecision(3) : '-') + '</td><td>' + n3(o && o.pnu_xy) + '</td><td>' + n3(o && o.pnu_yx) + '</td><td>' + n3(o && o.pnu_area) + '</td></tr>';
   $('#biaxTab').innerHTML = '<table><thead><tr><th></th><th>step</th><th>strain x</th><th>strain y</th><th>area strain</th><th>force (N)</th><th>NPR x</th><th>NPR y</th><th>NPR area</th></tr></thead><tbody>' + row('last step before the first break', bb) + (fb ? row('first yarn break', fb) : '') + '</tbody></table>';
-  const S = [['pnu_xy', 'g0', 'NPR x'], ['pnu_yx', 'g1', 'NPR y'], ['pnu_area', 'g2', 'NPR area']], pts = [];
+  const S = [['pnu_xy', 'g0', 'NPR x'], ['pnu_yx', 'g1', 'NPR y'], ['pnu_area', 'g2', 'NPR area']], E = [['eps_x', 'g0', 'strain x'], ['eps_y', 'g1', 'strain y'], ['eps_A', 'g2', 'area strain']], pts = [], ps = [];
   for (let i = 0; bb && i <= bb.index; i++) for (const [k, cls, nm] of S) if (b[k][i] != null && b.eps_A[i] != null) pts.push({ x: 100 * b.eps_A[i], y: b[k][i], cls, tip: nm + ' = ' + n3(b[k][i]) + '\nstep ' + b.step[i] + ', area strain ' + (100 * b.eps_A[i]).toFixed(2) + ' %' });
+  for (let i = 0; bb && i <= bb.index; i++) for (const [k, cls, nm] of E) if (b[k][i] != null && b.force_N[i] != null) ps.push({ x: b.force_N[i], y: 100 * b[k][i], cls, tip: nm + ' = ' + (100 * b[k][i]).toFixed(2) + ' %\nstep ' + b.step[i] + ', force ' + (+b.force_N[i]).toPrecision(3) + ' N' });
+  $('#biaxStrain').innerHTML = ChartKit.scatter(ps, { xlabel: 'force (N)', ylabel: 'strain (%)', line: 'cls' }, ChartKit.size($('#biaxStrain')));
   c.innerHTML = ChartKit.scatter(pts, { xlabel: 'area strain (%)', ylabel: 'tangent Poisson\'s ratio (NPR)', line: 'cls', zero: true }, ChartKit.size(c));
-  $('#biaxLeg').innerHTML = S.map(([k, cls, nm]) => '<span class="lgd ' + cls + '">&#9679;</span> ' + nm).join(' &nbsp; ') + ' &nbsp; dashed line = 0 (below it: auxetic)';
+  $('#biaxLeg').innerHTML = S.map(([k, cls, nm]) => '<span class="lgd ' + cls + '">&#9679;</span> ' + nm + ' / ' + { g0: 'strain x (along the courses)', g1: 'strain y (along the wales)', g2: 'area strain' }[cls]).join(' &nbsp; ') + ' &nbsp; dashed line = 0 (below it: auxetic)';
 }
 let mainStretchSig = '';
 function renderMainStretch() {          // the report's PNG graphs and strain maps, inside the strain graph viewer
@@ -515,15 +530,18 @@ function renderGraphs(force) {
   $('#gCsv').disabled = !sx; $('#gcharts').textContent = ''; $('#gtab').textContent = '';
   if (!sx) { $('#gsum').textContent = current ? 'No Uniaxial Test in this result yet: press Uniaxial Test (a Biaxial Test result, if any, is below).' : 'Select a result.'; return; }
   const rows = sx.rows || [], F = r => r.force_tared_N != null ? r.force_tared_N : r.force_N, brk = rows.find(r => r.kind === 'first yarn break'), steps = rows.filter(r => r.kind !== 'first yarn break'), nus = rows.map(r => r.nu).filter(v => v != null);
+  const u = st.tests && st.tests.uniaxial && st.tests.uniaxial[gPull.split(' ')[0]];
   $('#gsum').textContent = gPull + ': ' + steps.length + ' grip steps, ' + steps.filter(r => r.converged).length + ' converged. ' + (nus.length ? '\u03bd from ' + Math.min(...nus).toFixed(3) + ' to ' + Math.max(...nus).toFixed(3) + '. ' : '') +
-    (brk ? 'First yarn break at grip strain ' + gFmt('pct', brk.eps_grip) + ', force ' + gFmt('N', F(brk)) + ' N.' : 'No yarn break yet.') + ' Filled point = converged step, hollow = not converged (a snapshot), diamond = first yarn break. Hover a point for its values.';
+    (brk ? 'First yarn break at grip strain ' + gFmt('pct', brk.eps_grip) + ', force ' + gFmt('N', F(brk)) + ' N' + (u && u.first_break_N_per_cm != null ? ' = ' + gFmt('N', u.first_break_N_per_cm) + ' N per cm of fabric width' : '') + (u && u.strength_status && u.strength_status !== 'valid' ? ' (' + u.strength_status + ')' : '') + '.' : 'No yarn break yet.') + ' Filled point = converged step, hollow = not converged (a snapshot), diamond = first yarn break; the line follows the pull step by step. Hover a point for its values.';
   const tip = r => G_COLS.map(([k, h, f]) => h + ': ' + gFmt(f, r[k])).join('\n');
-  const chart = (xf, yf, xlabel, ylabel) => { const c = document.createElement('div'); c.className = 'chart'; $('#gcharts').append(c);
+  const chart = (xf, yf, xlabel, ylabel, zero) => { const c = document.createElement('div'); c.className = 'chart'; $('#gcharts').append(c);
     const pts = rows.filter(r => xf(r) != null && yf(r) != null && isFinite(xf(r)) && isFinite(yf(r))).map(r => r === brk ? { x: xf(r), y: yf(r), cls: 'g2', shape: 'diamond', tip: tip(r) } : { x: xf(r), y: yf(r), cls: r.converged ? 'g0' : 'g0 hol', tip: tip(r) });
-    c.innerHTML = ChartKit.scatter(pts, { xlabel, ylabel, line: true }, ChartKit.size(c));
+    c.innerHTML = ChartKit.scatter(pts, { xlabel, ylabel, zero }, ChartKit.size(c));
+    const ms = [...c.querySelectorAll('.mk')], ln = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');          // the line follows the grip steps, as graphs_vs_force.png; ChartKit's own line sorts by x and zigzags between far-apart steps where the force drops
+    if (ms.length) { ln.setAttribute('class', 'dl'); ln.setAttribute('points', ms.map(m => { const b = m.getBBox(); return (b.x + b.width / 2) + ',' + (b.y + b.height / 2); }).join(' ')); ms[0].before(ln); }
     c.querySelectorAll('.mk').forEach(m => { const t = m.querySelector('title'); if (t) { m.dataset.tip = t.textContent; t.remove(); } }); };          // own tooltip instead of the slow native one
   const pc = k => r => r[k] == null ? null : 100 * r[k], fl = 'tared force (N)';
-  chart(F, r => r.nu, fl, 'Poisson\u2019s ratio \u03bd'); chart(F, pc('eps_long'), fl, 'longitudinal strain (%)'); chart(F, pc('eps_trans'), fl, 'transverse strain (%)'); chart(pc('eps_long'), r => r.nu, 'longitudinal strain (%)', 'Poisson\u2019s ratio \u03bd');
+  chart(F, r => r.nu, fl, 'Poisson\u2019s ratio \u03bd (below 0 = auxetic)', true); chart(F, pc('eps_long'), fl, 'longitudinal strain (%)'); chart(F, pc('eps_trans'), fl, 'transverse strain (%, above 0 = widens)', true); chart(pc('eps_long'), r => r.nu, 'longitudinal strain (%)', 'Poisson\u2019s ratio \u03bd (below 0 = auxetic)', true);
   const t = document.createElement('table'), hr = t.createTHead().insertRow(), tb = t.createTBody();
   G_COLS.forEach(([k, h, f, ti]) => { const th = document.createElement('th'); th.textContent = h; th.title = ti; hr.append(th); });
   rows.forEach(r => { const tr = tb.insertRow(); if (r === brk) tr.className = 'brk'; G_COLS.forEach(([k, h, f]) => { tr.insertCell().textContent = gFmt(f, r[k]); }); });
@@ -576,7 +594,7 @@ function updateSimButtons() {
   const el = $('#simState'), pr = $('#simProg');
   showKaggle(st && st.kaggle);
   if (!st) { el.textContent = current ? '' : 'Select a result.'; pr.hidden = true; return; }
-  el.textContent = 'Simulation: ' + (st.running && st.kaggle ? 'on Kaggle' : stateLabel(st)) + (st.running && st.outer && st.stage === 'relax' ? '  (outer iteration ' + st.iter + '/' + st.outer + ')' : '') + (busy && !mine ? '  \u2014 another result is being simulated' : '');
+  el.textContent = 'Simulation: ' + (st.running && st.kaggle && !st.pull ? 'on Kaggle' : stateLabel(st)) + (st.running && st.outer && st.stage === 'relax' ? '  (outer iteration ' + st.iter + '/' + st.outer + ')' : '') + (busy && !mine ? '  \u2014 another result is being simulated' : '');
   $('#bResume').hidden = !(st.resumable && !busy); if (st.checkpoint && !st.running && st.state !== 'settled') el.textContent += '  \u2014 checkpoint at outer iteration ' + st.checkpoint.next_outer_iteration + '/' + st.checkpoint.outer;
   $('#bRename').disabled = !current || !!mine;
   pr.hidden = !(st.running && st.outer && st.stage === 'relax'); if (!pr.hidden) { pr.max = st.outer; pr.value = st.iter; }
@@ -714,7 +732,8 @@ async function pollState() {
     $('#info').textContent = infoText(); updateSimButtons(); renderSuite(); renderMainStretch(); renderGraphs();
     if (was && !s.running) {                                   // the job that was running a moment ago has ended
       await poll(); loadLog();
-      if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });
+      if (s.pull) toast((s.pull === 'biaxial' ? 'Biaxial' : 'Uniaxial') + ' Test ended.', 'Strain graphs', () => setGraphs(true));
+      else if (s.has_relaxed) toast('Simulation ended: ' + stateLabel(s) + '.', 'View relaxed', () => { variant = 'relaxed'; show(id, true); });
       else toast('Simulation ended: ' + stateLabel(s) + '. No relaxed shape was written.');
     }
   } catch (e) { markSrv(false); }
@@ -727,7 +746,7 @@ async function poll() {
     const s = results.map(r => r.id + ':' + ((r.sim && r.sim.state) || '') + ((r.sim && r.sim.relaxed_at) || '')).join(',') + '|' + shells.map(r => r.id + r.state).join(',');
     if (s !== sig) { sig = s; renderList(); setVariantButtons(); }
     const newest = results.length ? results[0].id : '';
-    if (known === null) { known = newest; if (newest && !current) show(newest, true); }
+    if (known === null) { known = newest; if (newest && !current) { const f = results.filter(finished).sort((a, b) => when(b) - when(a))[0]; if (f) variant = 'relaxed'; show(f ? f.id : newest, true); } }          // S10 22 Dec: open on the newest finished fabric (the first folder name was an old 16 x 16 model)
     else if (newest && newest !== known) { known = newest; toast('New result available: ' + (results[0].name || fmt(results[0])), 'View', () => show(results[0].id, true)); }
   } catch (e) { markSrv(false); }
 }
@@ -785,7 +804,7 @@ function renderLog() {
 function freshNew() {
   const building = $('#nBuild').disabled;
   if (!building) { $('#nName').value = ''; $('#nFile').value = ''; $('#nPrev').textContent = ''; $('#nRead').disabled = true; $('#nReadNote').textContent = ''; $('#nMat').value = ''; nLow = new Set(); $('#nState').textContent = ''; $('#nLog').textContent = '';
-    $('#nRows').value = 8; $('#nCols').value = 8; $('#nNe').value = 10; $('#nCpi').value = 14; $('#nWpi').value = 18; $('#nTiles').value = 4; $('#nTop').checked = true; renderGrid(); }
+    $('#nRows').value = 8; $('#nCols').value = 8; $('#nNe').value = 10; $('#nTpi').value = ''; $('#nCpi').value = 14; $('#nWpi').value = 18; $('#nTiles').value = 4; $('#nTop').checked = true; renderGrid(); }
   $('#newDlg').showModal(); setTimeout(() => $('#nName').focus(), 30);
 }
 $('#bNew').onclick = freshNew; $('#nClose').onclick = () => $('#newDlg').close();

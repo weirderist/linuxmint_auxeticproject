@@ -21,6 +21,7 @@ JOBS = {}                                    # result id -> subprocess.Popen (on
 
 # Sourced inputs offered to the form. Everything else the solver needs (mu) is entered by the user.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts' / 'yarn_model')); import yarn_defaults as YD          # the one set of standard settings (2026-11-28)
+import sim_suite                             # munden_only and singal_pattern: the same judgement as the pulls (no solver import)
 CONFIG = {
     "yarn_E_MPa": 500.0,          # overridden below by yarn_defaults.STANDARD["E"] (1973 MPa since S9 21 Dec); see yarn_E_source
     "yarn_E_source": "S9 21 Dec 2026: 1973 MPa = 13.5 cN/tex (minimum of IS 13683:2006 Table 1, carded single yarn) at the 6.25 % breaking strain of Ne 10 cotton ring yarn (Nagarajan & Ramachandran 2018), yarn_defaults.axial_modulus(); EI unchanged (bending share 0.0152). BEFORE: 2026-12-11 (K: the fold and the stretch test use the same stiffness): E = yarn_defaults.axial_modulus() = 1122.5 MPa on Peirce's section, so that the yarn breaks at its measured load: 8.60 cN/tex (Nagarajan & Ramachandran 2018, Ne 10 carded cotton ring yarn, 10.69 cN/tex, x Assefa & Govindan 2024 twist-factor ratio 3.2/4.4 = 0.804) at the breaking strain 7 % (Xiong et al. 2026 Fig. 7a); a secant modulus (straight line to the break assumed). Bending share rescaled so EI is unchanged (0.06 at 500 MPa -> 0.0267). EARLIER: 500 MPa = EA 26.9 N on the Peirce area of Ne 12 (R 0.1309 mm). Derived, not measured: Xiong et al. 2026, Materials 19, 560, cotton ring-spun yarns ASTM D2256, Fig. 8b p. 9 and Table 1 p. 4: 36.9 tex (the count nearest to Ne 12 = 49.2 tex) has E 594 MPa on its SEM diameter 0.208 mm, i.e. EA 20.2 N = 0.547 N/tex, scaled to 49.2 tex. Xiong range for 14.8-36.9 tex: 0.55-0.96 N/tex, i.e. 500-880 MPa here. Replace by a measured EA (--ea) from K's tensile test (task 17). Previous default: Kharkova, Kononova, Krasnikovs, Eiduks, Machanovskis, Dzelzitis (2011), 'Elastic properties of cotton fabric based "
@@ -86,16 +87,18 @@ def _read_json(path):
     except Exception:
         return None
 
-def _sim_summary(d):
+def _sim_summary(d, matrix=None):
     s = _read_json(d / "state.json")
     if not s:
         return None
     st = s.get("state")
     if st in RUNNING and not _alive(d.name):
         st = "fold" if (d / "fold_source.json").exists() else "interrupted"          # interrupted: the job process is gone but never reached a final state
-    failures = ((s.get("summary") or {}).get("checks") or {}).get("failures") or []
+    failures = ((s.get("summary") or {}).get("checks") or {}).get("failures") or []; note = ""
+    if st == "failed" and sim_suite.singal_pattern(matrix or []) != "stockinette" and sim_suite.munden_only(d):          # S10 22 Dec: settled and intact, only the plain-jersey spacing yardstick is missed: a judge read "not settled"
+        st, note, failures = "settled", "; ".join(str(f).split(", beyond")[0] for f in failures) + ". The 10 % band (Munden, Spencer p. 281) is measured on plain jersey: a comparison for this pattern, not a failure", []
     t = next((p for p in (d / "relaxed_tube.bin", d / "relaxed_tube.obj") if p.exists()), None)      # the .bin is the one the viewer reads; the text OBJ is optional
-    return {"state": st, "failures": failures, "has_relaxed": t is not None and (d / "relaxed_axis.csv").exists(),
+    return {"state": st, "failures": failures, "note": note, "has_relaxed": t is not None and (d / "relaxed_axis.csv").exists(),
             "relaxed_at": int(t.stat().st_mtime) if t is not None else 0}
 
 def _matrix_text(m):
@@ -106,25 +109,61 @@ def _matrix_text(m):
 def config():
     return CONFIG
 
+PATTERN = {"stockinette": "Plain jersey", "garter": "Garter", "rib": "1 x 1 rib", "seed": "Seed stitch"}
+def _fabric_name(m):
+    """meta.json name; a shell fold carries only its shell folder's name ("shell target of shellrun" for every Kaggle fold), so the fabric itself is described instead (display only, nothing is written)."""
+    name = m.get("name") or m.get("label", ""); M, st = m.get("matrix"), m.get("structure") or {}
+    if m.get("renamed") or not str(name).startswith("shell target of ") or not (M and M[0]): return name
+    t = m.get("tiles") or 1; val = [(k, st.get(q) or m.get(q)) for k, q in (("Ne", "ne"), ("CPI", "cpi"), ("WPI", "wpi"))]
+    return "%s, %d x %d stitches%s" % (PATTERN.get(sim_suite.singal_pattern(M), "Knit / purl pattern"), len(M[0]) * t, len(M) * t, "".join(", %s %g" % (k, v) for k, v in val if v))
+
+def _physics(d):
+    """Yarn values a fold ran with (fold_summary.json) and whether they are the production values of today's form; None = not recorded."""
+    s = (_read_json(d / "fold_summary.json") or {}).get("settings") or {}; now = SimBody()
+    if s.get("E") is None or s.get("mu") is None: return None
+    v = {k: s.get(k) or 0.0 for k in ("E", "mu", "ref_scale")}
+    return dict(v, current=all(abs(x - getattr(now, k)) <= 1e-3 * max(1.0, getattr(now, k)) for k, x in v.items()))
+
+def _pull_dir(d, dr):
+    """Folder with the saved result of one test: strain/<dr>/ of a fabric, or the folder itself when it IS that test's run (pb-..., bx-... fetched from Kaggle)."""
+    p = d / "strain" / dr
+    own = (d / "biaxial_summary.json").is_file() if dr == "biaxial" else (_read_json(d / "stretch_summary.json") or {}).get("direction") == dr
+    return d if own and not p.is_dir() else p
+
+_ROWS = {}          # folder -> (file times, list row). Every open page polls the list every 5 s; reading ~1300 JSON files took 1.5 s each time (22 Dec)
+ROW_FILES = ("meta.json", "state.json", "job.json", "fold_summary.json", "fold_source.json", "stretch_summary.json", "biaxial_summary.json", "kaggle.json", "relaxed_axis.csv", "relaxed_tube.bin", "relaxed_tube.obj",
+             "strain/wale/report_summary.json", "strain/course/report_summary.json", "strain/biaxial/biaxial_summary.json")
+
+def _mtime(p):
+    try: return os.stat(p).st_mtime_ns
+    except OSError: return 0
+
 @app.get("/api/results")
 def list_results():
     out = []
     for d in sorted((p for p in RESULTS.iterdir() if p.is_dir() and not p.name.startswith(".")),
                     key=lambda p: p.name, reverse=True):
+        base = str(d) + os.sep; stamp = tuple(_mtime(base + f) for f in ROW_FILES)
+        if _ROWS.get(base, (None,))[0] == stamp: out.append(_ROWS[base][1]); continue
         m = _read_json(d / "meta.json")
         if m is None:
             continue                         # no meta.json yet = still being written
-        st = m.get("structure", {})
-        name = m.get("name") or m.get("label", "")
+        st = m.get("structure") or {}
+        name = _fabric_name(m)
         ss = _read_json(d / "stretch_summary.json")
         if ss is not None and not m.get("renamed"):          # stretch folders carry the fold's meta.json name; show what they are (K could not find them, 2026-12-12)
             name = "Stretch test to break (%s pull): %s" % (ss.get("direction", "?"), d.name)
+        elif (d / "biaxial_summary.json").is_file() and not m.get("renamed"):
+            name = "Biaxial test: %s" % d.name
         elif ss is None and not m.get("renamed") and any(j.get("script") == "stretch" for j in (_read_json(d / "kaggle.json") or {}).get("jobs", [])):
             name = "Stretch test sent to Kaggle (input copy; results in %s-s1, -s2 ...): %s" % (d.name, d.name)          # was shown with the fold's name
-        out.append({"id": d.name, "created": m.get("created"), "name": name,
+        row = {"id": d.name, "created": m.get("created"), "name": name,
                     "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
-                    "info": m.get("info"), "settings": m.get("settings", {}), "report": m.get("report", ""),
-                    "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d)})
+                    "info": ["Name: %s" % name, "Id: %s" % d.name] + [x for x in m.get("info") or [] if not str(x).startswith(("Name: ", "Id: "))], "settings": m.get("settings", {}), "report": m.get("report", ""),
+                    "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d, m.get("matrix")), "physics": _physics(d),
+                    "tests": [dr for dr, f in (("wale", "report_summary.json"), ("course", "report_summary.json"), ("biaxial", "biaxial_summary.json")) if (d / "strain" / dr / f).is_file()]}
+        if (row["sim"] or {}).get("state") not in RUNNING + ("fold", "interrupted") or not (d.name in JOBS or (d / "job.json").exists()): _ROWS[base] = (stamp, row)          # with a job on record these states depend on a live process, not only on the files
+        out.append(row)
     return out
 
 def _file(rid, pattern, media, variant="baseline"):
@@ -338,14 +377,15 @@ def _one_start(fn):
 
 def _launch(rid, d, cmd, resume=False):
     log = open(d / "job.log", "a" if resume else "w")
-    t0 = time.time(); (d / "job.json").write_text(json.dumps({"started": t0, "boot_id": _boot_id()}))          # before the job starts, so it can always read it; boot_id as in campaign runner.lock
+    job = {"started": time.time(), "boot_id": _boot_id(), "pull": cmd[cmd.index("--directions") + 1] if "--directions" in cmd else ""}          # pull: the directions of a Uniaxial / Biaxial Test ("" = a fold): Cancel must not mark the FABRIC cancelled
+    (d / "job.json").write_text(json.dumps(job))          # before the job starts, so it can always read it; boot_id as in campaign runner.lock
     if resume:
         if "--job" in cmd: i = cmd.index("--job") + 2; cmd = cmd[:i] + [cmd[i] + " --resume"] + cmd[i + 1:]          # Kaggle: --resume belongs inside the job's relax_job arguments
         else: cmd = cmd + ["--resume"]
     p = JOBS[rid] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(SCRIPTS), **campaign_api._cm().pc.child_group_kwargs())
     try:          # pid and start ticks: a later web service (after a restart) still recognises the job as running (2026-11-26)
         pi = campaign_api._cm().proc_info(p.pid)
-        (d / "job.json").write_text(json.dumps({"started": t0, "boot_id": _boot_id(), "pid": p.pid, "start_ticks": pi[0] if pi else ""}))
+        (d / "job.json").write_text(json.dumps(dict(job, pid=p.pid, start_ticks=pi[0] if pi else "")))
     except Exception: pass
 
 @app.post("/api/results/{rid}/simulate")
@@ -413,24 +453,40 @@ def stretch(rid: str, b: StretchBody):
     _launch(rid, d, cmd)
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
 
+def _strength_status(d, pd):
+    """Where the first yarn broke, as judged by deliverables.py (break_force.csv strength_status: 'jaw break: not a fabric strength ...'); None = not judged. The row is the pull named in SOURCE_PULL.txt."""
+    import csv
+    try:
+        src = (pd / "SOURCE_PULL.txt").read_text().strip()
+        with open(d / "deliverables" / "break_force.csv", newline="") as fh: return next((r.get("strength_status") or None for r in csv.DictReader(fh) if r.get("folder") == src), None)
+    except (OSError, csv.Error, UnicodeDecodeError): return None
+
+def _source_note(pd):
+    """One plain line when the pull was made from a relaxed fabric that had missed a check (source_gate.json of stretch_test, S10 22 Dec); None = it passed or was not recorded."""
+    g = _read_json(pd / "source_gate.json")
+    if not isinstance(g, dict) or g.get("ok") is not False: return None
+    why = [re.sub(r", beyond[^;]*", "", str(r).replace("state.json says failed: ", "")) for r in g.get("reasons") or []]
+    return "Note: this fabric %s (%s); the pull was %s." % ("missed the spacing check for plain jersey" if why and all("spacing" in x for w in why for x in w.split("; ")) else "failed a check of its relaxation", "; ".join(why) or "no reason recorded",
+                                                            "accepted on record" if g.get("accepted") else "not accepted")
+
 def _tests_view(d):
     """Saved results of the two tests for the fabric details: the Uniaxial Test pulls (strain/<dir>/report_summary.json) and the Biaxial Test (strain/biaxial; S9 20 Dec: the Unfolding Test and the two-phase NPR are shelved).
     Biaxial: summary fields, the per-step probe series (biaxial_curve.csv; None = blank / NaN) and the last step BEFORE the first break. A missing or unreadable file skips its entry; never raises."""
     uni = {}
     for dr in ("wale", "course"):
         try:
-            rs = _read_json(d / "strain" / dr / "report_summary.json")
+            pd = _pull_dir(d, dr); rs = _read_json(pd / "report_summary.json"); ss = _read_json(pd / "stretch_summary.json") or {}
             if not isinstance(rs, dict): continue
             sg = rs.get("strength") or {}; w = sg.get("width_nominal_mm"); n = lambda k: sg.get(k)          # N/cm: from the report, else force / width_nominal_mm * 10
             cm = lambda k, f: sg.get(k) if sg.get(k) is not None else (sg[f] / w * 10 if sg.get(f) is not None and w else None)
-            uni[dr] = dict(finished=(_read_json(d / "strain" / dr / "stretch_summary.json") or {}).get("finished"), nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
+            uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=_source_note(pd), nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"),
                            two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap")})          # S10: stretch_report two_phase (A37 flag)
         except Exception: continue
     bx = None          # Biaxial Test: NPR x = pnu_xy (load along x = the courses, sigma_y = 0), NPR y = pnu_yx (load along y = the wales), NPR area = pnu_area (stretch_test.probe_constants)
     try:
-        bs = _read_json(d / "strain" / "biaxial" / "biaxial_summary.json")
+        pd = _pull_dir(d, "biaxial"); bs = _read_json(pd / "biaxial_summary.json")
         if isinstance(bs, dict):
             import csv
             def num(v):
@@ -438,14 +494,14 @@ def _tests_view(d):
                 except (TypeError, ValueError): return None
                 return x if math.isfinite(x) else None
             try:
-                with open(d / "strain" / "biaxial" / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
+                with open(pd / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
             except (OSError, csv.Error, UnicodeDecodeError): rows = []          # the summary still shows
             ks = ("eps_x", "eps_y", "eps_A", "force_N", "pnu_xy", "pnu_yx", "pnu_area"); fb = bs.get("first_break"); fbs = fb.get("step") if isinstance(fb, dict) else None
             ser = {k: [num(r.get(k)) for r in rows] for k in ks}; step = [r.get("step") for r in rows]
             at = lambda i: {k: ser[k][i] for k in ks} | {"step": step[i]}
             pre = [i for i, s_ in enumerate(step) if s_ != "relaxed" and (fbs is None or (num(s_) is not None and num(s_) < fbs))]          # rows before the first break (the relaxed row is not a step)
             if isinstance(fb, dict) and fbs is not None: fb = dict(next((at(i) for i, s_ in enumerate(step) if num(s_) == fbs), {}), **fb)          # the summary values + the strains of its row
-            bx = dict(finished=bs.get("finished"), first_break=fb, torn_at=bs.get("torn_at"), clips=bs.get("clips"), step=step, **ser, before_break=(at(pre[-1]) | {"index": pre[-1]}) if pre else None)
+            bx = dict(finished=bs.get("finished"), source_note=_source_note(pd), first_break=fb, torn_at=bs.get("torn_at"), clips=bs.get("clips"), step=step, **ser, before_break=(at(pre[-1]) | {"index": pre[-1]}) if pre else None)
     except Exception: bx = None
     return {"uniaxial": uni, "biaxial": bx}
 
@@ -565,7 +621,7 @@ def strain_image(rid: str, p: str):
 def state(rid: str):
     d = _folder(rid)
     s = _read_json(d / "state.json") or {}
-    sim = _sim_summary(d)
+    meta = _read_json(d / "meta.json") or {}; sim = _sim_summary(d, meta.get("matrix"))
     log = ""
     try:
         log = "\n".join((d / "job.log").read_text().splitlines()[-12:])
@@ -574,10 +630,10 @@ def state(rid: str):
     el = s.get("energy_log") or []
     outer = (s.get("params") or {}).get("outer_max")
     jj = _read_json(d / "job.json") or {}
-    sims = (_read_json(d / "meta.json") or {}).get("simulations") or []
+    sims = meta.get("simulations") or []
     seconds = sims[-1].get("seconds") if sims else None
     elapsed = (time.time() - jj["started"]) if (_alive(rid) and jj.get("started")) else seconds
-    return {"elapsed": elapsed, "seconds": seconds, "state": sim["state"] if sim else "none", "running": _alive(rid), "busy": _any_running(),
+    return {"elapsed": elapsed, "seconds": seconds, "state": sim["state"] if sim else "none", "failures": sim["failures"] if sim else [], "note": sim["note"] if sim else "", "physics": _physics(d), "running": _alive(rid), "busy": _any_running(), "pull": jj.get("pull") or "",
             "iter": (el[-1]["iter"] + 1) if el else 0, "outer": outer, "last": el[-1] if el else None,
             "summary": s.get("summary"), "has_relaxed": bool(sim and sim["has_relaxed"]),
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
@@ -723,12 +779,11 @@ def _kill_group(pid, hard=False, start_ticks=None):
 @app.post("/api/results/{rid}/cancel")
 def cancel(rid: str):
     d = _folder(rid)
-    p = JOBS.get(rid)
-    if (p is None or p.poll() is not None) and _orphan(d):          # a job this service did not start (it was restarted): stop its process group by the recorded pid
-        try: o = _orphan(d); _kill_group(int(o["pid"]), start_ticks=o.get("start_ticks"))
+    p = JOBS.get(rid); o = _orphan(d) if p is None or p.poll() is not None else None
+    if o:          # a job this service did not start (it was restarted): stop its process group by the recorded pid, then the Kaggle sessions and the record below as for any other job
+        try: _kill_group(int(o["pid"]), start_ticks=o.get("start_ticks"))
         except Exception as e: raise HTTPException(409, "could not stop the job: %s" % e)
-        return {"cancelled": rid}
-    if p is None or p.poll() is not None:
+    elif p is None or p.poll() is not None:
         p = JOBS.get(rid + "#tile")
         if p is None or p.poll() is not None:
             raise HTTPException(409, "no running simulation for this result")
@@ -738,22 +793,25 @@ def cancel(rid: str):
             try: _kill_group(p.pid, hard=True)
             except Exception: pass
         return {"cancelled": rid}
-    try:
-        _kill_group(p.pid)
-        p.wait(timeout=10)
-    except Exception:
-        try: _kill_group(p.pid, hard=True)
-        except Exception: pass
-    for kd in [d] + [d / "strain" / dr for dr in ("wale", "course", "biaxial")]:          # the fold's and the pulls' Kaggle sessions (2026-12-13): delete the kernel too, or it keeps its slot (task 74)
+    else:
+        try:
+            _kill_group(p.pid)
+            p.wait(timeout=10)
+        except Exception:
+            try: _kill_group(p.pid, hard=True)
+            except Exception: pass
+    s = _read_json(d / "state.json") or {}; job = _read_json(d / "job.json") or {}
+    for kd in ([] if job.get("pull") else [d]) + [d / "strain" / dr for dr in ("wale", "course", "biaxial")]:          # the fold's and the pulls' Kaggle sessions (2026-12-13): delete the kernel too, or it keeps its slot (task 74)
         if (kd / "kaggle.json").exists() and (_read_json(kd / "kaggle.json") or {}).get("state") not in ("fetched", "complete", "cancelled"):
             try:
                 sys.path.insert(0, str(SCRIPTS / "kaggle")); import yarn_kaggle; yarn_kaggle.cancel(str(kd), log=lambda *a: None)
             except BaseException as e: print("cancel: Kaggle kernel not deleted: %s" % e, flush=True)
+    (d / "job.json").write_text(json.dumps(dict(job, cancelled=time.strftime("%Y-%m-%dT%H:%M:%S"))))
+    if job.get("pull") or s.get("state") in ("settled", "failed"): return {"cancelled": rid}          # a pull, or a fold that had already ended: the fabric keeps its own state and failed checks (stretch_test.source_gate reads them)
     mp = d / "meta.json"; m = _read_json(mp) or {}
     if m.get("simulations") and m["simulations"][-1].get("status") not in ("settled", "failed", "cancelled"):
         m["simulations"][-1].update(status="cancelled", finished=time.strftime("%Y-%m-%dT%H:%M:%S")); tmpm = d / "meta.json.tmp"; tmpm.write_text(json.dumps(m, indent=1)); os.replace(tmpm, mp)
     (d / STAGE_FILE).unlink(missing_ok=True)
-    s = _read_json(d / "state.json") or {}
     s["state"] = "cancelled"
     s.setdefault("history", []).append({"state": "cancelled", "t": time.strftime("%Y-%m-%dT%H:%M:%S"), "note": "cancelled from the UI"})
     tmp = d / "state.json.tmp"; tmp.write_text(json.dumps(s, indent=1)); os.replace(tmp, d / "state.json")
@@ -881,13 +939,16 @@ def _unique_id():
 def _build_watch(p, tmp, rid):
     p.wait()
     if p.returncode == 0 and (tmp / "meta.json").exists():
-        os.rename(tmp, RESULTS / rid); BUILD["done"] = True      # atomic: the list never shows a half-built result
+        for k in range(10):          # Windows: a status request reading build.log at this moment blocks the rename (WinError 5 / 32); an exception here left the page on "building" for good
+            try: os.rename(tmp, RESULTS / rid); BUILD["done"] = True; return      # atomic: the list never shows a half-built result
+            except OSError as e: err = e; time.sleep(0.5)
+        BUILD["error"] = "built, but its folder could not be moved into the results (%s)" % err; BUILD["done"] = False
     else:
-        BUILD["done"] = False; BUILD["error"] = "build failed (exit %s); see the log below" % p.returncode
+        BUILD["error"] = "build failed (exit %s); see the log below" % p.returncode; BUILD["done"] = False
 
 @app.post("/api/build")
 def build(b: BuildBody):
-    if BUILD["proc"] is not None and BUILD["proc"].poll() is None:
+    if BUILD["proc"] is not None and BUILD["done"] is None:
         raise HTTPException(409, "a build is already running")
     rows = [r.replace(" ", "") for r in b.matrix.split("/")]
     if len({len(r) for r in rows}) != 1 or not rows[0]:
@@ -909,7 +970,7 @@ def build_status():
     d = RESULTS / BUILD["id"] if BUILD["done"] else BUILD["tmp"]
     try: log = "\n".join((d / "build.log").read_text().splitlines()[-8:])
     except Exception: log = ""
-    return {"running": p.poll() is None, "id": BUILD["id"], "name": BUILD["name"], "done": BUILD["done"], "error": BUILD["error"], "log": log}
+    return {"running": BUILD["done"] is None, "id": BUILD["id"], "name": BUILD["name"], "done": BUILD["done"], "error": BUILD["error"], "log": log}
 
 # ---------------------------------------------------------------- machine status strip
 @app.get("/api/status")

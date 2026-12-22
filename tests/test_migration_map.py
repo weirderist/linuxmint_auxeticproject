@@ -65,7 +65,7 @@ import runview as rv
 rgb, lg = rv.colour_values("migration", np.array([-0.05, 0.0, 0.05, np.nan]), False, 98.0)
 check("colour map: less yarn blue side, as-built grey, more yarn orange side, unknown dark grey",
       rgb[0][2] > rgb[0][0] and rgb[2][0] > rgb[2][2] and tuple(rgb[1]) == tuple(rv.STRAIN_NEUTRAL.astype(int)) and tuple(rgb[3]) == tuple(rv.MIG_UNKNOWN.astype(int)), rgb)
-check("legend label and end labels", lg["label"] == "yarn material per loop vs built (sliding through crossings)" and lg["end_labels"] == ["less yarn", "more yarn"] and json.dumps(lg))
+check("legend label and end labels", lg["label"] == runview.MIGRATION_LABEL and lg["end_labels"] == ["less yarn", "more yarn"] and json.dumps(lg))
 
 # ---- (3) endpoint on a copy of a real result (read-only use of the source)
 SRC = P / "webui" / "results" / "20261210-new-8x8-knitted-mu05"
@@ -94,4 +94,4 @@ else:
     f = rv.fields(D); g = rv.migration_grid(f)[0]; via = mm.loop_material({k: X for k, X in zip(f.courses, f.X0)}, {k: X for k, X in zip(f.courses, f.Xr)}, f.R,
                                                                           {k: rv.lg.cum_at(np.r_[0.0, np.cumsum(l)], b) for k, l, b in zip(f.courses, f.l_asb, f.beta)})
     check("grid = measure_migration.loop_material", all(np.allclose(g[i], via[k]) for i, k in enumerate(f.courses) if via[k] is not None))
-print("ALL OK" if ok else "FAILURES")
+print("ALL OK" if ok else "FAILURES"); sys.exit(0 if ok else 1)

@@ -312,7 +312,7 @@ def colour_values(field, vals, flip, clip):
     if field in ("looplen", "restlen"):
         h = max(float(np.percentile(np.abs(fv - 1.0), clip)), LOOP_HALF_MIN); lo, hi = 1.0 - h, 1.0 + h
         t = np.where(fin, (vals - lo) / (2 * h), 0.5)
-        lab = "loop yarn length (relaxed geometry)" if field == "looplen" else "loop rest length l0"
+        lab = "loop yarn length (arc length as drawn)" if field == "looplen" else "loop rest length l0"
         return ramp(LOOP_STOPS, t).round().astype(np.uint8), dict(vmin=lo, vmax=hi, centre=1.0, half_width=h, min_half_width=LOOP_HALF_MIN, data_min=float(fv.min()), data_max=float(fv.max()), clip_percentile=clip, non_finite=int((~fin).sum()),
                                                                   stops=LOOP_STOPS.astype(int).tolist(), label=lab + (" / as-built mean" if field == "looplen" else " / its own as-built rest length"), centre_label=("as-built mean" if field == "looplen" else "own as-built"), note=LOOP_NOTES[field], field=field, ticks=[lo, 1.0, hi], end_labels=["shorter", "longer"])
     if field == "migration":          # diverging: blue = less yarn in the loop than built, grey = as built, orange = more; loops with no matched crossings dark grey
@@ -324,16 +324,16 @@ def colour_values(field, vals, flip, clip):
                                                   clip_percentile=clip, non_finite=int((~fin).sum()), unknown_colour=MIG_UNKNOWN.astype(int).tolist(), field=field,
                                                   stops=[MIG_LESS.astype(int).tolist(), STRAIN_NEUTRAL.astype(int).tolist(), MIG_MORE.astype(int).tolist()], end_labels=["less yarn", "more yarn"],
                                                   label=MIGRATION_LABEL, ticks=[-c, 0.0, c], note=MIGRATION_NOTE + ("; %d vertices in loops with no matched crossings are dark grey" % int((~fin).sum()) if (~fin).any() else ""))
-    c = float(np.percentile(np.abs(fv), clip)) or 1e-12
+    c = float(np.percentile(np.abs(fv), clip)) or LOOP_HALF_MIN          # all zero (the baseline is the build): a legend of +-1 %, not of +-0.000
     t = np.clip(np.where(fin, vals, 0.0) / c, -1, 1)[:, None]
     pos, neg = (STRAIN_GREEN, STRAIN_RED) if flip else (STRAIN_RED, STRAIN_GREEN)       # default: tension red, compression green
     rgb = np.where(t >= 0, STRAIN_NEUTRAL + (pos - STRAIN_NEUTRAL) * t, STRAIN_NEUTRAL + (neg - STRAIN_NEUTRAL) * (-t))
     return rgb.round().astype(np.uint8), dict(vmin=-c, vmax=c, tension=("green" if flip else "red"), compression=("red" if flip else "green"), neutral=STRAIN_NEUTRAL.astype(int).tolist(),
                                               stops=[neg.astype(int).tolist(), STRAIN_NEUTRAL.astype(int).tolist(), pos.astype(int).tolist()], end_labels=["compression", "tension"],
-                                              label=FABRIC_LABEL if field == "fabric" else "axial strain of the relaxed fabric", ticks=[-c, 0.0, c], clip_percentile=clip)
+                                              centre_label="as built" if field == "fabric" else "unstretched", label=FABRIC_LABEL if field == "fabric" else "yarn axial strain (relaxed fabric)", ticks=[-c, 0.0, c], clip_percentile=clip)
 
 FABRIC_LABEL = "fabric strain (area, per stitch, against the build)"
-MIGRATION_LABEL = "yarn material per loop vs built (sliding through crossings)"
+MIGRATION_LABEL = "yarn length change per loop, against the build (yarn slid through the crossings)"
 MIGRATION_NOTE = "relative change of the yarn in each loop, loop boundaries carried by the crossings (scripts/tools/measure_migration.py); 0 = as built"
 MIG_LESS, MIG_MORE, MIG_UNKNOWN = np.array((40, 90, 200), float), np.array((225, 120, 20), float), np.array((70, 70, 70), float)          # display colours (no physical meaning)
 
