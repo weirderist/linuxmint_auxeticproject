@@ -250,7 +250,7 @@ Every value in the following tables is a result of the model unless the column n
 | jersey | done | running | done | not run |
 | garter | done | done | done | judged, not usable yet |
 | 1 x 1 rib | done | running | done | not run |
-| seed | done | running | running | judged, not usable yet |
+| seed | done | running | done | judged, not usable yet |
 | random | not run | not run | not run | not run |
 | Liu zigzag | not run | not run | not run | not run |
 | Anas zigzag, original | not run | not run | not run | not run |
@@ -291,6 +291,7 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | jersey | 6.07 | 138 | 3.4 % | 8.7 % | -17.2 % (course 11, wale 9) | +68.7 % (course 11, wale 4) | 0.014 % |
 | garter | 5.96 | 138 | 1.8 % | 11.0 % | -28.4 % (course 0, wale 6) | +32.0 % (course 11, wale 2) | 0.018 % |
 | 1 x 1 rib | 6.86 | 144 | 0.8 % | 5.2 % | -22.4 % (course 11, wale 2) | +45.8 % (course 11, wale 1) | 0.011 % |
+| seed | 7.39 | 144 | 0.3 % | 2.1 % | -11.3 % (course 11, wale 0) | +13.8 % (course 0, wale 6) | 0.013 % |
 <!-- END table fields -->
 
 [TO WRITE after the runs: where yarn moved between loops (interior or edge stitches), the largest change, and that the axial yarn strain of the relaxed pieces is small against the breaking strain.]
@@ -326,10 +327,11 @@ The model value is the slope of the fitted line under the conditions of section 
 | garter | course | 0.548 | 0.561 | IN | 0.249 | -0.240 | 28 | 0.07 to 0.61 | 1.11 / 0.61 | 8.39 |
 | garter | wale | 0.285 | 0.177 | IN | 0.652 | -0.296 | 40 | 0.03 to 0.81 | 0.67 / 0.81 | 3.91 |
 | 1 x 1 rib | wale | 0.363 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
+| seed | wale | 0.558 | 0.165 | OUT | 0.389 | 0.349 | 30 | 0.03 to 0.61 | 0.67 / 0.61 | 5.11 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
-Score over the 4 cells that have a published value: 4 inside the band; RMS difference 0.066; mean difference (model minus paper) +0.043. For comparison, one constant equal to the mean of the published values (0.360), which uses no model at all, scores 2 inside the band and an RMS difference of 0.143.
+Score over the 5 cells that have a published value: 4 inside the band; RMS difference 0.185; mean difference (model minus paper) +0.113. For comparison, one constant equal to the mean of the published values (0.321), which uses no model at all, scores 3 inside the band and an RMS difference of 0.150.
 <!-- END table score -->
 
 [TO WRITE after the runs: number of cells inside the band; whether the model does better than one constant value for all fabrics; cells in which slope and curve disagree.]
@@ -345,6 +347,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | garter | course | 0.14 at 0.03 | positive from the start | -0.01 at 0.05 | -0.06 to 0.36 | 5 of 21 |
 | garter | wale | -0.02 at 0.03 | positive from strain 0.07 | -3.40 at 0.02 | -0.40 to 0.91 | 21 of 36 |
 | 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.30 | 9 of 41 |
+| seed | wale | 0.06 at 0.03 | positive from the start | 0.44 at 0.02 | -0.07 to 0.70 | 2 of 30 |
 <!-- END table start -->
 
 [TO WRITE after the runs: for which patterns the model and the published curve have the same sign at small strain.]
@@ -360,6 +363,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | garter | course | 1.10 | 3.3 | 0.479 | 0.595 | 1.81 (ill-conditioned: not a result) | 0.49 / 1.58 | 0.40 | 4.3 / 1.3 |
 | garter | wale | 0.74 | 8.1 | 0.664 | 0.215 | 3.06 (ill-conditioned: not a result) | 0.66 / 1.34 | 1.19 | 4.8 / 4.3 |
 | 1 x 1 rib | wale | 0.84 | 7.1 | 0.456 | 0.286 | 0.46 (ill-conditioned: not a result) | 0.79 / 2.18 | 0.22 | 3.1 / 2.1 |
+| seed | wale | 0.62 | 9.9 | 0.189 | 0.210 | 3.51 (ill-conditioned: not a result) | 0.62 / 0.46 | 1.18 | 1.8 / 2.3 |
 <!-- END table phases -->
 
 [TO WRITE after the runs: whether the work-weighted ratio of the first phase is negative or positive for each pattern, that is, whether the hypothesis of section 2.5 holds, and which values of the second phase are reliable.]
@@ -375,6 +379,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | garter | course | 24.4 | 0.5 | 17.6 | 1.39 | 36.2 | 26.2 | valid | 0/39 | yes |
 | garter | wale | 61.8 | 0.0 | 32.4 | 0.91 | 61.8 | 32.4 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.487 (inside the gauge) | 45/48 | NO |
 | 1 x 1 rib | wale | 52.1 | 0.0 | 27.3 | 0.97 | 54.7 | 28.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.965 (jaw) | 14/50 | yes |
+| seed | wale | 57.2 | 0.0 | 30.0 | 0.77 | 57.2 | 30.0 | valid | 40/42 | yes |
 <!-- END table strength -->
 
 [TO WRITE after the runs: the order of the forces and elongations of jersey and rib in both directions, the four force ratios against Table 3, and whether the blind test is passed.]

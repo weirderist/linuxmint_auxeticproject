@@ -270,3 +270,8 @@ t-random-12-m4,READY,PACK 3: random fold; --solver lbfgs --final-solver pn --edg
 t-anas-24-w-m4,READY,PACK 4 (tonight): Anas transposed; --tpi 18; --pn-lazy 8
 t-anas-24-o-m4,READY,PACK 4 (tonight): Anas original orientation; --tpi 18; --pn-lazy 8
 t-liu-24-m4,READY,PACK 4 (tonight): Liu; --pn-lazy 8
+t-surprise1-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed S10b 22 Dec 19:07 auxetic-pack-1222190702-k)
+t-surprise2-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed S10b 22 Dec 19:07 auxetic-pack-1222190702-k)
+t-surprise3-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed S10b 22 Dec 19:07 auxetic-pack-1222190702-k)
+t-surprise4-m5,RUNNING,SURPRISE TEST fold; one of 4 jobs in the first packed session (pushed S10b 22 Dec 19:07 auxetic-pack-1222190702-k)
+pb-seed-12-wale-m5,KEEP,FINAL seed wale pull (m5 fold; 13.0 cN/tex; clamp force corrected): nu pre 0.558 vs Singal 0.165 OUT (first cell outside the band); curve RMS 0.389 bias +0.349; 100 % looped; edge yarns 0 N; every step balanced; 40 of 43 at the round cap; first break 57.2 N = 30.0 N/cm at the far jaw: lower bound
