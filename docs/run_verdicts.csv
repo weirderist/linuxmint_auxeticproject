@@ -222,3 +222,6 @@ t-garter-12-bw-m4,KEEP,BOUND EDGES + flat wale ends: garter fold SETTLED; Munden
 pb-garter-12-wale-bw-m4,RUNNING,garter wale pull from the flat-end fold (pushed S10b 22 Dec 12:48 auxetic-yarn-1222124814-k)
 pb-jersey-12-wale-m4,KEEP,BOUND EDGES: jersey wale pull to the tear: 100 % looped; edge yarns 0 N; first break 58.1 N = 30.5 N/cm (m3 57.9) MIXED: 1 of 2 first cuts at the jaw (lower bound) with a snag warning; fitted nu pre 0.416 vs Singal 0.412 IN; but m3 0.612 (check 5 FAILS); curve RMS vs Singal 0.780 (m3 0.427) OUT; only 19 of 41 steps balanced: the nu match is NOT reliable
 bx-garter-12-m4-probe,RUNNING,probe check: garter biaxial to 4 % drive with a solved h = 0 base and --biax-probe-diag (pushed S10b 22 Dec 12:59 auxetic-yarn-1222125929-k)
+t-anas-24-w-m4,READY,Anas transposed 24 with --edges bound --tpi 18 --ne 36.91; push only after the rib course pull passes (m3 needed 12.6 h: expect one continuation)
+t-anas-24-o-m4,READY,Anas original orientation 24 with --edges bound --tpi 18 --ne 36.91; push only after the rib course pull passes
+t-liu-24-m4,READY,Liu 24 with --edges bound; push only after the rib course pull passes (m3 took 6.6 h)
