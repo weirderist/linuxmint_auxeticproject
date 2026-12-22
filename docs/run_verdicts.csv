@@ -343,3 +343,13 @@ pb-garter-12-wale-bw-m5-r300,RUNNING,PACK 8: CONVERGENCE CHECK with 300 rounds a
 pb-seed-12-wale-m5-r300,RUNNING,PACK 8: CONVERGENCE CHECK with 300 rounds a step (rule: REPORT_NOTES 23 Dec 02:53); its value replaces the 100-round run (pushed S11 23 Dec 02:55 auxetic-pack-1223025502-k)
 pb-rib-12-wale-m5-r300,RUNNING,PACK 8: CONVERGENCE CHECK with 300 rounds a step (rule: REPORT_NOTES 23 Dec 02:53); its value replaces the 100-round run (pushed S11 23 Dec 02:55 auxetic-pack-1223025502-k)
 pb-surprise3-wale-bw-m5,RUNNING,PACK 8: SURPRISE TEST wale pull from the flat-end fold (pushed S11 23 Dec 02:55 auxetic-pack-1223025502-k)
+bx-garter-12-m5-probe,REFERENCE,BIAXIAL PROBE CHECK FAILED (rule of 22 Dec 13:05): steps 1 to 3 pass; step 4 misses two limits (nu_x 0.288 against 0.227 with h / 2; one +h / -h slope pair 2.14 : 1): no biaxial Poisson's ratio is reported
+t-surprise5-bc-m5,KEEP,SURPRISE TEST flat-end fold for the course pull of surprise-5: at rest after 1517 rounds; guide stopped at 0.70 by the strain guard; 3.67 % compression left in one place; unravelled 0.00 loops; spacing check failed (14.1 and 10.9 %)
+t-surprise6-bw-m5,KEEP,SURPRISE TEST flat-end fold for the wale pull of surprise-6: at rest after 373 rounds; guide stopped at 0.60 by the strain guard; largest yarn strain 1.58 %; unravelled 0.00 loops; every check passed
+t-surprise8-bc-m5,KEEP,SURPRISE TEST flat-end fold for the course pull of surprise-8: at rest after 1049 rounds; guide 1.00; unravelled 0.00 loops; spacing check failed (wale 18.8 %)
+pb-surprise5-course-bc-m5,RUNNING,PACK 7b: SURPRISE TEST course pull from the flat-end fold (its jaws overlap in the plain fold) (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+pb-surprise6-wale-bw-m5,RUNNING,PACK 7b: SURPRISE TEST wale pull from the flat-end fold; counts only if the direct pull is refused (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+pb-surprise8-course-bc-m5,RUNNING,PACK 7b: SURPRISE TEST course pull from the flat-end fold; counts only if the direct pull is refused (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+t-surprise5-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+t-surprise7-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+t-surprise8-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)

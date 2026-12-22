@@ -22,4 +22,5 @@ assert has(L, 'check', 'may be too high') and has(L, 'check', 'not a clean fabri
 L = lines(base, dict(F, **{'strain/wale/stretch_summary.json': dict(rows=[row(), row(), row(breaks=1)], first_break=dict(gauge_frac=[0.99]))})); assert has(L, 'check', 'at least this strong') and not has(L, 'check', 'too high'), L
 L = lines(base, {'relaxed_axis.csv': 1, 'fold_summary.json': dict(state='failed', unravel=dict(strict=dict(mean=3.0)))}); assert has(L, 'bad', 'before the fabric came to rest') and has(L, 'bad', 'unravelled'), L
 assert lines({}) and M._trust(Path('nowhere'), dict(matrix=5, structure=None))          # never raises
+L = lines(base, {'strain/biaxial/biaxial_summary.json': {}}); assert has(L, 'bad', 'do not use its Poisson'), L          # probe check failed, REPORT_NOTES 23 Dec 03:53
 print('ALL OK')

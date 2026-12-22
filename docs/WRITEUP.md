@@ -181,7 +181,7 @@ where σ is the force for each unit of width, x is the direction of the courses 
 
 Here ν_x and ν_y are the ratios for a pull along the courses and along the wales. E_x and E_y are the stiffnesses in a pull along one direction, and B is the stiffness when both directions are strained equally. For an equal material in all directions ν_area is the ordinary Poisson's ratio. The meaning is direct: if one pair of sides is pulled and the held pair pulls back harder, ν is positive; if the held pair goes slack, the fabric is auxetic. These constants hold for one state of strain only. Uhlemann et al. (2011, abstract) warn that a single set of such constants for textile membranes depends strongly on the method of evaluation.
 
-The probes are valid only if moving out and moving in give the same stiffness. A check with a second probe of half the size was fixed in advance: the outward and inward responses must agree, and the ratios of the two probe sizes must differ by less than 0.05 (UNSOURCED). Until this check is passed, all biaxial ratios are provisional.
+The probes are valid only if moving out and moving in give the same stiffness. A check with a second probe of half the size was fixed in advance: the outward and inward responses must agree, and the ratios of the two probe sizes must differ by less than 0.05 (UNSOURCED). The check was not passed (section 6).
 
 ### 3.8 Computing and reproducibility
 
@@ -416,7 +416,7 @@ The table gives the ratios from the force probes up to the first yarn break. A r
 | Anas zigzag, transposed | not run |  |  |  |  |  |  |  |
 <!-- END table biaxial -->
 
-[TO WRITE after the runs: result of the probe check; if it is passed, the sign and range of the three ratios for each pattern; if it is not passed, that no biaxial Poisson's ratio is reported and why.]
+The check was made on garter at four steps, up to an extension of 4 % of half the size (`docs/REPORT_NOTES.md`, 23 December, 03:53). The first three steps passed. At the fourth step the ratio across the courses was 0.288 with the full probe and 0.227 with half the probe, a difference of 0.061 against the limit of 0.05, and one outward stiffness differed from the inward one by a factor of 2.1 against the limit of 2. The limits were fixed before the run. Therefore no biaxial Poisson's ratio is reported in this work.
 
 The biaxial test starts from the flat piece. Its ratios therefore describe the loop network and folds that form under load, but not the removal of the curl of the relaxed piece. They must not be compared directly with the first phase of section 5.4.
 
@@ -443,7 +443,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 5. **Yarn data.** The tenacity is the minimum of a standard for hosiery yarn and not a measured mean, the breaking strain from a yarn with more twist than a knitting yarn, and the friction coefficient from contact between fibres (section 3.1). No single yarn was measured for all three.
 6. **Missing physics.** The model has no unloading, no permanent deformation of the fabric during the pull, and no torque from the yarn twist. It cannot repeat the discarded first run of the reference test. During relaxation the yarn may yield above an axial strain that is known only from a secondary source on cotton fibre. This limit, 1 %, was reached in one relaxation of section 5.2, the jersey with flat ends (`t-jersey-12-bc-m5`): 23 of its 5688 yarn segments were permanently stretched or shortened, by at most 5.1 %, while the total yarn length of every course stayed the same.
 7. **Second phase.** In small pieces pulled along the wales the second phase contains few steps and little strain, and stitches at the cut sides can flare out. Its Poisson's ratio is not reliable.
-8. **Biaxial ratios.** They are provisional until the probe check of section 3.7 is passed.
+8. **Biaxial ratios.** The force probes did not pass the check of section 3.7, so no biaxial Poisson's ratio is reported (section 6). The disagreement between the outward and the inward probe grows with the extension.
 9. **Steps that stopped at the limit of the solver.** A step of a pull ends when the yarn is at rest or after 100 solver rounds. In the four pulls along the courses and in jersey along the wales every step before the break came to rest. Along the wales 43 of 48 steps of garter, 40 of 42 of seed and 14 of 50 of rib ended at the limit. The garter pull was repeated from the same start with a limit of 40 rounds (`docs/REPORT_NOTES.md`, 23 December, 02:53). The Poisson's ratio was almost the same (0.408 against 0.412), but the force at the first break was 86.2 N instead of 63.2 N: at a given strain the force falls when the limit is raised. The breaking forces of these three pulls are therefore not shown to be settled and are probably too high. [TO WRITE after the runs: result of the same three pulls with a limit of 300 rounds.]
 10. **Acceptance bands.** The bands for the Poisson's ratio, the area and the strength ratios are the project's own (UNSOURCED).
 11. **Reference yarn.** Only the cotton yarn of the reference paper is compared. The range over all its yarns was added after the model results had been seen.

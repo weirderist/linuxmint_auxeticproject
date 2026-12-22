@@ -70,6 +70,6 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
 - The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
-- The biaxial Poisson's ratio is not reported yet: its force probes in the two directions disagree.
+- No biaxial Poisson's ratio is reported: its force probes narrowly failed the check that was fixed in advance (three of four steps passed).
 - No unloading, permanent deformation or damage of the fabric during the pull.
 - Several numerical constants (contact penalty, stall rule, step sizes) are UNSOURCED; see the parameter table.
