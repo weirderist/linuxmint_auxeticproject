@@ -274,9 +274,9 @@ The table shows whether each mesh reached balance, which checks it failed, and h
 | seed | `t-seed-12-m5` | yes | 686 | 0.00865 | median interior wale spacing (loops along a course) changed by 23.1 %, beyond the 10 %; median interior course spacing (between courses) changed by 21.0 %, beyond the 10 % | 0.03 / 0.22 | 1.0 | 17.9 / 13.4 | 0.0492 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
 <!-- END table relaxation -->
 
-The relaxed area of rib lies inside the band (0.52 against 0.55). Garter (0.80 against 0.55) and seed (1.03 against 0.79) lie outside: both are larger than the cotton fabrics. The model rib narrows by 43 % (WPI 16 to 27.9), more than the 30 % of Spencer (2001, p. 68), and the model garter shortens by 29 % along the wales (CPI 22 to 31.0), the direction he describes (p. 78).
+The relaxed area of rib lies inside the band (0.52 against 0.55). Garter (0.80 against 0.55) and seed (1.03 against 0.79) lie outside: both are larger than the cotton fabrics. The model rib narrows by 43 % (from the 16 wales per inch of the input, `docs/PARAMETER_TABLE.md`, to 27.9), more than the 30 % of Spencer (2001, p. 68), and the model garter shortens by 29 % along the wales (from 22 to 31.0 courses per inch), the direction he describes (p. 78).
 
-The curl was measured as the angle through which the fabric surface turns from one edge to the other (median over the courses or over the wales). Jersey turns by about 490° from side to side, towards the back, and by about 100° from bottom to top, towards the face. These are the directions given by Spencer (2001, p. 63); the size of the angles was not compared with a measurement. Seed (5° and 8°) and rib (22° and 12°) lie nearly flat. Garter remains domed, with 39° from side to side and 52° from bottom to top.
+The curl was measured as the angle through which the fabric surface turns from one edge to the other (median over the courses or over the wales; `docs/REPORT_NOTES.md`, 22 December, 22:55). Jersey turns by 493° from side to side, towards the back, and by 101° from bottom to top, towards the face. These are the directions given by Spencer (2001, p. 63); the size of the angles was not compared with a measurement. Seed (5° and 8°) and rib (22° and 12°) lie nearly flat. Garter remains domed, with 39° from side to side and 52° from bottom to top.
 
 Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each loop, and Figure 3 the strain of the fabric and of the yarn.
 
@@ -296,7 +296,7 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | seed | 7.39 | 144 | 0.3 % | 2.1 % | -11.3 % (course 11, wale 0) | +13.8 % (course 0, wale 6) | 0.013 % |
 <!-- END table fields -->
 
-Most of the yarn moves near the edges. In the first and last course the median change is 14.5 % (jersey), 11.0 % (garter), 5.4 % (rib) and 2.7 % (seed). In the 100 inner stitches it is 3.1 %, 1.4 %, 0.5 % and 0.2 %, and the largest inner changes are 14.5 %, 15.9 %, 6.0 % and 1.9 %. The largest change of all, +68.7 %, belongs to a stitch in the last course of jersey. The yarn itself is hardly stretched: its largest axial strain is 0.018 %, against a breaking strain of 6.25 %. The loops therefore change their length because yarn slides from one loop to the next, not because it stretches.
+Most of the yarn moves near the edges (values by position: `docs/REPORT_NOTES.md`, 22 December, 22:55). In the first and last course the median change is 14.5 % (jersey), 11.0 % (garter), 5.4 % (rib) and 2.7 % (seed). In the 100 inner stitches it is 3.1 %, 1.4 %, 0.5 % and 0.2 %, and the largest inner changes are 14.5 %, 15.9 %, 6.0 % and 1.9 %. The largest change of all, +68.7 %, belongs to a stitch in the last course of jersey. The yarn itself is hardly stretched: its largest axial strain is 0.018 %, against a breaking strain of 6.25 %. The loops therefore change their length because yarn slides from one loop to the next, not because it stretches.
 
 The next table shows how the relaxed state depends on friction. These runs were made with an earlier form of the edges, in which the yarn turns at the sides. Both friction coefficients were computed with the same edges, so within a pattern only the friction differs.
 
@@ -316,7 +316,7 @@ The next table shows how the relaxed state depends on friction. These runs were 
 | Anas zigzag, transposed | `t-anas-24-w-m3-c` | 0.5 | median interior wale spacing (loops along a course) changed by 14.6 %, beyond the 10 % | 0.18 / 1.88 |
 <!-- END table friction -->
 
-With a coefficient of 0.2 jersey and rib lost their loop structure: at the cut sides the yarn had left its original loops over a length of 3.6 and 2.5 loops on average, and of almost 12 loops, a full course, at the worst place. Garter crumpled and lost up to 4.4 loops. Seed and random lost at most 2.1 loops. With a coefficient of 0.5 the mean loss is below 0.2 loops in every pattern of the table.
+With a coefficient of 0.2 jersey and rib lost their loop structure: at the cut sides the yarn had left its original loops over a length of 3.56 and 2.47 loops on average, and of almost 12 loops, a full course, at the worst place. Garter crumpled and lost up to 4.41 loops. Seed and random lost at most 2.05 loops. With a coefficient of 0.5 the mean loss is below 0.2 loops in every pattern of the table.
 
 ### 5.3 Poisson's ratio against the reference test
 
