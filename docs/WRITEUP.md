@@ -274,7 +274,9 @@ The table shows whether each mesh reached balance, which checks it failed, and h
 | seed | `t-seed-12-m5` | yes | 686 | 0.00865 | median interior wale spacing (loops along a course) changed by 23.1 %, beyond the 10 %; median interior course spacing (between courses) changed by 21.0 %, beyond the 10 % | 0.03 / 0.22 | 1.0 | 17.9 / 13.4 | 0.0492 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
 <!-- END table relaxation -->
 
-[TO WRITE after the runs: for each pattern, whether the relaxed area lies inside the band, whether jersey curls in the directions given by Spencer (2001, p. 63), whether rib lies flat, and whether garter and seed lie flat or remain domed.]
+The relaxed area of rib lies inside the band (0.52 against 0.55). Garter (0.80 against 0.55) and seed (1.03 against 0.79) lie outside: both are larger than the cotton fabrics. The model rib narrows by 43 % (WPI 16 to 27.9), more than the 30 % of Spencer (2001, p. 68), and the model garter shortens by 29 % along the wales (CPI 22 to 31.0), the direction he describes (p. 78).
+
+The curl was measured as the angle through which the fabric surface turns from one edge to the other (median over the courses or over the wales). Jersey turns by about 490° from side to side, towards the back, and by about 100° from bottom to top, towards the face. These are the directions given by Spencer (2001, p. 63); the size of the angles was not compared with a measurement. Seed (5° and 8°) and rib (22° and 12°) lie nearly flat. Garter remains domed, with 39° from side to side and 52° from bottom to top.
 
 Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each loop, and Figure 3 the strain of the fabric and of the yarn.
 
@@ -294,7 +296,7 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | seed | 7.39 | 144 | 0.3 % | 2.1 % | -11.3 % (course 11, wale 0) | +13.8 % (course 0, wale 6) | 0.013 % |
 <!-- END table fields -->
 
-[TO WRITE after the runs: where yarn moved between loops (interior or edge stitches), the largest change, and that the axial yarn strain of the relaxed pieces is small against the breaking strain.]
+Most of the yarn moves near the edges. In the first and last course the median change is 14.5 % (jersey), 11.0 % (garter), 5.4 % (rib) and 2.7 % (seed). In the 100 inner stitches it is 3.1 %, 1.4 %, 0.5 % and 0.2 %, and the largest inner changes are 14.5 %, 15.9 %, 6.0 % and 1.9 %. The largest change of all, +68.7 %, belongs to a stitch in the last course of jersey. The yarn itself is hardly stretched: its largest axial strain is 0.018 %, against a breaking strain of 6.25 %. The loops therefore change their length because yarn slides from one loop to the next, not because it stretches.
 
 The next table shows how the relaxed state depends on friction. These runs were made with an earlier form of the edges, in which the yarn turns at the sides. Both friction coefficients were computed with the same edges, so within a pattern only the friction differs.
 
@@ -314,7 +316,7 @@ The next table shows how the relaxed state depends on friction. These runs were 
 | Anas zigzag, transposed | `t-anas-24-w-m3-c` | 0.5 | median interior wale spacing (loops along a course) changed by 14.6 %, beyond the 10 % | 0.18 / 1.88 |
 <!-- END table friction -->
 
-[TO WRITE after the runs: which patterns lost their loop structure at the lower friction coefficient and which did not.]
+With a coefficient of 0.2 jersey and rib lost their loop structure: at the cut sides the yarn had left its original loops over a length of 3.6 and 2.5 loops on average, and of almost 12 loops, a full course, at the worst place. Garter crumpled and lost up to 4.4 loops. Seed and random lost at most 2.1 loops. With a coefficient of 0.5 the mean loss is below 0.2 loops in every pattern of the table.
 
 ### 5.3 Poisson's ratio against the reference test
 
@@ -430,7 +432,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 3. **Breaks at the grips.** A force from a break at or near a grip is a lower bound of the fabric strength.
 4. **Closed edges.** The yarn that closes the first and last courses is a simplification of a real bind-off. Its length is UNSOURCED. [TO WRITE after the runs: result of the run with a shorter edge yarn, or that this run was not made.]
 5. **Yarn data.** The tenacity is the minimum of a standard for hosiery yarn and not a measured mean, the breaking strain from a yarn with more twist than a knitting yarn, and the friction coefficient from contact between fibres (section 3.1). No single yarn was measured for all three.
-6. **Missing physics.** The model has no unloading, no permanent deformation of the fabric during the pull, and no torque from the yarn twist. It cannot repeat the discarded first run of the reference test. During relaxation the yarn may yield above an axial strain that is known only from a secondary source on cotton fibre. [TO WRITE after the runs: whether this limit was reached in any run of the tables.]
+6. **Missing physics.** The model has no unloading, no permanent deformation of the fabric during the pull, and no torque from the yarn twist. It cannot repeat the discarded first run of the reference test. During relaxation the yarn may yield above an axial strain that is known only from a secondary source on cotton fibre. This limit, 1 %, was reached in one relaxation of section 5.2, the jersey with flat ends (`t-jersey-12-bc-m5`): 23 of its 5688 yarn segments were permanently stretched or shortened, by at most 5.1 %, while the total yarn length of every course stayed the same.
 7. **Second phase.** In small pieces pulled along the wales the second phase contains few steps and little strain, and stitches at the cut sides can flare out. Its Poisson's ratio is not reliable.
 8. **Biaxial ratios.** They are provisional until the probe check of section 3.7 is passed.
 9. **Steps that stopped at the limit of the solver.** In some pulls along the wales most steps before the break ended at the limit of 100 solver rounds. In 183 of 184 such steps of six pulls the fastest point was the free end of a yarn at a cut side, which was still straightening; the two grips were in balance in all of them (`docs/REPORT_NOTES.md`, 22 December). The effect of these ends on the Poisson's ratio is not known. One step of a separate trial was followed round by round (garter along the wales, grip strain 0.14 to 0.16, not the starting state of the final pulls). The ratio was still rising slowly at the limit, from 0.003 after 40 rounds to 0.008 after 100. [TO WRITE after the runs: result of the comparison of 40 and 100 rounds, or that it was not made.]
