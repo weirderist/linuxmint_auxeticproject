@@ -255,3 +255,11 @@ pb-jersey-12-course-bc-m5,RUNNING,FINAL jersey course pull: bc-m5 fold; yarn str
 pb-rib-12-wale-m4,SUPERSEDED,old fold and yarn strength 13.5; replaced by pb-rib-12-wale-m5
 pb-rib-12-wale-m5,KEEP,FINAL rib wale pull (m5 fold; 13.0 cN/tex): 100 % looped; edge yarns 0 N; first break 51.5 N = 27.0 N/cm (first cuts reach the far jaw: lower bound); peak 53.8 N = 28.3 N/cm; nu pre 0.363 vs Singal 0.289 IN; curve RMS 0.172; 47 of 50 steps balanced; 14 of 51 at the round cap; phase 2 ill-conditioned
 pb-garter-12-course-m5,RUNNING,FINAL garter course pull: m5 fold; yarn strength 13.0 (pushed S10b 22 Dec 17:34 auxetic-yarn-1222173352-k)
+t-surprise1-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 23 --tpi 15.3 (12 x 15)
+t-surprise2-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 15 --tpi 15.1 (12 x 12)
+t-surprise3-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 27 --tpi 16.6 (12 x 12)
+t-surprise4-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 15 --tpi 15.1 (12 x 12)
+t-surprise5-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 26 --tpi 17.3 (12 x 12)
+t-surprise6-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 14 --tpi 13.5 (12 x 12)
+t-surprise7-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 11 --tpi 11.9 (12 x 12)
+t-surprise8-m5,READY,SURPRISE TEST fold: push --shellfold with the production args and --ne 24 --tpi 16.2 (12 x 12)
