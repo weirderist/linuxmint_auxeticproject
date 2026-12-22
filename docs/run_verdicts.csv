@@ -216,3 +216,5 @@ bx-garter-12-m4,REFERENCE,BOUND EDGES: garter biaxial: 9 converged break-free st
 pb-garter-12-course-m4,RUNNING,garter course pull with bound edges (pushed S10b 22 Dec 12:00 auxetic-yarn-1222120016-k)
 pb-rib-12-wale-m4,KEEP,BOUND EDGES: rib wale pull to the tear: 100 % looped; edge yarns 0 N; grips balanced; Singal-protocol nu pre 0.333 (m3 0.353); curve RMS 0.137 (m3 0.234); first break 56.6 N = 29.7 N/cm AT THE JAW (lower bound); phase 2 nu -0.43 NOT a finding (24 of 57 pre-break steps at the round cap)
 pb-garter-12-wale-m4,RUNNING,garter wale pull with bound edges (pushed S10b 22 Dec 12:20 auxetic-yarn-1222121914-k)
+pb-garter-12-wale-m4,DEAD,REFUSED at step 0: jaws overlap (inner gauge -3.530 mm) because of the garter curl; replaced by a pull from t-garter-12-bw-m4
+t-garter-12-bw-m4,RUNNING,garter fold with bound edges and flat wale ends for the wale pull (pushed S10b 22 Dec 12:31 auxetic-yarn-1222123037-k)
