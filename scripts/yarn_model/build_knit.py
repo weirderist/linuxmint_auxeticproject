@@ -387,6 +387,20 @@ def write_obj(path, curves_tube, R, sides, header, vn_max=200000, obj_max=300000
     return len(V), len(F)
 
 
+BASE_CELLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base_cells.json')
+def rescaled_cells(T, Wn, Cn, swap_labels=False):
+    """S10b 22 Dec: loop shapes for a setting whose own fit put two yarns too close: the cell fit never sees the distance between a stitch and its knit / purl neighbour (cells 5-8), and at some
+    spacings it ends with them almost on one another (surprise-2, W/R 8.03: 0.03 x 2R). Seven fitted sets that do clear (base_cells.json) are stretched to this W and C and measured on
+    the piece T itself: (smallest axis distance / 2R, (W, C) of the set, cells), the largest distance first. Geometry only: the relaxation decides the final shape."""
+    best = None
+    for b in json.load(open(BASE_CELLS)):
+        q = np.array([Wn/b['W'], Cn/b['C'], 1.0]); cells = {int(c): {(k.split(':')[0], int(k.split(':')[1])): np.array(x)*q for k, x in d.items()} for c, d in b['cells'].items()}
+        cv = [catmull_rom(p, 10) for p in build_rows(T, cells, Wn, Cn, 1.0, swap_labels=swap_labels)[0]]; P = np.vstack(cv); rid = np.concatenate([[k]*len(c) for k, c in enumerate(cv)])
+        arc = np.concatenate([np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))] for c in cv]); dd, jj = cKDTree(P).query(P, k=min(40, len(P)))
+        gap = float(np.where((rid[jj] == rid[:, None]) & (np.abs(arc[jj] - arc[:, None]) < 6.0), np.inf, dd).min())/2          # a yarn within 3 diameters of itself does not count, as in verify
+        if best is None or gap > best[0]: best = (gap, (b['W'], b['C']), cells)
+    return best
+
 def tile_matrix(M, n):
     return [[M[r % len(M)][c % len(M[0])] for c in range(n*len(M[0]))] for r in range(n*len(M))]
 
@@ -436,7 +450,13 @@ def main():
     rows, used = build_rows(T, solved, W, C, R, swap_labels=sw)
     curves = [catmull_rom(p, g.per) for p in rows]
     Ts = tile_matrix(M0, 3); rs, us = build_rows(Ts, solved, W, C, R, swap_labels=sw)       # 3 x 3 repeat sample for verification
-    vmin, vby = verify([catmull_rom(p, 16) for p in rs], R, margin_x=2*W, border_rows=len(M0))
+    vmin, vby = verify([catmull_rom(p, 16) for p in rs], R, margin_x=2*W, border_rows=len(M0)); rescaled = None
+    if physical and neckar.get('core_over_R') and vmin/(2*R) < neckar['core_over_R']:          # inside the stiff core: the relaxation would start from yarns that overlap
+        gap, src, cells = rescaled_cells(T, W/R, C/R, sw)
+        if gap > vmin/(2*R):
+            print('the fitted loops come within %.3f x 2R (stiff core %.3f): loop shapes of W/R %.2f, C/R %.2f stretched to this setting instead (%.3f x 2R)' % (vmin/(2*R), neckar['core_over_R'], *src, gap), flush=True)
+            rescaled = dict(from_W_over_R=src[0], from_C_over_R=src[1], fitted_min_over_2R=float(vmin/(2*R))); solved = cells; rows, used = build_rows(T, solved, W, C, R, swap_labels=sw); curves = [catmull_rom(p, g.per) for p in rows]
+            rs, us = build_rows(Ts, solved, W, C, R, swap_labels=sw); vmin, vby = verify([catmull_rom(p, 16) for p in rs], R, margin_x=2*W, border_rows=len(M0))
     os.makedirs(g.out, exist_ok=True)
     np.savetxt(os.path.join(g.out, 'fab_axis.csv'), np.vstack([np.c_[np.full(len(c), k), c] for k, c in enumerate(curves)]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
     np.savetxt(os.path.join(g.out, 'fab_nodes.csv'), np.vstack([np.c_[np.full(len(p), k), np.arange(len(p)), p] for k, p in enumerate(rows)]), delimiter=',', header='course,idx,x,y,z', comments='', fmt=['%d', '%d', '%.6f', '%.6f', '%.6f'])
@@ -486,7 +506,7 @@ def main():
     if tube: info.append('Tube: radius %.4f, %d sides, %d vertices' % (R, tube['sides'], tube['vertices']))
     meta = dict(schema=2, id=rid, name=name, created=now.isoformat(timespec='seconds'),
                 matrix=M0, tiles=g.tiles, courses=len(rows), stitches_per_course=len(T[0]), W=W, C=C, R=R, labels=g.labels, cells_used=sorted(used),
-                cells_not_converged_used=bad, min_axis_distance=float(vmin), min_axis_distance_over_2R=float(vmin/(2*R)),
+                cells_not_converged_used=bad, cells_rescaled=rescaled, min_axis_distance=float(vmin), min_axis_distance_over_2R=float(vmin/(2*R)),
                 structure=structure, unit_cells=unit_cells, verification=dict(status=status.split()[0], min_axis_distance=float(vmin), over_2R=float(vmin/(2*R)), sample='3x3 repeat'),
                 tube=tube, files=['fab_axis.csv', 'fab_nodes.csv'] + ([f for f in ('fab_tube.obj', 'fab_tube.bin') if os.path.exists(os.path.join(g.out, f))] if tube else []), info=info)
     if physical: meta.update(ne=g.ne, cpi=g.cpi, wpi=g.wpi, d=2*R)
