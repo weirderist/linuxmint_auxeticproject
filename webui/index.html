@@ -71,9 +71,9 @@
  <div class="grid">
   <label id="nNeL"><span>Yarn count Ne</span><input id="nNe" type="number" step="any" min="1" value="10"></label>
   <label id="nTpiL" title="Turns per inch. Sets the yarn's free diameter (Neckar's packing density from twist). Empty = 3.2 x sqrt(Ne), a placeholder knitting twist"><span>Yarn twist (TPI)</span><input id="nTpi" type="number" step="any" min="0" max="60" placeholder="3.2 &times; &radic;Ne"></label>
-  <label><span>Courses per inch (CPI)</span><input id="nCpi" type="number" step="any" min="1" value="14"></label>
-  <label><span>Wales per inch (WPI)</span><input id="nWpi" type="number" step="any" min="1" value="18"></label>
-  <label><span>Repeats of the pattern (tiles, each way)</span><input id="nTiles" type="number" min="1" max="40" value="4"></label>
+  <label><span>Courses per inch (CPI)</span><input id="nCpi" type="number" step="any" min="1" value="22"></label>
+  <label><span>Wales per inch (WPI)</span><input id="nWpi" type="number" step="any" min="1" value="16"></label>
+  <label title="Empty = automatic: each direction is repeated until the piece is at least 12 stitches wide and 12 courses high, the size of the checked runs"><span>Repeats of the pattern, each way</span><input id="nTiles" type="number" min="1" max="40" placeholder="automatic"></label>
   <label class="row"><input id="nTop" type="checkbox" checked><span>Pattern is drawn top course first (stored with row 1 = bottom course)</span></label>
  </div>
  <div><button id="nBuild">Build</button> <span id="nState" class="note"></span></div><pre id="nLog" class="note"></pre>
@@ -348,6 +348,7 @@ function infoText() {
     } catch (e) { t += '\n(the end summary holds missing or non-finite values: ' + e.message + ')'; }
   }
   const simText = t; t = intro;
+  if (st && (st.trust || []).length) t += '\n\n--- How far to trust this result ---' + st.trust.map(([l, x]) => '\n' + ({ ok: 'OK: ', check: 'CHECK: ', bad: 'NOT RELIABLE: ' }[l] || '') + x).join('');
   if (st && st.tests) try {          // the two tests of the fold, saved results (K S8 19 Dec): shown for a settled result too, no click needed
     const T = st.tests, U = T.uniaxial || {}, folded = !!(rec.sim && rec.sim.has_relaxed), dirs = ['wale', 'course'].filter(k => U[k]);
     const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
@@ -652,7 +653,7 @@ let newKind = 'yarn';
 function setKind(k) { newKind = k; $('#nKYarn').classList.toggle('on', k === 'yarn'); $('#nKShell').classList.toggle('on', k === 'shell'); $('#nNeL').hidden = k === 'shell'; $('#nTpiL').hidden = k === 'shell'; $('#nBuild').textContent = k === 'shell' ? 'Run shell' : 'Build'; }
 $('#nKYarn').onclick = () => setKind('yarn'); $('#nKShell').onclick = () => setKind('shell');
 async function runShell(name, rows) {
-  const body = { name, matrix: rows.map(r => r.join(' ')).join('/'), tiles: +$('#nTiles').value, cpi: +$('#nCpi').value, wpi: +$('#nWpi').value };
+  const body = { name, matrix: rows.map(r => r.join(' ')).join('/'), tiles: +$('#nTiles').value || Math.ceil(12 / Math.min(rows.length, rows[0].length)), cpi: +$('#nCpi').value, wpi: +$('#nWpi').value };
   $('#nBuild').disabled = true;
   const r = await fetch('/api/shellsim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
   $('#nBuild').disabled = false;
@@ -814,7 +815,7 @@ function renderLog() {
 function freshNew() {
   const building = $('#nBuild').disabled;
   if (!building) { $('#nName').value = ''; $('#nFile').value = ''; $('#nPrev').textContent = ''; $('#nRead').disabled = true; $('#nReadNote').textContent = ''; $('#nMat').value = ''; nLow = new Set(); $('#nState').textContent = ''; $('#nLog').textContent = '';
-    $('#nRows').value = 8; $('#nCols').value = 8; $('#nNe').value = 10; $('#nTpi').value = ''; $('#nCpi').value = 14; $('#nWpi').value = 18; $('#nTiles').value = 4; $('#nTop').checked = true; renderGrid(); }
+    $('#nRows').value = 8; $('#nCols').value = 8; $('#nNe').value = 10; $('#nTpi').value = ''; $('#nCpi').value = 22; $('#nWpi').value = 16; $('#nTiles').value = ''; $('#nTop').checked = true; renderGrid(); }
   $('#newDlg').showModal(); setTimeout(() => $('#nName').focus(), 30);
 }
 $('#bNew').onclick = freshNew; $('#nClose').onclick = () => $('#newDlg').close();

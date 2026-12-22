@@ -488,6 +488,39 @@ def _source_note(pd):
     return "Note: this fabric %s (%s); the pull was %s." % ("missed the spacing check for plain jersey" if why and all("spacing" in x for w in why for x in w.split("; ")) else "failed a check of its relaxation", "; ".join(why) or "no reason recorded",
                                                             "accepted on record" if g.get("accepted") else "not accepted")
 
+TESTED = ((10.0, 22.0, 16.0), (36.91, 34.0, 19.0))          # (Ne, CPI, WPI) of the judged production runs; add a setting only when its runs are judged (docs/run_verdicts.csv)
+def _trust(d, meta):
+    """S10b 22 Dec (K: any setting): plain lines on how far this result can be trusted: [(level, text)], level ok / check / bad. Facts of the run only; the one limit used is the model's own
+    (the yarn's stiff core); 10 % around a tested setting and the 5 % jaw zone are UNSOURCED judgements. Never raises."""
+    out = []; add = lambda lv, t: out.append([lv, t]); st = meta.get("structure") or {}
+    try:
+        gap, core = meta.get("min_axis_distance_over_2R"), st.get("core_over_R")
+        if gap is not None and core and gap < core: add("bad", "Too dense for this yarn: at this CPI and WPI the loops start %.0f %% of a yarn thickness apart, and the yarn cannot be pressed below %.0f %%. Use a finer yarn or lower CPI / WPI." % (100 * gap, 100 * core))
+        s = [meta.get("ne") or st.get("ne"), meta.get("cpi") or st.get("cpi"), meta.get("wpi") or st.get("wpi")]
+        if None not in s:
+            if any(all(abs(a / b - 1) <= 0.1 for a, b in zip(s, t)) for t in TESTED): add("ok", "Yarn count, CPI and WPI are within 10 % of a setting that was tested.")
+            else: add("check", "Untested setting: the checked runs used " + " and ".join("Ne %g, %g CPI, %g WPI" % t for t in TESTED) + ".")
+        n = (meta.get("courses") or 0) * (meta.get("stitches_per_course") or 0); folded = (d / "relaxed_axis.csv").exists()
+        if n > 300 and not folded: add("check", "%d stitches: the relaxation takes many hours (576 stitches took 7 to 13 h, 144 stitches under 1 h)." % n)
+        if folded:
+            fs = _read_json(d / "fold_summary.json") or {}; u = ((fs.get("unravel") or {}).get("strict") or {}).get("mean")
+            if fs.get("state"): add("ok" if fs["state"] == "settled" else "bad", "The relaxed shape came to rest." if fs["state"] == "settled" else "The relaxation stopped before the fabric came to rest.")
+            if u is not None and u > 1: add("bad", "The fabric unravelled at its cut sides (%.1f loops on average)." % u)
+        add(*(("ok", "Published cotton measurements exist for this pattern, so it can be compared.") if sim_suite.singal_pattern(meta.get("matrix") or []) else ("check", "No published cotton measurement of this pattern is held: the Poisson's ratio and the force are predictions, not validated.")))
+        for dr in ("wale", "course"):
+            S = _read_json(_pull_dir(d, dr) / "stretch_summary.json") or {}; R = S.get("rows") or []; b = next((i for i, r in enumerate(R) if r.get("breaks")), len(R)); R = R[:b]
+            if S.get("refused"): add("bad", "%s pull: not possible, the clamps would overlap." % dr.capitalize())
+            if len(R) < 2: continue
+            c, q = sum(not r.get("converged") and not r.get("stalled") for r in R), sum(r.get("balanced") is False for r in R)
+            add("check" if c or q else "ok", "%s pull: %s." % (dr.capitalize(), "; ".join(x for x in ("%d of %d steps stopped before they fully settled" % (c, len(R)) if c else "", "the two clamps pulled unequally in %d of %d steps" % (q, len(R)) if q else "") if x) or "every step before the break settled and both clamps pulled equally"))
+            lp = ((_read_json(_pull_dir(d, dr) / "report_summary.json") or {}).get("looped_share") or {}).get("last_before_break")
+            if lp is not None and lp < 0.95: add("bad", "%s pull: only %.0f %% of the stitches were still looped at the first break, so the force is not a fabric strength." % (dr.capitalize(), 100 * lp))
+            gf = (S.get("first_break") or {}).get("gauge_frac") or []; k = sum(x <= 0.05 or x >= 0.95 for x in (gf if isinstance(gf, list) else [gf]))
+            if k: add("check", "%s pull: the yarn broke at or beside a clamp, so the fabric itself is at least this strong." % dr.capitalize())
+        if (_pull_dir(d, "biaxial") / "biaxial_summary.json").exists(): add("check", "Biaxial Test: its Poisson's ratios are provisional; the way they are probed is still being checked.")
+    except Exception as e: add("check", "The checks could not be completed (%s)." % type(e).__name__)
+    return out
+
 def _tests_view(d):
     """Saved results of the two tests for the fabric details: the Uniaxial Test pulls (strain/<dir>/report_summary.json) and the Biaxial Test (strain/biaxial; S9 20 Dec: the Unfolding Test and the two-phase NPR are shelved).
     Biaxial: summary fields, the per-step probe series (biaxial_curve.csv; None = blank / NaN) and the last step BEFORE the first break. A missing or unreadable file skips its entry; never raises."""
@@ -658,7 +691,7 @@ def state(rid: str):
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
             "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d),
-            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v], "tests": _tests_view(d)}
+            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v], "tests": _tests_view(d), "trust": _trust(d, meta)}
 
 def _stretch_view(d):
     """The stretch test to the first yarn break (scripts/yarn_model/stretch_test.py + stretch_report.py, task 77 step 6; 2026-12-12): the three graphs against
@@ -943,7 +976,7 @@ async def classify(request: Request, rows: int, cols: int):
 class BuildBody(BaseModel):
     name: str = Field(min_length=1, max_length=80, description="model name, chosen by the user")
     matrix: str = Field(pattern=r"^[12 ]+(/[12 ]+)*$", description="rows separated by /, digits 1 front, 2 back; first row = bottom course")
-    tiles: int = Field(4, ge=1, le=40)
+    tiles: int = Field(0, ge=0, le=40, description="repeats each way; 0 = automatic: each direction as often as needed for at least 12 stitches")
     ne: float = Field(10.0, gt=0, le=200); cpi: float = Field(gt=0, le=200); wpi: float = Field(gt=0, le=200)
     tpi: float = Field(0.0, ge=0, le=60, description="yarn twist, turns per inch: sets the yarn's free diameter (Neckar, build_knit --tpi); 0 = yarn_defaults.TWIST_MULT x sqrt(Ne)")
 
@@ -972,8 +1005,10 @@ def build(b: BuildBody):
     rows = [r.replace(" ", "") for r in b.matrix.split("/")]
     if len({len(r) for r in rows}) != 1 or not rows[0]:
         raise HTTPException(422, "the matrix rows must all have the same length")
+    if not b.tiles:          # S10b 22 Dec: one repeat number for both directions made a 2 x 5 pattern 4 courses high: too small to clamp (2 rows per jaw)
+        rows = [r * -(-12 // len(r)) for r in rows] * -(-12 // len(rows))
     rid = _unique_id(); tmp = RESULTS / (".build-" + rid)
-    cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "build_knit.py"), "--matrix", "/".join(" ".join(r) for r in rows), "--tiles", str(b.tiles), "--ne", repr(b.ne), "--cpi", repr(b.cpi), "--wpi", repr(b.wpi), "--tpi", repr(b.tpi),
+    cmd = [sys.executable, str(SCRIPTS / "yarn_model" / "build_knit.py"), "--matrix", "/".join(" ".join(r) for r in rows), "--tiles", str(b.tiles or 1), "--ne", repr(b.ne), "--cpi", repr(b.cpi), "--wpi", repr(b.wpi), "--tpi", repr(b.tpi),
            "--out", str(tmp), "--no-tube", "--name", b.name.strip(), "--id", rid]       # id = creation date and time; the folder carries the same id; the name is the user's
     tmp.mkdir(parents=True, exist_ok=True)
     log = open(tmp / "build.log", "w")
