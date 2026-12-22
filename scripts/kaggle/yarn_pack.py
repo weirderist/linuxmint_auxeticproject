@@ -40,6 +40,7 @@ unpack('code', os.path.join(W, 'code')); S = os.path.join(W, 'code', 'scripts')
 def commands(r, d):
     a = r['args']; fold = os.path.join(S, 'shell_derived_target', 'shell_fold.py'); sr = os.path.join(d, 'shellrun')
     if r['script'] == 'stretch': return [([sys.executable, os.path.join(S, 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + a, d)]
+    a = a + ['--ignore-busy']          # shell_fold refuses to start next to another solver job (one at a time: the laptop's rule); here every job has its own core (first pack, 22 Dec 19:07: refused)
     if r['script'] == 'fold': return [([sys.executable, fold, '--run', sr, '--out', d] + a, d)]
     os.makedirs(sr, exist_ok=True); shutil.copy(os.path.join(d, 'shell_settings.json'), os.path.join(sr, 'settings.json')); cs = os.path.join(S, 'campaigns')
     return [([sys.executable, os.path.join(cs, 'shell_run.py'), '--settings', os.path.join(d, 'shell_settings.json'), '--out', sr], cs),
@@ -52,7 +53,8 @@ N = max(1, min(WORKERS or len(cpus), len(RUNS))); share = [cpus[i::N] or cpus fo
 class Job:
     def __init__(self, r, slot):
         self.r, self.slot, self.t, self.rc, self.cpu, self.rss, self.p = r, slot, time.time(), 0, 0.0, 0, None
-        self.d = os.path.join(W, 'run_' + r['name']); os.makedirs(self.d, exist_ok=True); unpack(r['name'], self.d)
+        self.d = os.path.join(W, 'run_' + r['name']); os.makedirs(self.d, exist_ok=True); unpack(r['name'], self.d); mk = os.path.join(self.d, 'PACK_MARK_' + r['name'])
+        if os.path.exists(mk): os.remove(mk)          # shell_fold builds only into a folder without foreign files (first pack, 22 Dec 19:07: refused)
         self.todo = commands(r, self.d); self.log = open(os.path.join(self.d, 'relax.log'), 'w'); self.next()
     def next(self):
         c, cwd = self.todo.pop(0)
