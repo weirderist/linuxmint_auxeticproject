@@ -24,7 +24,7 @@ import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
 INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json', 'stretch_state.pkl', 'relaxed_turns.csv', 'relaxed_turns_l0.csv')          # S6 2026-12-17: selvedge turn yarns (shell_fold --edges turns) travel to a pull / resume
-FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'biaxial_', 'axis_biax', 'edge_ties.csv')          # K S8 19 Dec: 'biaxial_' / 'axis_biax' = the biaxial clip test's curve, summary and axes (stretch_test --direction biaxial)
+FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'biaxial_', 'axis_biax', 'edge_ties.csv', 'precut_', 'material_coords.csv', 'source_gate.json')          # S10 22 Dec: the last three were dropped by every fetch (pre-cut shapes, clamp / tape coordinates, the --accept-failed-source record). K S8 19 Dec: 'biaxial_' / 'axis_biax' = the biaxial clip test's curve, summary and axes (stretch_test --direction biaxial)
 # edge_ties.csv (2026-12-10): the knitted-sample ties (shell_fold --edges knitted) travel with a fold's fetch and a stretch / resume push; without them a stretch
 # test of a knitted fold ran with free cut edges
 # fold_summary.json (2026-12-10): stretch_test --contact-law source reads the fold's contact law and stiffness rule from it; without it the kernel fell back to
@@ -198,14 +198,14 @@ def status(folder):
     rc, o = kc.run(['kernels', 'status', '%s/%s' % (rec['user'], rec['slug'])]); s = o.strip().lower()
     if rc != 0: return 'unknown: ' + o.strip()[-120:], rec          # a failed check (network) says nothing about the kernel: 2026-12-08 a failed call was saved as state 'error'
     st ='complete' if 'complete' in s else 'error' if 'error' in s else 'cancelled' if 'cancel' in s else 'running' if 'running' in s else 'queued' if 'queued' in s else ('unknown: ' + o.strip()[-120:])
-    if rec.get('state') not in ('fetched',): rec['state'] = st; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
+    if not rec.get('fetched'): rec['state'] = st; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return st, rec
 
 
 def cancel(folder, log=print):
     """Stop the Kaggle session of this folder: delete its kernel (frees the GPU slot; as kaggle_controller does for a stuck queue). Returns True when the delete worked."""
     rec = _rj(os.path.join(folder, 'kaggle.json'))
-    if not rec or rec.get('state') in ('fetched', 'cancelled', 'complete', 'error'): return False
+    if not rec or rec.get('fetched') or rec.get('state') in ('fetched', 'cancelled', 'complete', 'error'): return False          # 'fetched' (time) also covers 'job timeout' / 'job failed': a finished kernel is never deleted
     rc, o = kc.run(['kernels', 'delete', '%s/%s' % (rec['user'], rec['slug']), '-y']); log('delete:', rc, o.strip()[-200:])
     if rc == 0: rec['state'] = 'cancelled'; rec['checked'] = time.strftime('%Y-%m-%dT%H:%M:%S'); _wj(os.path.join(folder, 'kaggle.json'), rec)
     return rc == 0

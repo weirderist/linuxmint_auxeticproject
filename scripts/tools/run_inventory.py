@@ -42,10 +42,9 @@ def info(d):
     res = ''
     if kind == 'pull':
         s = jl(f('stretch_summary.json')) or {}; fb = s.get('first_break') or {}
-        sg = (s.get('singal_preconditioned') or s.get('singal') or {})
-        nu = sg.get('nu') if isinstance(sg, dict) else None
+        nu = ((jl(f('report_summary.json')) or {}).get('singal_preconditioned') or {}).get('nu')          # S10: read from stretch_summary.json before, which never holds it
         res = 'first break grip %s, peak %s N%s%s' % (fb.get('grip_strain', '-'), ('%.1f' % s['peak_force_N']) if s.get('peak_force_N') else '-',
-                                                    ', nu %.3f' % nu if isinstance(nu, (int, float)) else '', '' if s.get('finished') else ', NOT finished')
+                                                    ', nu %.3f (Singal protocol)' % nu if isinstance(nu, (int, float)) else '', '' if s.get('finished') else ', NOT finished')
     elif kind == 'biaxial':
         s = jl(f('biaxial_summary.json')) or {}; fb = s.get('first_break') or {}; w = s.get('nu_work_average') or {}
         res = 'first break eg %s at %s N; work-nu xy %s area %s' % (fb.get('eg', '-'), ('%.1f' % fb['force_N']) if fb.get('force_N') else '-',
@@ -56,11 +55,11 @@ def info(d):
         if 'relax.log' in names:
             try: rounds = sum(1 for ln in open(f('relax.log'), encoding='utf-8', errors='ignore') if 'outer round' in ln)
             except Exception: pass
-        fails = [c.get('name', c) if isinstance(c, dict) else c for c in (st.get('failures') or [])] if isinstance(st, dict) else []
+        fails = (((st.get('summary') or {}).get('checks') or {}).get('failures') or []) if isinstance(st, dict) else []          # S10: looked for at the top level before, so no failed check was ever shown
         sj, ss_ = st.get('state') if isinstance(st, dict) else None, fs.get('state')          # GHOST H 21 Dec (AUDIT A43): state.json = the post-run check, it wins over the solver status
         stt = (sj + (' (solver: %s)' % ss_ if ss_ and ss_ != sj else '')) if sj else ss_
         res = '%s, %d rounds%s' % (stt or ('no relaxed state' if 'relaxed_axis.csv' not in names else 'relaxed_axis only'), rounds,
-                                    (', checks failed: %s' % ','.join(map(str, fails))[:60]) if fails else '')
+                                    (', checks failed: %s' % '; '.join(str(x).split(', beyond')[0] for x in fails)[:160]) if fails else '')
     return dict(kind=kind, date=date, kernel=kj.get('slug', ''), kstate=kj.get('state', ''), args=key_args(args), result=res)
 
 

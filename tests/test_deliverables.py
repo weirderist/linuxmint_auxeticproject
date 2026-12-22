@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory() as t:
     r = dv.break_row(p); assert r["force_at_break_N"] == 4.2 and r["grip_strain_at_break"] == 0.13 and r["nu_singal"] is None, r
     # S6 18 Dec (K): per unit width and the peak after the first break, from report_summary 'strength'
     (p / "report_summary.json").write_text(json.dumps(dict(first_break=dict(force_N=4.2, eps_grip=0.13), strength=dict(width_nominal_mm=20.0, first_break_force_N_per_cm=2.1, peak_force_N=9.0, peak_force_N_per_cm=4.5, peak_grip_strain=0.3, torn_at_grip_strain=0.5))))
+    q = json.loads((p / "report_summary.json").read_text()); q["strength"]["first_break_force_N"] = 4.1; (p / "report_summary.json").write_text(json.dumps(q)); assert dv.break_row(p)["force_at_break_N"] == 4.1          # S10: the tared force
     r = dv.break_row(p); assert r["force_at_break_N_per_cm"] == 2.1 and r["peak_force_N"] == 9.0 and r["peak_force_N_per_cm"] == 4.5 and r["torn_at_grip_strain"] == 0.5, r
     (p / "report_summary.json").write_text(json.dumps(dict(nu_singal_fit=0.4))); r = dv.break_row(p); assert r["peak_force_N"] is None and r["width_nominal_mm"] is None, r          # older report: columns empty
     # S10: two-phase work-NPR + the A37 flag; an older report (no two_phase, or two_phase null) gives None columns
@@ -35,13 +36,20 @@ assert [len(x) for x in sp] == [4, 2, 5] and np.array_equal(np.vstack(sp), pos) 
 
 
 def test_link_pull(tmp_path):
-    """link_pull copies a wale / course pull's report files into <relaxed>/strain/<direction>/ and names the source; other directions are skipped."""
+    """link_pull copies a pull's report files into <relaxed>/strain/<direction>/ and names the source; a folder without a pull is skipped."""
     d, pf = tmp_path / "relaxed", tmp_path / "pb-x-wale"; d.mkdir(); pf.mkdir()
     (pf / "stretch_summary.json").write_text(json.dumps(dict(direction="wale"))); (pf / "report_summary.json").write_text("{}"); (pf / "map_grip0.100.png").write_text("png")
     dv.link_pull(d, pf); s = d / "strain" / "wale"
     assert (s / "report_summary.json").exists() and (s / "stretch_summary.json").exists() and (s / "map_grip0.100.png").exists() and not (s / "nu_curve.png").exists()
     assert (s / "SOURCE_PULL.txt").read_text() == "pb-x-wale"
-    (pf / "stretch_summary.json").write_text(json.dumps(dict(direction="biaxial"))); b = tmp_path / "r2"; dv.link_pull(b, pf); assert not (b / "strain").exists()
+    bx, e = tmp_path / "bx-x", tmp_path / "empty"; bx.mkdir(); e.mkdir(); b = tmp_path / "r2"; assert dv.link_pull(b, e) is None and not (b / "strain").exists()
+    (bx / "biaxial_summary.json").write_text("{}"); (bx / "biaxial_curve.csv").write_text("step\n")          # S10: a biaxial run has no stretch_summary.json
+    assert dv.link_pull(b, bx) == "biaxial" and (b / "strain" / "biaxial" / "biaxial_curve.csv").exists()
+with tempfile.TemporaryDirectory() as t: test_link_pull(Path(t))          # the file is run as a script (no pytest here)
+# S10 22 Dec: phase 2 is set against Singal only with >= 2 points in the force window; the strength label names the run's own cut rule and a jaw site
+ps = lambda **k: dv.phase2_status(dict(dict(nu_phase2_work=0.2, phase2_ill_conditioned=False, phase2_points_under_cap=5), **k))
+assert ps() == "comparable" and ps(phase2_points_under_cap=1).startswith("not comparable") and ps(phase2_ill_conditioned=True).startswith("ill") and ps(nu_phase2_work=None) is None
+ss = dv.strength_status(dict(first_gauge_break_N=1.0, first_break_at_jaw=True, max_cuts_one_course_first_step=2, cut_rule="weakest")); assert "cut rule weakest" in ss and "at a jaw" in ss, ss
 
 
 print("ALL OK")

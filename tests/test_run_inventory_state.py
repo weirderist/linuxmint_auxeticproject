@@ -17,5 +17,9 @@ for name, sj, fs, want, bad in (('check failed, solver settled', {'state': 'fail
     with tempfile.TemporaryDirectory() as d:
         mk(d, sj, fs); r = ri.info(d)['result']
         check(name, r.startswith(want) and (bad is None or bad not in r), r)
+with tempfile.TemporaryDirectory() as d:          # S10: the failed checks (state.json summary.checks) and a pull's nu (report_summary.json) are shown
+    mk(d, {'state': 'failed', 'summary': {'checks': {'failures': ['median interior course spacing changed by 12.0 %, beyond the 10 %']}}}, {'state': 'settled'}); r = ri.info(d)['result']; check('failed check named', 'changed by 12.0 %' in r, r)
+with tempfile.TemporaryDirectory() as d:
+    json.dump({'peak_force_N': 5.0}, open(os.path.join(d, 'stretch_summary.json'), 'w')); json.dump({'singal_preconditioned': {'nu': 0.312}}, open(os.path.join(d, 'report_summary.json'), 'w')); r = ri.info(d)['result']; check('pull nu shown', 'nu 0.312' in r, r)
 print('ALL OK' if not fails else 'FAILURES: %s' % fails)
 sys.exit(1 if fails else 0)

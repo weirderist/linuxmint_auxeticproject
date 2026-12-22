@@ -25,4 +25,10 @@ w = d / 'strain' / 'wale'; w.mkdir(parents=True)
 r = c.get('/api/results/m1/state'); u = r.json()['tests']['uniaxial']
 check('state carries tests.uniaxial for the wale pull (N/cm computed from the width), skips the unreadable course one',
       r.status_code == 200 and list(u) == ['wale'] and u['wale']['first_break_N_per_cm'] == 30.0 and u['wale']['peak_N_per_cm'] == 40.0 and u['wale']['nu_centre'] == 0.4 and u['wale']['grip_strain_at_break'] == 2.5 and u['wale']['finished'], u)
+main.PRESET_FILE = tmp / 'presets.json'; now = main.SimBody().model_dump()          # S10: the last pressed settings fill the form only while the model defaults are the same
+main.PRESET_FILE.write_text(json.dumps({'_last': dict(now, E=1122.5, ref_scale=0.4), 'mine': now})); P = c.get('/api/presets').json(); check('last settings from other defaults are not offered; named presets stay', '_last' not in P and 'mine' in P, P)
+main._preset_write('_last', dict(now, mu=0.3, defaults=now)); check('last settings under the same defaults are offered', c.get('/api/presets').json()['_last']['mu'] == 0.3)
+f = tmp / 'm2'; f.mkdir(); (f / 'meta.json').write_text('{}'); (f / 'relaxed_axis.csv').write_text(''); (f / 'fold_summary.json').write_text(json.dumps(dict(settings=dict(E=1122.5, mu=0.5)))); (f / 'fold_source.json').write_text(json.dumps(dict(args=dict(bend_scale=0.0267))))
+got = []; main._launch = lambda rid, d, cmd, resume=False: got.append(cmd); main._any_running = lambda: False; main._heavy_job = lambda: ''; r = c.post('/api/results/m2/stretch', json={})
+check('a pull of an older fold keeps its own E and bending share', r.status_code == 200 and got[0][got[0].index('--bend-scale') + 1] == '0.0267' and got[0][got[0].index('--E') + 1] == '1122.5', (r.text, got))
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)

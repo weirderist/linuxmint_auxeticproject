@@ -15,4 +15,9 @@ with tempfile.TemporaryDirectory() as d:
     json.dump(dict(rec, state='running'), open(os.path.join(d, 'kaggle.json'), 'w'))
     yk.kc.run = lambda args, **k: (1, 'ConnectionError: read timed out')
     st, _ = yk.status(d); assert st.startswith('unknown') and json.load(open(os.path.join(d, 'kaggle.json')))['state'] == 'running', st   # a failed check never marks the kernel as failed
+    done = dict(rec, state='job timeout (exit timeout)', fetched='2026-12-22T07:52:00'); json.dump(done, open(os.path.join(d, 'kaggle.json'), 'w'))          # S10: a fetched time-capped job
+    yk.kc.run = lambda args, **k: (calls.append(args), (0, 'KernelWorkerStatus.COMPLETE'))[1]; n = len(calls)
+    assert not yk.cancel(d, log=lambda *a: None) and len(calls) == n                          # never deleted
+    yk.status(d); assert json.load(open(os.path.join(d, 'kaggle.json')))['state'].startswith('job timeout')          # a later status check keeps 'timeout'
+assert all(f.startswith(yk.FETCH_PREFIX) for f in ('precut_grip0.890.csv', 'material_coords.csv', 'source_gate.json')) and not 'fab_axis.csv'.startswith(yk.FETCH_PREFIX)
 print('ALL OK')

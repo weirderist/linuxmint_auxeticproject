@@ -53,6 +53,16 @@ def pull_state(out):
         if os.path.exists(sp) and json.load(open(sp)).get('finished'): return 'done'
     return 'resume' if os.path.exists(os.path.join(out, 'stretch_state.pkl')) else 'new'
 
+def munden_only(d):
+    """S10 22 Dec: True when a relaxation failed ONLY the Munden spacing band (a plain-jersey yardstick; rib, garter and seed miss it) and its knit is intact (unravel within
+    stretch_test.UNRAVEL_GATE): the production pulls accept such a source on record, so the page's test must too. A changed interlooping, a broken strain limit,
+    an unconverged or an unravelled piece stays refused by stretch_test.source_gate."""
+    def jl(n):
+        try: return json.load(open(os.path.join(d, n), encoding='utf-8'))
+        except Exception: return {}
+    st = jl('state.json'); f = ((st.get('summary') or {}).get('checks') or {}).get('failures') or []; u = ((jl('fold_summary.json').get('unravel') or {}).get('strict') or {}).get('mean')
+    return st.get('state') == 'failed' and bool(f) and all('Munden band' in str(x) for x in f) and u is not None and u <= 1.0          # 1.0 = stretch_test.UNRAVEL_GATE (not imported: it loads jax)
+
 def save(folder, rec):
     p = os.path.join(folder, 'suite.json'); json.dump(rec, open(p + '.tmp', 'w'), indent=1); os.replace(p + '.tmp', p)
 
@@ -150,7 +160,7 @@ def main():
             if st == 'done': continue
             cont = st == 'resume'
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []))
+            sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(d) else [])
             if g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
             else: rc = kaggle_pull(d, out, sargs, g.pull_where == 'kaggle_gpu', cont)
             if rc: bad.append('%s exit %s' % (dr, rc)); continue

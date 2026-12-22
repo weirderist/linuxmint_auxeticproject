@@ -18,12 +18,12 @@ def main():
     rows, first_in = sites(g.pull, g.jaw); S = json.load(open(os.path.join(g.pull, 'stretch_summary.json')))
     print('run record first break:', S.get('first_break'))
     print('located %d broken segments; first: grip %s, gauge %s; jaw breaks (within %.2f of a clamp) %d' % (len(rows), rows[0][0] if rows else '-', [r[2] for r in rows if r[0] == rows[0][0]], g.jaw, sum(r[3] for r in rows)))
-    if first_in: print('FIRST BREAK INSIDE THE GAUGE: grip %.3f, course %d, gauge %.3f; force (pre-cut) %.4g N' % (first_in[0], first_in[1], first_in[2], first_in[4]))
+    if first_in: print('FIRST BREAK INSIDE THE GAUGE: grip %.3f, course %d, gauge %.3f; force %.4g N' % (first_in[0], first_in[1], first_in[2], first_in[4]))
     else: print('no break inside the gauge')
 
 
 def sites(d, jaw=JAW):
-    """(rows, first_in): rows = (eps_grip, course, gauge_frac, jaw_break 0/1, pre-cut force N) per broken body-yarn segment in break order; writes break_sites.csv."""
+    """(rows, first_in): rows = (eps_grip, course, gauge_frac, jaw_break 0/1, force N above step 0) per broken body-yarn segment in break order; writes break_sites.csv."""
     S = json.load(open(os.path.join(d, 'stretch_summary.json'))); ax = int(S['axis']); lim = float(S['break_strain'])
     src_ = str(S.get('src') or '')          # GHOST H 21 Dec (A33): a pull written to its own --out has no inputs beside it: fall back to the source folder
     inp = lambda n: os.path.join(d, n) if os.path.exists(os.path.join(d, n)) or not os.path.exists(os.path.join(src_, n)) else os.path.join(src_, n)
@@ -37,13 +37,13 @@ def sites(d, jaw=JAW):
     seg = np.where(same)[0]; frac = (0.5*(Pb[seg, ax] + Pb[seg + 1, ax]) - gl)/(gh - gl); course = cid[seg]
     # force that broke the step's yarns: linear between the previous step (largest yarn strain e1, force F1) and the pre-cut state (e2, F2) at the breaking strain,
     # as stretch_report does for the first break; the pre-cut force alone overshoots by up to a step (seed wale: 11 % above the peak)
-    curve, prev = {}, None
+    curve, prev, F0 = {}, None, None          # F0 = the step-0 force: tared as stretch_report (S10: untared before, 0.2 % apart at most)
     for r in __import__('csv').DictReader(open(os.path.join(d, 'stretch_curve.csv'))):
-        F = float(r['force_N'])
+        F = float(r['force_N']); F0 = F if F0 is None else F0
         if r.get('force_N_precut') and prev:
             (F1, e1), F2, e2 = prev, float(r['force_N_precut']), float(r['max_yarn_strain_precut'])
             F = F2 if e2 <= e1 else F1 + (F2 - F1)*min(max((lim - e1)/(e2 - e1), 0.0), 1.0)
-        curve[round(float(r['eps_grip']), 3)] = F; prev = (float(r['force_N']), float(r['max_yarn_strain']))
+        curve[round(float(r['eps_grip']), 3)] = F - F0; prev = (float(r['force_N']), float(r['max_yarn_strain']))
     seen = np.zeros(len(seg), bool); rows = []; first_in = None
     for p in steps:
         eg = float(re.search(r'grip([\d.]+)\.csv', p).group(1)); X = load(p)[:, 1:]
