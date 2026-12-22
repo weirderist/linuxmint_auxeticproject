@@ -254,6 +254,8 @@ Liu et al. (2010) tested 170 x 150 mm specimens (gauge length 150 mm, five marke
 
 Poincloux et al. (2018): geometric ν of a plain knit 0.46 (p. 4). Hu et al. (2011): rectangle blocks, about −0.13 at about 120 % strain (graph, estimate). Mahadevan et al. (2026, arXiv:2607.07713): checkerboards of elastomeric yarn, −0.2 to −0.7 at an applied strain of 0.1 to 0.2 (not a cotton benchmark). Jovanović, Penava and Vrljičak (2023): for plain jersey of 20 tex ring-spun cotton, 140 g/m², 50 x 350 mm strips with a 200 mm gauge, a break force of 137 N at 155 % in the course (transverse) direction and 190 N at 82 % in the other direction. The yarn and density are not the project's.
 
+Two sources were added on 22 December 2026 as independent checks and were not used in building the model. Sitotaw (2017, Tables 5 and 6, p. 3) pulled 100 % cotton jersey and 1 x 1 rib to rupture in both directions; the yarn is finer (Ne 28) and the strip width is not stated, so only the ratios between fabrics and directions are compared. Chang et al. (2026, sec. 4) machine-knitted random knit and purl patterns and report that the relaxed pattern becomes wider than it is high whatever its randomness; their fabrics were wetted and dried taut, so the comparison is qualitative.
+
 ### 4.5 What the benchmarks can and cannot show
 
 - The specimens differ in size: 12 x 12 stitches here against 31 to 32 square (Singal), and 24 x 24 stitches here (about 18 x 24 mm at the Anas inputs) against 100 x 100 mm (Anas). Edge curl in particular depends on size (section 2.4, caveat a).
@@ -426,6 +428,8 @@ Bitzek, Koskinen, Gaehler, Moseler, Gumbsch (2006). Structural relaxation made s
 
 Bureau of Indian Standards (2006). IS 13683:2006, Textiles - Ring spun grey cotton yarn, superior type, Table 1.
 
+Chang, Akaho, Sano, Poincloux (2026). Knitting the Ising transition: statistical physics as a tool for stochastic knit design. arXiv:2611.19317.
+
 Cirio, Lopez-Moreno, Otaduy (2015). Efficient simulation of knitted cloth using persistent contacts. *Proc. ACM SIGGRAPH/Eurographics Symposium on Computer Animation (SCA) 2015*. doi:10.1145/2786784.2786801.
 
 Crassous, Poincloux, Steinberger (2024). Metastability of a periodic network of threads: what are the shapes of a knitted fabric? arXiv:2404.07811.
@@ -475,6 +479,8 @@ Schenk, Guest (2013). Geometry of Miura-folded metamaterials. *Proceedings of th
 Shiryaev, Neusius, Orlik (2018). Extension of one-dimensional models. *Lubricants* 6, 33 (title taken from the file name in the project folder).
 
 Singal et al. (2024). Programming mechanics in knitted materials, stitch by stitch. *Nature Communications* 15, 2622 (arXiv:2302.13467). Supplementary Tables 3, 5, 6 and 12; SI pp. 16 to 19, 36 to 38.
+
+Sitotaw (2017). Tensile properties of single jersey and 1x1 rib knitted fabrics made from 100% cotton and cotton/Lycra yarns. *Journal of Engineering* 2017, 4310782. doi:10.1155/2017/4310782.
 
 Smith, Wootton, Evans (1999). Interpretation of experimental data for Poisson's ratio of highly nonlinear materials. *Experimental Mechanics* 39, 356-362. doi:10.1007/BF02329817.
 
