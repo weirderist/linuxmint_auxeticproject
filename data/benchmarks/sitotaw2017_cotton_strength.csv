@@ -1,0 +1,8 @@
+# Sitotaw D. B. (2017) Tensile Properties of Single Jersey and 1x1 Rib Knitted Fabrics Made from 100% Cotton and Cotton/Lycra Yarns. J. Engineering 2017, 4310782, doi:10.1155/2017/4310782. PDF read 22 Dec 2026.
+# 100 % cotton ring yarn Ne 28, loop length 3.21 mm (jersey) / 3.25 mm (rib) p. 2; ASTM D5035 strip, gauge 75 mm, 300 mm/min p. 2; the strip width is NOT stated, so only ratios are comparable.
+# lengthwise = wale, widthwise = course. force = MAXIMUM breaking force, not first yarn break. Means of the five specimens in Tables 5-6 p. 3. Table 7 prints 335.2 / 98.2 N for rib, Tables 5-6 give 325 / 101.4 N: the paper disagrees with itself by ~3 %.
+pattern,direction,force_N,elongation_pct,source
+jersey,wale,220.8,119.12,Table 5 p. 3
+jersey,course,159.0,135.24,Table 5 p. 3
+rib,wale,325.0,51.8,Table 6 p. 3
+rib,course,101.4,297.36,Table 6 p. 3
