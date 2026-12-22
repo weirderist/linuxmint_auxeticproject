@@ -4,7 +4,7 @@ nu(eps) = -eps_trans / eps_long and the grip force, from the settled fabric unti
 Mirrors the physical strip test of data/pattern1_npr (ends gripped, sides free, width tracked at mid-gauge): a band of axis points at each end of the stretch axis is held
 (relax_solver.relax fixed=, both solvers); the far grip moves in steps; every step is relaxed with the same energy as the fold (contact, friction, bend limit).
 Start: the source fabric re-relaxed with the grips on and no pull, repeated until it is settled (--settle rounds, up to --settle-tries times).
-Yarn rupture: the yarn is linear up to its breaking strain (yarn_defaults.BREAK_STRAIN, 7 %: Xiong et al. 2026, cotton linear up to the peak), so the strain-limit penalty is OFF here.
+Yarn rupture: the yarn is linear up to its breaking strain (yarn_defaults.BREAK_STRAIN, 6.25 %: Xiong et al. 2026, cotton linear up to the peak), so the strain-limit penalty is OFF here.
 After each step every segment stretched beyond the breaking strain is cut (the yarn becomes two pieces; the bending at the two new ends is removed) and the same grip position is
 relaxed again, so the load moves to the neighbours; repeated until no segment is over (at most --cut-rounds). The pieces of a cut yarn keep its id (Yarn.origin), so the broken
 ends are not pushed apart as two different yarns. The test stops when the fabric has torn: after the first break the grip force has fallen below --tear-frac of its peak
