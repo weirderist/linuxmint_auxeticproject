@@ -209,5 +209,5 @@ t-jersey-12-bc-m4,KEEP,BOUND EDGES + flat course ends: SETTLED (700 rounds; no f
 t-seed-12-m4,RUNNING,seed fold with bound edges (pushed S10b 22 Dec 10:13 auxetic-yarn-1222101243-k)
 t-seed-12-m4,KEEP,BOUND EDGES: seed fold SETTLED; Munden only (wale +28.4 % and course +18.4 %); unravel 0.03; flat (2 and 8 deg); A/L2 0.0494 = 1.03 x jersey (Singal 0.79) OUT
 bx-seed-12-m4,RUNNING,seed biaxial from the bound-edge state; stops at the first break (pushed S10b 22 Dec 10:35 auxetic-yarn-1222103535-k)
-bx-garter-12-m4,KEEP,BOUND EDGES: garter biaxial PASSED (9 converged break-free steps; first break at 7.5 % drive): nu_x 0.12 to 0.43; nu_y 0.28 to 0.73; area 0.17 to 0.49; all positive; start area OUT (0.86 x jersey)
+bx-garter-12-m4,KEEP,BOUND EDGES: garter biaxial: 9 converged break-free steps (first break at 7.5 % drive) but the FORCE-PROBE NPR IS NOT RELIABLE (probe asymmetry ~1 at almost every step: +h and -h disagree): nu_x 0.12 to 0.43; nu_y 0.28 to 0.73; area 0.17 to 0.49 are provisional; start area OUT (0.86 x jersey)
 pb-jersey-12-course-bc-m4,RUNNING,jersey course pull with bound edges (pushed S10b 22 Dec 11:00 auxetic-yarn-1222110000-k)
