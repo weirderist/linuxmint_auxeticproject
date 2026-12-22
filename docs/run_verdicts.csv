@@ -218,3 +218,5 @@ pb-rib-12-wale-m4,KEEP,BOUND EDGES: rib wale pull to the tear: 100 % looped; edg
 pb-garter-12-wale-m4,RUNNING,garter wale pull with bound edges (pushed S10b 22 Dec 12:20 auxetic-yarn-1222121914-k)
 pb-garter-12-wale-m4,DEAD,REFUSED at step 0: jaws overlap (inner gauge -3.530 mm) because of the garter curl; replaced by a pull from t-garter-12-bw-m4
 t-garter-12-bw-m4,RUNNING,garter fold with bound edges and flat wale ends for the wale pull (pushed S10b 22 Dec 12:31 auxetic-yarn-1222123037-k)
+t-garter-12-bw-m4,KEEP,BOUND EDGES + flat wale ends: garter fold SETTLED; Munden only (course +18.7 %); unravel 0.03; A/L2 0.0427; start of the garter wale pull
+pb-garter-12-wale-bw-m4,RUNNING,garter wale pull from the flat-end fold (pushed S10b 22 Dec 12:48 auxetic-yarn-1222124814-k)
