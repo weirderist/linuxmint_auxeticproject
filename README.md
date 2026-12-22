@@ -22,7 +22,8 @@ it is computed from the same inputs and points the yarn mesh toward its relaxed 
    radius = Neckar free radius from count and twist; contact = Neckar fibre-bulk compression (soft to the free radius, stiffening to packing 0.8).
 3. **Shell** (`scripts/shell_model/shell_sim.py`): a thin continuum shell with each stitch's curvature (Niu, Dion & Kamien) gives the fold path.
 4. **Guided fold and relaxation** (`scripts/shell_derived_target/shell_fold.py`): the yarn mesh follows the shell's path in stages, then relaxes
-   freely (stretching, bending, contact, friction; straight rest yarn; knitted edges). Solvers: L-BFGS (CPU), FIRE (GPU), same energy.
+   freely (stretching, bending, contact, friction; straight rest yarn; first and last courses closed by real yarn). Solvers: L-BFGS and projected
+   Newton (CPU), FIRE (GPU), same energy.
 5. **Pull to break** (`scripts/yarn_model/stretch_test.py --stop-at-break`): rigid bars on the end rows; the far bar moves in steps; each
    step is solved to balance; tape-mark strains are read in the middle of the piece.
 6. **Report** (`scripts/yarn_model/stretch_report.py`): graphs against force, strain maps, break location, published curves overlaid.
@@ -30,8 +31,9 @@ it is computed from the same inputs and points the yarn mesh toward its relaxed 
 ## Running it
 - Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
 - Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1`, then http://127.0.0.1:8080/sim
-  (**+ New** builds a model; **Simulate** runs shell + fold; **Induce force to break** runs the pulls; **Strain graphs** shows the results;
-  **Loop length** / **Strain** colour the mesh).
+  (**+ New** builds a model; **Simulate** runs shell + fold; **Uniaxial Test** and **Biaxial Test** run the pulls; **Strain graphs** shows the results;
+  **Loop length** / **Strain** / **Yarn strain** colour the mesh). The page works without internet; Simulate and the tests run on Kaggle. A small
+  pattern is repeated to at least 12 x 12 stitches; the largest piece is 576 stitches (24 x 24).
 - Kaggle (large runs): `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py push|status|fetch <folder> ...` (`--shellfold`, `--fold`,
   `--stretch`, `--cpu`; GPU = `--solver fire` only).
 - Tests: each `tests/test_*.py` runs on its own (`tests/README.md`).
@@ -43,22 +45,25 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 ## Validation data
 | Source | Fabric | What is compared |
 |---|---|---|
-| Singal et al. 2024 (Nat. Commun.), cotton | jersey, garter, 1x1 rib, seed | relaxed stitch area ratios (garter / rib / seed over jersey 0.55 / 0.55 / 0.79) and Poisson's ratio (0.42 / 0.56 / 0.21 / 0.44) |
+| Singal et al. 2024 (Nat. Commun.), cotton | jersey, garter, 1x1 rib, seed | relaxed stitch area ratios (garter / rib / seed over jersey 0.55 / 0.55 / 0.79) and Poisson's ratio (jersey / garter / rib / seed: courses 0.42 / 0.56 / 0.21 / 0.44, wales 0.41 / 0.18 / 0.29 / 0.17) |
 | Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevrons | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14) |
 | Liu et al. 2010, C12-W12 | Miura zigzag, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6), courses only |
 | Hu et al. 2011 | face / reverse rectangles | nu down to about -0.13 near 120 % |
 
-## Status (16 Dec 2026; details in [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md) 6.63)
-- Guided Anas cotton zigzag pulled between rigid bars: auxetic, nu -0.06 / -0.08 / -0.05 / 0 / +0.05 at 10-50 %, zero at 40 % as Anas
-  Fig. 14; small-strain magnitude 1/4-1/2 of Anas's (6.64). Guided Liu zigzag course pull: not auxetic (its folds form one way only, 6.59).
-- Plain patterns (jersey, garter, rib, seed) relaxed without the shell: rib and seed area ratios inside Singal's band, garter outside
-  (0.86 vs 0.55); none converged. Singal's own simulation is frictionless; frictionless relaxation and the guided runs of the plain four are
-  running now, then their pulls to break.
-- Folding mechanism under study (K's TM-axis finding): bands of two or more same-type lines draw yarn from their surroundings and fold;
-  single alternating lines stay flat; jersey curls.
+## Status (22 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
+- **Relaxed pieces**: jersey, garter, rib and seed (12 x 12, Ne 10, 22 x 16 per inch) come to rest and keep their loops. Stitch area over jersey:
+  rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
+- **Pulls to the first yarn break**: five of eight finished, three of them provisional. Fitted Poisson's ratio within 0.15 of Singal in four of the
+  five; seed along the wales is outside (0.56 against 0.17). The whole curves agree less well than the fitted slopes, worst for jersey.
+- **Auxetic patterns** (Anas and Liu zigzags) relaxed; their pulls with the final model have not been made. An auxetic result is therefore not shown yet.
+- **Running**: the other three pulls, and eight random fabrics that were fixed in advance as a test of unseen inputs (`data/surprise_inputs.json`).
+- The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
 
 ## Known gaps
-- Relaxation does not reach the stall rule within the Kaggle time cap (energy still falls ~0.4-2 % per 100 rounds): numbers are snapshots.
-- Zigzag patterns with diagonal knit / purl boundaries fold one way, not as a two-way Miura (6.33-6.39, 6.52-6.56).
-- The pull has no unloading, plasticity or damage (not needed for the current deliverables).
+- A piece of 12 x 12 stitches is small: plain jersey rolls over its whole width, so its width under load cannot be compared with a real strip.
+- The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
+  gives only a lower limit.
+- The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
+- The biaxial Poisson's ratio is not reported yet: its force probes in the two directions disagree.
+- No unloading, permanent deformation or damage of the fabric during the pull.
 - Several numerical constants (contact penalty, stall rule, step sizes) are UNSOURCED; see the parameter table.
