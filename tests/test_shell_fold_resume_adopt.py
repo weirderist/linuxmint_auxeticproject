@@ -38,6 +38,13 @@ with tempfile.TemporaryDirectory() as base:
 
     txt, code = run(base, ['--no-corotate'])          # a BooleanOptionalAction given explicitly
     assert 'other settings than the run' in code and 'corotate' in code, code
+    # friction (S10): a run made with another mu than today's default keeps its own; an explicit --mu switches it on purpose and says so (REPORT_NOTES: --resume --mu 0)
+    old_mu = dict(old, mu=0.2); json.dump(dict(source_run=r, settings={}, args=old_mu), open(os.path.join(o, 'fold_source.json'), 'w'))
+    assert g0.mu != 0.2          # today's default differs, else the next line tests nothing
+    txt, code = run(base, []); assert 'mu=0.2' in txt and 'FRICTION SWITCHED' not in txt and 'other settings than the run' not in code, (txt, code)
+    txt, code = run(base, ['--mu', '0']); assert 'FRICTION SWITCHED by --mu: 0.2 -> 0.0' in txt and 'other settings than the run' not in code, (txt, code)
+    txt, code = run(base, ['--mu', '0.2']); assert 'FRICTION SWITCHED' not in txt and 'other settings than the run' not in code, (txt, code)
+    print('friction: omitted --mu kept from the run; explicit --mu switched and logged')
     # the rules file (review 2026-12-10): adopted when it still exists, else a clear refusal
     rp = os.path.join(base, 'rules_model.json'); json.dump({}, open(rp, 'w'))
     old2 = dict(old, rules=rp, rules_weight=0.3); json.dump(dict(source_run=r, settings={}, args=old2), open(os.path.join(o, 'fold_source.json'), 'w'))

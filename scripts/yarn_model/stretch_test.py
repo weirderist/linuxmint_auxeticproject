@@ -43,18 +43,18 @@ def load_relaxed(src, p, no_turns=False):
         X = A[A[:, 0] == c, 1:].copy(); l0 = L[L[:, 0] == c, 2].copy()
         if len(l0) != len(X) - 1: sys.exit('course %d: %d points but %d rest lengths' % (c, len(X), len(l0)))
         yarns.append(rs.Yarn(c, X, l0, np.zeros(len(l0)), np.zeros(len(X), bool), None))
-    sim = rs.Sim(os.path.abspath(src), R, yarns, p); kb0 = None; nt = 0 if no_turns else sv.add_turns_from(sim, src); yarns = sim.yarns          # S6: selvedge turn yarns (relaxed_turns.csv) after the courses, as in the fold (kb0 rows match)
-    if nt: print('edges: %d selvedge turn yarns loaded (relaxed_turns.csv)' % nt, flush=True)
+    sim = rs.Sim(os.path.abspath(src), R, yarns, p); kb0 = None; nt = sv.add_turns_from(sim, src, edges_only=no_turns); yarns = sim.yarns          # S6: selvedge turn yarns (relaxed_turns.csv) after the courses, as in the fold (kb0 rows match)
+    if nt: print('edges: %d selvedge turn yarns and %d cast-on / bind-off yarns loaded (relaxed_turns.csv)' % (sum(-1000 < y.course < 0 for y in yarns), sum(y.course <= -1000 for y in yarns)), flush=True)
     nrow = sum(len(y.X) - 2 for y in yarns); ft = os.path.join(src, 'relaxed_turns.csv')
-    ntr = 0
-    if no_turns and os.path.exists(ft): At = np.loadtxt(ft, delimiter=',', skiprows=1, ndmin=2); ntr = len(At) - 2*len(np.unique(At[:, 0]))          # rows the turns add after the courses in the checkpoint kb0
+    ntr = 0; ncr = sum(len(y.X) - 2 for y in yarns if y.course >= 0)
+    if no_turns and os.path.exists(ft): At = np.loadtxt(ft, delimiter=',', skiprows=1, ndmin=2); At = At[At[:, 0] > -1000]; ntr = len(At) - 2*len(np.unique(At[:, 0]))          # rows the turns add between the courses and the edge yarns in the checkpoint kb0
     for f in ('fold_checkpoint.npz', 'checkpoint.npz'):
         fp = os.path.join(src, f)
         if os.path.exists(fp):
             with np.load(fp) as z:
                 if 'kb0' not in z.files: continue
                 if z['kb0'].shape == (nrow, 3): kb0 = z['kb0'].copy(); break
-                if ntr and z['kb0'].shape == (nrow + ntr, 3): kb0 = z['kb0'][:nrow].copy(); print('--no-turns: kb0 = first %d (course) rows of the checkpoint (%d turn rows dropped)' % (nrow, ntr), flush=True); break
+                if ntr and z['kb0'].shape == (nrow + ntr, 3): kb0 = np.delete(z['kb0'], np.s_[ncr:ncr + ntr], axis=0); print('--no-turns: kb0 = the %d course and edge-yarn rows of the checkpoint (%d turn rows dropped)' % (nrow, ntr), flush=True); break
     if kb0 is None: print('kb0: no checkpoint of matching size (kb0 None)', flush=True)
     return sim, meta, kb0
 
@@ -264,7 +264,8 @@ def main():
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=kc, ref_scale=g.ref_scale)
     sv.set_limit(None)          # linear to the break, then cut (cut_over): no stiffening penalty
     sim, meta, kb0 = load_relaxed(g.src, p, g.no_turns); sv.set_bend_min(g.bend_min*R); sv.set_core(g.core or (YD.core_ratio(meta) if g.contact_outer != 'off' else None))
-    if g.no_turns: sv.set_ties(None); print('edges: --no-turns: no selvedge turn yarns and no edge ties (cut sides)', flush=True)          # edge_ties.csv indexes the turn vertices
+    ney = sum(y.course <= -1000 for y in sim.yarns)          # S10: the edge yarns stay in the pull: the selvedges are cut off, the first and last courses are still bound
+    if g.no_turns: sv.set_ties(None); print('edges: --no-turns: no selvedge turn yarns and no edge ties (cut sides)' + ('; first and last courses closed by real yarn' if ney else '; FIRST AND LAST COURSES OPEN: a course pull unroves (Spencer 3.3.1)'), flush=True)          # edge_ties.csv indexes the turn vertices
     elif os.path.exists(os.path.join(g.src, 'edge_ties.csv')): print('edges: the knitted-sample ties of the relaxation (%d)' % sv.use_edges(sim, g.src, meta['W'], 'knitted'), flush=True)          # the sample keeps its selvedge, cast-on and bind-off
     if g.pull_ties == 'selvedge' and sv.TIES is not None:          # ghost 2026-12-16: keep the selvedge ties only (knit_edges lists them first, one per course pair)
         nc_ = sum(y.course >= 0 for y in sim.yarns); k = (nc_ - 1)*(2 if any(y.course < 0 for y in sim.yarns) else 1); t = tuple(np.asarray(a) for a in sv.TIES); sv.set_ties((t[0][:k], t[1][:k], t[2][:k])); print('edges: bind-off / cast-on ties dropped for the pull (--pull-ties selvedge): %d selvedge ties kept' % k, flush=True)          # S6: with turn yarns the selvedge entries are 2 welds per course pair
@@ -302,25 +303,30 @@ def main():
     # (before: the points within one row of the folded piece's extreme coordinates = 39 points at each end TIP of the folded Pattern 1 strip), and the tape rectangle is a
     # fixed set of stitches clear of clamps and cut sides (stretch_report.tape_sets).
     P = np.vstack([y.X for y in sim.yarns]); cid = np.concatenate([np.full(len(y.X), y.course) for y in sim.yarns])
-    Pb = material_coords(np.c_[cid, P], np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1))
+    Fb_ = np.vstack([np.loadtxt(os.path.join(g.src, f_), delimiter=',', skiprows=1) for f_ in ('fab_axis.csv', 'fab_edges.csv') if os.path.exists(os.path.join(g.src, f_))])          # + the built edge yarns (relax_solver.edge_yarns)
+    Pb = material_coords(np.c_[cid, P], Fb_)
+    if ney and not np.isfinite(Pb[cid <= -1000]).all(): sys.exit('edge yarns: fab_edges.csv is missing in the source folder')
     off_ = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; cs_ = sorted(y.course for y in sim.yarns if y.course >= 0); ci_ = {y.course: k for k, y in enumerate(sim.yarns) if y.course >= 0}
     for k, y in enumerate(sim.yarns):          # S6: selvedge turn yarns are not in fab_axis.csv: material position interpolated between their two welded course ends (same side), so a turn sits in ONE jaw (nearest-vertex by position split a turn of the rolled jersey between both jaws and tore it)
-        if y.course >= 0: continue
+        if y.course >= 0 or y.course <= -1000: continue
         n = -y.course - 1; a, b = ci_[cs_[n]], ci_[cs_[n + 1]]; ea, eb = (off_[a + 1] - 1, off_[b + 1] - 1) if n % 2 == 0 else (off_[a], off_[b])
         f_ = np.linspace(0.0, 1.0, len(y.X))[:, None]; Pb[off_[k]:off_[k + 1]] = (1 - f_)*Pb[ea] + f_*Pb[eb]
-    near, far = grip_sets(Pb, ax, g.grip, pitch); fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
-    M = tape_sets(Pb, ax, near, far); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
+    if ney and g.no_turns: sv.set_ties(sv.edge_end_ties(sim, Pb)); print('edges: %d edge yarns, their ends tied to the edge courses' % ney, flush=True)
+    near, far = grip_sets(np.where((cid >= 0)[:, None], Pb, np.nan), ax, g.grip, pitch)          # jaws and tape marks are placed on the COURSES (stretch_report sees only those) ...
+    if ney: s_ = Pb[:, ax]; ey_ = cid <= -1000; near |= ey_ & (s_ <= s_[near].max()); far |= ey_ & (s_ >= s_[far].min())          # ... and hold the edge yarn that lies in them
+    fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
+    M = tape_sets(np.where((cid >= 0)[:, None], Pb, np.nan), ax, near & (cid >= 0), far & (cid >= 0)); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
+    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'), edge_yarns=int(ney))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, cut_rule=g.cut_rule, bend_min=g.bend_min,
                r_out_over_R=(None if r_out is None else r_out/R), grip_rows=g.grip, axis=ax, grip_lo=float(lo), grip_hi=float(hi), pitch_long=float(pitch),
                pitch_trans=float(st.get('W' if ax == 1 else 'C') or meta.get('W' if ax == 1 else 'C')), step=g.step, fine_step=g.fine_step, kb0=kb_note, corotate=bool(g.corotate), started=time.strftime('%Y-%m-%dT%H:%M:%S'), rows=[],
                grips='material', clamp_points=[int(near.sum()), int(far.sum())], tape_points={k: int(len(v)) for k, v in M.items() if k != 'gauge'}, bend_scale=g.bend_scale, yarn=yarn,
-               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, no_turns=bool(g.no_turns), gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
+               stall_tol=g.stall_tol, stall_move=g.stall_move, balance=dict(tol=g.balance_tol, floor_N=g.balance_floor, max_solves=g.balance_max), predictor=g.predictor, material_markers=True, no_turns=bool(g.no_turns), edge_yarns=int(ney), gauge_mm=hi - lo, core_over_R=(float(sv.CORE) if getattr(sv, 'CORE', None) else None))
     getP = lambda: np.vstack([y.X for y in sim.yarns])
     def setP(Q):
         o = 0
@@ -381,6 +387,12 @@ def main():
                 fh.write('%.4f,%s,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d,%d,%.1f' % (eg, mode, ok, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0) + ',%.3g' % rr + chr(10)); fh.flush()
                 print(('' if ok else 'INVALID (jaw reactions do not balance: a mechanism at this load) ') + 'probe (%s) at grip %.3f: dF/du %.4g N/mm (near %.4g), dF/d eps_grip %.4g N, tape d eps_long/du %.4g /mm, d eps_trans/du %+.4g /mm, nu_t %+.4f, MINRES info %d after %d products, %.0f s'
                       % (mode, eg, kt, kn, kt*Lg, dl, dt, nut, info, it[0], time.time() - t0), flush=True)
+    def edge_load():          # S10: what the cast-on / bind-off yarns carry across the middle of the gauge (N, along the pull) and their largest strain: a bound edge must not be what is being tested
+        T, em = 0.0, 0.0; Q = getP(); m_ = 0.5*(float(Q[near, ax].mean()) + float(Q[far, ax].mean()))
+        for y, e in zip(sim.yarns, seg_strains(sim)):
+            if y.course > -1000 or not len(e): continue
+            a_, b_ = y.X[:-1, ax], y.X[1:, ax]; x_ = (a_ - m_)*(b_ - m_) < 0; T += float((EA*e*np.abs(b_ - a_)/np.maximum(np.linalg.norm(np.diff(y.X, axis=0), axis=1), 1e-12))[x_].sum()); em = max(em, float(e.max()))
+        return dict(edge_force_N=T, edge_max_strain=em) if ney else {}
     emax = lambda: max((float(e.max()) for e in seg_strains(sim) if len(e)), default=0.0)
     def checkpoint(phase, **kv):          # the whole state (yarn pieces after cuts, kb0, friction memory, corotation reference) + the loop variables, atomically
         tmp = CK + '.tmp'
@@ -396,7 +408,7 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
-        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0, 'biax_control': 'displacement'}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
+        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0, 'biax_control': 'displacement', 'edge_yarns': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
         if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
         g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
@@ -410,7 +422,7 @@ def main():
         clips = clip_groups(Bxy, *xb, *yb, Wp, Cp, corner=getattr(g, 'clip_corner', 0.0)); sd = np.full(len(cid), -1); Dpt = np.zeros((len(cid), 3))          # sd = side index of a clip point (-1 free), Dpt = its in-plane pull direction
         for i_, side_, d_ in clips: sd[i_] = SIDES.index(side_); Dpt[i_, :2] = d_
         cm = sd >= 0; fixed = np.repeat(cm, 3); nclip = {s_: sum(c_[1] == s_ for c_ in clips) for s_ in SIDES}          # every clip point is fixed in every solve
-        gx = np.nan_to_num(np.c_[(Bxy[:, 0] - xm)/(0.5*(xb[1] - xb[0])), (Bxy[:, 1] - ym)/(0.5*(yb[1] - yb[0]))])          # start guess of a free point: its share of the traverse, from its material offset from the centre
+        Gxy = np.where((cid <= -1000)[:, None], Pb[:, :2], Bxy); gx = np.nan_to_num(np.c_[(Gxy[:, 0] - xm)/(0.5*(xb[1] - xb[0])), (Gxy[:, 1] - ym)/(0.5*(yb[1] - yb[0]))])          # start guess of a free point: its share of the traverse, from its material offset from the centre
         fab = np.loadtxt(os.path.join(g.src, 'fab_axis.csv'), delimiter=',', skiprows=1)
         print('biaxial clip test of %s: %d clips (%s), Lh %.3f mm (half size), %d level stages, solver %s' % (g.src, len(clips), nclip, Lh, g.level_stages, g.solver), flush=True)
         if g.biax_control == 'tension' and g.biax_probe <= 0: print('WARNING: --biax-control tension needs the probe stiffness (--biax-probe > 0): every step will move both axes equally', flush=True)
@@ -539,7 +551,7 @@ def main():
                 if not c: break
                 nstep += c; E, conv, stl = solve()
             Z['nb'] += nstep; F5 = fbiax(); F = F5[0]
-            if Z.get('FXY') is None: Z['W'] += 0.5*(Z['F'] + F)*ds
+            if Z.get('FXY') is None: Z['W'] += 0.5*(Z['F'] + (F if Fp is None else Fp))*ds          # S10: up to the PRE-cut force (the cuts happen at a fixed traverse and do no work); the post-cut force made the work of a break step too low
             else: FXY = fxy(); Z['W'] += sum(0.5*(a_ + b_)*h_ for a_, b_, h_ in zip(Z['FXY'], FXY, (hx, hy))); Z['FXY'] = FXY          # work of the per-axis moves
             Z['F'] = F
             for f_, w_ in [(F, Z['W'])] + ([(Fp, Wpre)] if Fp is not None else []):          # the peak counts the pre-cut force too (as the uniaxial Fmax)
@@ -552,6 +564,7 @@ def main():
             i1 = next((i for i, r_ in enumerate(Z['rows']) if r_['breaks']), len(Z['rows'])); Fpost = max([ld(r_) for r_ in Z['rows'][max(i1 - 1, 0):] if ld(r_) is not None] or [0.0])          # as the uniaxial tear rule
             # S8 20 Dec (bx-tension-jersey-24): the flat start carries a NEGATIVE total force; a negative peak must not count as torn
             if Z['nb'] and Fpost > 0 and ld(r) < g.tear_frac*Fpost: Z['torn'] = dict(step=step, s_mm=Z['s'], eg=Z['s']/Lh, force_N=F); saveb(); checkpoint('biax_steps', Z=Z); print('TORN at traverse %.3f mm: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (Z['s'], F, 100*g.tear_frac, Fpost, Z['nb']), flush=True); break
+            if g.stop_at_break and Z['nb']: print('STOPPED after the first yarn break (traverse %.3f mm, --stop-at-break)' % Z['s'], flush=True); break          # S10 22 Dec: ignored by the biaxial branch before; the pilot broke after 30 min and then pulled a torn piece for 11 h
         Z['fin'] = time.strftime('%Y-%m-%dT%H:%M:%S'); saveb(); return
     if S is None or S['phase'] in ('settle', 'jaw'):
         if S is None and g.uni_start == 'built':          # S9 20 Dec (K): Singal's reset before every counted run (SI p. 17: "reset to their initial resting length and briefly stretched in
@@ -672,7 +685,7 @@ def main():
         bal = abs(Fimb) <= g.balance_tol*abs(F) + g.balance_floor
         nb += nstep; Fmax = max(Fmax, F, (pre or {}).get('force_N_precut', 0.0)); P = getP()
         ts = tape_strains(tape_measure(P, ax, M), m0); el, et = ts['eps_long'], ts['eps_trans']
-        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), max_tie_strain=sv.tie_strain_max(sim), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
+        rows.append(dict(eps_grip=eg, **ts, nu=(-et/el if np.isfinite(el) and np.isfinite(et) and abs(el) > 1e-9 else None), force_N=F, force_imbalance_N=Fimb, max_yarn_strain=emax(), max_tie_strain=sv.tie_strain_max(sim), breaks=nb, breaks_step=nstep, energy=E, converged=conv, stalled=stl, balanced=bal, balance_solves=nbal, crossings=sim.crossings, closest_over_2R=sv.min_axis_distance(sim)/(2*R), **edge_load(), **(pre or {})))          # closest: yarns pressed into each other (core 0.69) would show here
         print('grip %.3f: tape eps_long %.4f eps_trans %+.4f nu %s (height range %.2f mm), force %.4g N (imbalance %.3g), largest yarn strain %.2f %% (ties %.2f %%), breaks %d (+%d), E %.6g, converged %s, stalled %s, balanced %s after %d extra solves, pass-throughs %d, t %.0f s' % (
             eg, el, et, ('%+.3f' % rows[-1]['nu']) if rows[-1]['nu'] is not None else '-', ts['z_range'], F, Fimb, 100*rows[-1]['max_yarn_strain'], 100*rows[-1]['max_tie_strain'], nb, nstep, E, conv, stl, bal, nbal, sim.crossings, time.time() - T0), flush=True)
         save_axis(eg); save()

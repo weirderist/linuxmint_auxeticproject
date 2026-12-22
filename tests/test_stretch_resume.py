@@ -20,7 +20,7 @@ gx, gy = NX*SUB + 1, NY*SUB + 1; ii, jj = np.meshgrid(np.arange(gx), np.arange(g
 X = np.stack([x, y, 0*x], -1)          # flat sheet: a quick fold, the stretch test is what is tested
 ST = os.path.join(ROOT, 'scripts', 'yarn_model', 'stretch_test.py')
 def stretch(src, out, maxs, resume=False):
-    a = [sys.executable, ST, '--src', src, '--out', out, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', str(maxs)] + (['--resume'] if resume else [])
+    a = [sys.executable, ST, '--src', src, '--out', out, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', str(maxs), '--accept-failed-source'] + (['--resume'] if resume else [])
     return subprocess.run(a, capture_output=True, text=True)
 with tempfile.TemporaryDirectory() as base:
     sr = os.path.join(base, 'shellrun'); os.makedirs(sr)

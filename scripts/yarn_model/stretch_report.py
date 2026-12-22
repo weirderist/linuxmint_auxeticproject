@@ -313,6 +313,16 @@ def stretch_energy_series(f, rec, mj, files, rows):
         l = np.linalg.norm(np.diff(P[:, 1:4], axis=0), axis=1)[same]; out.append(float(0.5*EA*np.sum((l - L[:, 2])**2/L[:, 2])))
     return np.array(out), EA
 
+def looped_share(P, crs, free, stitches):
+    """Share (0 .. 1) of the stitches between the clamps still looped into the next course (S10 22 Dec): plan-view crossings of neighbouring courses, 4 per stitch as knitted and at
+    least 2 while the loops hold each other. P (n, 3), crs = course ids, free = points between the clamps, stitches = per course. Curl, and 4 crossings where 2 suffice, only add: a loss is understated, never overstated."""
+    ids = np.unique(crs); fr = {c: float(free[crs == c].mean()) for c in ids}; have = need = 0.0; o = lambda p, q, r: (q[..., 0] - p[..., 0])*(r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1])*(r[..., 0] - p[..., 0])
+    for c, d in zip(ids[:-1], ids[1:]):
+        if min(fr[c], fr[d]) < 0.5: continue          # a course held by a clamp
+        A, B = P[(crs == c) & free, :2], P[(crs == d) & free, :2]; a, b, u, v = A[:-1, None], A[1:, None], B[None, :-1], B[None, 1:]; n = 2*stitches*min(fr[c], fr[d])
+        have += min(float(((o(a, b, u)*o(a, b, v) < 0) & (o(u, v, a)*o(u, v, b) < 0)).sum()), n); need += n
+    return have/need if need else float('nan')
+
 def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('folder')
     A.add_argument('--measured', default=None, help='own measured curve of K (data/pattern1_npr/data.csv), overlaid only when given: K 2026-12-12 dropped it as a target ("incredibly crude")'); A.add_argument('--benchmark', action='append', default=[], help='published curve to overlay (CSV: eps_long, nu; comment lines start with #; the label is the file name); e.g. data/benchmarks/hu2011_fig2d_course.csv (graph estimates)'); A.add_argument('--cell', type=float, default=2.0); A.add_argument('--map-every', type=float, default=0.05, help='grip strain between strain maps (the last step always gets one)')
@@ -583,6 +593,15 @@ def main():
                 notes.append('vs %s TWO-PHASE (each curve split at its own force knee): knee strain model %.3f / paper %.3f; phase 1 work-nu model %s / paper %s; AFTER UNFOLDING (phase 2) work-nu model %s / paper %s; SAME FORCE WINDOW (A37): model knee on data <= the scaled cap %s, model phase-2 points under the cap %s, ill-conditioned %s' % (
                     nm, u['eps_grip_tester'], pt['knee_strain'], fm_(u['nu_phase1_work']), fm_(pt['nu_phase1_work']), fm_(u['nu_phase2_work']), fm_(pt['nu_phase2_work']), fm_(u.get('knee_eps_grip_tester_capped')), u.get('phase2_points_under_cap'), u.get('phase2_ill_conditioned')))
     except Exception as e: notes.append('two-phase split not computed: %s: %s' % (type(e).__name__, e))
+    try:          # S10 22 Dec: is it still a KNIT at the first yarn break? With free first / last courses a course pull can draw the loops out of one another (unroving): the courses end as straight
+        # parallel yarns, so the force, and any widening after the force knee (phase-2 nu -9 .. -29), are no longer properties of the fabric. Flag only: changes no value. 5 % is an UNSOURCED screening value.
+        A0_ = np.loadtxt(os.path.join(f, 'axis_grip0.000.csv'), delimiter=',', skiprows=1); mcf_ = os.path.join(f, 'material_coords.csv')
+        Pb_ = np.loadtxt(mcf_, delimiter=',', skiprows=1)[:, 1:4] if os.path.exists(mcf_) else material_coords(A0_, np.loadtxt(os.path.join(f, 'fab_axis.csv'), delimiter=',', skiprows=1))
+        nr_, fr_ = grip_sets(Pb_, ax, rec.get('grip_rows', 1.0), rec['pitch_long']); st_ = int(mj['stitches_per_course']); pf_ = {round(float(STEP_RE.search(p).group(1)), 3): p for p in files}
+        sh_ = [looped_share(axis(pf_[round(float(r['eps_grip']), 3)]), A0_[:, 0], ~(nr_ | fr_), st_) for r in rows[:b1]]; kl_ = next((i for i, v in enumerate(sh_) if v < 0.95), None)
+        summ['looped_share'] = dict(step0=sh_[0], last_before_break=sh_[-1], first_loss_grip_strain=None if kl_ is None else float(eg_all[kl_]), first_loss_force_N=None if kl_ is None else float(F[kl_] - F0))
+        if kl_ is not None: notes.append('WARNING: UNROVED before the first yarn break: loops pulled out of one another from grip strain %.3f (%.3g N) on; %.0f %% of the stitches between the clamps still looped at the last step before the break. After that point the force and the strains are those of loose parallel yarns, not of a knitted fabric' % (eg_all[kl_], F[kl_] - F0, 100*sh_[-1]))
+    except Exception as e: notes.append('looped share not computed: %s: %s' % (type(e).__name__, e))
     # CENTRE-LINE protocol: eps_L = clamp-to-clamp strain (tester gauge) and eps_T = centre-line width strain, BOTH zeroed at the first loaded step (unrolling / slack
     # before it reported apart); linear fit from there to the force cap, before the first break.
     cl = None; cw, cw_err = centre_line_widths(f, files, ax, tr, rec['pitch_trans'])

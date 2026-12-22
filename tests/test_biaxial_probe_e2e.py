@@ -36,5 +36,11 @@ with tempfile.TemporaryDirectory() as d:
         asy = [fl(x.get(k)) for x in has for k in ('probe_asym_x', 'probe_asym_y')]
         check('probe asymmetry fields present and in [0, 1]', len(asy) >= 2 and all(0.0 <= a <= 1.0 for a in asy), asy)
     else: check('biaxial_curve.csv written', False, r.stdout[-800:])
+    out2 = os.path.join(d, 'bx2')          # S10 22 Dec: --stop-at-break ends the biaxial run with the step of the first yarn break
+    r = subprocess.run([sys.executable, os.path.join(YM, 'stretch_test.py'), '--src', d, '--out', out2, '--direction', 'biaxial', '--align', '--contact-outer', 'off', '--no-corotate', '--settle', '2', '--settle-tries', '1', '--rounds', '3',
+                        '--step', '0.02', '--fine-step', '0.02', '--max-strain', '0.3', '--break-strain', '0.03', '--biax-probe', '0', '--biax-control', 'displacement', '--level-stages', '1', '--stop-at-break'], capture_output=True, text=True, timeout=900)
+    q = list(csv.DictReader(open(os.path.join(out2, 'biaxial_curve.csv')))) if os.path.exists(os.path.join(out2, 'biaxial_curve.csv')) else [{}]; s = json.load(open(os.path.join(out2, 'biaxial_summary.json'))) if q[0] else {}
+    b = [int(x.get('breaks') or 0) for x in q]
+    check('--stop-at-break: the last row is the first with a break, before --max-strain; summary finished', r.returncode == 0 and b[-1] > 0 and not any(b[:-1]) and float(q[-1]['eg']) < 0.29 and bool(s.get('finished')), (b, q[-1].get('eg'), r.stdout[-500:], r.stderr[-500:]))
 print('ALL OK' if not fails else 'FAILURES: %s' % fails)
 sys.exit(1 if fails else 0)

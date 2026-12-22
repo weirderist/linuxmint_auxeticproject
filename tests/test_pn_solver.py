@@ -80,6 +80,12 @@ for law, want in (('ipc', 1.0), ('sqrt', 1/np.sqrt(2))):
     check('(7) %s law: friction force at lag eps = %.4f mu Fn' % (law, want), abs(abs(fN) - want) < 1e-6, 'got %.6f' % abs(fN))
 sv.FRICTION_LAW = 'sqrt'
 
+# (8) the frozen rest curvature in H~ follows a change of COROT_BLEND (it was compiled once per process, with the blend of the first call)
+P8 = np.random.default_rng(1).standard_normal((64, 3)); nb8 = np.arange(64)[None, :]; A8 = P8[nb8] - P8[nb8].mean(1, keepdims=True); lag8 = jnp.array([[0.0, 0.25, -0.05]])
+a8 = (jnp.asarray(P8), jnp.asarray(A8), jnp.asarray(nb8), jnp.array([[0.3, -0.2, 0.1]])); healthy = np.asarray(pn._corot_kb0()(*a8, lag8))
+sv.COROT_BLEND = (1e3, 2e3); lagged = np.asarray(pn._corot_kb0()(*a8, lag8)); sv.COROT_BLEND = None          # band above any det: every row is handed to the lagged curvature
+check('(8) H~ rest curvature is re-traced when COROT_BLEND changes', np.allclose(lagged, np.asarray(lag8)) and not np.allclose(healthy, lagged), 'blend off %s, band above det %s' % (healthy.round(3), lagged.round(3)))
+
 # (5) relax() wiring on a Sim
 import relax_state as rs
 class Y:

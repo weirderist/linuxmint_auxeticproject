@@ -109,8 +109,9 @@ def _bend_hess():
     return _JIT[key]
 
 def _corot_kb0():
-    if 'corot' not in _JIT: _JIT['corot'] = jax.jit(sv._corot_inside)
-    return _JIT['corot']
+    key = ('corot', sv.COROT_BLEND)          # the blend is read when traced; a new lambda per key, as jax.jit reuses the old trace of the same function
+    if key not in _JIT: _JIT[key] = jax.jit(lambda *a: sv._corot_inside(*a))
+    return _JIT[key]
 
 def assemble(x, args):
     """H~ (scipy CSR, 3N x 3N, symmetric PSD) at flat positions x for relax_solver.relax's args tuple (see module note)."""

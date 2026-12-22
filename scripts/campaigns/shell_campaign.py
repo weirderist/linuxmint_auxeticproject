@@ -491,7 +491,8 @@ def reconcile(c):
     for rid in sorted(x for x in os.listdir(c.runs) if ID_RE.match(x)) if os.path.isdir(c.runs) else []:      # published but not indexed (cut between rename and index line)
         if rid not in c.index_last():
             st = cm.rjson(os.path.join(c.runs, rid, 'status.json'), {}) or {}; m = cm.rjson(os.path.join(c.runs, rid, 'metrics.json'), {}) or {}
-            append_line(c.index, dict(id=rid, status='done', t=cm.now(), metrics=m, wall_s=st.get('wall_s'), recovered=True, code=st.get('code'), worker=st.get('worker')))          # code = provenance, as on a normal publish (was missing, 2026-11-26); c.write_results()
+            append_line(c.index, dict(id=rid, status='done', t=cm.now(), metrics=m, wall_s=st.get('wall_s'), recovered=True, code=st.get('code'), worker=st.get('worker')))          # code = provenance, as on a normal publish (was missing, 2026-11-26)
+            c.write_results()
     return ''
 
 LOCAL = 'thinkpad'          # the name the local runner records from 2026-12-05; older records say 'server' (or nothing, read as 'server') and stay so

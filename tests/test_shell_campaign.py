@@ -101,6 +101,8 @@ check('reconcile returns empty (no live worker)', sc.reconcile(c) == '')
 check('interrupted attempt: renamed into quarantine, run requeued, nothing deleted', len(glob.glob(os.path.join(c.quar, a + '.interrupted.*'))) == 1 and [x['id'] for x in c.pending()] == [a])
 check('complete attempt of a dead worker is published, not rerun', b in os.listdir(c.runs) and c.index_last()[b]['status'] == 'done' and c.index_last()[b].get('recovered'))
 check('published but unindexed run gets its index line', c.index_last()[d_]['status'] == 'done')
+c2 = newcamp(); e_ = c2.enqueue(S(seed=9)); os.makedirs(os.path.join(c2.runs, e_)); json.dump(dict(plan_x=2.0), open(os.path.join(c2.runs, e_, 'metrics.json'), 'w')); sc.reconcile(c2)
+check('and results.csv is rewritten with it (S10: the call sat inside a comment)', os.path.exists(c2.results) and e_ + ',done' in open(c2.results).read())
 for k in range(2): os.makedirs(os.path.join(c.tmp, a + '.%d' % (k + 2))); sc.reconcile(c)
 check('after 3 interruptions the run is marked needs_approval and skipped', c.index_last()[a]['status'] == 'needs_approval' and c.pending() == [])
 

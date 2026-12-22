@@ -29,9 +29,9 @@ with tempfile.TemporaryDirectory() as d:
     # yarn strain = clamp displacement / free yarn length between the clamps (y 1 .. 9 = 8); the grip strain is bookkept on the clamp-centroid distance (2026-12-11)
     ys = lambda eg: eg*rec['gauge_mm']/8.0
     assert abs(rec['gauge_mm'] - 9.0) < 1e-6, rec['gauge_mm']
-    pre = [w for w in rows if 0 < ys(w['eps_grip']) < 0.07]
+    eb = rec['break_strain']; pre = [w for w in rows if 0 < ys(w['eps_grip']) < eb]          # the run's own breaking strain (6.25 % since S9 21 Dec; 7 % was typed here)
     assert pre and all(abs(w['force_N'] - 2*EA*ys(w['eps_grip'])) < 0.02*2*EA*ys(w['eps_grip']) for w in pre), [(w['eps_grip'], w['force_N'], 2*EA*ys(w['eps_grip'])) for w in pre]
-    assert rec.get('torn_at_grip_strain') is not None and 0.069 < ys(rec['torn_at_grip_strain']) <= 0.081 and rows[-1]['breaks'] > 0, (rec.get('torn_at_grip_strain'), rows[-1])
+    assert rec.get('torn_at_grip_strain') is not None and eb - 0.001 < ys(rec['torn_at_grip_strain']) <= eb + 0.01*9/8 + 1e-9 and rows[-1]['breaks'] > 0, (rec.get('torn_at_grip_strain'), rows[-1])
     assert all(w['balanced'] for w in pre) and 'balance' in rec, [(w['eps_grip'], w['force_N'], w['force_imbalance_N']) for w in pre]          # every pre-break step at rest: the grips pull equally (session 2)
     fb = rec.get('first_break') or {}
     assert fb.get('segments', 0) >= 1 and all(-0.2 <= q <= 1.2 for q in fb.get('gauge_frac', [])), fb          # the first break is located (material position along the gauge)

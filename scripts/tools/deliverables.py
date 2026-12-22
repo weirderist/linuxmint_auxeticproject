@@ -186,29 +186,35 @@ def break_row(p):
                 width_nominal_mm=st.get('width_nominal_mm'), force_at_break_N_per_cm=st.get('first_break_force_N_per_cm'), peak_force_N=st.get('peak_force_N'),
                 peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
                 nu_phase1_work=tp.get('nu_phase1_work'), nu_phase2_work=tp.get('nu_phase2_work'), nu_overall_work=tp.get('nu_overall_work_from_step0'), phase2_ill_conditioned=tp.get('phase2_ill_conditioned'), phase2_points_under_cap=tp.get('phase2_points_under_cap'), phase2_status=phase2_status(tp),
+                looped_share_at_break=(rs.get('looped_share') or {}).get('last_before_break'), unroving_from_grip_strain=(rs.get('looped_share') or {}).get('first_loss_grip_strain'),
                 **gauge_break(p, st.get('width_nominal_mm')), **audit_columns(p, S, rows, use, rs))
     row['strength_status'] = strength_status(row) if list(p.glob('axis_grip*.csv')) else None; return row          # no saved shapes: the site is unknown, not 'no break'
 
 
 def phase2_status(tp):
     """S10 22 Dec: can the phase-2 work-NPR be set against Singal's? Not when ill-conditioned (A37), and not with fewer than 2 model points inside Singal's force window
-    (a slope needs two; every wale pull of 12 stitches has 0 or 1). None = no phase-2 value."""
+    (a slope needs two; every wale pull of 12 stitches has 0 or 1). With 2 or more it is still only partly comparable: nu_phase2_work integrates to the first break, beyond that window. None = no phase-2 value."""
     if tp.get('nu_phase2_work') is None: return None
     if tp.get('phase2_ill_conditioned'): return 'ill-conditioned: not a result'
     n = tp.get('phase2_points_under_cap')
-    return 'not comparable with Singal: %d point(s) in the force window' % n if n is not None and n < 2 else 'comparable'
+    if n is None: return 'unknown: older report'
+    return 'not comparable with Singal: %d point(s) in the force window' % n if n < 2 else "in Singal's force range in part: %d points; value integrated to the break" % n
 
 
 def strength_status(row):
-    """GHOST H 21 Dec (AUDIT A09, A31): one plain label for the force-at-break of a break_row: 'no break', 'jaw break: not a fabric strength (a strip test
-    discards it, ASTM D5034 practice as the project knows it from a secondary summary)', 'break site uncertain: one course cut N times in the first break step'
-    (the force is valid, the site is not; the row's own cut rule is named), else 'valid'. The first-break FORCE is interpolated to the breaking
-    strain and is valid in every case but 'no break'."""
+    """GHOST H 21 Dec (AUDIT A09, A31), S10 22 Dec: one plain label for the force-at-break of a break_row, from ALL sites of the first break step: 'no break'; 'jaw break: not a
+    fabric strength (a strip test discards it, ASTM D5034 practice as the project knows it from a secondary summary)' = every site at a jaw; 'mixed: k of n first cuts at the jaw' =
+    a lower bound; 'break site uncertain: one course cut N times' (all in the gauge: the force is valid, the site is not); else 'valid'. The most strained segment just before the cut
+    (= the one that breaks first) is named when the run saved that shape."""
     if row.get('first_gauge_break_N') is None and row.get('first_break_at_jaw') is None: return 'no break'
-    n = row.get('max_cuts_one_course_first_step')
-    if n is not None and n > 1: return 'break site uncertain: one course was cut %d times in the first break step (cut rule %s; the force is valid, the site is not)%s' % (n, row.get('cut_rule') or 'all', '; first listed site at a jaw' if row.get('first_break_at_jaw') else '')
-    if row.get('first_break_at_jaw'): return 'jaw break: not a fabric strength (a strip test discards it)'
-    return 'valid'
+    lp = row.get('looped_share_at_break')          # S10 22 Dec: stretch_report looped_share
+    if lp is not None and lp < 0.95: return 'NOT A FABRIC STRENGTH: the loops had pulled out of one another before the first yarn break (%.0f %% of the stitches still looped): open first / last course, pull again with bound edges' % (100*lp)
+    n = row.get('max_cuts_one_course_first_step'); k, m = row.get('first_step_cuts_at_jaw') or 0, row.get('first_step_cuts') or 0
+    many = 'one course was cut %d times in the first break step (cut rule %s' % (n, row.get('cut_rule') or 'all') if n is not None and n > 1 else ''
+    g = row.get('first_site_gauge_frac'); site = '; the most strained segment before the cut was at gauge %.3f (%s)' % (g, 'jaw' if row.get('first_site_at_jaw') else 'inside the gauge') if g is not None else ''
+    if row.get('first_break_at_jaw'): return 'jaw break: not a fabric strength (a strip test discards it)' + site
+    if k: return 'mixed: %d of %d first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break%s' % (k, m, site)
+    return 'break site uncertain: %s; the force is valid, the site is not)%s' % (many, site) if many else 'valid'
 
 
 def audit_columns(p, S, rows, use, rs):
@@ -240,26 +246,34 @@ def gauge_break(p, width_mm):
     """S7 19 Dec: the first break AWAY FROM THE JAWS (break_sites.py; ASTM D5034-21 discards a break at the edge of or in the jaws). Body yarns only (turn yarns are not in axis_grip*.csv)."""
     import break_sites as bs
     if not list(Path(p).glob("axis_grip*.csv")): return dict(first_break_at_jaw=None, first_gauge_break_N=None, first_gauge_break_N_per_cm=None)
-    rows, fi = bs.sites(str(p)); w = (width_mm or 0)/10
+    rows, fi, ws = bs.sites(str(p)); w = (width_mm or 0)/10
     from collections import Counter          # GHOST H 21 Dec (A31): segments cut in ONE course at the first break step (> 1 = that yarn was cut more than once = shredded)
-    mx = max(Counter(r[1] for r in rows if r[0] == rows[0][0]).values()) if rows else None
-    return dict(first_break_at_jaw=(bool(rows[0][3]) if rows else None), first_gauge_break_N=(fi[4] if fi else None), first_gauge_break_N_per_cm=(fi[4]/w if fi and w else None), max_cuts_one_course_first_step=mx)
+    one = [r for r in rows if r[0] == rows[0][0]]; mx = max(Counter(r[1] for r in one).values()) if rows else None; kj = sum(r[3] for r in one)          # S10: every site of the first step (rows[0] is only the lowest vertex number)
+    return dict(first_break_at_jaw=(kj == len(one) if rows else None), first_step_cuts=len(one) if rows else None, first_step_cuts_at_jaw=kj if rows else None,
+                first_site_course=ws[1] if ws else None, first_site_gauge_frac=ws[2] if ws else None, first_site_at_jaw=bool(ws[3]) if ws else None,          # the most strained segment just before the first cut
+                 first_gauge_break_N=(fi[4] if fi else None), first_gauge_break_N_per_cm=(fi[4]/w if fi and w else None), max_cuts_one_course_first_step=mx)
 
 
-LINK_FILES = ("report_summary.json", "stretch_summary.json", "graphs_vs_force.csv", "graphs_vs_force.png", "nu_curve.png", "waist.png", "biaxial_summary.json", "biaxial_curve.csv")
+LINK_FILES = ("report_summary.json", "stretch_summary.json", "graphs_vs_force.csv", "graphs_vs_force.png", "nu_curve.png", "waist.png", "biaxial_summary.json", "biaxial_curve.csv", "source_gate.json")
 
 
 def link_pull(d, pf):
-    """Copy a pull folder's report files into <relaxed>/strain/<direction>/ (what webui/main.py _tests_view reads) + SOURCE_PULL.txt. Returns the direction, None when the folder holds no pull."""
+    """Copy a pull folder's report files into <relaxed>/strain/<direction>/ (what webui/main.py _tests_view reads) + SOURCE_PULL.txt. Returns the direction, None when the folder holds no pull.
+    S10: nothing is done when pf already is that folder; a destination without SOURCE_PULL.txt holds a pull made there by the page and is left alone; earlier linked copies are replaced as a set."""
     if (pf / "biaxial_summary.json").exists(): dr = "biaxial"          # S10: a biaxial run writes no stretch_summary.json
     else:
         try: dr = json.loads((pf / "stretch_summary.json").read_text()).get("direction")
         except Exception: dr = None
     if dr not in ("wale", "course", "biaxial"): return None
-    dst = d / "strain" / dr; dst.mkdir(parents=True, exist_ok=True)
+    dst = d / "strain" / dr; tag = dst / "SOURCE_PULL.txt"
+    if dst.exists() and dst.resolve() == pf.resolve(): return dr
+    if not tag.exists() and dst.exists() and any(dst.iterdir()): print("NOT linked: %s holds a pull of its own (no SOURCE_PULL.txt)" % dst); return dr
+    dst.mkdir(parents=True, exist_ok=True)
+    if tag.exists():          # the previous link's copies (only the names link_pull writes) go first, or old maps stay beside the new curve
+        for old in [dst / n for n in LINK_FILES] + list(dst.glob("map_grip*.png")): old.unlink(missing_ok=True)
     for src in [pf / n for n in LINK_FILES] + sorted(pf.glob("map_grip*.png")):
         if src.exists(): shutil.copy(src, dst / src.name)
-    (dst / "SOURCE_PULL.txt").write_text(pf.name); print("linked %s -> %s" % (pf.name, dst)); return dr
+    tag.write_text(pf.name); print("linked %s -> %s" % (pf.name, dst)); return dr
 
 
 def write_table(rows, out):

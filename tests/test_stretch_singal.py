@@ -2,7 +2,7 @@
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'yarn_model'))
-from stretch_report import singal_fit, uniaxial_two_phase
+from stretch_report import looped_share, singal_fit, uniaxial_two_phase
 bad = []
 def check(name, cond):
     print(('PASS ' if cond else 'FAIL ') + name)
@@ -22,4 +22,7 @@ u = uniaxial_two_phase(s, Ft, S, egg, etw, None); Wt = float(np.sum(0.5*(Ft[1:] 
 check('two-phase boundary = the force knee at 4.0 mm (end of step 8), method force_knee', u['k'] in (8, 9) and abs(u['s_mm'] - 4.0) < 1e-6 and u['method'] == 'force_knee')
 check('phase 1 work = 4.0 N mm and phase works add to the total', abs(u['work_to_boundary_Nmm'] - 4.0) < 1e-6 and abs(u['work_to_boundary_Nmm'] + u['work_phase2_Nmm'] - Wt) < 1e-6)
 check('phase 1 work-nu 0.3, phase 2 work-nu 0.1 (strains re-zeroed at the boundary)', abs(u['nu_phase1_work'] - 0.3) < 1e-6 and abs(u['nu_phase2_work'] - 0.1) < 1e-6)
+# S10 22 Dec: looped_share on 3 courses of 10 stitches (loop heads reach over the next course): 1 as knitted, 0 when every course is a straight parallel yarn, 0.5 with 3 of 4 stitches drawn straight (a loop left counts 4 crossings, 2 are enough: the loss is understated)
+q = np.linspace(0, 10, 401); crs = np.repeat([0, 1, 2], len(q)); knit = lambda amp: np.vstack([np.c_[q + 0.15*np.sin(4*np.pi*q), k + amp*np.cos(2*np.pi*q + 0.4*k), 0*q] for k in range(3)]); al = np.ones(len(crs), bool)
+sh = [looped_share(knit(a), crs, al, 10) for a in (1.5, 0.0, 1.5*(q < 2.5))]; check('looped share 1 as knitted, 0 as straight yarns, ~0.5 with 3 of 4 lost (%s)' % sh, sh[0] == 1.0 and sh[1] == 0.0 and abs(sh[2] - 0.5) < 0.11)
 print('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad)); sys.exit(1 if bad else 0)

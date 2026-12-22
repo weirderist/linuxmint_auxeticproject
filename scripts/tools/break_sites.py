@@ -15,15 +15,18 @@ JAW = 0.05          # UNSOURCED: the jaw zone as a share of the gauge (ASTM says
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('pull'); ap.add_argument('--jaw', type=float, default=JAW); g = ap.parse_args()
-    rows, first_in = sites(g.pull, g.jaw); S = json.load(open(os.path.join(g.pull, 'stretch_summary.json')))
+    rows, first_in, worst = sites(g.pull, g.jaw); S = json.load(open(os.path.join(g.pull, 'stretch_summary.json')))
     print('run record first break:', S.get('first_break'))
     print('located %d broken segments; first: grip %s, gauge %s; jaw breaks (within %.2f of a clamp) %d' % (len(rows), rows[0][0] if rows else '-', [r[2] for r in rows if r[0] == rows[0][0]], g.jaw, sum(r[3] for r in rows)))
+    if worst: print('MOST STRAINED SEGMENT before the first cut: grip %.3f, course %d, gauge %.3f%s, strain %.2f %%' % (worst[0], worst[1], worst[2], ' (JAW)' if worst[3] else '', 100*worst[4]))
     if first_in: print('FIRST BREAK INSIDE THE GAUGE: grip %.3f, course %d, gauge %.3f; force %.4g N' % (first_in[0], first_in[1], first_in[2], first_in[4]))
     else: print('no break inside the gauge')
 
 
 def sites(d, jaw=JAW):
-    """(rows, first_in): rows = (eps_grip, course, gauge_frac, jaw_break 0/1, force N above step 0) per broken body-yarn segment in break order; writes break_sites.csv."""
+    """(rows, first_in, worst): rows = (eps_grip, course, gauge_frac, jaw_break 0/1, force N above step 0) per broken body-yarn segment, by step and then in VERTEX order (within one
+    step the file order is not the break order); worst = (eps_grip, course, gauge_frac, jaw 0/1, strain) of the most strained segment in the saved shape just BEFORE the first cut
+    (precut_grip<eps>.csv; that segment breaks first), None without that file. Writes break_sites.csv."""
     S = json.load(open(os.path.join(d, 'stretch_summary.json'))); ax = int(S['axis']); lim = float(S['break_strain'])
     src_ = str(S.get('src') or '')          # GHOST H 21 Dec (A33): a pull written to its own --out has no inputs beside it: fall back to the source folder
     inp = lambda n: os.path.join(d, n) if os.path.exists(os.path.join(d, n)) or not os.path.exists(os.path.join(src_, n)) else os.path.join(src_, n)
@@ -44,17 +47,20 @@ def sites(d, jaw=JAW):
             (F1, e1), F2, e2 = prev, float(r['force_N_precut']), float(r['max_yarn_strain_precut'])
             F = F2 if e2 <= e1 else F1 + (F2 - F1)*min(max((lim - e1)/(e2 - e1), 0.0), 1.0)
         curve[round(float(r['eps_grip']), 3)] = F - F0; prev = (float(r['force_N']), float(r['max_yarn_strain']))
-    seen = np.zeros(len(seg), bool); rows = []; first_in = None
+    seen = np.zeros(len(seg), bool); rows = []; first_in = None; isjaw_ = lambda i: bool(frac[i] < jaw or frac[i] > 1 - jaw)
     for p in steps:
         eg = float(re.search(r'grip([\d.]+)\.csv', p).group(1)); X = load(p)[:, 1:]
         e = np.linalg.norm(X[seg + 1] - X[seg], axis=1)/L0[:, 2] - 1; new = (e > lim) & ~seen
         for i in np.where(new)[0]:
-            isjaw = frac[i] < jaw or frac[i] > 1 - jaw; rows.append((eg, int(course[i]), round(float(frac[i]), 3), int(isjaw), curve.get(round(eg, 3), float('nan'))))
+            isjaw = isjaw_(i); rows.append((eg, int(course[i]), round(float(frac[i]), 3), int(isjaw), curve.get(round(eg, 3), float('nan'))))
             if not isjaw and first_in is None: first_in = rows[-1]
         seen |= new
     with open(os.path.join(d, 'break_sites.csv'), 'w') as fh:
         fh.write('eps_grip,course,gauge_frac,jaw_break,force_N_precut\n'); [fh.write('%.3f,%d,%.3f,%d,%.4g\n' % r) for r in rows]
-    return rows, first_in
+    pre, worst = os.path.join(d, 'precut_grip%.3f.csv' % rows[0][0]) if rows else '', None
+    if os.path.exists(pre):
+        X = load(pre)[:, 1:]; e = np.linalg.norm(X[seg + 1] - X[seg], axis=1)/L0[:, 2] - 1; i = int(np.argmax(e)); worst = (rows[0][0], int(course[i]), round(float(frac[i]), 3), int(isjaw_(i)), float(e[i]))
+    return rows, first_in, worst
 
 if __name__ == '__main__':
     main()

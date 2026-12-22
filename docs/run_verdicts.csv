@@ -179,3 +179,11 @@ bx-rib-12-m3,RUNNING,PRODUCTION rib biaxial (pushed S10 22 Dec 04:59 auxetic-yar
 t-anas-24-w-m3,SUPERSEDED,mu 0.5 Anas transposed 24: hit the 12 h Kaggle TIME cap at round 5900 NOT converged (E 3.4717 @5001 -> 3.4671 @5900); no relaxed_axis written; continued as t-anas-24-w-m3-c
 t-anas-24-w-m3-c,RUNNING,PRODUCTION Anas transposed continuation to outer 12000 (pushed S10 22 Dec 07:53 auxetic-yarn-1222075334-k; due ~19:53)
 pb-rib-12-wale-m3,KEEP,PRODUCTION rib wale (curled; mu 0.5): phase 1 work-nu 0.294 vs Singal 0.286; phase 2 0.199 NOT comparable (1 point in the force window); Singal-protocol pre 0.18; curve RMS 0.179; first break 66.7 N = 35.0 N/cm MIXED: 3 of 5 first cuts at the jaw (lower bound; S10 08:40 corrects 'in the gauge'); 16/49 steps at round cap
+pb-jersey-12-course-bc-m3,REFERENCE,UNROVED (open first / last course; 15 % still looped at the break): force at break WITHDRAWN; nu inside Singal's strain range stands (loss from grip 1.40): pre 0.28; curve RMS 0.174; replaced by the bound-edge m4 pull
+pb-rib-12-course-m3,REFERENCE,UNROVED (0 % still looped: 12 straight yarns): force at break WITHDRAWN; nu valid only to grip 3.15 (one third of Singal's window end is lost): pre 0.10; replaced by m4
+pb-garter-12-course-m3,REFERENCE,UNROVED (20 % still looped): force at break WITHDRAWN; nu inside Singal's strain range stands (loss from grip 1.60): pre 0.33; curve RMS 0.077; replaced by m4
+pb-seed-12-course-m3,REFERENCE,UNROVED (56 % still looped): force at break WITHDRAWN; nu inside Singal's strain range stands (loss from grip 2.00): pre 0.31; curve RMS 0.086; replaced by m4
+bx-jersey-12-m3,DEAD,CANCELLED S10 08:40: was pulling a torn piece (the pilot broke after 30 min of 12 h); re-push on the bound-edge state with --stop-at-break and half the step
+bx-rib-12-m3,DEAD,CANCELLED S10 08:40: as bx-jersey-12-m3
+t-jersey-12-m4,RUNNING,PILOT bound edges (--edges bound: cast-on and bind-off as real yarn) (pushed S10 22 Dec 08:46 auxetic-yarn-1222084615-k)
+t-rib-12-m4,RUNNING,PILOT bound edges (pushed S10 22 Dec 08:46 auxetic-yarn-1222084640-k)

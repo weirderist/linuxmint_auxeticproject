@@ -314,7 +314,7 @@ def knit_edges(sim, W):
     Returns (i, j, L) as numpy arrays."""
     off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; I, J = [], []
     order = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course >= 0), key=lambda k: sim.yarns[k].course)          # course yarns only (turn yarns have course < 0)
-    turns = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course < 0), key=lambda k: -sim.yarns[k].course)
+    turns = sorted((k for k in range(len(sim.yarns)) if -1000 < sim.yarns[k].course < 0), key=lambda k: -sim.yarns[k].course)
     X = np.vstack([y.X for y in sim.yarns])
     if turns:
         for t in turns:
@@ -326,6 +326,7 @@ def knit_edges(sim, W):
             if n % 2 == 0: I.append(off[a + 1] - 1); J.append(off[b + 1] - 1)
             else: I.append(off[a]); J.append(off[b])
         Ls = list(np.pi/2*np.linalg.norm(X[I] - X[J], axis=1))
+    if any(y.course <= -1000 for y in sim.yarns): i_, j_, L_ = edge_end_ties(sim, X); return np.array(I + list(i_)), np.array(J + list(j_)), np.array(Ls + list(L_))          # S10: bound with real yarn: no bind-off / cast-on ties
     for k, pick, shift in ((order[-1], np.argmax, 0.0), (order[0], np.argmin, 0.5)):
         P = sim.yarns[k].X; bins = np.maximum(np.floor(P[:, 0]/W + shift - 1e-6), 0).astype(int); pts = []          # the course end vertices at x = 0 and ncol W belong to the first / last loop, not to bins of their own
         for b in np.unique(bins):
@@ -359,13 +360,86 @@ def selvedge_turns(sim):
                                            None if y0.s is None else np.full(m + 1, float(y0.s[-1 if right else 0]))))
     sim.yarns += new; return len(new)
 
-def add_turns_from(sim, folder):
-    """The stretch test / any loader of a RELAXED piece: append the turn yarns saved in <folder>/relaxed_turns.csv (+ relaxed_turns_l0.csv) after the courses. Returns the count (0 = no file)."""
+EDGE_CAST_ON, EDGE_BIND_OFF = -1001, -1002          # course ids of the two edge yarns (selvedge turns are -1, -2, ...)
+EDGE_LEN = 1.0          # yarn of an edge stitch / loop length of the edge course: 1 = as one more course of the same stitch length. UNSOURCED (Ding et al. 2023 give only "tight spirals")
+def _edge_arcs(T, W, side):
+    """Middle of the free arc of every loop along an edge course T (n, 3) of the flat build: the needle-loop heads of the last course (side +1), the sinker loops of the first (side -1)."""
+    x = T[:, 0]; ncol = int(round((x.max() - x.min())/W)); out = []
+    for c in ((np.arange(ncol) + 0.5)*W if side > 0 else np.arange(1, ncol)*W):
+        m = np.flatnonzero(np.abs(x - c) <= 0.5*W); k = m[np.argmax(side*T[m, 1])]; out.append(T[m[side*(T[k, 1] - T[m, 1]) < 0.02*W]].mean(0))
+    return np.array(out)
+
+def _edge_spiral(A, side, ry, rz, d, sh, ds, per=80):
+    """Spiral round the loop arcs A: one turn per loop, inside the loop at its arc, over the edge between loops; half axes ry (in the plane) and rz (through the thickness, sign = hand),
+    phase d (turns), sh = shift outwards. Returns (points every ds, yarn length per loop)."""
+    from scipy.interpolate import PchipInterpolator
+    n = len(A); u = np.linspace(-0.5, n - 0.5, n*per + 1); c = PchipInterpolator(np.arange(n), A)(np.clip(u, 0, n - 1))
+    c[:, 0] += np.minimum(u, 0)*(A[1, 0] - A[0, 0]) + np.maximum(u - (n - 1), 0)*(A[-1, 0] - A[-2, 0]); t = 2*np.pi*(u - d)
+    P = c + np.c_[0*u, side*(sh - ry*np.cos(t)), rz*np.sin(t)]; s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    q = np.linspace(0.0, s[-1], max(8, int(round(s[-1]/ds))) + 1); return np.c_[[np.interp(q, s, P[:, k]) for k in range(3)]].T, s[-1]/n
+
+def _edge_threads(T, A, P, W, side):
+    """True for every edge loop the yarn P passes through exactly once (net): signed crossings of P with the surface spanned by the loop (fan of triangles, closed by a straight line)."""
+    out = []; p, dr = P[:-1], np.diff(P, axis=0)
+    for a in A:
+        m = np.flatnonzero(np.abs(T[:, 0] - a[0]) <= 0.62*W); L = T[m[0]:m[-1] + 1]; i = int(np.argmax(side*L[:, 1])); L = L[int(np.argmin(side*L[:i + 1, 1])):i + int(np.argmin(side*L[i:, 1])) + 1]; g = L.mean(0); tot = 0
+        for b, c in zip(L, np.roll(L, -1, 0)):          # Moeller-Trumbore, all yarn segments against one triangle
+            e1, e2 = b - g, c - g; h = np.cross(dr, e2); det = h @ e1; ok = np.abs(det) > 1e-14; f = 1.0/np.where(ok, det, 1.0); s = p - g; q = np.cross(s, e1)
+            u, v, w = f*np.sum(s*h, 1), f*np.sum(dr*q, 1), f*(q @ e2); hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (w >= 0) & (w < 1); tot += int(np.sign(det[hit]).sum())
+        out.append(abs(tot) == 1)
+    return np.array(out)
+
+def edge_yarns(sim, W, folder=None):
+    """S10 22 Dec: the first and last courses CLOSED WITH REAL YARN. 'Weft knitted structures will unrove from the course knitted last unless it is secured, for example, by binding-off' (Spencer 2001, sec. 3.3.1),
+    and from the course knitted first through its sinker loops; every mu 0.5 course pull did (REPORT_NOTES S10 09:00: 0-56 % of the stitches still looped at the first break). As Ding et al. 2023 (arXiv:2307.12360,
+    p. 11, eq. 22: 'smooth spiral curves ... equivalent to extra yarns used to cast on and bind off the fabric at the top and bottom boundaries ... to prevent fabric from unravelling', for jersey, garter, rib
+    and seed) and Tajiri et al. 2024 (p. 5, helically bent rods): a spiral of the SAME yarn (contact, friction, bending, stretch, break) through every head of the last course (id EDGE_BIND_OFF) and every sinker loop
+    of the first (EDGE_CAST_ON). A real bind-off is a chain of loops: the spiral is the papers' simplification. Yarn per stitch = EDGE_LEN x the edge course's loop length; the shape is the one with the largest
+    clearance from the build (numerical choice); refused unless every edge loop is threaded. Ends welded to the edge course (edge_end_ties; Cirio et al. 2015 p. 3: 'simply tied to the fabric').
+    Call on the AS-BUILT courses, after selvedge_turns. The built curves are saved in / read from <folder>/fab_edges.csv (a resume and the pull need the same ones). Returns the number of edge yarns."""
+    from relax_state import Yarn
+    f = os.path.join(folder, 'fab_edges.csv') if folder else None; built = {}; R = sim.R
+    if f and os.path.exists(f): A_ = np.loadtxt(f, delimiter=',', skiprows=1); built = {int(c): A_[A_[:, 0] == c, 1:4] for c in np.unique(A_[:, 0])}
+    cs = sorted((y for y in sim.yarns if y.course >= 0), key=lambda y: y.course); ds = float(np.median(np.concatenate([np.linalg.norm(np.diff(y.X, axis=0), axis=1) for y in cs])))
+    ratio = float(np.median(np.concatenate([y.l0/np.linalg.norm(np.diff(y.X, axis=0), axis=1) for y in cs]))); tree = cKDTree(np.vstack([y.X for y in sim.yarns])); new = []
+    for cid, y0, side in ((EDGE_CAST_ON, cs[0], -1), (EDGE_BIND_OFF, cs[-1], 1)):
+        if cid not in built:
+            T = y0.X; A = _edge_arcs(T, W, side); target = EDGE_LEN*float(np.linalg.norm(np.diff(T, axis=0), axis=1).sum())/int(round((T[:, 0].max() - T[:, 0].min())/W)); best = None
+            for hand in (1, -1):
+                for d in (0.0, -0.15, -0.075, 0.075, 0.15):
+                    for ry in (2.0, 2.5, 3.0, 3.5, 4.0):
+                        for sh in (0.0, 0.5, 1.0, 1.5):
+                            lo, hi = 0.5*R, 30*R
+                            for _ in range(24):          # rz so that a stitch takes the target yarn length
+                                mid = 0.5*(lo + hi); lo, hi = (mid, hi) if _edge_spiral(A, side, ry*R, mid, d, sh*R, R, 24)[1] < target else (lo, mid)
+                            P = _edge_spiral(A, side, ry*R, hand*hi, d, sh*R, 0.5*R)[0]; clear = round(float(tree.query(P)[0].min())/(2*R), 6)
+                            if best is None or clear > best[0]: best = (clear, ry, hand*hi, d, sh)
+            clear, ry, rz, d, sh = best; ok = _edge_threads(T, A, _edge_spiral(A, side, ry*R, rz, d, sh*R, 0.25*R)[0], W, side)
+            if not ok.all(): raise ValueError('edge_yarns: %d of %d edge loops of course %d are not threaded by the %s yarn' % (int((~ok).sum()), len(ok), y0.course, 'bind-off' if side > 0 else 'cast-on'))
+            built[cid] = _edge_spiral(A, side, ry*R, rz, d, sh*R, ds)[0]; print('edges: %s yarn through %d loops, %.2f mm per stitch, clearance %.2f x 2R' % ('bind-off' if side > 0 else 'cast-on', len(A), target, clear), flush=True)
+        P = built[cid].copy(); n = len(P); new.append(Yarn(cid, P, np.linalg.norm(np.diff(P, axis=0), axis=1)*ratio, np.zeros(n - 1), np.full(n, bool(y0.pinned.all())), None if y0.s is None else np.full(n, float(np.median(y0.s)))))
+    if f and not os.path.exists(f): np.savetxt(f, np.vstack([np.c_[np.full(len(P), c), P] for c, P in sorted(built.items(), reverse=True)]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
+    sim.yarns += new; return len(new)
+
+def edge_end_ties(sim, P):
+    """(i, j, L) welding both ends of every edge yarn to the nearest point of its edge course, L = their distance in the flat build; P = built position of every stacked vertex."""
+    off = np.r_[0, np.cumsum([len(y.X) for y in sim.yarns])]; cs = [k for k, y in enumerate(sim.yarns) if y.course >= 0]; I, J = [], []
+    if not cs: return np.zeros(0, int), np.zeros(0, int), np.zeros(0)
+    lo, hi = min(cs, key=lambda k: sim.yarns[k].course), max(cs, key=lambda k: sim.yarns[k].course)
+    for k, y in enumerate(sim.yarns):
+        if y.course > -1000: continue
+        c = lo if y.course == EDGE_CAST_ON else hi
+        for v in (off[k], off[k + 1] - 1): I.append(v); J.append(off[c] + int(np.argmin(np.linalg.norm(P[off[c]:off[c + 1]] - P[v], axis=1))))
+    I, J = np.array(I, int), np.array(J, int); return I, J, np.linalg.norm(P[I] - P[J], axis=1)
+
+def add_turns_from(sim, folder, edges_only=False):
+    """The stretch test / any loader of a RELAXED piece: append the turn yarns (and the edge yarns, edge_yarns) saved in <folder>/relaxed_turns.csv (+ relaxed_turns_l0.csv) after the courses; edges_only: the edge yarns alone (a pull without selvedge turns). Returns the count (0 = no file)."""
     from relax_state import Yarn
     f = os.path.join(folder, 'relaxed_turns.csv')
     if not os.path.exists(f): return 0
     A = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); L = np.loadtxt(os.path.join(folder, 'relaxed_turns_l0.csv'), delimiter=',', skiprows=1, ndmin=2); n = 0
-    for c in sorted(np.unique(A[:, 0]).astype(int), reverse=True):          # -1, -2, ...: the order selvedge_turns appended them
+    for c in sorted(np.unique(A[:, 0]).astype(int), reverse=True):          # -1, -2, ..., -1001, -1002: the order selvedge_turns and edge_yarns appended them
+        if edges_only and c > -1000: continue
         X = A[A[:, 0] == c, 1:4].copy(); l0 = L[L[:, 0] == c, 2].copy()
         if len(l0) != len(X) - 1: raise ValueError('turn %d: %d points but %d rest lengths' % (c, len(X), len(l0)))
         sim.yarns.append(Yarn(int(c), X, l0, np.zeros(len(l0)), np.zeros(len(X), bool), None)); n += 1
@@ -382,8 +456,9 @@ def write_yarns(folder, sim, prefix='relaxed'):
 def use_edges(sim, folder, W, mode):
     """mode 'knitted' / 'turns': load <folder>/edge_ties.csv (a resumed run, or the stretch test, keeps the ties of the start) or make them with knit_edges and save; 'cut': no ties.
     'turns' expects the turn yarns already in the sim (selvedge_turns on a fresh or resumed build, add_turns_from on a relaxed piece)."""
-    if mode not in ('knitted', 'turns'): set_ties(None); return 0
-    if mode == 'turns' and not any(y.course < 0 for y in sim.yarns): raise ValueError('use_edges: mode turns but the sim has no turn yarns (call selvedge_turns first)')
+    if mode not in ('knitted', 'turns', 'bound'): set_ties(None); return 0
+    if mode in ('turns', 'bound') and not any(-1000 < y.course < 0 for y in sim.yarns): raise ValueError('use_edges: mode %s but the sim has no turn yarns (call selvedge_turns first)' % mode)
+    if mode == 'bound' and not any(y.course <= -1000 for y in sim.yarns): raise ValueError('use_edges: mode bound but the sim has no edge yarns (call edge_yarns first)')
     f = os.path.join(folder, 'edge_ties.csv')
     if os.path.exists(f): T = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); t = (T[:, 0].astype(int), T[:, 1].astype(int), T[:, 2])
     else: t = knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])

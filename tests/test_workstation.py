@@ -76,4 +76,7 @@ cl.post('/api/shell/W1/workstation', json={'enabled': True, 'n': 1}); ticks(1); 
 wa.kill_tree(st['pid']); time.sleep(1); ag2 = wa.Agent(g, T); ticks(1, ag2)
 check('after a power cut: the interrupted run is released and kept in quarantine', not c.lease_of(slow) and any(x.startswith(slow + '.interrupted') for x in os.listdir(os.path.join(g.work, 'quarantine'))), os.listdir(os.path.join(g.work, 'quarantine')))
 check('an expired lease is not renewed back', c.renew([slow], 'workstation:test', 60) == [])
+try: ok = wa.main(['--campaign', 'none', '--work', os.path.join(TMP, 'cli'), '--once']) is None          # S10: --poll-s and --host sat inside a comment, so every command-line start ended in AttributeError
+except (AttributeError, SystemExit) as e: ok = repr(e)
+check('the agent starts from the command line', ok is True, ok)
 print('ALL OK' if not bad else 'FAILED: %s' % bad); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1 if bad else 0)

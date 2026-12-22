@@ -10,7 +10,7 @@ Every number is a numerical / modelling choice, not a measured property, unless 
 import math
 
 STANDARD = dict(
-    E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1762 MPa at 13.5 cN/tex since 18 Dec, 1122.5 before; K 2026-12-11: fold and stretch test use
+    E=None,             # yarn AXIAL modulus, MPa on Peirce's section: SET BELOW from the measured breaking load (axial_modulus(), 1973 MPa at 13.5 cN/tex and 6.25 % since 21 Dec, 1762 at 7 %, 1122.5 before 18 Dec; K 2026-12-11: fold and stretch test use
                         # the same stiffness, 1122 MPa). Was 500 MPa (K's choice 2026-11-26, Xiong et al. 2026 yarns, which break at 3-4 cN/tex: too weak for an Ne 10 knitting yarn)
     mu=0.5,             # S10 21 Dec 20:20 (K: "revert to 0.5 friction"): back to Xiong 2026 fibre-fibre FE fit 0.5 (insensitive 0.4-0.6); 0.2 DESTROYED jersey / rib relaxations (AUDIT A45, unravel 3.56 vs 0.11 loops). 0.2 history below kept.
                         # S9 21 Dec (K: "do the best for friction"): 0.2 = DIRECT cotton ring yarn-on-yarn friction, CORRECTED CITATION: Ute 2016 Table 6 (p. 6; CTT, ASTM D3412, dynamic 100 m/min; pooled Ne 20 / 30 / 40): yarn-to-YARN mu_YY ring 0.1811 (compact-siro 0.1811, siro 0.1822, compact 0.1833); the 0.20-0.22 values in that table are yarn-to-METAL (mu_YM) - GHOST H 21 Dec 16:55 RETRACTION of its own A10 band 0.18-0.22; 0.2 is ~0.02 above it, midpoint.
@@ -30,7 +30,7 @@ STANDARD = dict(
                         # 1.0 (185 rounds) +0.3/-2.1 %, 0.31/0.56 R, 0.05 %; 0.99 +0.9/-1.4 %, 0.26/0.50 R; 0.97 +1.5/-0.6 %, 0.29/0.59 R; 0.95 +2.0/-0.2 %, 0.35/0.77 R, 0.07 %;
                         # 0.9 +3.6/+0.3 %, 0.56/1.36 R, 0.15 %; 0.8 +7.2/+1.2 %, 1.13/2.72 R, 0.31 %. All: closest axes 1.000 x 2R (segments >= 0.935), thickness 5.5 R.
                         # 0.95 = strongest drive tried that moves no vertex more than 1 R (that criterion is a judgement)
-    bend_scale=None,    # SET BELOW = BEND_E_MPA / E (0.0170 at E 1762; 0.0267 at the old 1122.5): the bending stiffness EI is UNCHANGED by the 2026-12-11 change of E; the notes below are for the
+    bend_scale=None,    # SET BELOW = BEND_E_MPA / E (0.0152 at E 1973; 0.0170 at 1762; 0.0267 at 1122.5): the bending stiffness EI is UNCHANGED by the 2026-12-11 change of E; the notes below are for the
                         # share at E 500 MPa (0.06 = EI calibrated on fabric bending). Original note: yarn bending stiffness EI as a share of the solid rod on Peirce's radius. 2026-12-10 07:40: 0.11 -> 0.06 (K 05:40: "research and find the best values").
                         # FROZEN at 0.06 (review 2026-12-10): NOT to be changed on curl or edge results; any change needs K's sign-off. Comparison 0.02 / 0.06 / 0.12 run for K.
                         # The share of the rod transfers between yarn counts only under an assumed scaling of yarn EI with tex (no measured exponent for cotton,
@@ -144,7 +144,7 @@ def yarn_tenacity(ne, tpi=None):
 
 def axial_modulus(tenacity=YARN_TENACITY, break_strain=BREAK_STRAIN, ne=10.0):
     """Yarn axial modulus, MPa on Peirce's section, such that the (linear) yarn breaks at its measured load at BREAK_STRAIN: tenacity x tex / (pi r_P^2 x break strain).
-    Independent of the count (Peirce's section is proportional to tex): 1762 MPa for every Ne at 13.5 cN/tex (1122.5 at the old 8.60). ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""
+    Independent of the count (Peirce's section is proportional to tex): 1973 MPa for every Ne at 13.5 cN/tex and 6.25 % (1762 at the old 7 %, 1122.5 at 8.60 cN/tex). ASSUMPTION: a straight load-elongation line to the break (a secant modulus)."""
     tex = tex_of(ne); r = peirce_radius(ne); return tenacity * tex / 100.0 / (math.pi * r * r * break_strain)
 
 # Yarn bending stiffness EI = BEND_E_MPA x pi r_P^4 / 4: the calibrated product E x bend share (500 MPa x 0.06, Assefa 2024 KES; see bend_scale above). Kept when E changed.
@@ -284,7 +284,7 @@ TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & G
 
 def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
 
-STANDARD['E'] = axial_modulus()          # 1762 MPa at 13.5 cN/tex (1122.5 before 18 Dec; K 2026-12-11: the same stiffness for the fold and the stretch test)
+STANDARD['E'] = axial_modulus()          # 1973 MPa at 13.5 cN/tex and 6.25 % (1762 at 7 % until 21 Dec, 1122.5 before 18 Dec; K 2026-12-11: the same stiffness for the fold and the stretch test)
 STANDARD['bend_scale'] = BEND_E_MPA / STANDARD['E']          # EI unchanged
 
 def default_tpi(ne): return TWIST_MULT * math.sqrt(ne)

@@ -38,6 +38,7 @@ with tempfile.TemporaryDirectory() as ws:
         push_cmd = [c for c in calls if c[:2] == ['kernels', 'push']][0]
         assert rec['state'] == 'pushed' and meta['enable_gpu'] is False and '--accelerator' not in push_cmd, (rec['state'], meta, push_cmd)
         m = re.search(r"JOBS = json.loads\((.*?)\); BUDGET_S", src); k_jobs = json.loads(eval(m.group(1)))
+        os.remove(os.path.join(folder, 'kaggle.json'))          # S10 22 Dec: a second push into a folder with an unfetched run is refused; this fixture folder is reused
         return k_jobs
     with tempfile.TemporaryDirectory() as fd:
         for f in ('fab_axis.csv', 'fab_nodes.csv', 'meta.json'): open(os.path.join(fd, f), 'w').write('x')

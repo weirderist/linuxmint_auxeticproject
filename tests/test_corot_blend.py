@@ -7,7 +7,7 @@ the rest curvature returned by _corot_inside is followed along the path.
 Run from the repository root: python tests/test_corot_blend.py"""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'scripts', 'yarn_model'))
-import numpy as np, jax.numpy as jnp
+import numpy as np, jax, jax.numpy as jnp
 import relax_solver as sv
 ok = True
 def check(name, cond, info=''):
@@ -16,10 +16,10 @@ rng = np.random.default_rng(1); P0 = rng.standard_normal((64, 3))          # an 
 nb = np.arange(64)[None, :]; A = P0[nb] - P0[nb].mean(1, keepdims=True); kbf = np.array([[0.3, -0.2, 0.1]]); lag = np.array([[0.0, 0.25, -0.05]])
 ts = np.linspace(1.0, -1.0, 4001)
 def path(blend):
-    sv.COROT_BLEND = blend; out = []; dets = []
+    sv.COROT_BLEND = blend; out = []; dets = []; kin = jax.jit(lambda *a: sv._corot_inside(*a))          # jitted, traced after COROT_BLEND is set: eager, _polar's while_loop re-compiled on each of the 8002 calls (> 20 min, memory growing)
     for t in ts:
         X = P0 @ np.array([[1.0, 0.0, 0.0], [0.15*(1 - t), 1.0, 0.0], [0.0, 0.0, t]])
-        out.append(np.asarray(sv._corot_inside(jnp.asarray(X), jnp.asarray(A), jnp.asarray(nb), jnp.asarray(kbf), jnp.asarray(lag)))[0])
+        out.append(np.asarray(kin(jnp.asarray(X), jnp.asarray(A), jnp.asarray(nb), jnp.asarray(kbf), jnp.asarray(lag)))[0])
         H = A[0].T @ X; Hn = H/np.linalg.norm(H); Ht = Hn + np.stack([np.cross(Hn[1], Hn[2]), np.cross(Hn[2], Hn[0]), np.cross(Hn[0], Hn[1])]); dets.append(np.linalg.det(Ht))
     sv.COROT_BLEND = None; return np.array(out), np.array(dets)
 K0, d = path(None); K1, _ = path((1e-9, 1e-2))

@@ -23,7 +23,7 @@ if os.name == 'nt': os.environ.setdefault('AUXETIC_ENV', os.path.join(os.path.ex
 import kaggle_cli as kc
 sys.path.insert(0, os.path.join(SCRIPTS, 'campaigns')); import platform_compat as pc
 
-INPUT_FILES = ('fab_axis.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json', 'stretch_state.pkl', 'relaxed_turns.csv', 'relaxed_turns_l0.csv')          # S6 2026-12-17: selvedge turn yarns (shell_fold --edges turns) travel to a pull / resume
+INPUT_FILES = ('fab_axis.csv', 'fab_edges.csv', 'fab_nodes.csv', 'meta.json', 'shell.npz', 'relaxed_axis.csv', 'relaxed_l0.csv', 'checkpoint.npz', 'fold_checkpoint.npz', 'state.json', 'edge_ties.csv', 'fold_summary.json', 'stretch_state.pkl', 'relaxed_turns.csv', 'relaxed_turns_l0.csv')          # S6 2026-12-17: selvedge turn yarns (shell_fold --edges turns) travel to a pull / resume
 FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostics.csv', 'shell.npz', 'relax.log', 'fold_', 'stretch_', 'axis_grip', 'biaxial_', 'axis_biax', 'edge_ties.csv', 'precut_', 'material_coords.csv', 'source_gate.json')          # S10 22 Dec: the last three were dropped by every fetch (pre-cut shapes, clamp / tape coordinates, the --accept-failed-source record). K S8 19 Dec: 'biaxial_' / 'axis_biax' = the biaxial clip test's curve, summary and axes (stretch_test --direction biaxial)
 # edge_ties.csv (2026-12-10): the knitted-sample ties (shell_fold --edges knitted) travel with a fold's fetch and a stretch / resume push; without them a stretch
 # test of a knitted fold ran with free cut edges
@@ -32,7 +32,7 @@ FETCH_PREFIX = ('relaxed_', 'state.json', 'meta.json', 'checkpoint', 'diagnostic
 # stretch_state.pkl (2026-12-10): stretch_test --resume continues from it in the next session (fetched by the 'stretch_' prefix).
 ACCELERATOR = 'NvidiaTeslaT4'          # 2026-11-28: a GPU kernel pushed WITHOUT --accelerator stayed QUEUED for hours (it waited for a retired default type) and blocked one of the 2 GPU session slots
 BUDGET_S = 8 * 3600          # stop starting jobs after this (Kaggle GPU sessions end at 12 h; UNSOURCED margin)
-HARD_S = 11.5 * 3600         # a running job is stopped here so its folder is still packed before the 12 h end (stretch_test saves every strain point as it goes)
+HARD_S = 11.5 * 3600         # a running job is stopped here so its folder is still packed before the 12 h end (stretch_test saves every strain point as it goes); --hours never raises it
 
 KERNEL = r'''
 import json, os, subprocess, sys, tarfile, time, glob, shutil
@@ -147,9 +147,19 @@ def fold_inputs(folder):
     return items
 
 
+def open_run(folder):
+    """S10 22 Dec: the Kaggle run this folder still owes a fetch (text) or None. A second push replaced kaggle.json: the first kernel ran on with no record, and two outputs could mix in the folder."""
+    rec = _rj(os.path.join(folder, 'kaggle.json'))
+    if not rec or rec.get('fetched') or rec.get('state') in ('fetched', 'cancelled', 'push failed', 'error'): return None
+    st = status(folder)[0]
+    return None if st in ('cancelled', 'error') else '%s: %s' % (rec.get('slug'), st)
+
+
 def push(folder, jobs, gpu=True, log=print, hours=None):
     why = gpu_solver_refusal(jobs, gpu)
     if why: raise SystemExit(why)
+    old = open_run(folder)
+    if old: raise SystemExit('this folder already has an unfetched Kaggle run (%s): fetch or cancel it first (if its kernel was deleted on the website: rename kaggle.json)' % old)
     user = kc.username()
     if not user: raise SystemExit('no KAGGLE_USERNAME in %s' % kc.ENV)
     folder = os.path.abspath(folder)
@@ -163,7 +173,7 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
     items = [(f, os.path.join(folder, f)) for f in INPUT_FILES if os.path.isfile(os.path.join(folder, f))]
     if os.path.isfile(os.path.join(folder, 'stretch_state.pkl')):          # a stretch RESUME also carries the earlier steps' files (review 2026-12-11: else a --to fetch of the next
         items += [(f, os.path.join(folder, f)) for f in sorted(os.listdir(folder))          # session has no axis_grip0.000.csv / earlier curve and stretch_report fails)
-                  if (f.startswith('axis_grip') and f.endswith('.csv')) or f in ('stretch_curve.csv', 'stretch_summary.json')]
+                  if (f.startswith(('axis_grip', 'axis_biax', 'precut_')) and f.endswith('.csv')) or f in ('stretch_curve.csv', 'stretch_summary.json', 'biaxial_curve.csv', 'biaxial_summary.json', 'material_coords.csv', 'source_gate.json')]          # S10: + the biaxial, pre-cut and source-gate records
     if any(j.get('script') == 'fold' for j in jobs): items += fold_inputs(folder)
     for j in jobs:          # session 2: shell-only jobs carry their settings file (shell_run.py format) from the folder
         if j.get('script') == 'shell':
@@ -181,12 +191,15 @@ def push(folder, jobs, gpu=True, log=print, hours=None):
         rc, o = kc.run(['datasets', 'status', '%s/%s' % (user, slug)])
         if 'ready' in o.lower(): break
         time.sleep(10)
-    hard = float(hours)*3600 if hours else HARD_S; budget = min(BUDGET_S, 0.7*hard) if hours else BUDGET_S
+    else: raise SystemExit('dataset %s not ready after 15 min (%s): no kernel pushed (it would start without its input)' % (slug, o.strip()[-120:]))
+    hard = min(float(hours)*3600, HARD_S) if hours else HARD_S          # S10: --hours 12 let the job run until Kaggle's own 12 h end, so packing its folder raced the kill
+    budget = min(BUDGET_S, 0.7*hard) if hours else BUDGET_S
     open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(KERNEL.replace('__JOBS__', repr(json.dumps(jobs))).replace('__BUDGET__', repr(float(budget))).replace('__HARD__', repr(float(hard))))
     ks = slug + '-k'          # the kernel needs a name of its own: the same name as its dataset is refused (409 Conflict, 2026-11-28)
     json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=bool(gpu), enable_internet=False,
                    dataset_sources=['%s/%s' % (user, slug)], competition_sources=[], kernel_sources=[]), open(os.path.join(kd, 'kernel-metadata.json'), 'w'))
     rc, o = kc.run(['kernels', 'push', '-p', kd] + (['--accelerator', ACCELERATOR] if gpu else []), timeout=600); log('push:', rc, o.strip()[-200:])
+    if rc != 0 and kc.run(['kernels', 'status', '%s/%s' % (user, ks)])[0] == 0: rc, o = 0, 'success: the push call failed but the kernel exists. ' + o          # S10: a call cut off after Kaggle took it was recorded as 'push failed' and pushed again
     rec = dict(slug=ks, dataset=slug, user=user, gpu=bool(gpu), jobs=jobs, workdir=wd, pushed=time.strftime('%Y-%m-%dT%H:%M:%S'), state='pushed' if rc == 0 and 'success' in o.lower() else 'push failed', push_out=o.strip()[-300:],
                code=code_version(os.path.join(dsd, 'code.tar')))          # GHOST H 21 Dec (A23): which code made this result
     _wj(os.path.join(folder, 'kaggle.json'), rec); return rec
@@ -230,7 +243,7 @@ def fetch(folder, into=None, log=print, to=None):
     for f in ([] if to else sorted(os.listdir(run))):
         if f.startswith(FETCH_PREFIX) and f != 'fold_source.json' and os.path.isfile(os.path.join(run, f)): shutil.copy2(os.path.join(run, f), os.path.join(folder, f)); copied.append(f)
     if not to:          # inputs the KERNEL built (a shellfold job builds the fabric on Kaggle): copied when the local folder lacks them, never overwritten (review 2026-12-11:
-        for f in ('fab_axis.csv', 'fab_nodes.csv', 'fold_source.json', 'shell_path.npz', 'shell.npz', 'meta.json', 'shellrun'):          # else no built fabric here)
+        for f in ('fab_axis.csv', 'fab_edges.csv', 'fab_nodes.csv', 'fold_source.json', 'shell_path.npz', 'shell.npz', 'meta.json', 'shellrun'):          # else no built fabric here)
             src, dst = os.path.join(run, f), os.path.join(folder, f)
             if os.path.exists(dst) or not os.path.exists(src): continue
             (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst); copied.append(f)
@@ -275,7 +288,8 @@ def main():
             for j in jobs: j['script'] = 'tile'
         hours = float(a[a.index('--hours') + 1]) if '--hours' in a else None          # 2026-12-13: a shorter session cap (e.g. the GPU quota left): jobs are stopped and packed before it
         r = (push if cmd == 'push' else run)(folder, jobs, gpu='--cpu' not in a, hours=hours); print(json.dumps({k: r.get(k) for k in ('slug', 'state', 'copied')}))
-        if r.get('state') not in ('pushed', 'fetched'): sys.exit('Kaggle: ' + str(r.get('state')))
+        capped = '--stretch' in a and r.get('fetched') and str(r.get('state')).startswith('job timeout')          # S10: a pull stopped by the time cap is checkpointed and fetched: exit 0, so sim_suite.kaggle_pull resumes it (it gave up)
+        if r.get('state') not in ('pushed', 'fetched') and not capped: sys.exit('Kaggle: ' + str(r.get('state')))
     elif cmd == 'status': print(status(folder)[0])
     elif cmd == 'cancel': print('cancelled' if cancel(folder) else 'nothing to cancel or delete failed')
     elif cmd == 'fetch': print(json.dumps(fetch(folder, a[a.index('--into') + 1] if '--into' in a else None, to=a[a.index('--to') + 1] if '--to' in a else None).get('copied')))

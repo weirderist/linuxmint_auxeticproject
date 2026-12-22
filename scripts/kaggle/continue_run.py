@@ -7,7 +7,7 @@ import numpy as np
 
 src, dst, outer = sys.argv[1], sys.argv[2], int(sys.argv[3]); note = sys.argv[4] if len(sys.argv) > 4 else ''
 if os.path.exists(dst): sys.exit('%s exists: never overwritten' % dst)
-shutil.copytree(src, dst, ignore=shutil.ignore_patterns('kaggle.json'))          # kaggle.json = the source's kernel record; the push writes a new one
+shutil.copytree(src, dst, ignore=shutil.ignore_patterns('kaggle.json', 'state.json', 'relaxed_*', 'fold_summary.json', 'fold_check.json', 'strain', 'deliverables'))          # kaggle.json = the source's kernel record; the push writes a new one. S10: the source's RESULTS stay behind, else a capped or crashed continuation is judged and pulled on them
 ck = os.path.join(dst, 'fold_checkpoint.npz')
 with np.load(ck) as z: d = {k: z[k] for k in z.files}
 old = str(d['phase']); d['phase'] = np.array('final'); d['continuation_note'] = np.array('%s: from %s (phase %s, round %s), outer -> %d. %s' % (time.strftime('%Y-%m-%d %H:%M'), os.path.basename(os.path.normpath(src)), old, d.get('k'), outer, note))
