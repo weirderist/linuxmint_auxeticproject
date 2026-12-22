@@ -187,3 +187,6 @@ bx-jersey-12-m3,DEAD,CANCELLED S10 08:40: was pulling a torn piece (the pilot br
 bx-rib-12-m3,DEAD,CANCELLED S10 08:40: as bx-jersey-12-m3
 t-jersey-12-m4,RUNNING,PILOT bound edges (--edges bound: cast-on and bind-off as real yarn) (pushed S10 22 Dec 08:46 auxetic-yarn-1222084615-k)
 t-rib-12-m4,RUNNING,PILOT bound edges (pushed S10 22 Dec 08:46 auxetic-yarn-1222084640-k)
+t-anas-24-w-m3,SUPERSEDED,time-capped at round 5900; continued as t-anas-24-w-m3-c
+t-anas-24-w-m3-c,REFERENCE,Anas transposed 24 (old edges and TPI 19.44 instead of 18): SETTLED at round 6514 (E 3.4652); Munden only (+14.6 %); unravel 0.18; accordion folds along the wales; not for production: re-run as m4 with bound edges and --tpi 18
+t-garter-12-m4,RUNNING,PILOT garter bound edges; also tests the cupping hypothesis (pushed S10 22 Dec 09:03 auxetic-yarn-1222090254-k)
