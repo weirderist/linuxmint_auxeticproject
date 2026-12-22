@@ -230,3 +230,8 @@ t-rib-12-m5,RUNNING,rib re-fold: L-BFGS guide stages + pn final (m4 kept a guide
 t-seed-12-m5,READY,NEXT FREE SLOT: seed re-fold; same solver pair
 t-garter-12-m5,READY,garter re-fold; same solver pair; after seed
 t-jersey-12-bc-m5,READY,jersey re-fold with flat course ends (--bar-ends course --bar-rows 2); L-BFGS stages + pn final: m4 stage 1 reached 6.10 % and the guide stopped at 0.10
+t-rib-12-m4,SUPERSEDED,faulty first guide stage; replaced by t-rib-12-m5
+t-rib-12-m5,KEEP,rib re-fold SETTLED (2277 rounds); guide complete with at most 0.54 % yarn strain; Munden only (wale +11.9 % and course +11.4 %); unravel 0.14; A/L2 0.0249 = 0.52 x jersey (cotton 0.55 IN; just below the range over all yarns 0.53-0.79); energy per inner stitch 1.1 % above m4: that check missed
+pb-garter-12-course-m4,KEEP,BOUND EDGES: FIRST SOUND COURSE PULL: 100 % looped; edge yarns 0.00 N; 38 of 39 steps balanced; all converged; first break in the gauge (course 6) 24.4 N = 17.6 N/cm; peak 36.3 N = 26.2 N/cm; nu pre 0.548 vs Singal 0.561 IN; curve RMS 0.249; from the m4 garter fold (faulty guide): kept if the m5 area moves < 5 %
+t-seed-12-m5,RUNNING,seed re-fold: L-BFGS stages + pn final (pushed S10b 22 Dec 14:48 auxetic-yarn-1222144833-k)
+t-jersey-12-bc-m5,RUNNING,jersey re-fold with flat course ends: L-BFGS stages + pn final (pushed S10b 22 Dec 14:49 auxetic-yarn-1222144859-k)

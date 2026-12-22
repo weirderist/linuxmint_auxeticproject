@@ -79,15 +79,15 @@ STANDARD = dict(
 # 2467 MPa at 5 %; the break LOAD is unchanged (linear yarn), the extension at the first break is not.
 # S9 21 Dec (K: "for strain drop the tpi and count thing and use the best value"): 6.25 % = Nagarajan & Ramachandran 2018 (IJCRT IJPUB1802070, Table 6 p. 400),
 # 100 % cotton CARDED RING Ne 10, ASTM D2256, Uster Tensorapid 4, 500 mm gauge: the ONLY held measurement on the project's own count and yarn class. Its twist
-# (TM 4.4) is above the knitting default 3.2; Assefa 2024 (16 tex) shows elongation falling with twist over 3.2-4.4, so at 3.2 it would be no lower: 6.25 %
-# is the conservative end. Replaces 7 % (Xiong Y4, the most twisted yarn of another count; AUDIT A01). E = 13.5 cN/tex x tex / (A_Peirce x 0.0625) = 1973 MPa.
+# (TM 4.4) is above the knitting default 3.2; the sources disagree on the effect of twist on elongation: Assefa 2024 (16 tex)
+# falls with twist, Uster SE 586 p. 22 rises (S10b 22 Dec: the old wording 'at 3.2 it would be no lower, the conservative end' was not supported). Replaces 7 % (Xiong Y4, the most twisted yarn of another count; AUDIT A01). E = 13.5 cN/tex x tex / (A_Peirce x 0.0625) = 1973 MPa.
 BREAK_STRAIN = 0.0625
 
 # Yarn BREAKING LOAD (2026-12-11; K: "make sure you have enough literature to calculate force at break", "if the yarn is at fault fix it"). The model yarn is linear to
 # its break, so its tension at break is E x A x BREAK_STRAIN: with E 500 MPa on Peirce's section an Ne 10 yarn broke at 2.3 N (3.8 cN/tex). Measured cotton ring yarn:
 #   Nagarajan & Ramachandran 2018, IJCRT IJPUB1802070, Table 6 p. 400: 100 % cotton CARDED RING Ne 10 (twist multiplier 4.4, Uster Tensorapid 4, ASTM D2256, 500 mm):
 #     10.90 Rkm (= gf/tex) = 10.69 cN/tex, elongation 6.25 % (Ne 16: 11.42 Rkm, 5.99 %);
-#   Assefa & Govindan 2024, IJFTR 49, Table 1 p. 65 (16 tex cotton ring yarn, twist factor 3.2 / 3.6 / 4.0 / 4.4, 50 cm gauge): strength 1.52 / 1.72 / 1.95 / 1.89,
+#   Assefa & Govindan 2024, IJFTR 49, Table 1 p. 64 (16 tex cotton ring yarn, twist factor 3.2 / 3.6 / 4.0 / 4.4, 50 cm gauge): strength 1.52 / 1.72 / 1.95 / 1.89,
 #     elongation 4.82 / 4.56 / 4.27 / 3.99 % -> at the KNITTING twist factor 3.2 the strength is 1.52 / 1.89 = 0.804 of that at 4.4 (elongation x 1.21).
 #   -> Ne 10 at twist factor 3.2 (the project's yarn, TWIST_MULT): 10.69 x 0.804 = 8.60 cN/tex = 5.08 N at 59.05 tex (elongation 6.25 x 1.21 = 7.6 %, which
 #      brackets BREAK_STRAIN 7 % with Nagarajan's 6.25 %). Xiong et al.'s yarns (the source of E 500 MPa) break at ~50 MPa on their SEM section = 3-4 cN/tex:
@@ -99,12 +99,14 @@ BREAK_STRAIN = 0.0625
 # ASSUMPTION: the twist-factor ratio of Assefa's 16 tex yarn is carried over to Ne 10. Without it: 10.69 cN/tex -> 6.31 N (E 1396 MPa).
 # S6 2026-12-18 (K: "use sourced values. if sourced constant bad, then get better source"): REPLACED by the national standard for this yarn class:
 #   IS 13683:2006 (Bureau of Indian Standards, Ring spun grey cotton yarn, superior type), Table 1 p. 2 (PDF p. 7), carded single yarn, count >= 59 tex (<= 10s):
-#   yarn tenacity MIN 13.5 cN/tex (CV max 9.0 %, test IS 1670); CSP min 2000. Corroborated: Behera et al. 2001 (IJFTR 26, Table 2) measured 14.51 cN/tex on
+#   yarn tenacity MIN 13.5 cN/tex (CV max 9.0 %, test IS 1670); CSP min 2000. NOT corroborated by (S10b: below its own IS band of 15.0): Behera et al. 2001 (IJFTR 26, Table 2) measured 14.51 cN/tex on
 #   21.6 tex cotton ring yarn; Uster SE 586 p. 17: tenacity is nearly independent of count. The old 8.60 (Nagarajan 10.69 x Assefa's 16 tex twist ratio 0.804)
 #   was below the standard's MINIMUM for a compliant Ne 10 carded yarn; the twist ratio (another yarn, another count) is dropped. Ne 10: 7.97 N per yarn.
 #   ASSUMPTION: the judge's yarn meets the standard at its own twist (a very low knitting twist could be weaker; Uster SE 586 Fig. 18). Runs relaxed before
 #   this keep E 1122.5 on resume (relax_job stores E in the checkpoint).
 YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
+# S10b 22 Dec (value NOT changed - K decides): the standard for KNITTING yarn is IS 834:2006 (ring spun grey cotton yarn for hosiery), Table 1 p. 2, carded single yarn, minimum tenacity
+# 13.0 cN/tex at >= 59 tex (37-53.7: 13.5, 29.5-34.2: 14.0, 20.3-28.1: 15.0, 15.11-19.7: 15.5, 14.8 and finer: 16.0), twist multiplier <= 4.0 (cl. 4.1.1). Ne 10: 7.68 N instead of 7.97 N (-3.7 %).
 # GHOST H 21 Dec (AUDIT A02, value NOT changed - K decides): IS 13683 SCOPE 1.1 (p. 6 of the PDF) is ring-spun grey cotton yarn "for use in high speed
 # autolooms and shuttless looms" = WEAVING yarn; "hosiery" appears only in the marking clause 5.1. Knitting yarn is spun ~20 % below warp twist (Uster
 # SE 586 p. 6) and is weaker, so the minimum of a weaving-yarn standard is NOT a conservative strength for a knitting yarn; the two measured ring yarns
@@ -117,7 +119,7 @@ YARN_TENACITY = 13.5          # cN/tex (was 8.60 until S6 18 Dec)
 IS13683_CARDED = ((59.0, 13.5), (36.9, 14.0), (29.5, 14.5), (20.3, 15.0), (15.1, 15.5), (10.9, 16.5), (0.0, 17.0))
 SOURCED_NE = (5.0, 140.0)
 
-# BY TWIST (S6 18 Dec, K: "make sure yarn strength is still partially decided by yarn twist multiple"): Assefa & Govindan 2024 (IJFTR 49, Table 1 p. 65) measured
+# BY TWIST (S6 18 Dec, K: "make sure yarn strength is still partially decided by yarn twist multiple"): Assefa & Govindan 2024 (IJFTR 49, Table 1 p. 64) measured
 # 16 tex cotton ring yarn strength 1.52 / 1.72 / 1.95 / 1.89 at twist factor (alpha_e = TPI / sqrt(Ne)) 3.2 / 3.6 / 4.0 / 4.4: strength rises with twist to an optimum,
 # then falls (Uster SE 586 Fig. 18 p. 14, qualitative: Ne 30 peaks near 1000 turns/m = alpha_e 4.6). The factor is that curve over its value at 3.2.
 # Why 3.2 = 1: IS 13683 does not fix the twist (clause 4.1.1: "as agreed") yet its Table 1 minimum binds hosiery yarn too (clause 5.1 marking), and knitting yarns
@@ -246,7 +248,7 @@ MU_MAX, NECKAR_A = 0.8, 1.0
 NECKAR_Q = 9.61e-8          # m^2 tex^-1/2, carded cotton ring yarn
 
 # Transverse compression modulus of cotton ring yarn (stress / strain at light load), El Messiry & Eltahan 2023, J. Ind. Textiles 53, Table 4: 50 tex warp yarns 81.64 and
-# 74.27 N/cm^2 (43-156 N/cm^2 over all their yarns); mean 0.78 N/mm^2. Used as the soft contact stiffness: k_out h = pressure, h = 2 r_out - d at a light touch -> k_out = E_c / (2 r_out).
+# 74.27 N/cm^2 (42.6-83.3 N/cm^2 over their yarns; 156 is a fabric value); mean 0.78 N/mm^2. Used as the soft contact stiffness: k_out h = pressure, h = 2 r_out - d at a light touch -> k_out = E_c / (2 r_out).
 YARN_EC = 0.78          # N/mm^2
 
 def tex_of(ne): return 590.5 / ne
@@ -280,7 +282,7 @@ def radius_at(tex, mu, rho=RHO_FIBRE):
 # packing_from_twist). The yarn's twist is not known yet (to be asked on the Simulate-by-hand page): TWIST_MULT is the placeholder, TPI = alpha_e sqrt(Ne).
 # 3.2: knitting yarns are twisted below weaving yarns; weaving/knitting threshold alpha_e 3.7 combed, 3.9 carded (slide deck "Guidelines for selection of yarn", R. Rao, slideshare,
 # secondary); carded ring-spun 16 tex knitted with alpha_e 3.2, 3.6, 4.0, 4.4 (found in the 2026-12-08 search, not read). 3.2 = the low knitting end: a placeholder, not a measurement.
-TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & Govindan 2024 (IJFTR 49, 63-71, Table 1 p. 65) knitted 100 % cotton single jersey from 16 tex ring yarns of twist factor 3.2 / 3.6 / 4.0 / 4.4 (alpha_e), so 3.2 is the low end of a measured knitting-yarn range (R4b's judgement was 3.5, range 3.2-4.0); K's yarn TPI still decides when given
+TWIST_MULT = 3.2          # 2026-12-10: no longer only a placeholder: Assefa & Govindan 2024 (IJFTR 49, 63-71, Table 1 p. 64) knitted 100 % cotton single jersey from 16 tex ring yarns of twist factor 3.2 / 3.6 / 4.0 / 4.4 (alpha_e), so 3.2 is the low end of a measured knitting-yarn range (R4b's judgement was 3.5, range 3.2-4.0); K's yarn TPI still decides when given
 
 def peirce_radius(ne): return 25.4 / (28.0 * math.sqrt(ne)) / 2          # d = 1/(28 sqrt Ne) inch (build_knit; UNSOURCED there)
 

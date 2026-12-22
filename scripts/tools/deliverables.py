@@ -66,7 +66,7 @@ def mesh_png(d, out, plt):
         col = cm(i / max(len(cur) - 1, 1)); a3.plot(*X.T, color=col, lw=0.8); Y = (X - c) @ B.T; a2.plot(Y[:, 0], Y[:, 1], color=col, lw=0.8)
     for X in tur.values():
         a3.plot(*X.T, color="0.6", lw=0.8); Y = (X - c) @ B.T; a2.plot(Y[:, 0], Y[:, 1], color="0.6", lw=0.8)
-    _equal3d(a3, P); a3.set_title("oblique view"); a3.view_init(25, -60); a2.set_aspect("equal"); a2.set_title("along the best-fit plane normal (colour = course, grey = selvedge turns)")
+    _equal3d(a3, P); a3.set_title("oblique view"); a3.view_init(25, -60); a2.set_aspect("equal"); a2.set_title("along the best-fit plane normal (colour = course, grey = edge yarns)")
     fig.suptitle("%s: relaxed yarn centrelines (Ne %s, CPI %s, WPI %s)" % (d.name, m["ne"], m["cpi"], m["wpi"]))
     fig.savefig(out / "mesh.png", dpi=130, bbox_inches="tight"); plt.close(fig)
 
@@ -100,7 +100,7 @@ def length_change(rv, d, out, plt):
     a.set_title("per-loop change (grey = no matched crossings)", fontsize=10)
     fig.colorbar(im, ax=a, format=lambda x, _: "%.0f %%" % (100 * x))
     vals = rv._vertex_values(f, "migration", "relaxed")[0]; lc = _paint(b, f, vals, c, B, cmap, norm); b.set_title("same values on the relaxed yarn (best-fit plane)", fontsize=10)
-    fig.colorbar(lc, ax=b, format=lambda x, _: "%.0f %%" % (100 * x)); fig.suptitle("%s: yarn length change, loop material coordinate (measure_migration.py)" % d.name)
+    fig.colorbar(lc, ax=b, format=lambda x, _: "%.0f %%" % (100 * x)); fig.suptitle("%s: yarn length change per loop against the as-knitted fabric" % d.name)
     fig.savefig(out / "yarn_length_change.png", dpi=130, bbox_inches="tight"); plt.close(fig)
 
 
@@ -112,7 +112,7 @@ def strain_png(rv, d, out, plt):
         except Exception as e: ax.set_title("%s: not available (%s)" % (name, getattr(e, "detail", e))); continue
         lim = max(float(np.nanpercentile(np.abs(v), 90)), 1e-6); lc = _paint(ax, f, v, c, B, plt.get_cmap("RdYlGn_r"), Normalize(-lim, lim))
         ax.set_title(name); fig.colorbar(lc, ax=ax, format=lambda x, _: "%.2f %%" % (100 * x), label="tension +, compression -")
-    fig.suptitle("%s: strain of the relaxed fabric (relaxed state; pull steps: <pull>_strain_steps.png)" % d.name)
+    fig.suptitle("%s: strain of the relaxed fabric" % d.name)
     fig.savefig(out / "strain.png", dpi=130, bbox_inches="tight"); plt.close(fig)
 
 
