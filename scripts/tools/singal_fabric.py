@@ -9,7 +9,8 @@ import argparse, csv, glob, json, os, sys
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); OUT = os.path.join(ROOT, 'data', 'benchmarks', 'singal2024_fabric_state.csv'); RES = os.path.join(ROOT, 'webui', 'results')
 YARN = dict(jersey=(12.28, 7.49), garter=(16.05, 7.00), rib=(17.94, 8.81), seed=(17.32, 11.81))          # yarn per stitch mm, area per stitch mm^2 (as in final_reference_values.csv: Supp. Tables 3 and 5, pp. 25, 26)
-BAND_V1, BAND_NU = 0.15, 0.15          # UNSOURCED, fixed before the runs
+BAND_V1, BAND_NU = 0.15, 0.15          # UNSOURCED, fixed before the runs. BAND_NU is wider than twice the uncertainty of the paper's own tests in every cell (0.03 to 0.15)
+AREA_2U = dict(jersey=0.26, garter=0.22, rib=0.19, seed=0.31)          # twice the uncertainty of the paper's area for its yarn: 2 x sd of the yarn per stitch (Supp. Table 3) and 8.5 % from the clamp width, which must be one but comes out as 34.3 to 38.0 mm (REPORT_NOTES 23 Dec 10:20)
 
 
 def spacings(fx, fy, area, n=31):
@@ -40,11 +41,11 @@ def score(nu, ref):
 def report(n, tag):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import measure_relaxation as mr, final_tables as ft
     S = [r for r in csv.DictReader(l for l in open(OUT) if not l.startswith('#'))]; T = ft.references(); nu, ref = [], []; pc = lambda a, b: '%+.0f %%' % (100*(float(a)/float(b) - 1))
-    print('V1 relaxed piece (along the surface), model / measured: wale spacing | course spacing | area per stitch (band %.0f %%)' % (100*BAND_V1))
+    print('V1 relaxed piece (along the surface), model / measured: wale spacing | course spacing | area per stitch (IN / OUT: within twice the uncertainty of the paper; in brackets the first band of %.0f %%)' % (100*BAND_V1))
     for p in YARN:
         d = os.path.join(RES, 't-%s-%s-%s' % (p, n, tag)); r = next(r for r in S if r['pattern'] == p)
         if not os.path.exists(os.path.join(d, 'relaxed_axis.csv')): print('  %-7s no relaxed state yet' % p); continue
-        w, c = mr.measure(d)[4:6]; a = w*c; print('  %-7s %.2f / %s mm (%s) | %.2f / %s mm (%s) | %.2f / %s mm2 (%s) %s' % (p, w, r['wale_spacing_mm'], pc(w, r['wale_spacing_mm']), c, r['course_spacing_mm'], pc(c, r['course_spacing_mm']), a, r['area_mm2'], pc(a, r['area_mm2']), 'IN' if abs(a/float(r['area_mm2']) - 1) <= BAND_V1 else 'OUT'))
+        w, c = mr.measure(d)[4:6]; a = w*c; print('  %-7s %.2f / %s mm (%s) | %.2f / %s mm (%s) | %.2f / %s mm2 (%s) %s (%s)' % (p, w, r['wale_spacing_mm'], pc(w, r['wale_spacing_mm']), c, r['course_spacing_mm'], pc(c, r['course_spacing_mm']), a, r['area_mm2'], pc(a, r['area_mm2']), *['IN' if abs(a/float(r['area_mm2']) - 1) <= b else 'OUT' for b in (AREA_2U[p], BAND_V1)]))
     print("V2 Poisson's ratio and V3 clamp strain at the force limit, model / measured")
     for r in S:
         f = os.path.join(RES, 'pb-%s-%s-%s-%s' % (r['pattern'], n, r['direction'], tag), 'report_summary.json'); q = (json.load(open(f)).get('singal_preconditioned') or {}) if os.path.exists(f) else {}

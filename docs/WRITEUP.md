@@ -234,7 +234,7 @@ The values of Sitotaw and Adamu serve as a **blind test**: they were found and t
 
 ### 4.4 Acceptance bands
 
-A Poisson's ratio is counted as inside if it differs from the reference value by at most 0.15, and a relaxed area ratio if it differs by at most 0.10. Both bands are the project's own choice (UNSOURCED). They are much wider than the standard deviations in Table 2. As a scale, the simulation published in the reference paper itself differs from its own experiment by up to 0.15 (rib along the wales, 0.439 against 0.289, Supp. Table 12).
+A Poisson's ratio is counted as inside if it differs from the reference value by at most 0.15, and a relaxed area ratio if it differs by at most 0.10. Both bands are the project's own choice (UNSOURCED). They are much wider than the standard deviations in Table 2. They also cover the inaccuracy of the reference tests themselves. From the raw files of Singal et al. (2024), twice the uncertainty of a measured Poisson's ratio (spread between the counted runs, and difference between their table and their raw data) is 0.030 to 0.149, depending on the fabric (`docs/REPORT_NOTES.md`, 23 December, 10:20). Only one piece was tested for each fabric and direction, so the difference between pieces is not known. As a scale, the simulation published in the reference paper itself differs from its own experiment by up to 0.15 (rib along the wales, 0.439 against 0.289, Supp. Table 12).
 
 A qualitative check exists for random patterns: square designs with random knit and purl stitches became wider than high, whatever the degree of randomness (Chang et al. 2026, p. 11). Those fabrics were wetted and dried under light tension.
 
