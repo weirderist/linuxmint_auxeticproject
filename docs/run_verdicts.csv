@@ -448,3 +448,11 @@ x-why-garter-course-flat,REFERENCE,DIAGNOSTIC flat start: strain at the limit 1.
 x-why-seed-wale-flat,REFERENCE,DIAGNOSTIC flat start: nu 0.308 (curled 0.356; paper 0.165); predicted 0.10-0.25 = wrong; the waist still jumps; judged S12 23 Dec 19:55
 x-why-garter-course-ipc,REFERENCE,DIAGNOSTIC friction law ipc: middle stitch 9.36 mm (sqrt law 9.70); nu 0.485; judged S12 23 Dec 19:55
 x-why-seed-wale-ipc,REFERENCE,DIAGNOSTIC friction law ipc: middle stitch 4.85 mm (sqrt law 5.43); nu 0.164 but with a waist jump and 7 of 33 steps not settled: not a match; judged S12 23 Dec 19:55
+pb-anas-24-o-course-m4,KEEP,Anas as in the paper; courses; 40 of 41 steps settled to grip strain 2.0; cut off at 12 h. NOT PASSED by the rule of 07:41: ratio +0.02 at 0.1 at mid-length (paper -0.20); waist -0.07; inside -0.19; judged S12 23 Dec 20:27; continued in -c
+pb-liu-24-wale-m4,SUPERSEDED,no step of 42 settled with 100 rounds; waist -0.21; inside -0.47; mid-length +0.11 at 0.1: not decided; replaced by pb-liu-24-wale-m4-r300
+t-jersey-24-anas-m4,RUNNING,PACK 16: SIGN CONTROL: jersey 24 x 24 with the yarn and densities of Anas; free ends (pushed S12 23 Dec 20:29 auxetic-pack-1223202803-k)
+t-jersey-24-anas-bc-m4,RUNNING,PACK 16: SIGN CONTROL: the same jersey with flat course ends (pushed S12 23 Dec 20:29 auxetic-pack-1223202803-k)
+pb-anas-24-o-course-m4-c,RUNNING,PACK 16: Anas as in the paper; pulled on to the first yarn break (pushed S12 23 Dec 20:29 auxetic-pack-1223202803-k)
+pb-liu-24-wale-m4-r300,RUNNING,PACK 16: Liu wales with 300 rounds a step (pushed S12 23 Dec 20:29 auxetic-pack-1223202803-k)
+pb-anas-24-w-wale-m4,KEEP,Anas transposed; along the fold lines: ratio -0.15 at 0.1 and negative in every measure up to 0.7; but 1 of 33 steps settled = NOT DECIDED; repeat with 300 rounds when a slot is free; judged S12 23 Dec 20:40
+pb-anas-24-w-course-m4,KEEP,Anas transposed; across the fold lines: PPR (+0.05 at 0.1); first break 0.75 N at an EDGE yarn: no fabric strength; judged S12 23 Dec 20:40
