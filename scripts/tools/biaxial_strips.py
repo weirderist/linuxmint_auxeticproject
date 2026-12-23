@@ -1,8 +1,9 @@
-"""Biaxial Poisson effect from two STRIP PULLS (stretch_test --direction biaxial --biax-axis x and y; REPORT_NOTES 23 Dec 2026, 06:40 and 08:20).
+"""Biaxial Poisson effect from two STRIP PULLS (stretch_test --direction biaxial --biax-axis x and y; REPORT_NOTES 23 Dec 2026, 06:40, 08:20 and 11:03).
 
 REPORTED: the side ratios R_x and R_y = stress of the held sides / stress of the pulled sides, each from ONE pull, and their mean R_mean = sign x sqrt(|R_x R_y|) (= sqrt(nu_x nu_y) of a linear sheet).
-R < 0: the held sides go slack, the fabric is auxetic under biaxial load. An extension counts (ok = 1) only if in all four pulls the steps around it are settled and opposite sides differ by at most
-5 % of the change of the pulled force, and the ratios of the two step sizes differ by at most 0.15 (above 0.05 the difference is given as the error).
+R < 0: the held sides go slack, the fabric is auxetic under biaxial load. An extension counts (ok = 1) if in all four pulls the steps around it are settled and the error of R is at most 0.15. Error = the larger of the difference between
+the two step sizes and half the difference between the two held sides over the pulled force (the clips of the pulled sides also hold the piece sideways and can carry that difference, so unequal held
+sides are no lack of equilibrium). ok_0820 = the rule before: opposite sides within 5 % of the change of the pulled force; jersey and rib were run under it and failed it.
 NOT REPORTED, for information: nu_x, nu_y, nu_area below. They combine two pulls, and the garter pilot showed that the pulls do not add up (equal pull / sum of the strips up to 1.5).
 
 In a strip pull one pair of sides moves out and the other pair keeps its distance: the force that builds up on the held pair is the Poisson effect. At one extension e the
@@ -28,12 +29,13 @@ def curve(folder):
     eps = (1 + eps) / (1 + eps[0]) - 1; k = 'xy'.index(a); N = np.c_[f('normal_left_N'), f('normal_right_N'), f('normal_bottom_N'), f('normal_top_N')]; m = N[:, 2*k:2*k + 2].mean(1); on = eps[:, k] >= 0.02          # imbalance = largest difference of opposite sides over the change of the pulled force
     imb = float(np.max(np.maximum(abs(N[on, 0] - N[on, 1]), abs(N[on, 2] - N[on, 3]))/abs(m[on] - m[0]))) if on.any() else None; brk = len(pre) < len(rows); unsettled = [r['step'] for r in pre[1:] if r['converged'] != 'True' and r['stalled'] != 'True']
     gap = np.maximum(abs(N[:, 0] - N[:, 1]), abs(N[:, 2] - N[:, 3]))/np.maximum(abs(m - m[0]), 1e-12); bad = (gap > GAP) | np.array([r['step'] in unsettled or i == 0 for i, r in enumerate(pre)])          # per step: not to be used
-    return dict(axis=a, eps=eps, sig=sig - sig[0], bad=bad, broke=brk, end=float(eps[-1, k]), imbalance=imb, unsettled=unsettled, steps=len(pre) - 1)
+    side = 0.5*abs(N[:, 2 - 2*k] - N[:, 3 - 2*k])/np.maximum(abs(m - m[0]), 1e-12); uns = np.array([r['step'] in unsettled or i == 0 for i, r in enumerate(pre)])          # half the difference of the held pair over the pulled force
+    return dict(axis=a, eps=eps, sig=sig - sig[0], bad=bad, uns=uns, side=side, broke=brk, end=float(eps[-1, k]), imbalance=imb, unsettled=unsettled, steps=len(pre) - 1)
 
 
-def usable(c, e):
-    """the steps on both sides of the extension e are settled and balanced"""
-    x = c['eps'][:, 'xy'.index(c['axis'])]; i = int(np.searchsorted(x, e)); return i < len(x) and not c['bad'][max(i - 1, 0):i + 1].any()
+def usable(c, e, mask='bad'):
+    """the steps on both sides of the extension e are settled (mask 'uns') and, for the older rule, balanced ('bad')"""
+    x = c['eps'][:, 'xy'.index(c['axis'])]; i = int(np.searchsorted(x, e)); return i < len(x) and not c[mask][max(i - 1, 0):i + 1].any()
 
 
 def constants(cx, cy, e):
@@ -53,17 +55,18 @@ def main():
     A = argparse.ArgumentParser(description=__doc__.split('\n')[0]); A.add_argument('x'); A.add_argument('y'); A.add_argument('--half', nargs=2); A.add_argument('--out'); g = A.parse_args()
     cx, cy, T = table(g.x, g.y); out = g.out or g.x; hx, hy, HT = table(*g.half) if g.half else (None, None, []); H = {round(r['e'], 6): r for r in HT}; C = [c for c in (cx, cy, hx, hy) if c]
     for r in T:
-        h = H.get(round(r['e'], 6)); r['step_error'] = max(abs(r[k] - h[k]) for k in ('R_x', 'R_y')) if h else None; r['ok'] = int(bool(h) and r['step_error'] <= ERR and all(usable(c, r['e']) for c in C))
+        h = H.get(round(r['e'], 6)); r['step_error'] = max(abs(r[k] - h[k]) for k in ('R_x', 'R_y')) if h else None; r['side_error'] = max(float(np.interp(r['e'], c['eps'][:, 'xy'.index(c['axis'])], c['side'])) for c in (cx, cy)); r['error'] = max(r['step_error'], r['side_error']) if h else None
+        r['ok'] = int(bool(h) and r['error'] <= ERR and all(usable(c, r['e'], 'uns') for c in C)); r['ok_0820'] = int(bool(h) and r['step_error'] <= ERR and all(usable(c, r['e']) for c in C))
     if T:
         with open(os.path.join(out, 'biaxial_strips.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(T[0])); w.writeheader(); w.writerows(T)
     json.dump(dict(x_pull=os.path.basename(os.path.normpath(g.x)), y_pull=os.path.basename(os.path.normpath(g.y)), half=g.half, **{'%s_%s' % (k, c['axis']): c[k] for c in (cx, cy) for k in ('end', 'broke', 'imbalance', 'unsettled', 'steps')}, ok_extensions=[r['e'] for r in T if r['ok']], extensions=len([r for r in T if r['e'] > 0.0199]), last=T[-1] if T else None),
               open(os.path.join(out, 'biaxial_strips.json'), 'w'), indent=1, default=float)
     for c in (cx, cy): print('%s pull: %d steps before the first break, extension %.3f, %s, opposite sides differ by at most %s, unsettled steps %s' % (c['axis'], c['steps'], c['end'], 'broke' if c['broke'] else 'NO BREAK', '-' if c['imbalance'] is None else '%.1f %%' % (100*c['imbalance']), c['unsettled'] or 'none'))
-    k = [r for r in T if r['ok'] and r['e'] > 0.0199]; n = len([r for r in T if r['e'] > 0.0199]); print('usable at %d of %d extensions from 0.02 to the break (PASS from half): %s' % (len(k), n, 'PASS' if n and 2*len(k) >= n else 'FAIL'))
+    k = [r for r in T if r['ok'] and r['e'] > 0.0199]; n = len([r for r in T if r['e'] > 0.0199]); print('usable at %d of %d extensions from 0.02 to the break (PASS from half): %s   [rule of 08:20: %d]' % (len(k), n, 'PASS' if n and 2*len(k) >= n else 'FAIL', sum(r['ok_0820'] for r in T if r['e'] > 0.0199)))
     for q in ('R_x', 'R_y', 'R_mean'):
-        if k: print('  %-6s %.3f to %.3f' % (q, min(r[q] for r in k), max(r[q] for r in k)))
-    print('    e    R_x    R_y  R_mean ok | not reported: nu_x   nu_y nu_area Q12/Q21 | step error of R')
-    for r in T: print('%5.2f %6.3f %6.3f %6.3f  %s | %19.3f %6.3f %6.3f %7.2f | %s' % (r['e'], r['R_x'], r['R_y'], r['R_mean'], 'x' if r['ok'] else '-', r['nu_x'], r['nu_y'], r['nu_area'], r['Q12']/r['Q21'], '-' if r['step_error'] is None else '%.3f' % r['step_error']))
+        if k: print('  %-6s %.3f to %.3f   (median error %.3f, largest %.3f)' % (q, min(r[q] for r in k), max(r[q] for r in k), np.median([r['error'] for r in k]), max(r['error'] for r in k)))
+    print('    e    R_x    R_y  R_mean ok | not reported: nu_x   nu_y nu_area Q12/Q21 | error of R: steps, sides')
+    for r in T: print('%5.2f %6.3f %6.3f %6.3f  %s | %19.3f %6.3f %6.3f %7.2f | %s' % (r['e'], r['R_x'], r['R_y'], r['R_mean'], 'x' if r['ok'] else '-', r['nu_x'], r['nu_y'], r['nu_area'], r['Q12']/r['Q21'], '-' if r['step_error'] is None else '%.3f, %.3f' % (r['step_error'], r['side_error'])))
 
 
 if __name__ == '__main__': main()

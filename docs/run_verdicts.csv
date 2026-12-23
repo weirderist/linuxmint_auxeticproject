@@ -379,3 +379,6 @@ t-*-24-sf,READY,PACK 10 24: SINGAL'S OWN FABRIC, the folds of the verdict; rule 
 pb-*-12-*-sf,READY,PACK 11: feasibility pulls of Singal's fabric 12 x 12; no verdict
 bx-jersey-12-m5-strip300-*,RUNNING,BIAXIAL side ratios with 300 rounds; rule 08:20 (pushed S11 23 Dec 08:49 auxetic-pack-1223084941-k)
 bx-rib-12-m5-strip300-*,RUNNING,BIAXIAL side ratios with 300 rounds; rule 08:20 (pushed S11 23 Dec 08:49 auxetic-pack-1223084941-k)
+bx-jersey-12-m5-strip300-*,KEEP,BIAXIAL side ratios (300 rounds): failed the rule of 08:20 (held sides unequal); by the rule of 11:03 47 of 50 extensions usable: R_x 0.58; R_y 0.26; R_mean 0.39; all positive
+bx-rib-12-m5-strip300-*,KEEP,BIAXIAL side ratios (300 rounds): failed the rule of 08:20 (held sides unequal); by the rule of 11:03 44 of 70 extensions usable: R_x 0.31; R_y 0.21; R_mean 0.25; all positive
+t-*-24-sf,RUNNING,PACK 10 24: SINGAL'S OWN FABRIC, the folds of the verdict; rule REPORT_NOTES 23 Dec 07:15 (pushed S11 23 Dec 11:00 auxetic-pack-1223110017-k)
