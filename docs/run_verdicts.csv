@@ -425,3 +425,7 @@ t-jersey-12-bw-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (push
 t-rib-12-bw-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
 t-rib-12-bc-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
 t-seed-12-bc-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
+t-jersey-12-bw-m5,REFERENCE,FLAT-END CHECK fold (wale ends flat): at rest (643 rounds); guide stopped at 0.10 by the strain guard; every check passed; surface A/L2 0.0494 (free ends 0.0479); lies flat: plan width per stitch 1.61 mm against 0.63
+t-rib-12-bw-m5,REFERENCE,FLAT-END CHECK fold (wale ends flat): at rest (449 rounds); intact; the flat ends hold the rib OPEN: wale spacing 1.55 mm against 0.91 with free ends; A/L2 0.0426 against 0.0249; spacing check failed (course 11.6 %)
+t-rib-12-bc-m5,REFERENCE,FLAT-END CHECK fold (course ends flat): at rest (681 rounds); intact; A/L2 0.0253 (free ends 0.0249); spacing check failed (wale 27.1 %)
+t-seed-12-bc-m5,REFERENCE,FLAT-END CHECK fold (course ends flat): at rest (268 rounds); intact; A/L2 0.0484 (free ends 0.0492); spacing check failed (wale 29.7 % and course 10.2 %)
