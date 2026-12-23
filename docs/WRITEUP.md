@@ -247,7 +247,7 @@ Every value in the following tables is a result of the model unless the column n
 | garter | done | done | done | done |
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
-| random | done | done | not run | not run |
+| random | done | done | not run | running |
 | Liu zigzag | done | running | running | not run |
 | Anas zigzag, original | done | running | running | not run |
 | Anas zigzag, transposed | done | done | running | not run |
@@ -441,7 +441,7 @@ The table gives the side ratios up to the first yarn break. The forces of this t
 | garter | done | 31 of 32 | 0.03 to 0.33 | 0.19 (0.06 to 0.27) | 0.27 (0.14 to 0.31) | 0.23 (0.13 to 0.28) | 0.03 | 0.32 |
 | 1 x 1 rib | done | 44 of 70 | 0.11 to 0.66 | 0.31 (0.23 to 0.33) | 0.21 (0.16 to 0.27) | 0.25 (0.20 to 0.30) | 0.05 | 0.24 |
 | seed | done | 64 of 79 | 0.14 to 0.80 | 0.25 (0.15 to 0.33) | 0.16 (0.09 to 0.20) | 0.19 (0.15 to 0.22) | 0.05 | 0.27 |
-| random | not run |  |  |  |  |  |  |  |
+| random | running |  |  |  |  |  |  |  |
 | Liu zigzag | not run |  |  |  |  |  |  |  |
 | Anas zigzag, original | not run |  |  |  |  |  |  |  |
 | Anas zigzag, transposed | not run |  |  |  |  |  |  |  |

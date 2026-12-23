@@ -478,3 +478,8 @@ pb-garter-24-wale-sf,RUNNING,PACK 17a: Singal garter 24 x 24 wales (pushed S12 2
 t-jersey-24-sf-c,RUNNING,PACK 17b: Singal jersey 24 x 24 relaxed on (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)
 t-seed-24-sf-c,RUNNING,PACK 17b: Singal seed 24 x 24 relaxed on (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)
 t-random-12-bw-m4,RUNNING,PACK 17b: random piece with flat wale ends for its wale pull (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)
+pb-jersey-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.519 (free ends 0.395); first break 80.6 N (54.3); 15 of 30 steps settled; judged S12 24 Dec 02:40
+pb-rib-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.518 (free ends 0.363); first break 68.5 N (52.1); 17 of 40 steps settled; judged S12 24 Dec 02:40
+pb-rib-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.454 (free ends 0.472); first break 41.9 N (20.9); 73 of 75 steps settled; judged S12 24 Dec 02:40
+pb-seed-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.721 (free ends 0.758); first break 34.3 N (32.1); 36 of 36 steps settled; judged S12 24 Dec 02:40
+bx-random-12-m5-strip300-*,RUNNING,BIAXIAL of the random fabric; rule of 23 Dec 11:03 (pushed S12 24 Dec 02:40 auxetic-pack-1224024009-k)
