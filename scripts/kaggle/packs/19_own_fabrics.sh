@@ -15,11 +15,12 @@ json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
 A+=(--run $d shellfold "$F $3"); }
 pull() { local d=$R/$2; new $d; for x in edge_ties.csv fab_axis.csv fab_edges.csv fab_nodes.csv fold_checkpoint.npz fold_source.json fold_summary.json meta.json relaxed_axis.csv relaxed_l0.csv relaxed_turns.csv relaxed_turns_l0.csv shell.npz state.json; do cp $R/$1/$x $d/; done; A+=(--run $d stretch "$3 $P"); }
+W="--direction wale --step 0.02 --tear-frac 0.5"
 case ${2:?folds, more or pulls} in
 folds) fold t-patternone-24-bw-m5 pattern1 "--bar-ends wale --bar-rows 2"; fold t-jerseycontrol-24-bw-m5 jersey "--bar-ends wale --bar-rows 2"
    fold t-patternone-24-m5 pattern1 ""; fold t-miura-20-bc-m5 miura "--bar-ends course --bar-rows 2";;
-more) fold t-patternonewide-24-m5 wide ""; fold t-jerseycontrol-24-m5 jersey ""; fold t-miura-20-m5 miura "";;
-pulls) W="--direction wale --step 0.02 --tear-frac 0.5"
+more) fold t-patternonewide-24-m5 wide ""; fold t-jerseycontrol-24-m5 jersey ""; fold t-miura-20-m5 miura ""; pull t-random-12-bw-m4 pb-random-12-wale-bw-m4 "$W";;          # last job: idle core, the last empty uniaxial cell of the result table (refused from free ends, REPORT_NOTES 23 Dec 22:46)
+pulls)
    pull t-patternone-24-m5 pb-patternone-24-wale-m5 "$W"; pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-m5 "$W"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-m5 "$W"; pull t-miura-20-bc-m5 pb-miura-20-course-bc-m5 "--direction course";;
 esac
 python scripts/kaggle/yarn_pack.py $M "${A[@]}"

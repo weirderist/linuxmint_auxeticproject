@@ -491,3 +491,10 @@ t-miura-20-bc-m5,RUNNING,PACK 19: THE SIGN: Miura-ori as knitted 20 x 20 with fl
 t-patternonewide-24-m5,READY,THE SIGN: Pattern 1 as knitted two repeats wide (24 x 40) with free ends; next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
 t-jerseycontrol-24-m5,READY,THE SIGN: jersey control 24 x 20 with free ends (control of the main reading); next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
 t-miura-20-m5,READY,THE SIGN: Miura-ori as knitted 20 x 20 with free ends; next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
+t-jersey-24-sf-c,KEEP,Singal jersey 24 x 24: at rest after 1677 rounds; area 6.51 against 7.49 mm2 (-13 %) IN; contact of his yarn 1.50 times too stiff (code fault; fix waits for K): not pulled; judged S12 24 Dec 04:42
+t-seed-24-sf-c,KEEP,Singal seed 24 x 24: at rest after 3575 rounds; area -4 % IN; width / height 1.95 against 1.89; contact 1.18 times too stiff (code fault; fix waits for K): not pulled; judged S12 24 Dec 04:42
+t-random-12-bw-m4,KEEP,random with flat wale ends: at rest after 595 rounds; every check passed; judged S12 24 Dec 04:42
+t-patternonewide-24-m5,RUNNING,PACK 19 more: THE SIGN: Pattern 1 as knitted two repeats wide 24 x 40 with free ends (pushed S12 24 Dec 04:39 auxetic-pack-1224043843-k)
+t-jerseycontrol-24-m5,RUNNING,PACK 19 more: THE SIGN: jersey control 24 x 20 with free ends (pushed S12 24 Dec 04:39 auxetic-pack-1224043843-k)
+t-miura-20-m5,RUNNING,PACK 19 more: THE SIGN: Miura-ori as knitted 20 x 20 with free ends (pushed S12 24 Dec 04:39 auxetic-pack-1224043843-k)
+pb-random-12-wale-bw-m4,RUNNING,PACK 19 more: random fabric along the wales from its flat-end fold: last empty uniaxial cell (pushed S12 24 Dec 04:39 auxetic-pack-1224043843-k)
