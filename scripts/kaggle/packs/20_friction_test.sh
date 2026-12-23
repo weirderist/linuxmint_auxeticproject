@@ -1,5 +1,5 @@
 # FRICTION TEST, WAITS FOR K (not to be pushed without a yes): the friction law that holds (ipc) with 0.36 against the present one (sqrt, 0.5, which acts as about 0.35). Rule fixed on 23 Dec 21:20 (REPORT_NOTES, proposal b and c)
-# bash scripts/kaggle/packs/20_friction_test.sh plan|push pulls|folds|all     (all = one session, about 6 h) pulls: the same four pulls as in the result tables, from the same folds, only the friction changed; folds: closed edges with ipc at 0.36 and 0.2 (jersey, rib)
+# bash scripts/kaggle/packs/20_friction_test.sh plan|push pulls|folds|all     (all = one session, about 9 h: the course pulls took 7 to 8 h) pulls: the same four pulls as in the result tables, from the same folds, only the friction changed; folds: closed edges with ipc at 0.36 and 0.2 (jersey, rib)
 # PASS (all present results stay, named "friction 0.36"): ratio within 0.06 along the courses and 0.08 along the wales, strain at the force limit within 7 %, first break along the courses within 5 %; folds at 0.36: at rest, below one loop unravelled, area within 7 %. Else everything is run again with one setting. The folds at 0.2 only show whether the open edges or the friction destroyed the knit
 set -e
 M=${1:?plan or push}; S=webui/results; R=${RES:-webui/results}; A=()
