@@ -429,3 +429,13 @@ t-jersey-12-bw-m5,REFERENCE,FLAT-END CHECK fold (wale ends flat): at rest (643 r
 t-rib-12-bw-m5,REFERENCE,FLAT-END CHECK fold (wale ends flat): at rest (449 rounds); intact; the flat ends hold the rib OPEN: wale spacing 1.55 mm against 0.91 with free ends; A/L2 0.0426 against 0.0249; spacing check failed (course 11.6 %)
 t-rib-12-bc-m5,REFERENCE,FLAT-END CHECK fold (course ends flat): at rest (681 rounds); intact; A/L2 0.0253 (free ends 0.0249); spacing check failed (wale 27.1 %)
 t-seed-12-bc-m5,REFERENCE,FLAT-END CHECK fold (course ends flat): at rest (268 rounds); intact; A/L2 0.0484 (free ends 0.0492); spacing check failed (wale 29.7 % and course 10.2 %)
+x-why-garter-course-core42,REFERENCE,DIAGNOSTIC ONLY (never a result): garter -sf courses with the core FITTED by Singal (0.420 mm): strain at the force limit 0.74 (ours 1.10; measured 0.61); nu 0.516
+x-why-seed-course-core43,REFERENCE,DIAGNOSTIC ONLY (never a result): seed -sf courses with the core FITTED by Singal (0.430 mm): strain at the force limit 0.88 (ours 1.23; measured 0.61); nu 0.430
+x-why-garter-course-mu0,DEAD,DIAGNOSTIC without friction: the piece loosened; not usable (agent 23 Dec)
+x-why-seed-wale-mu0,DEAD,DIAGNOSTIC without friction: the piece fell apart; not usable (agent 23 Dec)
+x-why-garter-course-flat,RUNNING,DIAGNOSTIC flat start; predictions in docs/research/why_singal_2026-12-23 (pushed S11 23 Dec 18:25 auxetic-pack-1223182530-k)
+x-why-seed-wale-flat,RUNNING,DIAGNOSTIC flat start (pushed S11 23 Dec 18:25 auxetic-pack-1223182530-k)
+x-why-garter-course-ipc,RUNNING,DIAGNOSTIC friction law ipc (pushed S11 23 Dec 18:25 auxetic-pack-1223182530-k)
+x-why-seed-wale-ipc,RUNNING,DIAGNOSTIC friction law ipc (pushed S11 23 Dec 18:25 auxetic-pack-1223182530-k)
+x-why-garter-wale-ipc,READY,DIAGNOSTIC prepared by the agent; not pushed
+x-why-seed-course-ipc,READY,DIAGNOSTIC prepared by the agent; not pushed
