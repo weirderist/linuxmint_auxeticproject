@@ -79,6 +79,9 @@ Needs the fixtures: the finished fidelity runs 0001 (Pattern 1, tiles 1) and 000
 | `python tests/test_shell_policy.py` | the approved policy (`campaigns/shell_policy.json`): ESSENTIAL settings enforced at enqueue and by the runner, labelled controls, ratio / density / tiles / stitch-cap limits, slight pattern edits, the deterministic seeded plan (11 seed runs, 2 controls, 91 variants, filler) and `shell-plan --policy` |
 | `python tests/test_biaxial_strips.py` | `scripts/tools/biaxial_strips.py` (S11 23 Dec 2026): a made-up sheet with known constants gives them back from two strip pulls, ordinary and auxetic |
 | `python tests/test_biaxial_strip_e2e.py` | `stretch_test.py --biax-axis x / y` end to end on a small net: which sides move, slide and carry load; the logged work |
+| `venv/Scripts/python tests/test_page_final.py` | the page's list and pulls of the final fabrics, missing pulls, input limits (S11 23 Dec 2026) |
+| `venv/Scripts/python tests/test_page_numbers.py` | every number on the page against docs/RESULTS_FINAL.md and the run files; run it after final_tables.py |
+| `python tests/test_singal_fabric.py` | spacings of Singal's fabrics from his raw files, score against one constant |
 | `python tests/test_measured_yarn.py` | inputs of a measured yarn (S11 23 Dec 2026): diameter and compression curve from build to contact law, `stretch_test.py --max-force`; without them nothing changes |
 | `python tests/test_shell_strain.py` | `scripts/shell_model/shell_strain.py`: flat sheet, uniform stretch and an isometric cylinder give the exact strains; the colour and legend contract of the shell viewer |
 | (`tests/scriptdirs.py`) | not a test: puts scripts/ and its purpose folders on `sys.path`; every test that imports a script module imports it right after its `sys.path` line |

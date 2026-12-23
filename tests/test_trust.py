@@ -23,4 +23,16 @@ L = lines(base, dict(F, **{'strain/wale/stretch_summary.json': dict(rows=[row(),
 L = lines(base, {'relaxed_axis.csv': 1, 'fold_summary.json': dict(state='failed', unravel=dict(strict=dict(mean=3.0)))}); assert has(L, 'bad', 'before the fabric came to rest') and has(L, 'bad', 'unravelled'), L
 assert lines({}) and M._trust(Path('nowhere'), dict(matrix=5, structure=None))          # never raises
 L = lines(base, {'strain/biaxial/biaxial_summary.json': {}}); assert has(L, 'bad', 'do not use its Poisson'), L          # probe check failed, REPORT_NOTES 23 Dec 03:53
+
+# S11 23 Dec: the comparison with the published values, the known limits, the worst line first
+pull = lambda nu, **k: {'strain/wale/stretch_summary.json': dict(dict(rows=[row(eps_grip=0.0, converged=False), row(eps_grip=0.1), row(eps_grip=0.2, force_imbalance_N=-3.2), row(breaks=1)], yarn=dict(tenacity_cN_tex=13.0)), **k), 'strain/wale/report_summary.json': dict(singal_preconditioned=dict(nu=nu))}
+G = dict(base, matrix=[[1, 1], [2, 2]]); L = lines(G, dict(F, **pull(0.412, settle=dict(converged=False, stalled=False))))          # garter, wale: 0.177 measured (Singal et al. 2024, Supp. Table 12), band 0.15
+assert has(L, 'bad', "0.412; measured on another cotton fabric with a yarn 6.7 times as heavy 0.177 (Singal et al. 2024): does not agree (limit 0.15)") and has(L, 'check', 'not settled in the clamps') and has(L, 'check', 'known to +-1.6 N') and not has(L, 'check', 'steps stopped') and not has(L, 'ok', 'Published'), L
+assert has(L, 'check', '13.0 cN/tex') and has(L, 'check', 'failed the strength test') and has(L, 'check', 'one run of a small piece (144 stitches)') and [a for a, _ in L] == sorted((a for a, _ in L), key=('bad', 'check', 'ok').index), L
+L = lines(dict(G, matrix=[[1, 1], [1, 1]], ne=10.0), dict(F, **pull(0.395))); assert has(L, 'check', 'a yarn 6.7 times as heavy 0.412') and has(L, 'check', 'agrees within 0.15, but by chance') and not has(L, 'ok', 'agrees'), L          # jersey wale: REPORT_NOTES 23 Dec 07:15
+L = lines(G, dict(F, **pull(0.3))); assert has(L, 'ok', 'agrees within 0.15') and has(L, 'ok', 'both clamps pulled equally. The force'), L
+with tempfile.TemporaryDirectory() as t:          # area and score are read from the generated table of the report
+    M.FINAL_MD = Path(t) / 'R.md'; M.FINAL_MD.write_text('| Pattern | Run | Converged | A/L\u00b2 over jersey | Singal et al., cotton |\n| --- | --- | --- | --- | --- |\n| garter | `t-g-1-m5` | yes | 0.80 | 0.55 |\n\nScore over the 8 cells that have a value: 4 inside the band; RMS difference 0.226; mean +0.1. One constant (0.333), scores 5 inside the band and an RMS difference of 0.136.\n', encoding='utf8')
+    d = Path(t) / 't-g-1-m5'; [J(d / k, v) for k, v in F.items()]; L = M._trust(d, G)
+assert has(L, 'bad', '0.80 of plain jersey; measured on cotton 0.55 (Singal et al. 2024): does not agree (limit 0.1)') and has(L, 'check', 'in 4 of 8 pulls') and has(L, 'check', 'would agree in 5.'), L
 print('ALL OK')

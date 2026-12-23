@@ -95,5 +95,6 @@ with tempfile.TemporaryDirectory() as t:
 
 # S10 22 Dec: a pull whose loops came apart before the first yarn break has no fabric strength, whatever the break site
 un = dict(first_gauge_break_N=1.0, first_break_at_jaw=False)
+assert st_(False, 0, 1, first_over_strain=5, first_over_strain_at_jaw=3).startswith('lower bound: the yarn was cut inside the gauge, but 3 of the 5') and st_(False, 0, 1, first_over_strain=5, first_over_strain_at_jaw=0) == 'valid'          # S11 23 Dec: seed wale
 assert dv.strength_status(dict(un, looped_share_at_break=0.2)).startswith('NOT A FABRIC STRENGTH') and dv.strength_status(dict(un, looped_share_at_break=1.0)) == 'valid' == dv.strength_status(un)
 print("ALL OK")

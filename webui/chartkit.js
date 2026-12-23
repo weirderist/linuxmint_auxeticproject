@@ -22,7 +22,7 @@ const ChartKit = (() => {
     return '<circle class="' + c + '" cx="' + x + '" cy="' + y + '" r="' + r + '">' + t + "</circle>";
   }
   // pts: [{x, y, cls, shape, tip, err}]; o: {xlog, xlabel, ylabel, line}; S: {W, H} from size()
-  // optional: zero = dashed line at y = 0; err = half-length of a vertical error bar (drawn in the point's colour); line: true = one line through all points, "cls" = one line per class (series)
+  // optional: x0 = the x axis starts there; zero = dashed line at y = 0; err = half-length of a vertical error bar (drawn in the point's colour); line: true = one line through all points, "cls" = one line per class (series)
   function scatter(pts, o, S) {
     const { W, H } = S, L = CH.L, R = CH.R, T = CH.T, B = CH.B;
     if (!pts.length) return '<svg class="nodata" width="' + W + '" height="' + H + '" role="img" aria-label="no data yet"><rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 1) + '" rx="6"/><text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle">no data yet for ' + esc(o.xlabel) + "</text></svg>";
@@ -30,7 +30,7 @@ const ChartKit = (() => {
     const xs = pts.map(p => fx(p.x)), ys = pts.flatMap(p => p.err > 0 ? [p.y - p.err, p.y + p.err] : [p.y]);
     let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(o.zero ? 0 : -Infinity, ...ys);
     if (x1 === x0) { x0 -= 1; x1 += 1; } if (y1 === y0) y1 = y0 + 1;
-    const pad = (x1 - x0) * 0.05; x0 -= pad; x1 += pad; y1 += (y1 - y0) * 0.06;
+    const pad = (x1 - x0) * 0.05; x0 = o.x0 == null ? x0 - pad : Math.min(o.x0, x0); x1 += pad; y1 += (y1 - y0) * 0.06;
     const X = v => L + (fx(v) - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B), f1 = v => v.toFixed(1);
     let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.ylabel + " against " + o.xlabel) + '">';
     for (const v of ticks(y0, y1, CH.yTicks)) s += '<line class="gd" x1="' + L + '" x2="' + (W - R) + '" y1="' + half(Y(v)) + '" y2="' + half(Y(v)) + '"/><text x="' + (L - 8) + '" y="' + f1(Y(v) + 4) + '" text-anchor="end">' + esc(num(v)) + "</text>";

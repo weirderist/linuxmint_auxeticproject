@@ -170,6 +170,7 @@ def pull_strain_png(rv, d, pull, out, plt):
 
 def break_row(p):
     """One break-force table row from a pull folder (stretch_summary.json, stretch_curve.csv, report_summary.json, meta.json)."""
+    import break_sites
     p = Path(p); S = json.loads((p / "stretch_summary.json").read_text()); rows = _csv(p / "stretch_curve.csv"); h = list(rows[0])
     fc = next(k for k in h if k.lower().startswith("force") and "imbalance" not in k and "precut" not in k)
     gb = S.get("stopped_at_first_break"); gb = float(rows[-1]["eps_grip"]) if gb is None else float(gb)
@@ -187,6 +188,7 @@ def break_row(p):
                 peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
                 nu_phase1_work=tp.get('nu_phase1_work'), nu_phase2_work=tp.get('nu_phase2_work'), nu_overall_work=tp.get('nu_overall_work_from_step0'), nu_phase1_work_centre=tp.get('nu_phase1_work_centre'), nu_phase2_work_centre=tp.get('nu_phase2_work_centre'), phase2_ill_conditioned=tp.get('phase2_ill_conditioned'), phase2_points_under_cap=tp.get('phase2_points_under_cap'), phase2_status=phase2_status(tp),
                 looped_share_at_break=(rs.get('looped_share') or {}).get('last_before_break'), unroving_from_grip_strain=(rs.get('looped_share') or {}).get('first_loss_grip_strain'),
+                first_over_strain=len(gf := (S.get('first_break') or {}).get('gauge_frac') or []), first_over_strain_at_jaw=sum(x < break_sites.JAW or x > 1 - break_sites.JAW for x in gf),          # S11 23 Dec: the overstrained yarn before the first cut; the cut rule 'weakest' cuts only its worst segment
                 **gauge_break(p, st.get('width_nominal_mm')), **audit_columns(p, S, rows, use, rs))
     row['strength_status'] = strength_status(row) if list(p.glob('axis_grip*.csv')) else None; return row          # no saved shapes: the site is unknown, not 'no break'
 
@@ -204,7 +206,7 @@ def phase2_status(tp):
 def strength_status(row):
     """GHOST H 21 Dec (AUDIT A09, A31), S10 22 Dec: one plain label for the force-at-break of a break_row, from ALL sites of the first break step: 'no break'; 'jaw break: not a
     fabric strength (a strip test discards it, ASTM D5034 practice as the project knows it from a secondary summary)' = every site at a jaw; 'mixed: k of n first cuts at the jaw' =
-    a lower bound; 'break site uncertain: one course cut N times' (all in the gauge: the force is valid, the site is not); else 'valid'. The most strained segment just before the cut
+    a lower bound; 'lower bound: ...' = cut inside, but the overstrained yarn reaches into the jaw; 'break site uncertain: one course cut N times' (all in the gauge: the force is valid, the site is not); else 'valid'. The most strained segment just before the cut
     (= the one that breaks first) is named when the run saved that shape."""
     if row.get('first_gauge_break_N') is None and row.get('first_break_at_jaw') is None: return 'no break'
     lp = row.get('looped_share_at_break')          # S10 22 Dec: stretch_report looped_share
@@ -214,6 +216,7 @@ def strength_status(row):
     g = row.get('first_site_gauge_frac'); site = '; the most strained segment before the cut was at gauge %.3f (%s)' % (g, 'jaw' if row.get('first_site_at_jaw') else 'inside the gauge') if g is not None else ''
     if row.get('first_break_at_jaw'): return 'jaw break: not a fabric strength (a strip test discards it)' + site
     if k: return 'mixed: %d of %d first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break%s' % (k, m, site)
+    if row.get('first_over_strain_at_jaw'): return 'lower bound: the yarn was cut inside the gauge, but %d of the %d yarn segments above the breaking strain just before lie at the jaw%s' % (row['first_over_strain_at_jaw'], row['first_over_strain'], site)          # S11 23 Dec (seed wale: cut at 0.948, overstrained up to 1.003)
     return 'break site uncertain: %s; the force is valid, the site is not)%s' % (many, site) if many else 'valid'
 
 

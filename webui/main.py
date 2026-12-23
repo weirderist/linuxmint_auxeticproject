@@ -129,9 +129,43 @@ def _physics(d):
     v = {k: s.get(k) or 0.0 for k in ("E", "mu", "ref_scale")}
     return dict(v, current=all(abs(x - getattr(now, k)) <= (0.05 if k == "E" else 1e-3) * max(1.0, getattr(now, k)) for k, x in v.items()))          # E: 5 %: the relaxed yarn is strained by about 0.01 % and a pull sets its own E, so the folds of 22 Dec (E 1973, now 1900) are production folds
 
+LEDGER = HERE.parent / "docs" / "run_verdicts.csv"
+_LEDGER = {}          # what _ledger() returned last, and for which file times
+FOLD_RE = re.compile(r"t-(.+?)(-b[cw])?-m(\d+)(?:-c)*"); PULL_RE = re.compile(r"pb-(.+?)-(wale|course)(?:-b[cw])?-m(\d+)(?:-r(\d+))?(?:-c)*")
+def _ledger():
+    """The project's judged runs, by the rule of final_tables.py (docs/run_verdicts.csv, the LAST matching pattern wins): {fabric folder: dict(pulls, state, folds)} for the newest KEEP relaxation of every
+    fabric (t-<fabric>-m<N>, no flat ends). pulls = {direction: folder of its final (KEEP) pull}, also when that pull was made from the flat-ended relaxation of the fabric (-bc / -bw); state = {direction: uses of
+    its pull folders}; folds = every relaxation of the fabric. {} without the file: the page then works from the folders alone. (S11 23 Dec: jersey and garter stood twice in the list, each with one of its two pulls)"""
+    key = (str(RESULTS), _mtime(LEDGER), _mtime(RESULTS))
+    if _LEDGER.get("key") == key: return _LEDGER["out"]
+    import csv, fnmatch
+    try:
+        with open(LEDGER, encoding="utf8", newline="") as fh: V = [(r["pattern"], r["use"]) for r in csv.DictReader(fh)][::-1]
+    except (OSError, csv.Error, KeyError, UnicodeDecodeError): V = []
+    use = lambda n: next((u for q, u in V if fnmatch.fnmatch(n, q)), ""); names = os.listdir(RESULTS) if V else []; out, folds = {}, {}
+    F = [(m, use(m[0])) for m in map(FOLD_RE.fullmatch, names) if m]; P = [(m, use(m[0])) for m in map(PULL_RE.fullmatch, names) if m]
+    for m, u in F:
+        if u == "KEEP" and not m[2] and int(m[3]) >= folds.get(m[1], (0,))[0]: folds[m[1]] = (int(m[3]), m[0])
+    for k, (n, name) in folds.items():
+        mine = [(m, u) for m, u in P if m[1] == k and int(m[3]) >= n]          # a pull of an older relaxation is not this fabric's result
+        keep = sorted((m[2], int(m[3]), int(m[4] or 0), m[0]) for m, u in mine if u == "KEEP")          # -r300 (more solver rounds) after the plain run
+        out[name] = dict(pulls={dr: q for dr, _, _, q in keep}, state={dr: {m[0]: u for m, u in mine if m[2] == dr} for dr in ("wale", "course")}, folds=sorted(m[0] for m, _ in F if m[1] == k))
+    _LEDGER.update(key=key, out=out); return out
+
+def _pull_note(d, dr):
+    """One plain line for a project fabric without a result of this pull: why there is none. None = not a project fabric."""
+    L = _ledger().get(d.name)
+    if not L: return None
+    U = L["state"][dr]; ref = any((_read_json(RESULTS / q / "stretch_summary.json") or {}).get("refused") for q in U); open_ = set(U.values()) & {"RUNNING", "READY"}
+    if not U: return "no %s pull was made for this fabric." % dr
+    if "KEEP" in U.values(): return "finished, but its report is not written yet."
+    if ref: return "the clamps would overlap on this curled piece, so " + ("the pull is being repeated from a piece relaxed with its ends held flat; no result yet." if open_ or any("-b%s-" % dr[0] in f for f in L["folds"]) else "it could not be pulled.")
+    return "still being computed; no result yet." if open_ else "computed, but the run was judged not usable, so no result is shown."
+
 def _pull_dir(d, dr):
-    """Folder with the saved result of one test: strain/<dr>/ of a fabric, or the folder itself when it IS that test's run (pb-..., bx-... fetched from Kaggle)."""
-    p = d / "strain" / dr
+    """Folder with the saved result of one test: strain/<dr>/ made by this page, else the fabric's final pull in the ledger, else strain/<dr>/ (a linked copy), or the folder itself when it IS that test's run (pb-..., bx-... fetched from Kaggle)."""
+    p = d / "strain" / dr; q = (_ledger().get(d.name) or {}).get("pulls", {}).get(dr)
+    if q and (RESULTS / q / "report_summary.json").is_file() and ((p / "SOURCE_PULL.txt").is_file() or not (p / "report_summary.json").is_file()): return RESULTS / q          # a new pull made here replaces it once it has a report
     own = (d / "biaxial_summary.json").is_file() if dr == "biaxial" else (_read_json(d / "stretch_summary.json") or {}).get("direction") == dr
     return d if own and not p.is_dir() else p
 
@@ -145,10 +179,10 @@ def _mtime(p):
 
 @app.get("/api/results")
 def list_results():
-    out = []
+    out = []; L = _ledger()
     for d in sorted((p for p in RESULTS.iterdir() if p.is_dir() and not p.name.startswith(".")),
                     key=lambda p: p.name, reverse=True):
-        base = str(d) + os.sep; stamp = tuple(_mtime(base + f) for f in ROW_FILES)
+        base = str(d) + os.sep; stamp = tuple(_mtime(base + f) for f in ROW_FILES) + (bool(L), str(L.get(d.name)))
         if _ROWS.get(base, (None,))[0] == stamp: out.append(_ROWS[base][1]); continue
         m = _read_json(d / "meta.json")
         if m is None:
@@ -166,7 +200,8 @@ def list_results():
                     "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
                     "info": ["Name: %s" % name, "Id: %s" % d.name] + [x for x in m.get("info") or [] if not str(x).startswith(("Name: ", "Id: "))], "settings": m.get("settings", {}), "report": m.get("report", ""),
                     "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d, m.get("matrix")), "physics": _physics(d),
-                    "tests": [dr for dr, f in (("wale", "report_summary.json"), ("course", "report_summary.json"), ("biaxial", "biaxial_summary.json")) if (d / "strain" / dr / f).is_file()]}
+                    "final": d.name in L if L and not re.match(r"\d{8}-\d{6}", d.name) else None,          # project run: is it a final fabric? None = a model built on this page
+                    "tests": [dr for dr, f in (("wale", "report_summary.json"), ("course", "report_summary.json"), ("biaxial", "biaxial_summary.json")) if (d / "strain" / dr / f).is_file() or d.name in L and (_pull_dir(d, dr) / f).is_file()]}
         if (row["sim"] or {}).get("state") not in RUNNING + ("fold", "interrupted") or not (d.name in JOBS or (d / "job.json").exists()): _ROWS[base] = (stamp, row)          # with a job on record these states depend on a live process, not only on the files
         out.append(row)
     return out
@@ -213,10 +248,8 @@ def _build_baseline_tube(d):
     A = np.loadtxt(ax, delimiter=",", skiprows=1)
     lines = [A[A[:, 0] == c][:, 1:] for c in np.unique(A[:, 0])]
     tmp = d / ("fab_tmp_%d.obj" % os.getpid())
-    write_obj(str(tmp), lines, meta["R"], 8, "baseline tube of %s" % d.name)
-    os.replace(tmp.with_suffix(".bin"), d / "fab_tube.bin")            # the binary mesh is what the viewer reads
-    if tmp.exists():
-        os.replace(tmp, d / "fab_tube.obj")                            # the text OBJ exists only for small meshes
+    write_obj(str(tmp), lines, meta["R"], 8, "baseline tube of %s" % d.name, obj_max=0)          # the binary mesh only (what the viewer reads): the text copy took 1.8 s of the 4 s of a first view; /tube makes it from the .bin
+    os.replace(tmp.with_suffix(".bin"), d / "fab_tube.bin")
 
 def _bin_to_obj_lines(binp):
     """Stream a KMSH binary mesh as OBJ text, 100000 vertices at a time (large meshes never sit in memory as text)."""
@@ -477,12 +510,17 @@ def stretch(rid: str, b: StretchBody):
     return {"started": rid, "directions": dirs, "where": b.where, "clamp_flat": b.clamp_flat, "grip": b.grip, "probe_every": b.probe_every}
 
 def _strength_status(d, pd):
-    """Where the first yarn broke, as judged by deliverables.py (break_force.csv strength_status: 'jaw break: not a fabric strength ...'); None = not judged. The row is the pull named in SOURCE_PULL.txt."""
+    """Where the first yarn broke, as judged by deliverables.py (break_force.csv strength_status: 'jaw break: not a fabric strength ...'); None = not judged. The row is the pull named in SOURCE_PULL.txt, or the
+    final pull itself; its table may lie with the flat-ended relaxation of the fabric."""
     import csv
-    try:
-        src = (pd / "SOURCE_PULL.txt").read_text().strip()
-        with open(d / "deliverables" / "break_force.csv", newline="") as fh: return next((r.get("strength_status") or None for r in csv.DictReader(fh) if r.get("folder") == src), None)
-    except (OSError, csv.Error, UnicodeDecodeError): return None
+    try: src = (pd / "SOURCE_PULL.txt").read_text().strip()
+    except (OSError, UnicodeDecodeError): src = pd.name
+    for f in [d] + [RESULTS / n for n in (_ledger().get(d.name) or {}).get("folds", [])]:
+        try:
+            with open(f / "deliverables" / "break_force.csv", newline="") as fh: s = next((r.get("strength_status") or None for r in csv.DictReader(fh) if r.get("folder") == src), None)
+        except (OSError, csv.Error, UnicodeDecodeError): continue
+        if s: return s
+    return None
 
 def _source_note(pd):
     """One plain line when the pull was made from a relaxed fabric that had missed a check (source_gate.json of stretch_test, S10 22 Dec); None = it passed or was not recorded."""
@@ -493,6 +531,15 @@ def _source_note(pd):
                                                             "accepted on record" if g.get("accepted") else "not accepted")
 
 TESTED = ((10.0, 22.0, 16.0), (36.91, 34.0, 19.0))          # (Ne, CPI, WPI) of the judged production runs; add a setting only when its runs are judged (docs/run_verdicts.csv)
+FINAL_MD = HERE.parent / "docs" / "RESULTS_FINAL.md"          # generated by scripts/tools/final_tables.py
+def _final_facts(rid):
+    """(row of this fabric in the table 'Relaxed state per pattern' or {}, the score sentence as numbers or None) of docs/RESULTS_FINAL.md, so that the page says what the report says."""
+    try: t = FINAL_MD.read_text(encoding="utf8")
+    except (OSError, UnicodeDecodeError): return {}, None
+    T = [[c.strip() for c in x.strip().strip("|").split("|")] for x in t.splitlines() if x.startswith("|")]; head = next((h for h in T if h[:3] == ["Pattern", "Run", "Converged"]), [])
+    m = re.search(r"Score over the (\d+) cells.*?: (\d+) inside the band; RMS difference ([\d.]+).*? scores (\d+) inside the band and an RMS difference of ([\d.]+)", t)
+    return next((dict(zip(head, r)) for r in T if len(r) == len(head) and r[1:2] == ["`%s`" % rid]), {}), m and m.groups()
+
 def _trust(d, meta):
     """S10b 22 Dec (K: any setting): plain lines on how far this result can be trusted: [(level, text)], level ok / check / bad. Facts of the run only; the one limit used is the model's own
     (the yarn's stiff core); 10 % around a tested setting and the 5 % jaw zone are UNSOURCED judgements. Never raises."""
@@ -511,20 +558,34 @@ def _trust(d, meta):
             fs = _read_json(d / "fold_summary.json") or {}; u = ((fs.get("unravel") or {}).get("strict") or {}).get("mean")
             if fs.get("state"): add("ok" if fs["state"] == "settled" else "bad", "The relaxed shape came to rest." if fs["state"] == "settled" else "The relaxation stopped before the fabric came to rest.")
             if u is not None and u > 1: add("bad", "The fabric unravelled at its cut sides (%.1f loops on average)." % u)
-        add(*(("ok", "Published cotton measurements exist for this pattern, so it can be compared.") if sim_suite.singal_pattern(meta.get("matrix") or []) else ("check", "No published cotton measurement of this pattern is held: the Poisson's ratio and the force are predictions, not validated.")))
+        from final_tables import references          # scripts/tools (on the path since runview): published values and the project's own bands
+        ref, pat, shown = references(), sim_suite.singal_pattern(meta.get("matrix") or []), 0; far = lambda x, y, lim: ("ok", "agrees within %g" % lim) if abs(x - y) <= lim else ("bad", "does not agree (limit %g)" % lim)
+        area, score = _final_facts(d.name)
+        try: a, b = float(area["A/L\u00b2 over jersey"]), float(area["Singal et al., cotton"])
+        except (KeyError, ValueError): a = None
+        if a is not None and pat != "stockinette": lv, w = far(a, b, ref["band_area_ratio", "", ""]); add(lv, "Relaxed area of a stitch, for the same yarn length: %.2f of plain jersey; measured on cotton %.2f (Singal et al. 2024): %s." % (a, b, w))
+        tens = None
         for dr in ("wale", "course"):
-            S = _read_json(_pull_dir(d, dr) / "stretch_summary.json") or {}; R = S.get("rows") or []; b = next((i for i, r in enumerate(R) if r.get("breaks")), len(R)); R = R[:b]
+            S = _read_json(_pull_dir(d, dr) / "stretch_summary.json") or {}; R = S.get("rows") or []; b = next((i for i, r in enumerate(R) if r.get("breaks")), len(R)); R = [r for r in R[:b] if r.get("eps_grip") != 0]          # step 0 = the clamps closed, no pull yet: judged by s0 below
             if S.get("refused"): add("bad", "%s pull: not possible, the clamps would overlap." % dr.capitalize())
             if len(R) < 2: continue
-            c, q = sum(not r.get("converged") and not r.get("stalled") for r in R), sum(r.get("balanced") is False for r in R)
-            add("check" if c or q else "ok", "%s pull: %s." % (dr.capitalize(), "; ".join(x for x in ("%d of %d steps stopped before they fully settled, so the force may be too high" % (c, len(R)) if c else "", "the two clamps pulled unequally in %d of %d steps" % (q, len(R)) if q else "") if x) or "every step before the break settled and both clamps pulled equally"))
-            lp = ((_read_json(_pull_dir(d, dr) / "report_summary.json") or {}).get("looped_share") or {}).get("last_before_break")
+            c, q = sum(not r.get("converged") and not r.get("stalled") for r in R), sum(r.get("balanced") is False for r in R); tens = (S.get("yarn") or {}).get("tenacity_cN_tex") or tens
+            s0 = S.get("settle"); s0 = isinstance(s0, dict) and not s0.get("converged") and not s0.get("stalled"); half = abs(R[-1].get("force_imbalance_N") or 0) / 2
+            add("check" if c or q or s0 else "ok", "%s pull: %s." % (dr.capitalize(), "; ".join(x for x in ("the fabric had not settled in the clamps before the pull" if s0 else "", "%d of %d steps stopped before they fully settled, so the force may be too high" % (c, len(R)) if c else "", "the two clamps pulled unequally in %d of %d steps" % (q, len(R)) if q else "") if x) or "every step before the break settled and both clamps pulled equally") + (" The force at the last step before the break is known to +-%.1f N (half the difference between the clamps)." % half if half >= 0.05 else ""))
+            rs = _read_json(_pull_dir(d, dr) / "report_summary.json") or {}; nu, known = (rs.get("singal_preconditioned") or {}).get("nu"), ref.get(("nu", pat, dr))
+            if None not in (nu, known): lv, w = far(nu, known, ref["band_nu", "", ""]); shown += 1; chance = pat == "stockinette" and dr == "wale" and lv == "ok"; add("check" if chance else lv, "%s pull: Poisson's ratio %.3f; measured on another cotton fabric%s %.3f (Singal et al. 2024): %s%s." % (dr.capitalize(), nu, " with a yarn %.1f times as heavy" % (meta["ne"] / 1.5) if meta.get("ne") else "", known, w, ", but by chance: this small piece starts the pull rolled up, the measured one lay nearly flat" if chance else ""))          # REPORT_NOTES 23 Dec 07:15; their yarn: Ne 1.5
+            lp = (rs.get("looped_share") or {}).get("last_before_break")
             if lp is not None and lp < 0.95: add("bad", "%s pull: only %.0f %% of the stitches were still looped at the first break, so the force is not a fabric strength." % (dr.capitalize(), 100 * lp))
             gf = (S.get("first_break") or {}).get("gauge_frac") or []; k = sum(x <= 0.05 or x >= 0.95 for x in (gf if isinstance(gf, list) else [gf]))
             if k: add("check", "%s pull: the yarn broke at or beside a clamp, %s." % (dr.capitalize(), "so the force is not a clean fabric strength" if c else "so the fabric itself is at least this strong"))
+        if not pat: add("check", "No published cotton measurement of this pattern is held: the Poisson's ratio and the force are predictions, not validated.")
+        elif not shown: add("ok", "Published cotton measurements exist for this pattern, so it can be compared.")
+        if folded and score: add("check", "Accuracy so far, plain jersey, garter, rib and seed stitch: the Poisson's ratio agrees with the measurements in %s of %s pulls. The mean of the measured values, used for every pull, would agree in %s." % (score[1], score[0], score[3]))
+        if tens: add("check", "The force at break follows from the yarn strength put in (%.1f cN/tex; the default is the minimum of a standard, not a measured yarn). The model failed the strength test that was fixed in advance: the ratios between jersey and rib do not match Sitotaw and Adamu (2017)." % tens)          # docs/WRITEUP.md section 8, items 5 and 12
+        if tens: add("check", "Each result is one run of a small piece (%d stitches). A second wale pull of garter differed by 0.13 in Poisson's ratio, so small differences between fabrics mean little." % n)          # WRITEUP section 8, items 1 and 2
         if (_pull_dir(d, "biaxial") / "biaxial_summary.json").exists(): add("bad", "Biaxial Test: do not use its Poisson's ratios; the way they are measured did not pass its own check.")
     except Exception as e: add("check", "The checks could not be completed (%s)." % type(e).__name__)
-    return out
+    return sorted(out, key=lambda x: ("bad", "check", "ok").index(x[0]))          # the worst first
 
 def _tests_view(d):
     """Saved results of the two tests for the fabric details: the Uniaxial Test pulls (strain/<dir>/report_summary.json) and the Biaxial Test (strain/biaxial; S9 20 Dec: the Unfolding Test and the two-phase NPR are shelved).
@@ -536,10 +597,10 @@ def _tests_view(d):
             if not isinstance(rs, dict): continue
             sg = rs.get("strength") or {}; w = sg.get("width_nominal_mm"); n = lambda k: sg.get(k)          # N/cm: from the report, else force / width_nominal_mm * 10
             cm = lambda k, f: sg.get(k) if sg.get(k) is not None else (sg[f] / w * 10 if sg.get(f) is not None and w else None)
-            uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=" ".join(x for x in (_source_note(pd), "Note: this fabric curls so much that the clamps would overlap, so it was relaxed again with its ends held flat before this pull." if (d / "strain" / (dr + "-flat")).is_dir() else None) if x) or None, nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
+            uni[dr] = dict(finished=ss.get("finished"), break_strain=ss.get("break_strain"), strength_status=_strength_status(d, pd), source_note=" ".join(x for x in (_source_note(pd), "Note: this fabric curls so much that the clamps would overlap, so it was relaxed again with its ends held flat before this pull." if (d / "strain" / (dr + "-flat")).is_dir() or d.name in _ledger() and (_read_json(pd / "fold_summary.json") or {}).get("bars") else None) if x) or None, nu_singal=rs.get("nu_singal_fit"), nu_singal_pre=(rs.get("singal_preconditioned") or {}).get("nu"), nu_centre=(rs.get("centre_line") or {}).get("nu"),
                            first_break_N=n("first_break_force_N"), first_break_N_per_cm=cm("first_break_force_N_per_cm", "first_break_force_N"), peak_N=n("peak_force_N"), peak_N_per_cm=cm("peak_force_N_per_cm", "peak_force_N"),
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"),
-                           two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_phase2_work_centre", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap")})          # S10: stretch_report two_phase (A37 flag)
+                           two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_phase2_work_centre", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap", "boundary_grip_strain", "force_at_boundary_N")})          # S10: stretch_report two_phase (A37 flag)
         except Exception: continue
     bx = None          # Biaxial Test: NPR x = pnu_xy (load along x = the courses, sigma_y = 0), NPR y = pnu_yx (load along y = the wales), NPR area = pnu_area (stretch_test.probe_constants)
     try:
@@ -599,6 +660,9 @@ def resume(rid: str):
     try: _resume(rid)
     except ValidationError as e: raise HTTPException(409, "job_request.json of this run is outside the current limits, so it cannot be resumed: %s" % e.errors()[:3])
     return {"resumed": rid}
+
+@app.on_event("startup")
+def warm_list(): threading.Thread(target=list_results, daemon=True).start()          # the first reading of about 2000 small files takes 9 s (Windows checks each one): done before a judge opens the page
 
 @app.on_event("startup")
 def auto_resume():
@@ -696,7 +760,7 @@ def state(rid: str):
             "relaxed_at": sim["relaxed_at"] if sim else 0, "log": log,
             "checkpoint": _read_json(d / "checkpoint.json"), "resumable": _resumable(d),
             "stage": (_read_json(d / STAGE_FILE) or {}).get("stage") if _alive(rid) else None, "kaggle": _kaggle_state(d, _alive(rid)), "suite": _suite_view(d), "stretch": _stretch_view(d),
-            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for v in [_stretch_view(d / sub)] if v], "tests": _tests_view(d), "trust": _trust(d, meta)}
+            "stretch_sub": [v | {"sub": sub} for sub in STRETCH_SUBS[1:] for p in [_pull_dir(d, sub[7:])] if p != d for v in [_stretch_view(p)] if v], "tests": (tv := _tests_view(d)), "missing": {dr: _pull_note(d, dr) for dr in ("wale", "course") if dr not in tv["uniaxial"]}, "trust": _trust(d, meta)}
 
 def _stretch_view(d):
     """The stretch test to the first yarn break (scripts/yarn_model/stretch_test.py + stretch_report.py, task 77 step 6; 2026-12-12): the three graphs against
@@ -727,7 +791,8 @@ STRETCH_SUBS = ("", "strain/wale", "strain/course")          # a stretch-test fo
 def stretch_image(rid: str, p: str, s: str = ""):
     """A graph or strain map of the stretch test to break (PNGs written by stretch_report.py, at the top of the folder or in strain/<direction>/ of a Simulate run)."""
     if s not in STRETCH_SUBS: raise HTTPException(404)
-    d = _folder(rid) / s if s else _folder(rid)
+    own = _folder(rid); d = _pull_dir(own, s[7:]) if s else own
+    if s and d == own: raise HTTPException(404)          # a pull folder is not its own sub-folder
     if not re.fullmatch(r"(graphs_vs_force|nu_curve|waist|map_grip[0-9.]{1,12})\.png", p): raise HTTPException(404)
     f = d / p
     if not f.is_file(): raise HTTPException(404)
@@ -986,7 +1051,7 @@ class BuildBody(BaseModel):
     name: str = Field(min_length=1, max_length=80, description="model name, chosen by the user")
     matrix: str = Field(pattern=r"^[12 ]+(/[12 ]+)*$", description="rows separated by /, digits 1 front, 2 back; first row = bottom course")
     tiles: int = Field(0, ge=0, le=40, description="repeats each way; 0 = automatic: each direction as often as needed for at least 12 stitches")
-    ne: float = Field(10.0, gt=0, le=200); cpi: float = Field(gt=0, le=200); wpi: float = Field(gt=0, le=200)
+    ne: float = Field(10.0, ge=1, le=200); cpi: float = Field(gt=4, le=80); wpi: float = Field(gt=4, le=80)          # CPI and WPI: the limits of the shell run (shellsim.ShellBody)
     tpi: float = Field(0.0, ge=0, le=60, description="yarn twist, turns per inch: sets the yarn's free diameter (Neckar, build_knit --tpi); 0 = yarn_defaults.TWIST_MULT x sqrt(Ne)")
 
 BUILD = {"proc": None, "id": None, "name": None, "tmp": None, "done": None, "error": ""}
@@ -1011,7 +1076,8 @@ def _build_watch(p, tmp, rid):
 def build(b: BuildBody):
     if BUILD["proc"] is not None and BUILD["done"] is None:
         raise HTTPException(409, "a build is already running")
-    rows = [r.replace(" ", "") for r in b.matrix.split("/")]
+    rows = [r.replace(" ", "") for r in b.matrix.split("/")]; tm = b.tpi / b.ne ** 0.5
+    if b.tpi and not 1 <= tm <= 10: raise HTTPException(422, "%g turns per inch is not a yarn at Ne %g: the twist multiplier TPI / sqrt(Ne) would be %.1f. Knitting yarn is near 3.2 (%.1f TPI at this count); leave the box empty for that" % (b.tpi, b.ne, tm, YD.default_tpi(b.ne)))          # 1 and 10: UNSOURCED, wide on purpose, only against typing errors
     if len({len(r) for r in rows}) != 1 or not rows[0]:
         raise HTTPException(422, "the matrix rows must all have the same length")
     rows = [r * (b.tiles or -(-12 // len(r))) for r in rows] * (b.tiles or -(-12 // len(rows)))          # S10b 22 Dec: 0 = each direction to at least 12 stitches; the whole piece is ONE matrix: the shell run takes at most 8 tiles, and the clearance check of build_knit finds no interior point on a 1-stitch repeat
