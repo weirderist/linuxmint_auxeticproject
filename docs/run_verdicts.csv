@@ -488,3 +488,6 @@ t-patternone-24-bw-m5,RUNNING,PACK 19: THE SIGN: Pattern 1 as knitted 24 x 20 wi
 t-jerseycontrol-24-bw-m5,RUNNING,PACK 19: THE SIGN: jersey control 24 x 20 with flat wale ends (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
 t-patternone-24-m5,RUNNING,PACK 19: Pattern 1 as knitted 24 x 20 with free ends (natural shape) (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
 t-miura-20-bc-m5,RUNNING,PACK 19: THE SIGN: Miura-ori as knitted 20 x 20 with flat course ends (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
+t-patternonewide-24-m5,READY,THE SIGN: Pattern 1 as knitted two repeats wide (24 x 40) with free ends; next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
+t-jerseycontrol-24-m5,READY,THE SIGN: jersey control 24 x 20 with free ends (control of the main reading); next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
+t-miura-20-m5,READY,THE SIGN: Miura-ori as knitted 20 x 20 with free ends; next free slot: packs/19_own_fabrics.sh push more; rule REPORT_NOTES 24 Dec 03:45 + 03:50
