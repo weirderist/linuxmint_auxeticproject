@@ -463,3 +463,18 @@ t-seed-12-bw-m5,REFERENCE,FLAT-END CHECK fold: at rest after 543 rounds; loops i
 pb-surprise2-wale-bw-m5,RUNNING,PACK 15d: FLAT-END CHECK pull; becomes REFERENCE (pushed S12 23 Dec 20:39 auxetic-pack-1223203945-k)
 pb-seed-12-wale-bw-m5,RUNNING,PACK 15d: FLAT-END CHECK pull; becomes REFERENCE (pushed S12 23 Dec 20:39 auxetic-pack-1223203945-k)
 pb-anas-24-w-wale-m4-r300,RUNNING,PACK 15d: THE SIGN: Anas transposed along the fold lines with 300 rounds a step (pushed S12 23 Dec 20:39 auxetic-pack-1223203945-k)
+t-garter-24-sf,KEEP,Singal garter 24 x 24: at rest after 746 rounds; area 9.07 against 7.00 mm2 (+30 %) OUT; pulled now; judged S12 23 Dec 22:46
+t-rib-24-sf,REFERENCE,Singal rib 24 x 24: NOT AT REST: stopped on the solver tolerance (three rounds of 0 passes); area -7 % not judged; not pulled; judged S12 23 Dec 22:46
+t-jersey-24-sf,SUPERSEDED,cut off by the 12 h limit after 460 rounds; energy still falling; continued in t-jersey-24-sf-c
+t-seed-24-sf,SUPERSEDED,cut off by the 12 h limit after 2417 rounds; energy still falling; continued in t-seed-24-sf-c
+t-liu-24-bc-m4,KEEP,Liu with flat course ends: at rest after 708 rounds; every check passed; guide stopped at 0.80; judged S12 23 Dec 22:46
+t-anas-24-o-bw-m4,KEEP,Anas original with flat wale ends: at rest after 625 rounds; every check passed; guide stopped at 0.40 (free fold 1.00): folded less; judged S12 23 Dec 22:46
+pb-random-12-course-m4,KEEP,random courses: PPR nu 0.420; first break 23.9 N = 17.3 N/cm at grip strain 2.76; 68 of 68 steps settled; judged S12 23 Dec 22:46
+pb-random-12-wale-m4,DEAD,REFUSED: clamps overlap by 0.72 mm; repeat from t-random-12-bw-m4
+pb-liu-24-course-bc-m4,RUNNING,PACK 17a: THE SIGN: Liu courses = the published auxetic curve (pushed S12 23 Dec 22:42 auxetic-pack-1223224109-k)
+pb-anas-24-o-wale-bw-m4,RUNNING,PACK 17a: Anas original wales; sign only; fabric too light against the paper (pushed S12 23 Dec 22:42 auxetic-pack-1223224109-k)
+pb-garter-24-course-sf,RUNNING,PACK 17a: Singal garter 24 x 24 courses (pushed S12 23 Dec 22:42 auxetic-pack-1223224109-k)
+pb-garter-24-wale-sf,RUNNING,PACK 17a: Singal garter 24 x 24 wales (pushed S12 23 Dec 22:42 auxetic-pack-1223224109-k)
+t-jersey-24-sf-c,RUNNING,PACK 17b: Singal jersey 24 x 24 relaxed on (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)
+t-seed-24-sf-c,RUNNING,PACK 17b: Singal seed 24 x 24 relaxed on (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)
+t-random-12-bw-m4,RUNNING,PACK 17b: random piece with flat wale ends for its wale pull (pushed S12 23 Dec 22:42 auxetic-pack-1223224204-k)

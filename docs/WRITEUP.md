@@ -247,9 +247,9 @@ Every value in the following tables is a result of the model unless the column n
 | garter | done | done | done | done |
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
-| random | done | running | running | not run |
-| Liu zigzag | done | not run | running | not run |
-| Anas zigzag, original | done | running | not run | not run |
+| random | done | done | not run | not run |
+| Liu zigzag | done | running | running | not run |
+| Anas zigzag, original | done | running | running | not run |
 | Anas zigzag, transposed | done | done | running | not run |
 <!-- END table coverage -->
 
@@ -270,7 +270,9 @@ The table shows whether each mesh reached balance, which checks it failed, and h
 | seed | `t-seed-12-m5` | yes | 686 | 0.00865 | median interior wale spacing (loops along a course) changed by 23.1 %, beyond the 10 %; median interior course spacing (between courses) changed by 21.0 %, beyond the 10 % | 0.03 / 0.22 | 1.0 | 17.9 / 13.4 | 0.0492 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
 | random | `t-random-12-m4` | yes | 1511 | 0.00121 | median interior wale spacing (loops along a course) changed by 10.8 %, beyond the 10 %; median interior course spacing (between courses) changed by 17.8 %, beyond the 10 % | 0.10 / 0.88 | 1.0 | 26.0 / 18.5 | 0.0349 | 0.73 | n/a | n/a | n/a |
 | Liu zigzag | `t-liu-24-m4` | yes | 921 | 0.00494 | none | 0.11 / 2.35 | 0.8 | 22.1 / 15.2 | 0.0502 | 1.05 | n/a | n/a | n/a |
+| Liu zigzag, bar ends | `t-liu-24-bc-m4` | yes | 708 | 0.00281 | none | -0.00 / -0.00 | 0.8 | 22.0 / 15.3 | 0.0499 | 1.04 | n/a | n/a | n/a |
 | Anas zigzag, original | `t-anas-24-o-m4` | yes | 1719 | 0.00614 | median interior wale spacing (loops along a course) changed by 14.7 %, beyond the 10 % | 0.13 / 0.97 | 1.0 | 38.7 / 24.3 | 0.0457 | 0.95 | n/a | n/a | n/a |
+| Anas zigzag, original, bar ends | `t-anas-24-o-bw-m4` | yes | 625 | 0.0077 | none | 0.03 / 0.70 | 0.4 | 35.1 / 20.1 | 0.0607 | 1.27 | n/a | n/a | n/a |
 | Anas zigzag, transposed | `t-anas-24-w-m4` | yes | 1068 | 0.00482 | median interior wale spacing (loops along a course) changed by 13.8 %, beyond the 10 % | 0.18 / 1.90 | 1.0 | 37.7 / 25.0 | 0.0455 | 0.95 | n/a | n/a | n/a |
 <!-- END table relaxation -->
 
@@ -294,6 +296,7 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | garter | 5.96 | 138 | 1.8 % | 11.0 % | -28.4 % (course 0, wale 6) | +32.0 % (course 11, wale 2) | 0.018 % |
 | 1 x 1 rib | 6.86 | 144 | 0.8 % | 5.2 % | -22.4 % (course 11, wale 2) | +45.8 % (course 11, wale 1) | 0.011 % |
 | seed | 7.39 | 144 | 0.3 % | 2.1 % | -11.3 % (course 11, wale 0) | +13.8 % (course 0, wale 6) | 0.013 % |
+| random | 6.19 | 142 | 2.3 % | 7.2 % | -17.0 % (course 11, wale 3) | +13.5 % (course 1, wale 10) | 0.019 % |
 | Liu zigzag | 6.19 | 572 | 3.6 % | 8.0 % | -22.0 % (course 22, wale 0) | +51.9 % (course 23, wale 11) | 0.022 % |
 | Anas zigzag, original | 3.88 | 568 | 2.4 % | 6.5 % | -30.1 % (course 22, wale 0) | +33.2 % (course 23, wale 4) | 0.017 % |
 | Anas zigzag, transposed | 3.88 | 564 | 3.0 % | 8.7 % | -27.8 % (course 23, wale 8) | +53.1 % (course 23, wale 17) | 0.016 % |
@@ -336,6 +339,7 @@ The model value is the slope of the fitted line under the conditions of section 
 | 1 x 1 rib | wale | 0.354 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
 | seed | course | 0.758 | 0.435 | OUT | 0.175 | 0.142 | 29 | 0.05 to 0.61 | 1.11 / 0.61 | 11.66 |
 | seed | wale | 0.400 | 0.165 | OUT | 0.303 | 0.236 | 30 | 0.03 to 0.61 | 0.69 / 0.61 | 5.11 |
+| random | course | 0.420 | n/a | not validated | n/a | n/a | n/a | n/a | 1.39 / n/a | 5.45 |
 | Anas zigzag, transposed | course | n/a | n/a | not validated | n/a | n/a | n/a | n/a | n/a / n/a | 1.68 |
 <!-- END table uniaxial -->
 
@@ -367,6 +371,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.29 | 9 of 40 |
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 1.05 at 0.02 | -0.07 to 0.61 | 2 of 31 |
+| random | course | n/a | n/a | -0.07 at 0.04 | -0.00 to 0.14 | 2 of 46 |
 | Anas zigzag, transposed | course | n/a | n/a | no loaded step before the break | 0.01 to 0.03 | 0 of 47 |
 <!-- END table start -->
 
@@ -387,6 +392,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | 1 x 1 rib | wale | 0.82 | 5.6 | 0.423 | 0.286 | -0.45 (ill-conditioned: not a result) | 0.57 / 2.68 | -0.07 | 3.1 / 6.4 |
 | seed | course | 1.35 | 6.3 | 0.507 | 0.489 | 3.03 (ill-conditioned: not a result) | 0.50 / 2.47 | 0.36 | 3.2 / 0.8 |
 | seed | wale | 0.64 | 7.3 | 0.481 | 0.210 | 1.18 (ill-conditioned: not a result) | 0.60 / 0.54 | 0.47 | 1.8 / 5.2 |
+| random | course | 2.35 | 3.6 | 0.268 | n/a | 2.24 (ill-conditioned: not a result) | 0.25 / 1.79 | 0.26 | 7.6 / 1.9 |
 | Anas zigzag, transposed | course | 2.40 | 0.0 | 0.021 | n/a | 0.07 (in Singal's force range in part: 3 points; value integrated to the break) | 0.02 / 0.03 | 0.02 | 15.6 / 10.4 |
 <!-- END table phases -->
 
@@ -407,6 +413,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | 1 x 1 rib | wale | 45.0 | 0.0 | 23.6 | 1.00 | 45.0 | 23.6 | lower bound: the yarn was cut inside the gauge, but 4 of the 6 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.066 (inside the gauge) | 13/54 | yes |
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
+| random | course | 23.9 | 0.0 | 17.3 | 2.76 | 39.3 | 28.4 | valid | 0/67 | yes |
 | Anas zigzag, transposed | course | 0.8 | 0.0 | 0.4 | 2.51 | 0.8 | 0.4 | no break | 0/50 | yes |
 <!-- END table strength -->
 
