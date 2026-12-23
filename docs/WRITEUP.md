@@ -177,7 +177,7 @@ where σ is the change of the force on a side since the start, for each unit of 
 
 Every pull is made with two step sizes. The error of R is the larger of two numbers: the difference between the step sizes, and half the difference between the two held sides divided by the pulled force. An extension is used if the solver came to rest in all four pulls and the error is at most 0.15; a fabric is reported if at least half of the extensions from 0.02 to the first break can be used (both limits UNSOURCED).
 
-This is the third version of the test (`docs/REPORT_NOTES.md`, 23 December, 03:53, 06:40, 08:20 and 11:03). The first version moved the sides by a very small distance and failed its own check, because the change of force was too small. The second version already used strip pulls but demanded equal forces on the two held sides, and garter, jersey and rib failed it. That demand was wrong, because the clips of the pulled sides can carry the difference. The third version was fixed before seed was run, and seed passed it. For the other three patterns it is a way of reading the runs and not a test.
+This is the third version of the test (`docs/REPORT_NOTES.md`, 23 December, 03:53, 06:40, 08:20 and 11:03). The first version moved the sides by a very small distance and failed its own check, because the change of force was too small. The second version already used strip pulls but demanded equal forces on the two held sides, and garter, jersey and rib failed it. That demand was wrong, because the clips of the pulled sides can carry the difference. The third version was fixed before seed was run, and seed passed it; the random fabric, run later, also passed. For the other three patterns it is a way of reading the runs and not a test.
 
 ### 3.8 Computing and reproducibility
 
@@ -247,7 +247,7 @@ Every value in the following tables is a result of the model unless the column n
 | garter | done | done | done | done |
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
-| random | done | done | not run | running |
+| random | done | done | not run | done |
 | Liu zigzag | done | running | running | not run |
 | Anas zigzag, original | done | running | running | not run |
 | Anas zigzag, transposed | done | done | running | not run |
@@ -441,7 +441,7 @@ The table gives the side ratios up to the first yarn break. The forces of this t
 | garter | done | 31 of 32 | 0.03 to 0.33 | 0.19 (0.06 to 0.27) | 0.27 (0.14 to 0.31) | 0.23 (0.13 to 0.28) | 0.03 | 0.32 |
 | 1 x 1 rib | done | 44 of 70 | 0.11 to 0.66 | 0.31 (0.23 to 0.33) | 0.21 (0.16 to 0.27) | 0.25 (0.20 to 0.30) | 0.05 | 0.24 |
 | seed | done | 64 of 79 | 0.14 to 0.80 | 0.25 (0.15 to 0.33) | 0.16 (0.09 to 0.20) | 0.19 (0.15 to 0.22) | 0.05 | 0.27 |
-| random | running |  |  |  |  |  |  |  |
+| random | done | 22 of 39 | 0.04 to 0.33 | 0.13 (0.02 to 0.22) | 0.20 (0.11 to 0.27) | 0.15 (0.07 to 0.21) | 0.05 | n/a |
 | Liu zigzag | not run |  |  |  |  |  |  |  |
 | Anas zigzag, original | not run |  |  |  |  |  |  |  |
 | Anas zigzag, transposed | not run |  |  |  |  |  |  |  |
@@ -449,7 +449,7 @@ The table gives the side ratios up to the first yarn break. The forces of this t
 R_mean against the uniaxial values over 4 patterns: RMS difference 0.060, mean difference -0.047. One constant equal to the mean of the published values (0.311), which uses no model, has an RMS difference of 0.066.
 <!-- END table biaxial -->
 
-All usable side ratios of the four plain patterns are positive. None of them is auxetic under biaxial load.
+All usable side ratios of the four plain patterns and of the random fabric are positive. None of the five is auxetic under biaxial load. The random fabric passes the rule narrowly (22 of 39 extensions); beyond an extension of 0.23 the two step sizes disagree along the courses.
 
 For seed a value of 0.268 ± 0.10 was predicted from the uniaxial values of Singal et al. (2024) before its run (`docs/REPORT_NOTES.md`, 23 December, 11:03 and 12:33). The result, 0.191, lies inside this range. This is weak evidence: the range is wide, all four patterns lie close together, and one constant value for all patterns is almost as good as the model. The reference values come from uniaxial tests; no published biaxial test of these patterns with a Poisson's ratio was found.
 
@@ -478,7 +478,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 5. **Yarn data.** The tenacity is the minimum of a standard for hosiery yarn and not a measured mean, the breaking strain from a yarn with more twist than a knitting yarn, and the friction coefficient from contact between fibres (section 3.1). No single yarn was measured for all three.
 6. **Missing physics.** The model has no unloading, no permanent deformation of the fabric during the pull, and no torque from the yarn twist. It cannot repeat the discarded first run of the reference test. During relaxation the yarn may yield above an axial strain that is known only from a secondary source on cotton fibre. This limit, 1 %, was reached in one relaxation of section 5.2, the jersey with flat ends (`t-jersey-12-bc-m5`): 23 of its 5688 yarn segments were permanently stretched or shortened, by at most 5.1 %, while the total yarn length of every course stayed the same.
 7. **Second phase.** In small pieces pulled along the wales the second phase contains few steps and little strain, and stitches at the cut sides can flare out. Its Poisson's ratio is not reliable.
-8. **Biaxial ratios.** The rule for a usable value was changed twice after runs had failed it (section 3.7); only seed is a test of the final rule. The forces of the flat piece at small extensions are so small that extensions below about 0.1 are often not usable.
+8. **Biaxial ratios.** The rule for a usable value was changed twice after runs had failed it (section 3.7); only seed and the random fabric are tests of the final rule. The forces of the flat piece at small extensions are so small that extensions below about 0.1 are often not usable.
 9. **Steps that stopped at the limit of the solver.** A step of a pull ends when the yarn is at rest or after 100 solver rounds. In the four pulls along the courses and in jersey along the wales every step before the break came to rest. Along the wales 43 of 48 steps of garter, 40 of 42 of seed and 14 of 50 of rib ended at the limit (`docs/REPORT_NOTES.md`, 23 December, 02:53). The garter pull was repeated from the same start with a limit of 40 rounds (`docs/REPORT_NOTES.md`, 23 December, 02:53). The Poisson's ratio was almost the same (0.408 against 0.412), but the force at the first break was 86.2 N instead of 63.2 N: at a given strain the force falls when the limit is raised. All three pulls were therefore repeated with a limit of 300 rounds, and those values are used in this report, as fixed before the runs. They miss the limits for a settled result (`docs/REPORT_NOTES.md`, 23 December, 07:39). The first break fell from 63.2 to 44.8 N (garter), from 57.2 to 53.5 N (seed) and from 52.1 to 45.0 N (rib). The Poisson's ratio fell from 0.412 to 0.335, from 0.558 to 0.400 and from 0.363 to 0.354. With 300 rounds 22 of 50, 12 of 42 and 13 of 54 steps still end at the limit, so the true values are probably lower still.
 10. **Acceptance bands.** The bands for the Poisson's ratio, the area and the strength ratios are the project's own (UNSOURCED).
 11. **Reference yarn.** Only the cotton yarn of the reference paper is compared. The range over all its yarns was added after the model results had been seen. The model fabric is also not the reference fabric. The reference yarn is about 6.7 times as heavy (394 against 59 tex) and thicker for its loops: the measured diameter is 0.077 to 0.107 of the yarn per stitch, in the model 0.049 to 0.061 (`docs/REPORT_NOTES.md`, 23 December, 07:15). At the same force per stitch the reference pieces reach only 55 to 80 % of the length that the model pieces reach for the same yarn length. A comparison with the reference fabric itself, built from its measured yarn data, is prepared. [TO WRITE after the runs: its result.]

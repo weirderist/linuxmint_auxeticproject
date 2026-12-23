@@ -33,6 +33,6 @@
     "value": null,
     "meaning": "Not yet quantified. The source CSV flags rows below 0.2 strain as pixel-quantisation noise (usable = 0); no numerical uncertainty was recorded."
   },
-  "notes": "Moved unchanged from data/measured_npr_pattern1.csv (columns kept, including usable). Test direction is wale: longitudinal strain is along the wales (report, Chapter 1, paragraph on longitudinal and transverse directions, as cited by K; not re-read here). Matrix, CPI, WPI, loop length, gauge, date and operator are unknown and left null. tape_length and tape_width at t = 0 are 3.625 and 2.207 (unit not stated), so they are not copied into the gauge fields. Strain reaches 1.37; the time column steps by about 0.083 s.",
+  "notes": "WITHDRAWN 23 Dec 2026: one of the two width points of this tracking ended on the table, so the ratio (-0.44 at the end) is too large; use data/benchmarks/own2026_pattern1_wale.csv (-0.23). Moved unchanged from data/measured_npr_pattern1.csv (columns kept, including usable). Test direction is wale: longitudinal strain is along the wales (report, Chapter 1, paragraph on longitudinal and transverse directions, as cited by K; not re-read here). Matrix, CPI, WPI, loop length, gauge, date and operator are unknown and left null. tape_length and tape_width at t = 0 are 3.625 and 2.207 (unit not stated), so they are not copied into the gauge fields. Strain reaches 1.37; the time column steps by about 0.083 s.",
   "role": "calibrate"
 }

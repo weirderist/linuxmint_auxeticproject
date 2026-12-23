@@ -483,3 +483,8 @@ pb-rib-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.518 (free ends 0.363); first
 pb-rib-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.454 (free ends 0.472); first break 41.9 N (20.9); 73 of 75 steps settled; judged S12 24 Dec 02:40
 pb-seed-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.721 (free ends 0.758); first break 34.3 N (32.1); 36 of 36 steps settled; judged S12 24 Dec 02:40
 bx-random-12-m5-strip300-*,RUNNING,BIAXIAL of the random fabric; rule of 23 Dec 11:03 (pushed S12 24 Dec 02:40 auxetic-pack-1224024009-k)
+bx-random-12-m5-strip300-*,KEEP,BIAXIAL random: PASSED the rule of 23 Dec 11:03 (22 of 39 extensions usable): R_x 0.13; R_y 0.20; R_mean 0.145; all positive; judged S12 24 Dec 03:46
+t-patternone-24-bw-m5,RUNNING,PACK 19: THE SIGN: Pattern 1 as knitted 24 x 20 with flat wale ends (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
+t-jerseycontrol-24-bw-m5,RUNNING,PACK 19: THE SIGN: jersey control 24 x 20 with flat wale ends (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
+t-patternone-24-m5,RUNNING,PACK 19: Pattern 1 as knitted 24 x 20 with free ends (natural shape) (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)
+t-miura-20-bc-m5,RUNNING,PACK 19: THE SIGN: Miura-ori as knitted 20 x 20 with flat course ends (pushed S12 24 Dec 03:45 auxetic-pack-1224034435-k)

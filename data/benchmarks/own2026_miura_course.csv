@@ -1,0 +1,11 @@
+# source: own measurement of this project: Miura-ori as knitted (bands 10 wales wide, one wale per course, turning after 10 courses; repeat 20 x 20), cotton, pulled ALONG THE COURSES, across the folds; video tracked again on 23 Dec 2026
+# second method, 15 corners of the zigzag in the middle: -0.08 / -0.13 / -0.13 / -0.10 at strain 0.50 / 1.00 / 2.00 / 2.97 (each +-0.01)
+# protocol: grip_width (stretch_report draws the model with the same strain definitions): strain = distance between the clamps, width = outline of the fabric at mid-length, both counted from the first frame
+# limits: one sample, one pull by hand, no force, first frame perhaps under a small tension; density not recorded; yarn = parallel ends of the weight of Ne 10, not a single Ne 10. Used for the SIGN only (REPORT_NOTES 24 Dec 03:45)
+eps_long,nu
+0.499,-0.059
+1.004,-0.057
+1.496,-0.070
+1.996,-0.101
+2.496,-0.095
+2.999,-0.086

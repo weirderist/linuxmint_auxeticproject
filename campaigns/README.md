@@ -100,7 +100,7 @@ campaigns/<name>/
   runner.lock      held (flock) by the running runner; the lock vanishes with the process
   STOP             exists only while a stop is requested
   runs/<NNNN>/     one folder per run (not tracked by git): status.json, metrics.json, build.log, relax.log, exit.<attempt>, and the usual result files
-campaigns/pattern1_matrix.txt   the 20-row x 16-column stitch matrix (rows separated by "/")
+campaigns/pattern1_matrix.txt   the 20-row x 16-column stitch matrix (rows separated by "/"); NOT the knitted Pattern 1, whose repeat is 12 x 20 with blocks of 6 courses x 10 wales (scripts/kaggle/packs/19_own_fabrics.sh)
 ```
 
 ## Commands

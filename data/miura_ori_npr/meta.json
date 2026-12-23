@@ -11,7 +11,7 @@
     "yarn": null
   },
   "test": {
-    "direction": "wale",
+    "direction": "course",
     "gauge_L0_mm": null,
     "gauge_W0_mm": null,
     "repeat": null,
@@ -33,6 +33,6 @@
     "value": null,
     "meaning": "Not yet quantified. The source CSV flags rows below 0.2 strain as pixel-quantisation noise (usable = 0); no numerical uncertainty was recorded."
   },
-  "notes": "Moved unchanged from data/measured_npr_miura_ori.csv (columns kept, including usable). Role is reference, not calibrate: strain reaches 3.47 and the reported NPR is only -0.04 to -0.15. Test direction is wale (longitudinal strain is along the wales; report, Chapter 1, as cited by K). Every other fabric and test field except the name is unknown and left null. The time column steps by about 0.167 s.",
+  "notes": "Moved unchanged from data/measured_npr_miura_ori.csv (columns kept, including usable). Role is reference, not calibrate: strain reaches 3.47 and the reported NPR is only -0.04 to -0.15. CORRECTED 24 Dec 2026: the pull runs along the COURSES, across the zigzag folds (seen in the video; this file said wale). The video was tracked again on 23 Dec 2026: use data/benchmarks/own2026_miura_course.csv. Every other fabric and test field except the name is unknown and left null. The time column steps by about 0.167 s.",
   "role": "reference"
 }

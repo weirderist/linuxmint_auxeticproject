@@ -64,8 +64,8 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
   as in the paper gives a ratio of +0.02 at 10 % stretch, read as in the paper, where the paper has −0.20; at the narrowest place it is −0.07 and inside the piece −0.19.
   Pulled along the folds in the turned piece it is negative in every reading (−0.15), but those steps have not settled. A small free jersey also widens at first, because its
   edges unroll; a jersey with the same yarn, size and pull is being computed as a control, and no fabric is called auxetic before that control reads positive.
-- **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter and seed, in both directions, so none of the four
-  is auxetic under biaxial load.
+- **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
+  directions, so none of the five is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
   Seven have passed all five rules and one has failed (too dense for its yarn). The test shows that the program gives a complete
   and labelled answer for an unknown pattern; no measurement of these fabrics exists, so it does not show that the numbers are right.
@@ -79,7 +79,7 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
 - The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
-- The rule for a usable biaxial value was changed twice after runs had failed it; only seed tested the final rule, and it passed. The four biaxial values are
-  hardly better than one constant (section 6 of the write-up).
+- The rule for a usable biaxial value was changed twice after runs had failed it; only seed and the random fabric were run after the final rule; both passed,
+  the random one narrowly. The four biaxial values that can be compared are hardly better than one constant (section 6 of the write-up).
 - No unloading, permanent deformation or damage of the fabric during the pull.
 - Several numerical constants (contact penalty, stall rule, step sizes) are UNSOURCED; see the parameter table.
