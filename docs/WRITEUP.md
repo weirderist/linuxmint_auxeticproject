@@ -415,6 +415,8 @@ The status column states whether the force is a fabric strength or a lower bound
 
 The test is not passed in either form (`docs/REPORT_NOTES.md`, 23 December, 07:39). In N only the first ratio is within 30 %. For equal widths the two ratios of rib to jersey are within 30 %, but both ratios of wales to courses are too low by 37 % and 51 %. The order of the four forces and the last pair in the order of the elongations also differ from the reference.
 
+**Where the difference arises.** At the first yarn break, per cm of relaxed width, the same four ratios are 1.74, 3.04, 0.80 and 1.40, all within 30 % of the reference (`docs/REPORT_NOTES.md`, 23 December, "Search for the cause"). After the first break the force doubles along the courses, but ends along the wales. This comparison was made after the results were known. The test therefore remains not passed.
+
 ## 6. Biaxial results
 
 The table gives the side ratios up to the first yarn break. The forces of this test are forces on the clips and not a fabric strength.
