@@ -439,3 +439,8 @@ x-why-garter-course-ipc,RUNNING,DIAGNOSTIC friction law ipc (pushed S11 23 Dec 1
 x-why-seed-wale-ipc,RUNNING,DIAGNOSTIC friction law ipc (pushed S11 23 Dec 18:25 auxetic-pack-1223182530-k)
 x-why-garter-wale-ipc,READY,DIAGNOSTIC prepared by the agent; not pushed
 x-why-seed-course-ipc,READY,DIAGNOSTIC prepared by the agent; not pushed
+x-why-garter-course-flat,RUNNING,DIAGNOSTIC flat start: FINISHED on Kaggle 23 Dec 19:17; not fetched; session 12 judges (auxetic-pack-1223182530-k)
+pb-jersey-12-wale-bw-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; rule REPORT_NOTES 23 Dec 16:01; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
+pb-rib-12-wale-bw-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
+pb-rib-12-course-bc-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
+pb-seed-12-course-bc-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
