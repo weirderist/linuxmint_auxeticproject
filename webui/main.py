@@ -150,7 +150,7 @@ def _ledger():
     for k, (n, name) in folds.items():
         mine = [(m, u) for m, u in P if m[1] == k and int(m[3]) >= n]          # a pull of an older relaxation is not this fabric's result
         keep = sorted((m[2], int(m[3]), int(m[4] or 0), m[0]) for m, u in mine if u == "KEEP")          # -r300 (more solver rounds) after the plain run
-        out[name] = dict(pulls={dr: q for dr, _, _, q in keep} | {"biaxial": b[0] for b in map(BX_RE.fullmatch, names) if b and b[1] == k and int(b[2]) >= n and use(b[0]) == "KEEP"}, state={dr: {m[0]: u for m, u in mine if m[2] == dr} for dr in ("wale", "course")}, folds=sorted(m[0] for m, _ in F if m[1] == k))
+        out[name] = dict(pulls={dr: q for dr, _, _, q in keep} | {"biaxial": b[0] for b in map(BX_RE.fullmatch, names) if b and b[1] == k and int(b[2]) >= n and use(b[0]) == "KEEP"}, state={dr: {m[0]: u for m, u in mine if m[2] == dr} for dr in ("wale", "course")}, folds=sorted(m[0] for m, u in F if m[1] == k and u != "DEAD"))
     _LEDGER.update(key=key, out=out); return out
 
 def _pull_note(d, dr):
@@ -579,6 +579,7 @@ def _trust(d, meta):
             if lp is not None and lp < 0.95: add("bad", "%s pull: only %.0f %% of the stitches were still looped at the first break, so the force is not a fabric strength." % (dr.capitalize(), 100 * lp))
             gf = (S.get("first_break") or {}).get("gauge_frac") or []; k = sum(x <= 0.05 or x >= 0.95 for x in (gf if isinstance(gf, list) else [gf]))
             if k: add("check", "%s pull: the yarn broke at or beside a clamp, %s." % (dr.capitalize(), "so the force is not a clean fabric strength" if c else "so the fabric itself is at least this strong"))
+            if any(x <= -1000 for x in (S.get("first_break") or {}).get("course") or []): add("check", "%s pull: the yarn that closes the edge of the piece broke before any loop of the fabric, so the force is that of the edge; the fabric itself holds more." % dr.capitalize())          # S11 23 Dec: cast-on / bind-off yarns are courses -1001 / -1002
         if not pat: add("check", "No published cotton measurement of this pattern is held: the Poisson's ratio and the force are predictions, not validated.")
         elif not shown: add("ok", "Published cotton measurements exist for this pattern, so it can be compared.")
         if folded and score: add("check", "Accuracy so far, plain jersey, garter, rib and seed stitch: the Poisson's ratio agrees with the measurements in %s of %s pulls. The mean of the measured values, used for every pull, would agree in %s." % (score[1], score[0], score[3]))

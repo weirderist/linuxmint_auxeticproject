@@ -60,12 +60,13 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many
   solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
-- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls have not been made. An auxetic
+- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls are running. An auxetic
   result is therefore not shown yet.
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter and seed, in both directions, so none of the four
   is auxetic under biaxial load.
-- **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
-  them is too dense for its yarn and has therefore failed the test. One fabric has passed all five rules so far; the pulls of the other six are running.
+- **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
+  Five have passed all five rules, one has failed (too dense for its yarn), and the last pulls of two are running. The test shows that the program gives a complete
+  and labelled answer for an unknown pattern; no measurement of these fabrics exists, so it does not show that the numbers are right.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
 
 ## Known gaps

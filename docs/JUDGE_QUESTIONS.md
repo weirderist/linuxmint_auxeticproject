@@ -31,7 +31,7 @@ State of the evidence: 22 December 2026, before the final (m5) pulls. Numbers ma
    Evidence: axis files of pb-jersey-12-wale-m4; WRITEUP 8, item 1.
 
 8. **Can I type any pattern and any numbers?**
-   Any pattern of knit and purl stitches; not tuck or miss stitches. The page repeats a small pattern to at least 12 x 12 stitches. Very dense settings are refused by the geometry: at Ne 10 a mixed knit and purl pattern can have up to about 18 wales per inch, plain jersey about 21, both with up to about 25 courses per inch. The page says when a setting was not tested. Eight random fabrics are fixed as a test of this; the test has not been run yet (*).
+   Any pattern of knit and purl stitches; not tuck or miss stitches. The page repeats a small pattern to at least 12 x 12 stitches. Very dense settings are refused by the geometry: at Ne 10 a mixed knit and purl pattern can have up to about 18 wales per inch, plain jersey about 21, both with up to about 25 courses per inch. The page says when a setting was not tested. Eight random fabrics were fixed in advance as a test of this. Five have passed all five rules, one has failed (too dense for its yarn), and two are not finished (*). No measurement of these fabrics exists, so the test shows a complete and labelled answer, not a correct number.
    Evidence: "How far to trust this result" on the page; data/surprise_inputs.json.
 
 9. **The sheet model leads the yarn to a folded shape. Does it decide the answer?**

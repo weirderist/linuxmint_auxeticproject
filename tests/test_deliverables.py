@@ -57,6 +57,7 @@ ps = lambda **k: dv.phase2_status(dict(dict(nu_phase2_work=0.2, phase2_ill_condi
 assert "in part: 5 points" in ps() and ps(phase2_points_under_cap=None) == "unknown: older report" and ps(phase2_points_under_cap=1).startswith("not comparable") and ps(phase2_ill_conditioned=True).startswith("ill") and ps(nu_phase2_work=None) is None
 st_ = lambda jaw, k, n, many=1, **q: dv.strength_status(dict(first_gauge_break_N=1.0, first_break_at_jaw=jaw, first_step_cuts=n, first_step_cuts_at_jaw=k, max_cuts_one_course_first_step=many, cut_rule="weakest", **q))
 assert st_(True, 2, 2, 2).startswith("jaw break") and st_(False, 0, 1) == "valid" and "cut rule weakest" in st_(False, 0, 2, 2) and dv.strength_status({}) == "no break"
+assert st_(False, 0, 1, first_over_strain_edge_yarn=1).startswith("edge break") and st_(False, 0, 1, first_over_strain_edge_yarn=0) == "valid"          # S11 23 Dec: the bind-off yarn went first (surprise 8, courses)
 assert st_(False, 3, 5, 3).startswith("mixed: 3 of 5 first cuts at the jaw") and "lower bound" in st_(False, 3, 5) and "gauge 0.022 (jaw)" in st_(False, 3, 5, first_site_gauge_frac=0.022, first_site_at_jaw=True)
 
 

@@ -247,7 +247,7 @@ Every value in the following tables is a result of the model unless the column n
 | garter | done | done | done | done |
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
-| random | done | not run | not run | not run |
+| random | done | running | running | not run |
 | Liu zigzag | done | not run | running | not run |
 | Anas zigzag, original | done | running | not run | not run |
 | Anas zigzag, transposed | done | running | running | not run |

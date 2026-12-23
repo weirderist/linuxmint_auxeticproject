@@ -188,7 +188,7 @@ def break_row(p):
                 peak_force_N_per_cm=st.get('peak_force_N_per_cm'), grip_strain_at_peak=st.get('peak_grip_strain'), torn_at_grip_strain=st.get('torn_at_grip_strain'),          # S6 18 Dec (K): per unit width + peak after the first break (stretch_report 'strength')
                 nu_phase1_work=tp.get('nu_phase1_work'), nu_phase2_work=tp.get('nu_phase2_work'), nu_overall_work=tp.get('nu_overall_work_from_step0'), nu_phase1_work_centre=tp.get('nu_phase1_work_centre'), nu_phase2_work_centre=tp.get('nu_phase2_work_centre'), phase2_ill_conditioned=tp.get('phase2_ill_conditioned'), phase2_points_under_cap=tp.get('phase2_points_under_cap'), phase2_status=phase2_status(tp),
                 looped_share_at_break=(rs.get('looped_share') or {}).get('last_before_break'), unroving_from_grip_strain=(rs.get('looped_share') or {}).get('first_loss_grip_strain'),
-                first_over_strain=len(gf := (S.get('first_break') or {}).get('gauge_frac') or []), first_over_strain_at_jaw=sum(x < break_sites.JAW or x > 1 - break_sites.JAW for x in gf),          # S11 23 Dec: the overstrained yarn before the first cut; the cut rule 'weakest' cuts only its worst segment
+                first_over_strain=len(gf := (S.get('first_break') or {}).get('gauge_frac') or []), first_over_strain_at_jaw=sum(x < break_sites.JAW or x > 1 - break_sites.JAW for x in gf), first_over_strain_edge_yarn=sum(x <= -1000 for x in (S.get('first_break') or {}).get('course') or []),          # S11 23 Dec: the overstrained yarn before the first cut; the cut rule 'weakest' cuts only its worst segment
                 **gauge_break(p, st.get('width_nominal_mm')), **audit_columns(p, S, rows, use, rs))
     row['strength_status'] = strength_status(row) if list(p.glob('axis_grip*.csv')) else None; return row          # no saved shapes: the site is unknown, not 'no break'
 
@@ -217,6 +217,7 @@ def strength_status(row):
     if row.get('first_break_at_jaw'): return 'jaw break: not a fabric strength (a strip test discards it)' + site
     if k: return 'mixed: %d of %d first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break%s' % (k, m, site)
     if row.get('first_over_strain_at_jaw'): return 'lower bound: the yarn was cut inside the gauge, but %d of the %d yarn segments above the breaking strain just before lie at the jaw%s' % (row['first_over_strain_at_jaw'], row['first_over_strain'], site)          # S11 23 Dec (seed wale: cut at 0.948, overstrained up to 1.003)
+    if row.get('first_over_strain_edge_yarn'): return 'edge break: the yarn that closes the first or last course reached the breaking strain before any loop of the fabric; the first loop broke at %.1f N' % row['first_gauge_break_N']          # S11 23 Dec (surprise 8, courses)
     return 'break site uncertain: %s; the force is valid, the site is not)%s' % (many, site) if many else 'valid'
 
 

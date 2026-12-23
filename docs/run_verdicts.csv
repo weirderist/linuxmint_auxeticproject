@@ -408,3 +408,20 @@ pb-*-12-*-sf,REFERENCE,SINGAL'S OWN FABRIC 12 x 12 feasibility pulls: all six re
 t-liu-24-bc-m4,RUNNING,PACK 14: flat-end fold for the Liu course pull = the published curve (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
 t-anas-24-o-bw-m4,RUNNING,PACK 14: flat-end fold for the Anas original wale pull (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
 pb-random-12-*-m4,RUNNING,PACK 14: pulls of the random piece on idle cores (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
+pb-surprise5-course-bc-m5,KEEP,SURPRISE TEST: course pull from the flat-end fold: rules 3 and 4 passed (100 % looped; 63 of 63 steps balanced and settled); nu 0.652; first break 13.6 N in the gauge; peak 16.1 N; the fabric has failed rule 1
+pb-surprise8-course-bc-m5,KEEP,SURPRISE TEST: course pull from the flat-end fold: rules 3 and 4 passed (100 % looped; 98 of 98 steps balanced and settled); nu 0.863; first break 12.3 N; peak 18.7 N
+pb-surprise1-wale-bw-m5,KEEP,SURPRISE TEST: wale pull from the flat-end fold: rules 3 and 4 passed (100 % looped; 36 of 36 steps balanced); nu 0.597; first break = peak 53.3 N; lower bound; 27 of 36 steps at the round cap: force probably too high
+pb-surprise4-wale-bw-m5,KEEP,SURPRISE TEST: wale pull from the flat-end fold: rules 3 and 4 passed (100 % looped; 35 of 35 steps balanced); nu 0.707; first break 43.5 N; lower bound; 30 of 35 steps at the round cap: force probably too high
+pb-surprise6-wale-bw-m5,KEEP,SURPRISE TEST: wale pull from the flat-end fold: rules 3 and 4 passed (100 % looped; 45 of 45 steps balanced); nu 0.560; first break = peak 56.0 N at the jaw: not a fabric strength; 28 of 45 steps at the round cap
+t-surprise3-bc-m5,KEEP,SURPRISE TEST flat-end fold: at rest (593 rounds); unravelled 0.00; no pass-through; spacing check failed (wale 13.4 %)
+t-surprise7-bw-m5,KEEP,SURPRISE TEST flat-end fold: at rest (362 rounds); guide stopped at 0.90 by the strain guard; unravelled 0.01; no pass-through; every check passed
+t-surprise5-bw-m5,DEAD,SURPRISE TEST flat-end fold: not usable for a pull: NOT at rest by the stall rule after 6000 rounds (energy alternates by 1e-5 between rounds and falls 1e-8 of itself per round); guide stopped at 0.30 by the strain guard; unravelled 0.02; no pass-through; spacing check failed (course 11.6 %)
+t-surprise8-bw-m5,DEAD,REFUSED before the start (two axes 0.265 of a yarn thickness apart); not needed: the direct wale pull of fabric 8 is finished
+pb-surprise3-course-bc-m5,RUNNING,PACK 15a: SURPRISE TEST course pull from the flat-end fold (pushed S11 23 Dec 16:01 auxetic-pack-1223160122-k)
+pb-surprise7-wale-bw-m5,RUNNING,PACK 15a: SURPRISE TEST wale pull from the flat-end fold (pushed S11 23 Dec 16:01 auxetic-pack-1223160122-k)
+t-surprise2-bw-m5,RUNNING,PACK 15a: FLAT-END CHECK fold; rule REPORT_NOTES 23 Dec 16:01; becomes REFERENCE (pushed S11 23 Dec 16:01 auxetic-pack-1223160122-k)
+t-seed-12-bw-m5,RUNNING,PACK 15a: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:01 auxetic-pack-1223160122-k)
+t-jersey-12-bw-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
+t-rib-12-bw-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
+t-rib-12-bc-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
+t-seed-12-bc-m5,RUNNING,PACK 15b: FLAT-END CHECK fold; becomes REFERENCE (pushed S11 23 Dec 16:02 auxetic-pack-1223160159-k)
