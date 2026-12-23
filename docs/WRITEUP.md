@@ -250,7 +250,7 @@ Every value in the following tables is a result of the model unless the column n
 | random | done | running | running | not run |
 | Liu zigzag | done | not run | running | not run |
 | Anas zigzag, original | done | running | not run | not run |
-| Anas zigzag, transposed | done | running | running | not run |
+| Anas zigzag, transposed | done | done | running | not run |
 <!-- END table coverage -->
 
 [TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]
@@ -336,6 +336,7 @@ The model value is the slope of the fitted line under the conditions of section 
 | 1 x 1 rib | wale | 0.354 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
 | seed | course | 0.758 | 0.435 | OUT | 0.175 | 0.142 | 29 | 0.05 to 0.61 | 1.11 / 0.61 | 11.66 |
 | seed | wale | 0.400 | 0.165 | OUT | 0.303 | 0.236 | 30 | 0.03 to 0.61 | 0.69 / 0.61 | 5.11 |
+| Anas zigzag, transposed | course | n/a | n/a | not validated | n/a | n/a | n/a | n/a | n/a / n/a | 1.68 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
@@ -366,6 +367,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.29 | 9 of 40 |
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 1.05 at 0.02 | -0.07 to 0.61 | 2 of 31 |
+| Anas zigzag, transposed | course | n/a | n/a | no loaded step before the break | 0.01 to 0.03 | 0 of 47 |
 <!-- END table start -->
 
 At the first loaded step the sign agrees with the published curve in three of the eight pulls: garter along the wales (both close to zero), rib along the wales (both negative) and seed along the wales (both positive). It is opposite in both jersey pulls and in garter, rib and seed along the courses.
@@ -385,6 +387,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | 1 x 1 rib | wale | 0.82 | 5.6 | 0.423 | 0.286 | -0.45 (ill-conditioned: not a result) | 0.57 / 2.68 | -0.07 | 3.1 / 6.4 |
 | seed | course | 1.35 | 6.3 | 0.507 | 0.489 | 3.03 (ill-conditioned: not a result) | 0.50 / 2.47 | 0.36 | 3.2 / 0.8 |
 | seed | wale | 0.64 | 7.3 | 0.481 | 0.210 | 1.18 (ill-conditioned: not a result) | 0.60 / 0.54 | 0.47 | 1.8 / 5.2 |
+| Anas zigzag, transposed | course | 2.40 | 0.0 | 0.021 | n/a | 0.07 (in Singal's force range in part: 3 points; value integrated to the break) | 0.02 / 0.03 | 0.02 | 15.6 / 10.4 |
 <!-- END table phases -->
 
 The work-weighted ratio of the first phase is positive in all eight pulls, from 0.274 to 0.670. In this form the hypothesis of section 2.5 is not supported. Single steps are negative: before the knee the ratio counted from the curled piece is below zero in 18 of 20 steps of jersey along the courses, 10 of 29 of jersey along the wales, 17 of 38 of garter along the wales, 9 of 40 of rib along the wales and 2 of 31 of seed along the wales. Very little work is done in these steps, so they hardly count in the weighted value. No value of the second phase is reliable enough to be used.
@@ -404,6 +407,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | 1 x 1 rib | wale | 45.0 | 0.0 | 23.6 | 1.00 | 45.0 | 23.6 | lower bound: the yarn was cut inside the gauge, but 4 of the 6 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.066 (inside the gauge) | 13/54 | yes |
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
+| Anas zigzag, transposed | course | 0.8 | 0.0 | 0.4 | 2.51 | 0.8 | 0.4 | no break | 0/50 | yes |
 <!-- END table strength -->
 
 **Blind test.** The rule compares the maximum forces and did not say how to treat pulls of different width. A tester cuts strips of one width from the relaxed fabric, whereas the model pieces have 12 stitches across the pull. Both forms are given (`docs/REPORT_NOTES.md`, 23 December, 07:39).

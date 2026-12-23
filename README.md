@@ -60,12 +60,14 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many
   solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
-- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls are running. An auxetic
-  result is therefore not shown yet.
+- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact. An auxetic result is NOT shown yet. Anas pulled
+  as in the paper gives a ratio of +0.02 at 10 % stretch, read as in the paper, where the paper has −0.20; at the narrowest place it is −0.07 and inside the piece −0.19.
+  Pulled along the folds in the turned piece it is negative in every reading (−0.15), but those steps have not settled. A small free jersey also widens at first, because its
+  edges unroll; a jersey with the same yarn, size and pull is being computed as a control, and no fabric is called auxetic before that control reads positive.
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter and seed, in both directions, so none of the four
   is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
-  Five have passed all five rules, one has failed (too dense for its yarn), and the last pulls of two are running. The test shows that the program gives a complete
+  Seven have passed all five rules and one has failed (too dense for its yarn). The test shows that the program gives a complete
   and labelled answer for an unknown pattern; no measurement of these fabrics exists, so it does not show that the numbers are right.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
 

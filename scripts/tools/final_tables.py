@@ -160,7 +160,8 @@ def nu_curve(d):
     """a pull step by step up to the first yarn break: (force N, strain, secant nu) on the preconditioned Singal strains (both zero at the first loaded step), and the secant nu from step 0
     of the steps before the force knee"""
     r = [q for q in dv._csv(d / 'two_phase_uniaxial.csv') if q['phase'] != 'boundary']; F, L, T = (np.array([float(q[k]) for q in r]) for k in ('force_tared_N', 'eps_long_from0', 'eps_trans_from0'))
-    j = int(np.argmin(np.abs(L - ri.jl(d / 'report_summary.json')['singal_preconditioned']['first_load_grip_strain']))); u = np.array([q['phase'] == 'unfolding' for q in r]); u[0] = False
+    q = ri.jl(d / 'report_summary.json').get('singal_preconditioned'); j = int(np.argmin(np.abs(L - q['first_load_grip_strain']))) if q else len(L) - 1          # no loaded step before the break: empty curve
+    u = np.array([q['phase'] == 'unfolding' for q in r]); u[0] = False
     l, t = (1 + L[j:]) / (1 + L[j]) - 1, (1 + T[j:]) / (1 + T[j]) - 1; return F[j + 1:], l[1:], -t[1:] / l[1:], -T[u] / L[u]
 
 
@@ -176,7 +177,7 @@ def start(P):
     for x, b, R, S, p in P:
         A = singal_curve(p, x['test']); F, l, nu, un = nu_curve(x['dir']); pos = A[:, 1] > 0 if A is not None else []
         rows.append([label(x['key']), x['test']] + (['n/a'] * 2 if A is None else ['%s at %s' % (num(A[0, 1], 2), num(A[0, 0], 2)), 'positive from the start' if pos.all() else 'positive from strain %s' % num(A[np.flatnonzero(~pos)[-1] + 1, 0], 2),
-                    ]) + ['%s at %s' % (num(nu[0], 2), num(l[0], 2)), '%s to %s' % (num(un.min(), 2), num(un.max(), 2)), '%d of %d' % ((un < 0).sum(), len(un))])
+                    ]) + ['%s at %s' % (num(nu[0], 2), num(l[0], 2)) if len(nu) else 'no loaded step before the break', '%s to %s' % (num(un.min(), 2), num(un.max(), 2)), '%d of %d' % ((un < 0).sum(), len(un))])
     return table(['Pattern', 'Pull', 'ν Singal et al., first point (at strain)', 'Sign of the published curve', 'ν model, first loaded step (at strain)', 'ν model from step 0 up to the knee, range', 'Steps before the knee with ν < 0'], rows)
 
 

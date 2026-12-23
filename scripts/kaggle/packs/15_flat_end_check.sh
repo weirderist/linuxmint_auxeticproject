@@ -16,6 +16,7 @@ b) flat t-jersey-12-m4 t-jersey-12-bw-m5 wale "--ne 10.0"; flat t-rib-12-m5 t-ri
    flat t-seed-12-m5 t-seed-12-bc-m5 course "--ne 10.0"; flat t-rib-12-m5 t-rib-12-bc-m5 course "--ne 10.0";;
 c) W="--direction wale --step 0.02 --tear-frac 0.5 $P --accept-failed-source"; C="--direction course $P --accept-failed-source"
    pull t-jersey-12-bw-m5 pb-jersey-12-wale-bw-m5 "$W"; pull t-rib-12-bw-m5 pb-rib-12-wale-bw-m5 "$W"; pull t-rib-12-bc-m5 pb-rib-12-course-bc-m5 "$C"; pull t-seed-12-bc-m5 pb-seed-12-course-bc-m5 "$C";;
-d) W="--direction wale --step 0.02 --tear-frac 0.5 $P --accept-failed-source"; pull t-surprise2-bw-m5 pb-surprise2-wale-bw-m5 "$W"; pull t-seed-12-bw-m5 pb-seed-12-wale-bw-m5 "$W";;
+d) W="--direction wale --step 0.02 --tear-frac 0.5 $P --accept-failed-source"; pull t-surprise2-bw-m5 pb-surprise2-wale-bw-m5 "$W"; pull t-seed-12-bw-m5 pb-seed-12-wale-bw-m5 "$W"
+   pull t-anas-24-w-m4 pb-anas-24-w-wale-m4-r300 "${W/--rounds 100/--rounds 300}";;          # S12: on an idle core, THE SIGN (REPORT_NOTES 23 Dec 20:36): 1 of 33 steps settled with 100 rounds
 esac
 python scripts/kaggle/yarn_pack.py $M "${A[@]}"
