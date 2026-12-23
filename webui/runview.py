@@ -347,7 +347,9 @@ def infinite_colour_bytes(d, field, clip):
     if field == "loop": legend["label"] = "loop yarn length (periodic tile) / its own as-built length"
     R = float((_rjson(q / "meta.json") or {}).get("R") or 1.0); curves = read_axis(q / "relaxed_axis.csv")[1]
     with open(mf, "rb") as fh: nv = int(np.frombuffer(fh.read(16)[8:12], "<u4")[0])
-    return rgb[tube_layout(curves, R, nv)[0]].tobytes(), legend
+    try: idx = tube_layout(curves, R, nv)[0]
+    except HTTPException: idx = mesh_layout(curves, mf, nv, R)          # S11 23 Dec: a mesh drawn with smoothed yarns (build_knit.smooth_coarse)
+    return rgb[idx].tobytes(), legend
 
 
 # ------------------------------------------------------------------ vertex layout of the served geometry

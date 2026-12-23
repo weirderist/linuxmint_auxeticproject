@@ -369,3 +369,7 @@ t-anas-24-o-m4,KEEP,Anas original 24 x 24 closed edges: SETTLED (1719 rounds); u
 t-liu-24-m4,KEEP,Liu 24 x 24 closed edges: SETTLED (921 rounds); all checks passed; unravel 0.11; A/L2 0.0502; guide stopped at 0.80 (yarn strain guard)
 pb-anas-24-*-m4,READY,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41
 pb-liu-24-wale-m4,READY,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41
+bx-garter-12-m5-strip-*,REFERENCE,BIAXIAL PILOT (100 rounds): FAILED the rule of 23 Dec 06:40 (first steps unsettled; sides unequal at small extensions and near the break); side ratios R_x 0.13 to 0.25 and R_y 0.23 to 0.31 for information; rule amended 08:20
+bx-*-12-m5-strip300-*,READY,BIAXIAL side ratios with 300 rounds: jersey + rib then seed + garter; rule REPORT_NOTES 23 Dec 08:20
+pb-anas-24-*-m4,RUNNING,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41 (pushed S11 23 Dec 08:15 auxetic-pack-1223081557-k)
+pb-liu-24-wale-m4,RUNNING,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41 (pushed S11 23 Dec 08:15 auxetic-pack-1223081557-k)

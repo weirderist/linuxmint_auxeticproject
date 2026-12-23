@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory() as d:
         check('%s sheet: nu_x and nu_y come back at every extension' % name, len(T) == 10 and all(abs(r['nu_x'] - nx) < 1e-6 and abs(r['nu_y'] - ny) < 1e-6 for r in T), T[-1:])
         check('%s sheet: E and nu_area as in stretch_test.probe_constants; the break step is left out' % name, abs(T[-1]['E_x'] - Ex) < 1e-6 and abs(T[-1]['nu_area'] - (1 - (Ex + Ey)/Q.sum())) < 1e-6 and cx['broke'] and abs(cx['end'] - 0.10) < 1e-9, T[-1:])
     m = 10*Q[0] @ (1, -0.1) + 0.15; check('the imbalance of opposite sides is measured against the change of the pulled force', abs(cx['imbalance'] - 0.3/m) < 1e-9 and cy['imbalance'] < 1e-12, (cx['imbalance'], 0.3/m, cy['imbalance']))
+    check('side ratios: R_x = Q21 / Q11 and R_y = Q12 / Q22 of the pull alone when the held direction stays put; R_mean = sqrt(nu_x nu_y) with the sign', abs(bs.constants(dict(cx, eps=np.c_[cx['eps'][:, 0], 0*cx['eps'][:, 0]], sig=cx['eps'][:, :1]*Q[:, 0]), dict(cy, eps=np.c_[0*cy['eps'][:, 1], cy['eps'][:, 1]], sig=cy['eps'][:, 1:]*Q[:, 1]), 0.05)['R_mean'] + (nx*ny)**0.5) < 1e-9)          # the auxetic sheet
+    bad = dict(cy, bad=np.arange(len(cy['bad'])) == 3); check('an extension next to an unsettled or unbalanced step does not count', bs.usable(cy, 0.09) and not bs.usable(bad, 0.05) and not bs.usable(bad, 0.07) and bs.usable(bad, 0.09) and not bs.usable(cy, 0.01), (cy['bad'], cy['eps'][:, 1]))
     try: bs.table(b, a); ok = False
     except AssertionError: ok = True
     check('pulls given in the wrong order are refused', ok)

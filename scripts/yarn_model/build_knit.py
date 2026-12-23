@@ -339,6 +339,12 @@ def decimate_curve(P, R, max_step=0.8, max_turn_deg=6.0):
     keep.append(len(P) - 1)
     return P[keep]
 
+def smooth_coarse(P, R):
+    """Drawing only (K 23 Dec 2026: the relaxed yarn looked blocky): the solver keeps one axis point per yarn radius, so its loops are polygons with corners of 12 to 24 degrees. A coarse curve gets the
+    same spline as the as-knitted mesh, through its own points; a finely sampled one is returned as it is. No position, length or result changes."""
+    P = np.asarray(P, float)
+    return catmull_rom(P, 4) if len(P) > 2 and np.median(np.linalg.norm(np.diff(P, axis=0), axis=1)) > 0.5*R else P
+
 def contact_flattening(curves, Cs, R, core):
     """Per point of each tube curve in Cs: (unit normal toward the nearest axis point of ANOTHER yarn piece, or of the same one more than 3 R away along it, and the
     half-depth max(core, d/2) when d < 2R, else R). Searched among the dense axis curves (curves) so the distance is not overestimated by the decimation."""
@@ -367,6 +373,7 @@ def write_obj(path, curves_tube, R, sides, header, vn_max=200000, obj_max=300000
     Returns (vertices, triangles)."""
     Vs, Fs, off = [], [], 0
     Ns = []
+    if decimate: curves_tube = [smooth_coarse(cv, R) for cv in curves_tube]
     Cs = [decimate_curve(cv, R) if decimate else np.asarray(cv, float) for cv in curves_tube]
     flats = contact_flattening([np.asarray(c, float) for c in curves_tube], Cs, R, flatten_core) if flatten_core else [None]*len(Cs)          # flatten_core (x R absolute: the stiff core radius) = show the soft layer pressed at contacts
     for k, cv in enumerate(Cs):
