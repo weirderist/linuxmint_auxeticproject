@@ -15,7 +15,8 @@ import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
 TO_BREAK = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '100', '--contact-law', 'neckar', '--align', '--max-strain', '40', '--no-turns']          # S9 21 Dec (K 06:40): production reads the pull FROM THE CURLED (relaxed) START: phase 1 = unfolding (curl out), phase 2 = after unfolding; the flat start (--uni-start built) is only the Singal-comparison reference          # S8 19 Dec: = the judged production pull (CLAUDE.md COMMANDS; cut sides are stretch_test's default since S8; wale adds --step 0.02 below)          # S6 18 Dec (K): no --stop-at-break, pulls run on to the tear for the peak force. S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
-BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '100', '--align', '--max-strain', '0.6', '--step', '0.01', '--fine-step', '0.005', '--stop-at-break', '--biax-start', 'built', '--biax-probe', '0.005', '--biax-control', 'displacement', '--clip-corner', '2', '--biax-probe-reset']          # S9 20 Dec production biaxial: equal displacement on all four sides, free corner squares, probe reset (REPORT_NOTES S9 19:40); TO_BREAK's --max-strain 40 is for the uniaxial tear
+BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '300', '--align', '--max-strain', '0.6', '--stop-at-break', '--biax-start', 'built', '--biax-probe', '0', '--biax-control', 'displacement', '--clip-corner', '2']          # S11 23 Dec: STRIP PULLS as scripts/kaggle/packs/9_biaxial_strips.sh (rule: REPORT_NOTES 23 Dec 11:03); before: equal pull on all four sides with force probes, which failed its check
+STRIPS = (('x-h', 'x', '0.005', '0.0025'), ('y-h', 'y', '0.005', '0.0025'), ('x', 'x', '0.01', '0.005'), ('y', 'y', '0.01', '0.005'))          # (folder in strain/biaxial, pulled axis, step, fine step); the half steps are the result, the others give its error
 TILE_STRAINS = '0.01,0.03,0.05'
 BENCH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'data', 'benchmarks')
 # 2026-12-12: the published knit / purl auxetic curves, all measured along the COURSES (the papers found no effect along the wales); other yarns: compare sign and trend
@@ -170,23 +171,39 @@ def main():
         rc = subprocess.call(cmd, cwd=os.path.dirname(HERE))
         if rc and not os.path.exists(os.path.join(d, 'relaxed_axis.csv')): raise RuntimeError('finite run exit %s, no relaxed fabric' % rc)
         return 'exit %s' % rc if rc else None          # relax_job exits 2 when the last solve hit its iteration limit: the fabric is still there
+    yarn = lambda dr: ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else [])
+    def strips():
+        """The Biaxial Test: four strip pulls one after another, then their judgement (scripts/tools/biaxial_strips.py). Returns the list of faults.
+        shortcut: one Kaggle session per pull, about 3 h in all for 12 x 12; one packed session (scripts/kaggle/yarn_pack.py) when that is too slow."""
+        top = os.path.join(d, 'strain', 'biaxial'); O = {n: os.path.join(top, n) for n, *_ in STRIPS}
+        if os.path.exists(os.path.join(top, 'biaxial_strips.json')) and not g.resume: return ['biaxial: an earlier test is in the folder']
+        if refusal(d): return ['biaxial: not pulled, because the relaxed fabric failed its own check (%s)' % refusal(d)]
+        for n, axis, step, fine in STRIPS:
+            st = pull_state(O[n]); cont = st == 'resume'
+            if st == 'done': continue
+            os.makedirs(top, exist_ok=True); sargs = yarn('biaxial') + BIAX + ['--biax-axis', axis, '--step', step, '--fine-step', fine] + (['--accept-failed-source'] if munden_only(d) else [])
+            rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', d, '--out', O[n]] + sargs + (['--resume'] if cont else []), O[n] + '.log') if g.pull_where == 'local' else kaggle_pull(d, O[n], sargs, g.pull_where == 'kaggle_gpu', cont)
+            if rc: return ['biaxial, pull %s: exit %s' % (n, rc)]
+        rc = run([py, os.path.join(os.path.dirname(HERE), 'tools', 'biaxial_strips.py'), O['x-h'], O['y-h'], '--half', O['x'], O['y'], '--out', top], os.path.join(top, 'judge.log'))
+        return ['biaxial: the four pulls could not be judged (exit %s)' % rc] if rc else []
     def strain():
         if not os.path.exists(os.path.join(d, 'relaxed_axis.csv')): raise RuntimeError('no relaxed finite fabric to stretch')
         bad = []
         for dr in [x for x in g.directions.split(',') if x in ('wale', 'course', 'biaxial')]:          # K S8 19 Dec: 'biaxial' = the clip test (stretch_test --direction biaxial): no jaws, no tape report
-            out = os.path.join(d, 'strain', dr); bx = dr == 'biaxial'
-            if os.path.exists(os.path.join(out, 'biaxial_summary.json' if bx else 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
+            if dr == 'biaxial': bad += strips(); continue
+            out = os.path.join(d, 'strain', dr)
+            if os.path.exists(os.path.join(out, 'stretch_summary.json')) and not g.resume: bad.append('%s: an earlier test is in the folder' % dr); continue
             st = pull_state(out)
             if st == 'done': continue
             os.makedirs(os.path.dirname(out), exist_ok=True); flat = out + '-flat'; has_flat = lambda: os.path.exists(os.path.join(flat, 'relaxed_axis.csv'))
             for rescued in (False, True):          # S10b 22 Dec (K: any setting must give a result): a piece that curls until the jaws would overlap is folded again with its ends held flat, and pulled from there
                 src = flat if has_flat() else d; cont = pull_state(out) == 'resume' and not refused(out)
                 if not cont and refusal(src): rc = 1; bad.append('%s: not pulled, because the relaxed fabric failed its own check (%s)' % (dr, refusal(src))); break
-                sargs = ['--direction', dr, '--ref-scale', repr(g.ref_scale), '--E', repr(g.E)] + (['--mu', repr(g.mu)] if g.mu is not None else []) + (['--bend-scale', repr(g.bend_scale)] if g.bend_scale else []) + (['--yarn-tenacity', repr(g.yarn_tenacity)] if g.yarn_tenacity else []) + (['--break-strain', repr(g.break_strain)] if g.break_strain else []) + (BIAX if bx else TO_BREAK) + ([] if bx else (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else [])) + (['--accept-failed-source'] if munden_only(src) else [])
+                sargs = yarn(dr) + TO_BREAK + (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []) + (['--accept-failed-source'] if munden_only(src) else [])
                 if refused(out) and src == d: rc = 1          # refused in an earlier session: do not run it again
                 elif g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', src, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
                 else: rc = kaggle_pull(src, out, sargs, g.pull_where == 'kaggle_gpu', cont)
-                if not refused(out) or bx or rescued or src == flat or not g.rescue: break
+                if not refused(out) or rescued or src == flat or not g.rescue: break
                 print('suite: %s pull refused (%s): folding the piece again with flat %s ends' % (dr, refused(out), dr), flush=True)
                 keep = out + '-refused'; k = 1
                 while os.path.exists(keep): k += 1; keep = '%s-refused%d' % (out, k)
@@ -194,7 +211,6 @@ def main():
                 subprocess.call([x.replace('{dir}', dr).replace('{out}', flat) for x in json.loads(g.rescue)], cwd=os.path.dirname(HERE))          # shortcut: one Kaggle session; a flat-end fold cut off at 12 h ends here as an error, continue it when 24 x 24 pieces need it
                 if not has_flat(): rc = 1; bad.append('%s: the fold with flat ends gave no relaxed fabric' % dr); break
             if rc: bad.append('%s exit %s' % (dr, rc)); continue
-            if bx: continue          # no stretch_report for a biaxial run (the page reads biaxial_curve.csv; two-phase caching shelved, S9 20 Dec)
             bm = [x for b in benchmarks_for(json.load(open(os.path.join(d, 'meta.json'))) if os.path.exists(os.path.join(d, 'meta.json')) else {}, dr) for x in ('--benchmark', b)]          # GHOST H 21 Dec (A21): Singal's same-pattern curve when there is one; else the other fabrics' course curves (task 77 item 5)
             run([py, os.path.join(HERE, 'stretch_report.py'), out, '--measured', ''] + bm, os.path.join(d, 'strain', dr + '.log'))
         if bad: raise RuntimeError('; '.join(bad))

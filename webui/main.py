@@ -131,7 +131,8 @@ def _physics(d):
 
 LEDGER = HERE.parent / "docs" / "run_verdicts.csv"
 _LEDGER = {}          # what _ledger() returned last, and for which file times
-FOLD_RE = re.compile(r"t-(.+?)(-b[cw])?-m(\d+)(?:-c)*"); PULL_RE = re.compile(r"pb-(.+?)-(wale|course)(?:-b[cw])?-m(\d+)(?:-r(\d+))?(?:-c)*")
+FOLD_RE = re.compile(r"t-(.+?)(-b[cw])?-m(\d+)(?:-c)*"); PULL_RE = re.compile(r"pb-(.+?)-(wale|course)(?:-b[cw])?-m(\d+)(?:-r(\d+))?(?:-c)*"); BX_RE = re.compile(r"bx-(.+?)-m(\d+)-strip\d+-x-h")          # -x-h: the folder with the judged Biaxial Test (biaxial_strips.py)
+REPORT = {"wale": "report_summary.json", "course": "report_summary.json", "biaxial": "biaxial_strips.json"}          # the file that a judged pull has
 def _ledger():
     """The project's judged runs, by the rule of final_tables.py (docs/run_verdicts.csv, the LAST matching pattern wins): {fabric folder: dict(pulls, state, folds)} for the newest KEEP relaxation of every
     fabric (t-<fabric>-m<N>, no flat ends). pulls = {direction: folder of its final (KEEP) pull}, also when that pull was made from the flat-ended relaxation of the fabric (-bc / -bw); state = {direction: uses of
@@ -149,7 +150,7 @@ def _ledger():
     for k, (n, name) in folds.items():
         mine = [(m, u) for m, u in P if m[1] == k and int(m[3]) >= n]          # a pull of an older relaxation is not this fabric's result
         keep = sorted((m[2], int(m[3]), int(m[4] or 0), m[0]) for m, u in mine if u == "KEEP")          # -r300 (more solver rounds) after the plain run
-        out[name] = dict(pulls={dr: q for dr, _, _, q in keep}, state={dr: {m[0]: u for m, u in mine if m[2] == dr} for dr in ("wale", "course")}, folds=sorted(m[0] for m, _ in F if m[1] == k))
+        out[name] = dict(pulls={dr: q for dr, _, _, q in keep} | {"biaxial": b[0] for b in map(BX_RE.fullmatch, names) if b and b[1] == k and int(b[2]) >= n and use(b[0]) == "KEEP"}, state={dr: {m[0]: u for m, u in mine if m[2] == dr} for dr in ("wale", "course")}, folds=sorted(m[0] for m, _ in F if m[1] == k))
     _LEDGER.update(key=key, out=out); return out
 
 def _pull_note(d, dr):
@@ -165,13 +166,13 @@ def _pull_note(d, dr):
 def _pull_dir(d, dr):
     """Folder with the saved result of one test: strain/<dr>/ made by this page, else the fabric's final pull in the ledger, else strain/<dr>/ (a linked copy), or the folder itself when it IS that test's run (pb-..., bx-... fetched from Kaggle)."""
     p = d / "strain" / dr; q = (_ledger().get(d.name) or {}).get("pulls", {}).get(dr)
-    if q and (RESULTS / q / "report_summary.json").is_file() and ((p / "SOURCE_PULL.txt").is_file() or not (p / "report_summary.json").is_file()): return RESULTS / q          # a new pull made here replaces it once it has a report
+    if q and (RESULTS / q / REPORT[dr]).is_file() and ((p / "SOURCE_PULL.txt").is_file() or not (p / REPORT[dr]).is_file()): return RESULTS / q          # a new pull made here replaces it once it has a report
     own = (d / "biaxial_summary.json").is_file() if dr == "biaxial" else (_read_json(d / "stretch_summary.json") or {}).get("direction") == dr
     return d if own and not p.is_dir() else p
 
 _ROWS = {}          # folder -> (file times, list row). Every open page polls the list every 5 s; reading ~1300 JSON files took 1.5 s each time (22 Dec)
 ROW_FILES = ("meta.json", "state.json", "job.json", "fold_summary.json", "fold_source.json", "stretch_summary.json", "biaxial_summary.json", "kaggle.json", "relaxed_axis.csv", "relaxed_tube.bin", "relaxed_tube.obj",
-             "strain/wale/report_summary.json", "strain/course/report_summary.json", "strain/biaxial/biaxial_summary.json")
+             "strain/wale/report_summary.json", "strain/course/report_summary.json", "strain/biaxial/biaxial_strips.json")
 
 def _mtime(p):
     try: return os.stat(p).st_mtime_ns
@@ -201,7 +202,7 @@ def list_results():
                     "info": ["Name: %s" % name, "Id: %s" % d.name] + [x for x in m.get("info") or [] if not str(x).startswith(("Name: ", "Id: "))], "settings": m.get("settings", {}), "report": m.get("report", ""),
                     "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d, m.get("matrix")), "physics": _physics(d),
                     "final": d.name in L if L and not re.match(r"\d{8}-\d{6}", d.name) else None,          # project run: is it a final fabric? None = a model built on this page
-                    "tests": [dr for dr, f in (("wale", "report_summary.json"), ("course", "report_summary.json"), ("biaxial", "biaxial_summary.json")) if (d / "strain" / dr / f).is_file() or d.name in L and (_pull_dir(d, dr) / f).is_file()]}
+                    "tests": [dr for dr, f in REPORT.items() if (d / "strain" / dr / f).is_file() or d.name in L and (_pull_dir(d, dr) / f).is_file()]}
         if (row["sim"] or {}).get("state") not in RUNNING + ("fold", "interrupted") or not (d.name in JOBS or (d / "job.json").exists()): _ROWS[base] = (stamp, row)          # with a job on record these states depend on a live process, not only on the files
         out.append(row)
     return out
@@ -492,7 +493,7 @@ def stretch(rid: str, b: StretchBody):
         if bs is not None: jr["bend_scale"] = bs
     y = SimBody(**{k: v for k, v in jr.items() if k in SimBody.model_fields and k != "where"})
     dirs = b.directions.split(",")
-    done = [dr for dr in dirs if (_read_json(d / "strain" / dr / ("biaxial_summary.json" if dr == "biaxial" else "stretch_summary.json")) or {}).get("finished")]          # K S8 19 Dec: the biaxial run writes biaxial_summary.json
+    done = [dr for dr in dirs if (_read_json(d / "strain" / dr / ("biaxial_strips.json" if dr == "biaxial" else "stretch_summary.json")) or {}).get("finished") or dr == "biaxial" and (d / "strain" / dr / "biaxial_summary.json").is_file()]          # S11: a result of the older probe method is moved to history/ too
     if done:
         h = d / "history" / time.strftime("%Y%m%d-%H%M%S") / "strain"; h.mkdir(parents=True, exist_ok=True)
         for dr in done:
@@ -583,13 +584,26 @@ def _trust(d, meta):
         if folded and score: add("check", "Accuracy so far, plain jersey, garter, rib and seed stitch: the Poisson's ratio agrees with the measurements in %s of %s pulls. The mean of the measured values, used for every pull, would agree in %s." % (score[1], score[0], score[3]))
         if tens: add("check", "The force at break follows from the yarn strength put in (%.1f cN/tex; the default is the minimum of a standard, not a measured yarn). The model failed the strength test that was fixed in advance: its strength along the wales, compared with the courses, is too low against Sitotaw and Adamu (2017)." % tens)          # docs/WRITEUP.md section 8, items 5 and 12
         if tens: add("check", "Each result is one run of a small piece (%d stitches). A second wale pull of garter differed by 0.13 in Poisson's ratio, so small differences between fabrics mean little." % n)          # WRITEUP section 8, items 1 and 2
-        if (_pull_dir(d, "biaxial") / "biaxial_summary.json").exists(): add("bad", "Biaxial Test: do not use its Poisson's ratios; the way they are measured did not pass its own check.")
+        B = _biaxial_view(d)
+        if B: add("check" if B["passed"] else "bad", "Biaxial Test: " + ("%d of %d extensions can be used; the ratio is known to about +-%.2f. No published biaxial test of this pattern is held, so its value is not validated; its sign is what the test shows." % (B["usable"], B["extensions"], B["error"]) if B["passed"] else "do not use its ratios: only %d of %d extensions can be used." % (B["usable"], B["extensions"])))
     except Exception as e: add("check", "The checks could not be completed (%s)." % type(e).__name__)
     return sorted(out, key=lambda x: ("bad", "check", "ok").index(x[0]))          # the worst first
 
+def _biaxial_view(d):
+    """The judged Biaxial Test (scripts/tools/biaxial_strips.py: biaxial_strips.json / .csv): side ratios R_x, R_y, R_mean per extension, which extensions can be used, medians over those; None without one. Never raises."""
+    import csv, statistics
+    try:
+        pd = _pull_dir(d, "biaxial"); s = _read_json(pd / "biaxial_strips.json")
+        if not s: return None
+        with open(pd / "biaxial_strips.csv", newline="") as fh: R = [{k: (float(r[k]) if r[k] else None) for k in ("e", "R_x", "R_y", "R_mean", "error", "ok")} for r in csv.DictReader(fh)]
+        C = [r for r in R if r["e"] > 0.0199]; U = [r for r in C if r["ok"]]; v = lambda k: dict(median=statistics.median(r[k] for r in U), low=min(r[k] for r in U), high=max(r[k] for r in U))
+        return dict(finished=s.get("finished"), passed=bool(C) and 2 * len(U) >= len(C), usable=len(U), extensions=len(C), rows=C, broke=bool(s.get("broke_x") or s.get("broke_y")), end_x=s.get("end_x"), end_y=s.get("end_y"), source_note=_source_note(pd),
+                    error=statistics.median(r["error"] for r in U) if U else None, **({k: v(k) for k in ("R_x", "R_y", "R_mean")} if U else {}))
+    except Exception: return None
+
 def _tests_view(d):
     """Saved results of the two tests for the fabric details: the Uniaxial Test pulls (strain/<dir>/report_summary.json) and the Biaxial Test (strain/biaxial; S9 20 Dec: the Unfolding Test and the two-phase NPR are shelved).
-    Biaxial: summary fields, the per-step probe series (biaxial_curve.csv; None = blank / NaN) and the last step BEFORE the first break. A missing or unreadable file skips its entry; never raises."""
+    Biaxial: _biaxial_view. A missing or unreadable file skips its entry; never raises."""
     uni = {}
     for dr in ("wale", "course"):
         try:
@@ -602,26 +616,7 @@ def _tests_view(d):
                            width_nominal_mm=w, grip_strain_at_break=(rs.get("first_break") or {}).get("eps_grip"),
                            two_phase={k: (rs.get("two_phase") or {}).get(k) for k in ("nu_phase1_work", "nu_phase2_work", "nu_phase2_work_centre", "nu_overall_work_from_step0", "phase2_ill_conditioned", "phase2_points_under_cap", "boundary_grip_strain", "force_at_boundary_N")})          # S10: stretch_report two_phase (A37 flag)
         except Exception: continue
-    bx = None          # Biaxial Test: NPR x = pnu_xy (load along x = the courses, sigma_y = 0), NPR y = pnu_yx (load along y = the wales), NPR area = pnu_area (stretch_test.probe_constants)
-    try:
-        pd = _pull_dir(d, "biaxial"); bs = _read_json(pd / "biaxial_summary.json")
-        if isinstance(bs, dict):
-            import csv
-            def num(v):
-                try: x = float(v)
-                except (TypeError, ValueError): return None
-                return x if math.isfinite(x) else None
-            try:
-                with open(pd / "biaxial_curve.csv", newline="") as fh: rows = list(csv.DictReader(fh))
-            except (OSError, csv.Error, UnicodeDecodeError): rows = []          # the summary still shows
-            ks = ("eps_x", "eps_y", "eps_A", "force_N", "pnu_xy", "pnu_yx", "pnu_area"); fb = bs.get("first_break"); fbs = fb.get("step") if isinstance(fb, dict) else None
-            ser = {k: [num(r.get(k)) for r in rows] for k in ks}; step = [r.get("step") for r in rows]
-            at = lambda i: {k: ser[k][i] for k in ks} | {"step": step[i]}
-            pre = [i for i, s_ in enumerate(step) if s_ != "relaxed" and (fbs is None or (num(s_) is not None and num(s_) < fbs))]          # rows before the first break (the relaxed row is not a step)
-            if isinstance(fb, dict) and fbs is not None: fb = dict(next((at(i) for i, s_ in enumerate(step) if num(s_) == fbs), {}), **fb)          # the summary values + the strains of its row
-            bx = dict(finished=bs.get("finished"), source_note=_source_note(pd), first_break=fb, torn_at=bs.get("torn_at"), clips=bs.get("clips"), step=step, **ser, before_break=(at(pre[-1]) | {"index": pre[-1]}) if pre else None)
-    except Exception: bx = None
-    return {"uniaxial": uni, "biaxial": bx}
+    return {"uniaxial": uni, "biaxial": _biaxial_view(d)}
 
 def _resumable(d):
     s = _read_json(d / "state.json") or {}
@@ -923,7 +918,7 @@ def cancel(rid: str):
             try: _kill_group(p.pid, hard=True)
             except Exception: pass
     s = _read_json(d / "state.json") or {}; job = _read_json(d / "job.json") or {}
-    for kd in ([] if job.get("pull") else [d]) + [d / "strain" / dr for dr in ("wale", "course", "biaxial")]:          # the fold's and the pulls' Kaggle sessions (2026-12-13): delete the kernel too, or it keeps its slot (task 74)
+    for kd in ([] if job.get("pull") else [d]) + [d / "strain" / dr for dr in ("wale", "course", "biaxial/x-h", "biaxial/y-h", "biaxial/x", "biaxial/y")]:          # the fold's and the pulls' Kaggle sessions (2026-12-13): delete the kernel too, or it keeps its slot (task 74)
         if (kd / "kaggle.json").exists() and (_read_json(kd / "kaggle.json") or {}).get("state") not in ("fetched", "complete", "cancelled"):
             try:
                 sys.path.insert(0, str(SCRIPTS / "kaggle")); import yarn_kaggle; yarn_kaggle.cancel(str(kd), log=lambda *a: None)

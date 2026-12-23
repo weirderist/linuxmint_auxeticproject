@@ -47,8 +47,8 @@ W(w / 'source_gate.json', dict(ok=False, accepted=True, reasons=['cut-side unrav
 check('the break-site label of deliverables.py reaches the page', T('t-garter')['uniaxial']['wale']['strength_status'] == 'jaw break: not a fabric strength')
 p = fabric('pb-g', G); W(p / 'stretch_summary.json', dict(direction='wale', finished='x', break_strain=0.0625)); W(p / 'report_summary.json', dict(strength=dict(first_break_force_N=5.0, width_nominal_mm=10.0)))
 u = T('pb-g')['uniaxial']; check('a fetched pull folder shows its own result (it said "not run yet")', list(u) == ['wale'] and u['wale']['first_break_N_per_cm'] == 5.0 and u['wale']['break_strain'] == 0.0625, u)
-b = fabric('bx-g', G); W(b / 'kaggle.json', dict(jobs=[dict(name='s', script='stretch')])); W(b / 'biaxial_summary.json', dict(first_break=dict(step=1), finished='x')); (b / 'biaxial_curve.csv').write_text('step,eps_A,pnu_xy\nrelaxed,0,\n0,0.01,-0.2\n1,0.02,0.1\n'); W(b / 'source_gate.json', dict(ok=False, accepted=True, reasons=['state.json says failed']))
-B = T('bx-g')['biaxial'] or {}; check('a fetched biaxial folder shows its own result and is named as a biaxial test', B.get('before_break', {}).get('pnu_xy') == -0.2 and B['source_note'].startswith('Note:') and rows()['bx-g']['name'] == 'Biaxial test: bx-g', B)
+b = fabric('bx-g', G); W(b / 'kaggle.json', dict(jobs=[dict(name='s', script='stretch')])); W(b / 'biaxial_summary.json', dict(first_break=dict(step=1), finished='x')); W(b / 'biaxial_strips.json', dict(finished='x')); (b / 'biaxial_strips.csv').write_text('e,R_x,R_y,R_mean,error,ok\n0.02,-0.2,-0.2,-0.2,0.01,1\n'); W(b / 'source_gate.json', dict(ok=False, accepted=True, reasons=['state.json says failed']))
+B = T('bx-g')['biaxial'] or {}; check('a fetched biaxial folder shows its own result and is named as a biaxial test', B.get('R_x', {}).get('median') == -0.2 and B['source_note'].startswith('Note:') and rows()['bx-g']['name'] == 'Biaxial test: bx-g', B)
 
 # ---- legends
 _, lg = runview.colour_values('fabric', np.zeros(5), False, 98.0); check('an all-zero field (the baseline) has a +-1 % legend centred on "as built", not +-1e-12', lg['vmax'] == 0.01 and lg['ticks'][1] == 0 and lg['centre_label'] == 'as built', lg)
@@ -70,9 +70,9 @@ r = c.post('/api/results/t-inter/cancel'); check('cancelled pull: job and its Ka
 check('cancelled pull: state.json (failed checks) and meta.json unchanged, the cancel is recorded in job.json', before == ((i / 'state.json').read_text(), (i / 'meta.json').read_text()) and json.loads((i / 'job.json').read_text())['cancelled'])
 import stretch_test as st; check('stretch_test.source_gate still refuses that fabric', st.source_gate(str(i))[0] is False)
 killed.clear(); kag.clear(); orphan = {'on': True}; main.JOBS.clear(); main._orphan = lambda d: dict(pid=22, start_ticks='1') if orphan['on'] and Path(d).name == 't-fold' else None
-f = fabric('t-fold', R, simulations=[dict(status='running')]); W(f / 'state.json', dict(state='relaxing')); W(f / 'job.json', dict(pid=22, start_ticks='1', pull='')); W(f / 'kaggle.json', dict(state='running')); W(f / 'strain' / 'biaxial' / 'kaggle.json', dict(state='queued')); W(f / 'strain' / 'wale' / 'kaggle.json', dict(state='fetched'))
+f = fabric('t-fold', R, simulations=[dict(status='running')]); W(f / 'state.json', dict(state='relaxing')); W(f / 'job.json', dict(pid=22, start_ticks='1', pull='')); W(f / 'kaggle.json', dict(state='running')); W(f / 'strain' / 'biaxial' / 'y-h' / 'kaggle.json', dict(state='queued')); W(f / 'strain' / 'wale' / 'kaggle.json', dict(state='fetched'))
 r = c.post('/api/results/t-fold/cancel'); s = json.loads((f / 'state.json').read_text())
-check('job from before a restart of the service: killed by its recorded pid, the Kaggle sessions of the fold and the pulls deleted (a fetched one left)', r.status_code == 200 and killed == [22] and kag == ['t-fold', 'biaxial'], (r.text, killed, kag))
+check('job from before a restart of the service: killed by its recorded pid, the Kaggle sessions of the fold and the pulls deleted (a fetched one left)', r.status_code == 200 and killed == [22] and kag == ['t-fold', 'y-h'], (r.text, killed, kag))
 check('a cancelled FOLD is marked cancelled (state.json, last simulation), so it is not resumed by itself after a reboot', s['state'] == 'cancelled' and json.loads((f / 'meta.json').read_text())['simulations'][-1]['status'] == 'cancelled', s)
 orphan['on'] = False; check('nothing running: 409', c.post('/api/results/t-fold/cancel').status_code == 409)
 

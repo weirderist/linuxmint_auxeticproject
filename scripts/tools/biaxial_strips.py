@@ -14,7 +14,7 @@ Also written: the measured side ratio of each pull, R = held stress / pulled str
 
     python scripts/tools/biaxial_strips.py <x pull folder> <y pull folder> [--half <x pull> <y pull>] [--out <folder>]
 --half = the same two pulls with half the step: the largest difference of nu is the numerical error. Writes biaxial_strips.csv and .json into --out (default: the x folder)."""
-import argparse, csv, json, os
+import argparse, csv, json, os, time
 import numpy as np
 
 GRID = 0.01          # spacing of the common extensions; numerical choice
@@ -59,7 +59,7 @@ def main():
         r['ok'] = int(bool(h) and r['error'] <= ERR and all(usable(c, r['e'], 'uns') for c in C)); r['ok_0820'] = int(bool(h) and r['step_error'] <= ERR and all(usable(c, r['e']) for c in C))
     if T:
         with open(os.path.join(out, 'biaxial_strips.csv'), 'w', newline='') as fh: w = csv.DictWriter(fh, fieldnames=list(T[0])); w.writeheader(); w.writerows(T)
-    json.dump(dict(x_pull=os.path.basename(os.path.normpath(g.x)), y_pull=os.path.basename(os.path.normpath(g.y)), half=g.half, **{'%s_%s' % (k, c['axis']): c[k] for c in (cx, cy) for k in ('end', 'broke', 'imbalance', 'unsettled', 'steps')}, ok_extensions=[r['e'] for r in T if r['ok']], extensions=len([r for r in T if r['e'] > 0.0199]), last=T[-1] if T else None),
+    json.dump(dict(finished=time.strftime('%Y-%m-%dT%H:%M:%S'), x_pull=os.path.basename(os.path.normpath(g.x)), y_pull=os.path.basename(os.path.normpath(g.y)), half=g.half, **{'%s_%s' % (k, c['axis']): c[k] for c in (cx, cy) for k in ('end', 'broke', 'imbalance', 'unsettled', 'steps')}, ok_extensions=[r['e'] for r in T if r['ok']], extensions=len([r for r in T if r['e'] > 0.0199]), last=T[-1] if T else None),
               open(os.path.join(out, 'biaxial_strips.json'), 'w'), indent=1, default=float)
     for c in (cx, cy): print('%s pull: %d steps before the first break, extension %.3f, %s, opposite sides differ by at most %s, unsettled steps %s' % (c['axis'], c['steps'], c['end'], 'broke' if c['broke'] else 'NO BREAK', '-' if c['imbalance'] is None else '%.1f %%' % (100*c['imbalance']), c['unsettled'] or 'none'))
     k = [r for r in T if r['ok'] and r['e'] > 0.0199]; n = len([r for r in T if r['e'] > 0.0199]); print('usable at %d of %d extensions from 0.02 to the break (PASS from half): %s   [rule of 08:20: %d]' % (len(k), n, 'PASS' if n and 2*len(k) >= n else 'FAIL', sum(r['ok_0820'] for r in T if r['e'] > 0.0199)))

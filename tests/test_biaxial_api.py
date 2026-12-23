@@ -1,7 +1,7 @@
-"""Biaxial Test in the page API (K S8 19 Dec; S9 20 Dec: three NPRs x / y / area, the Unfolding Test and the two-phase NPR are shelved): POST /api/results/<id>/stretch accepts directions 'biaxial' (alone)
-and moves a FINISHED earlier strain/biaxial run (biaxial_summary.json 'finished') to history/; GET /state carries tests.biaxial (summary fields, the per-step probe series from biaxial_curve.csv, the last step
-BEFORE the first break) and no tests.poisson / tests.two_phase; sim_suite --directions biaxial builds the production biaxial stretch_test arguments (sim_suite.BIAX: no --grip, no --max-strain 40), detects 'done'
-from biaxial_summary.json, skips stretch_report and runs no two_phase.py. No job starts (_launch and subprocess are stubbed). Run: python tests/test_biaxial_api.py"""
+"""Biaxial Test in the page API (S11 23 Dec 2026: STRIP PULLS, scripts/tools/biaxial_strips.py; before: equal pull with force probes, which failed its check): POST /api/results/<id>/stretch accepts directions
+'biaxial' (alone) and moves a finished earlier test (also one of the old method) to history/; GET /state carries tests.biaxial = the side ratios R_x / R_y / R_mean, medians over the usable extensions; a project fabric
+shows its judged run bx-<fabric>-m<N>-strip<rounds>-x-h; sim_suite runs four pulls (x and y, two step sizes) into strain/biaxial/<name>, continues a half-done one, skips a finished one, then judges them.
+No job starts (_launch and subprocess are stubbed). Run: python tests/test_biaxial_api.py"""
 import json, os, shutil, sys, tempfile
 from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,35 +24,38 @@ r = c.post('/api/results/m1/stretch', json=dict(where='kaggle_cpu', directions='
 check('stretch accepts directions "biaxial" and passes it to sim_suite --only strain', r.status_code == 200 and cmd[cmd.index('--directions') + 1] == 'biaxial' and cmd[cmd.index('--only') + 1] == 'strain' and r.json()['directions'] == ['biaxial'], (r.text, cmd))
 check('"biaxial,wale" and "biaxial,course" refused (422); wale / course / both forms still accepted', all(c.post('/api/results/m1/stretch', json=dict(directions=x)).status_code == 422 for x in ('biaxial,wale', 'course,biaxial', 'biaxial,biaxial')) and all(c.post('/api/results/m1/stretch', json=dict(directions=x)).status_code == 200 for x in ('wale', 'course', 'wale,course', 'course,wale')))
 b = d / 'strain' / 'biaxial'; b.mkdir(parents=True)
-(b / 'biaxial_summary.json').write_text(json.dumps(dict(clips=dict(bottom=10, top=10, left=8, right=8), first_break=dict(step=3, force_N=4.0, work_J=0.01), torn_at=None, finished='2026-12-19T21:00:00')))
-(b / 'biaxial_curve.csv').write_text('step,phase,eps_x,eps_y,eps_A,force_N,pnu_xy,pnu_yx,pnu_area\nrelaxed,relaxed,0,0,0,,,,\n0,after_unfolding,0.01,0.012,0.022,0.5,0.1,NaN,-0.3\n1,after_unfolding,0.03,0.035,0.066,1.5,0.2,0.25,\n2,after_unfolding,0.05,0.06,0.113,2.5,0.3,0.35,0.4\n3,after_unfolding,0.07,0.08,0.16,4.0,0.4,0.45,0.5\n4,after_unfolding,0.09,0.1,0.2,3.0,,,\n')
-t = c.get('/api/results/m1/state').json()['tests']; B = t['biaxial'] or {}; bb = B.get('before_break') or {}
-check('tests.biaxial: finished, first_break (+ strains of its row), torn_at, clips', B.get('finished') and B['first_break']['step'] == 3 and B['first_break']['force_N'] == 4.0 and B['first_break']['eps_A'] == 0.16 and B['first_break']['pnu_xy'] == 0.4 and B['torn_at'] is None and B['clips']['left'] == 8, B)
-check('tests.biaxial series: one entry per row, blank / NaN -> null, step as in the csv', B['step'] == ['relaxed', '0', '1', '2', '3', '4'] and B['eps_A'] == [0, 0.022, 0.066, 0.113, 0.16, 0.2] and B['pnu_xy'] == [None, 0.1, 0.2, 0.3, 0.4, None] and B['pnu_yx'][2] == 0.25 and B['pnu_yx'][1] is None and B['pnu_area'][2] is None and B['force_N'][0] is None and B['force_N'][4] == 4.0, B)
-check('before_break = the last step before the first break (step 2, not the break row, not the relaxed row)', bb.get('step') == '2' and bb['index'] == 3 and bb['eps_A'] == 0.113 and bb['pnu_xy'] == 0.3 and bb['pnu_yx'] == 0.35 and bb['pnu_area'] == 0.4, bb)
-(b / 'biaxial_summary.json').write_text(json.dumps(dict(first_break=None, finished=None))); B = c.get('/api/results/m1/state').json()['tests']['biaxial']
-check('no first break: before_break = the last step of the curve; no first_break', B['first_break'] is None and B['before_break']['step'] == '4' and B['before_break']['pnu_xy'] is None, B['before_break'])
-(b / 'biaxial_summary.json').write_text(json.dumps(dict(first_break=dict(step=0), finished='x'))); B = c.get('/api/results/m1/state').json()['tests']['biaxial']
-check('break in the first step: before_break None', B['before_break'] is None and B['first_break']['step'] == 0, B)
-os.rename(b / 'biaxial_curve.csv', b / 'x.csv'); t = c.get('/api/results/m1/state').json()['tests']
-check('curve missing: the summary still shows, empty series', t['biaxial'] and t['biaxial']['finished'] == 'x' and t['biaxial']['step'] == [] and t['biaxial']['before_break'] is None); os.rename(b / 'x.csv', b / 'biaxial_curve.csv')
+view = lambda i='m1': c.get('/api/results/%s/state' % i).json()['tests']['biaxial']
+(b / 'biaxial_summary.json').write_text(json.dumps(dict(finished='2026-12-19T21:00:00'))); check('a result of the old probe method is not shown', view() is None)
+def judged(b, oks):
+    b.mkdir(parents=True, exist_ok=True); (b / 'biaxial_strips.json').write_text(json.dumps(dict(finished='2026-12-23T12:00:00', end_x=0.04, end_y=0.05, broke_x=True, broke_y=False)))
+    (b / 'biaxial_strips.csv').write_text('e,nu_x,R_x,R_y,R_mean,error,ok\n0.01,1,9,9,9,0.01,1\n' + ''.join('%s,1,%s,%s,%s,%s,%d\n' % (e, x, x + 0.1, x + 0.05, er, ok) for (e, x, er), ok in zip(((0.02, 0.5, ''), (0.03, -0.2, 0.02), (0.04, -0.1, 0.04)), oks)))
+judged(b, (0, 1, 1)); B = view()
+check('side ratios: medians, smallest and largest over the usable extensions from 0.02 on; blank error -> null', B['passed'] and (B['usable'], B['extensions']) == (2, 3) and abs(B['R_x']['median'] + 0.15) < 1e-9 and (B['R_x']['low'], B['R_x']['high']) == (-0.2, -0.1) and abs(B['error'] - 0.03) < 1e-9
+      and [r['e'] for r in B['rows']] == [0.02, 0.03, 0.04] and B['rows'][0]['error'] is None and B['broke'], B)
+tr = lambda i='m1': ' '.join('%s: %s' % tuple(x) for x in c.get('/api/results/%s/state' % i).json()['trust']); check('trust line: usable share, error, not validated', 'check: Biaxial Test: 2 of 3 extensions can be used; the ratio is known to about +-0.03. No published' in tr(), tr())
+judged(b, (0, 0, 1)); B = view(); check('fewer than half usable: not passed, and the trust line says do not use', not B['passed'] and 'bad: Biaxial Test: do not use its ratios: only 1 of 3' in tr(), B)
+judged(b, (0, 0, 0)); B = view(); check('nothing usable: still shown, without medians', B['usable'] == 0 and 'R_x' not in B and B['error'] is None, B)
 r = c.post('/api/results/m1/stretch', json=dict(directions='biaxial'))
-check('a finished earlier biaxial run moved to history/, not deleted', r.status_code == 200 and not b.exists() and any((h / 'strain' / 'biaxial' / 'biaxial_summary.json').exists() for h in (d / 'history').iterdir()))
-# sim_suite: the production biaxial arguments, 'done' from biaxial_summary.json, no stretch_report, no two-phase cache
+check('a finished earlier biaxial run moved to history/, not deleted', r.status_code == 200 and not b.exists() and any((h / 'strain' / 'biaxial' / 'biaxial_strips.json').exists() for h in (d / 'history').iterdir()))
+(b / 'x-h').mkdir(parents=True); (b / 'x-h' / 'stretch_state.pkl').write_text('x'); c.post('/api/results/m1/stretch', json=dict(directions='biaxial')); check('a half-done test stays in place and is continued', (b / 'x-h' / 'stretch_state.pkl').exists())
+for n in ('t-kn-12-m4', 'bx-kn-12-m5-strip300-x-h', 'bx-kn-12-m3-strip300-x-h'): (tmp / n).mkdir(); (tmp / n / 'meta.json').write_text(json.dumps(dict(name=n, R=0.1, structure=dict(units='mm'))))
+(tmp / 't-kn-12-m4' / 'relaxed_axis.csv').write_text('course,x,y,z\n0,0,0,0\n'); judged(tmp / 'bx-kn-12-m5-strip300-x-h', (0, 1, 1)); judged(tmp / 'bx-kn-12-m3-strip300-x-h', (0, 0, 1))
+main.LEDGER = tmp / 'v.csv'; main.LEDGER.write_text('pattern,use,note\nt-kn-12-m4,KEEP,x\nbx-kn-12-*,KEEP,x\n'); main._LEDGER.clear(); check('a project fabric shows its judged run, not one of an older relaxation', (view('t-kn-12-m4') or {}).get('usable') == 2, view('t-kn-12-m4'))
+# sim_suite: four strip pulls, then the judgement; no stretch_report
 d3 = tmp / 'm3'; d3.mkdir(); (d3 / 'relaxed_axis.csv').write_text('x'); (d3 / 'meta.json').write_text(json.dumps(dict(matrix=[[1, 1], [1, 1]], ne=10, cpi=9, wpi=11)))
-(d3 / 'strain' / 'biaxial').mkdir(parents=True); (d3 / 'strain' / 'biaxial' / 'biaxial_summary.json').write_text(json.dumps(dict(finished=None)))
-bsj = d3 / 'strain' / 'biaxial' / 'biaxial_summary.json'; new_ = sim_suite.pull_state(str(bsj.parent)); bsj.write_text(json.dumps(dict(finished='x')))
-check('sim_suite.pull_state: biaxial_summary.json without "finished" = new; with it = done', new_ == 'new' and sim_suite.pull_state(str(bsj.parent)) == 'done')
-bsj.unlink()
+one = d3 / 'strain' / 'biaxial' / 'x-h'; one.mkdir(parents=True); (one / 'biaxial_summary.json').write_text(json.dumps(dict(finished=None)))
+new_ = sim_suite.pull_state(str(one)); (one / 'biaxial_summary.json').write_text(json.dumps(dict(finished='x'))); check('sim_suite.pull_state: biaxial_summary.json without "finished" = new; with it = done', new_ == 'new' and sim_suite.pull_state(str(one)) == 'done')
+(d3 / 'strain' / 'biaxial' / 'y-h').mkdir(); (d3 / 'strain' / 'biaxial' / 'y-h' / 'stretch_state.pkl').write_text('x')
 ran = []; sim_suite.run = lambda cmd, log: ran.append(cmd) or 0
 def suite(folder, dirs):
     ran.clear(); sys.argv = ['sim_suite.py', '--folder', str(folder), '--only', 'strain', '--resume', '--directions', dirs, '--pull-where', 'local', '--grip', '2']
     try: sim_suite.main()
     except SystemExit: pass
-suite(d3, 'biaxial'); st_ = [x for x in ran if any('stretch_test.py' in y for y in x)]; sa = st_[0] if st_ else []; val = lambda f: sa[sa.index(f) + 1] if f in sa else None
-check('biaxial pull: --direction biaxial, production args (sim_suite.BIAX), not the uniaxial --max-strain 40, no --grip / --clamp-flat', bool(sa) and val('--direction') == 'biaxial' and '--align' in sa and val('--max-strain') == '0.6' and val('--biax-control') == 'displacement' and val('--clip-corner') == '2'
-      and '--biax-probe-reset' in sa and val('--biax-start') == 'built' and val('--biax-probe') == '0.005' and val('--step') == '0.01' and val('--fine-step') == '0.005' and '--stop-at-break' in sa and not {'--grip', '--clamp-flat'} & set(sa), sa)
-check('biaxial pull: no stretch_report, no two_phase.py (also for a plain jersey)', not any('stretch_report.py' in ' '.join(x) for x in ran) and not any('two_phase.py' in ' '.join(x) for x in ran), ran)
+suite(d3, 'biaxial'); st_ = [x for x in ran if any('stretch_test.py' in y for y in x)]; val = lambda sa, f: sa[sa.index(f) + 1] if f in sa else None
+check('the finished pull is skipped, the half-done one continued, the others started', [os.path.basename(val(x, '--out')) for x in st_] == ['y-h', 'x', 'y'] and ['--resume' in x for x in st_] == [True, False, False], [x[4:8] for x in st_])
+check('strip pulls: axis and steps, 300 rounds, no probes, flat start, to the first break; not the uniaxial arguments', [(val(x, '--biax-axis'), val(x, '--step'), val(x, '--fine-step')) for x in st_] == [('y', '0.005', '0.0025'), ('x', '0.01', '0.005'), ('y', '0.01', '0.005')]
+      and all(val(x, '--direction') == 'biaxial' and val(x, '--rounds') == '300' and val(x, '--biax-probe') == '0' and val(x, '--biax-start') == 'built' and val(x, '--max-strain') == '0.6' and '--stop-at-break' in x and not {'--grip', '--clamp-flat'} & set(x) for x in st_), st_[0])
+last = [os.path.basename(str(y)) for y in ran[-1]]; check('then the four pulls are judged, the half steps as the result; no stretch_report', 'biaxial_strips.py' in last and last[last.index('biaxial_strips.py') + 1:] == ['x-h', 'y-h', '--half', 'x', 'y', '--out', 'biaxial'] and not any('stretch_report.py' in ' '.join(x) for x in ran), last)
 shutil.rmtree(d3 / 'strain'); suite(d3, 'wale'); sa = [x for x in ran if any('stretch_test.py' in y for y in x)][0]
 check('wale pull unchanged: --step 0.02, --grip, --max-strain 40, stretch_report', any('--step' in x and '--grip' in x for x in ran) and sa[sa.index('--max-strain') + 1] == '40' and any('stretch_report.py' in ' '.join(x) for x in ran))
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)

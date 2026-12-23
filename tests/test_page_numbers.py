@@ -11,7 +11,7 @@ def table(n):
     T = [[x.strip() for x in l.strip().strip('|').split('|')] for l in md.split('\n## %d. ' % n)[1].split('\n## ')[0].splitlines() if l.startswith('|')]; return [dict(zip(T[0], r)) for r in T[2:]]
 key = lambda n: {(r['Pattern'], r['Pull']): r for r in table(n)}
 nu, phase, force, relaxed = key(5), key(7), key(9), {r['Run'].strip('`'): r for r in table(2)}
-NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed'); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
+biax, used10 = {r['Pattern']: r for r in table(10)}, set(); NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed'); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
 def eq(what, page, want):
     global count
     count += 1
@@ -19,7 +19,7 @@ def eq(what, page, want):
 rows = [r for r in c.get('/api/results').json() if r['final']]
 for r in rows:
     i = r['id']; s = c.get('/api/results/%s/state' % i).json(); U, fold, st = s['tests']['uniaxial'], J(R / i / 'fold_summary.json')['settings'], J(R / i / 'meta.json')['structure']; graphs = {v['sub'][7:]: v for v in s['stretch_sub']}
-    eq(i + ' pulls in the list, the results and the graphs', (sorted(r['tests']), sorted(graphs)), (sorted(U), sorted(U))); eq(i + ' yarn', ([x for x in r['info'] if x.startswith('Ne ')][0].split(), s['physics']['E'], s['physics']['mu']), (['Ne', '%g' % st['ne'], 'CPI', '%g' % st['cpi'], 'WPI', '%g' % st['wpi']], fold['E'], fold['mu']))
+    eq(i + ' pulls in the list, the results and the graphs', (sorted(x for x in r['tests'] if x != 'biaxial'), sorted(graphs)), (sorted(U), sorted(U))); eq(i + ' yarn', ([x for x in r['info'] if x.startswith('Ne ')][0].split(), s['physics']['E'], s['physics']['mu']), (['Ne', '%g' % st['ne'], 'CPI', '%g' % st['cpi'], 'WPI', '%g' % st['wpi']], fold['E'], fold['mu']))
     eq(i + ' every pull has a result or a reason', all(dr in U or s['missing'][dr] for dr in ('wale', 'course')), True)
     for dr, u in U.items():
         w, k = '%s %s ' % (i, dr), (NAME.get(i.split('-')[1]), dr); said = ' '.join(t for _, t in s['trust'] if t.lower().startswith(dr)); num = lambda p: (re.search(p, said) or [None, '0'])[1]
@@ -34,7 +34,10 @@ for r in rows:
         eq(w + 'section 7', (f(t['nu_phase1_work'], 3), f(t['force_at_boundary_N'], 1), bool(t['phase2_ill_conditioned'])), (p['Phase 1 ν, model'], p['Knee, N'], 'ill-conditioned' in p['Phase 2 ν (status)']))
         eq(w + 'section 5', (f(u['nu_singal_pre'], 3), "ratio %s; measured on another cotton fabric with a yarn 6.7 times as heavy %s " % (b['ν model (preconditioned)'], b['ν Singal et al.']) in said, 'does not agree' in said), (b['ν model (preconditioned)'], True, b['Verdict (±0.15)'] == 'OUT'))
         eq(w + 'trust lines', (num(r'(\d+) of \d+ steps stopped'), 'not settled in the clamps' in said, f(float(num(r'\+-([\d.]+) N')), 1)), (cap, a['Step 0 settled'] == 'NO', a['± half the grip difference, N']))
+    B, b = s['tests']['biaxial'], biax.get(NAME.get(i.split('-')[1]), {}) if i in relaxed else {}          # section 10: side ratios of the strip pulls
+    if (b.get('Status') or '').startswith('done'): used10.add(b['Pattern']); q = lambda k: '%s (%s to %s)' % tuple(f(B[k][x], 2) for x in ('median', 'low', 'high')); eq(i + ' section 10', B and ('%d of %d' % (B['usable'], B['extensions']), q('R_x'), q('R_y'), q('R_mean'), f(B['error'], 2)), tuple(b[k] for k in ('Usable extensions', 'R_x', 'R_y', 'R_mean', 'Error of R, median')))
     v = relaxed.get(i, {}); verdict = v.get('Verdict against cotton (±0.10)')
     if verdict in ('IN', 'OUT'): said = [t for _, t in s['trust'] if t.startswith('Relaxed area')]; eq(i + ' section 2', (len(said), '%s of plain jersey; measured on cotton %s ' % (v['A/L² over jersey'], v['Singal et al., cotton']) in said[0], 'does not agree' in said[0]), (1, True, verdict == 'OUT'))
+eq('every biaxial result of section 10 is on the page', sorted(used10), sorted(k for k, r in biax.items() if r['Status'].startswith('done')))
 eq('every pull of section 9 is on the page', sorted(used), sorted(force))
 print('%d fabrics, %d pulls, %d comparisons' % (len(rows), sum(len([t for t in r['tests'] if t != 'biaxial']) for r in rows), count)); print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)
