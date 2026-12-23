@@ -382,3 +382,10 @@ bx-rib-12-m5-strip300-*,RUNNING,BIAXIAL side ratios with 300 rounds; rule 08:20 
 bx-jersey-12-m5-strip300-*,KEEP,BIAXIAL side ratios (300 rounds): failed the rule of 08:20 (held sides unequal); by the rule of 11:03 47 of 50 extensions usable: R_x 0.58; R_y 0.26; R_mean 0.39; all positive
 bx-rib-12-m5-strip300-*,KEEP,BIAXIAL side ratios (300 rounds): failed the rule of 08:20 (held sides unequal); by the rule of 11:03 44 of 70 extensions usable: R_x 0.31; R_y 0.21; R_mean 0.25; all positive
 t-*-24-sf,RUNNING,PACK 10 24: SINGAL'S OWN FABRIC, the folds of the verdict; rule REPORT_NOTES 23 Dec 07:15 (pushed S11 23 Dec 11:00 auxetic-pack-1223110017-k)
+pb-surprise1-course-m5,KEEP,SURPRISE TEST: course pull: rules 3 and 4 passed (100 % looped; 63 of 63 steps balanced and settled); nu 0.753; first break 13.0 N in the gauge; peak 15.7 N
+pb-surprise2-course-m5,KEEP,SURPRISE TEST: course pull: rules 3 and 4 passed (100 % looped; 101 of 101 steps balanced; 1 at the round cap); nu 0.516; first break 26.2 N in the gauge; peak 32.2 N; stopped by the time limit after the peak
+pb-surprise4-course-m5,KEEP,SURPRISE TEST: course pull: rules 3 and 4 passed (100 % looped; 83 of 83 steps balanced and settled); nu 0.526; first break 23.5 N in the gauge; peak 31.9 N; stopped by the time limit after the peak
+pb-surprise3-course-m5,DEAD,REFUSED at step 0: jaws overlap by 0.35 mm; needs a flat-end fold t-surprise3-bc-m5
+t-surprise3-bc-m5,READY,SURPRISE TEST: flat-end fold for the course pull after a refusal
+bx-seed-12-m5-strip300-*,RUNNING,BIAXIAL: THE TEST of the rule of 23 Dec 11:03; prediction R_mean 0.268 +-0.10 (pushed S11 23 Dec 11:24 auxetic-pack-1223112404-k)
+bx-garter-12-m5-strip300-*,RUNNING,BIAXIAL: repeat of the pilot with 300 rounds (pushed S11 23 Dec 11:24 auxetic-pack-1223112404-k)

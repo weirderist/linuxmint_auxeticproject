@@ -252,9 +252,9 @@ Every value in the following tables is a result of the model unless the column n
 | 1 x 1 rib | done | done | done | not run |
 | seed | done | done | done | judged, not usable yet |
 | random | done | not run | not run | not run |
-| Liu zigzag | done | not run | not run | not run |
-| Anas zigzag, original | done | not run | not run | not run |
-| Anas zigzag, transposed | done | not run | not run | not run |
+| Liu zigzag | done | not run | running | not run |
+| Anas zigzag, original | done | running | not run | not run |
+| Anas zigzag, transposed | done | running | running | not run |
 <!-- END table coverage -->
 
 [TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]

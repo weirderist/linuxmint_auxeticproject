@@ -63,7 +63,7 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls have not been made. An auxetic
   result is therefore not shown yet.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
-  them is too dense for its yarn and has therefore failed the test. Their pulls are running.
+  them is too dense for its yarn and has therefore failed the test. One fabric has passed all five rules so far; the pulls of the other six are running.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
 
 ## Known gaps
