@@ -444,3 +444,7 @@ pb-jersey-12-wale-bw-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; rule REPORT_NOTES
 pb-rib-12-wale-bw-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
 pb-rib-12-course-bc-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
 pb-seed-12-course-bc-m5,RUNNING,PACK 15c: FLAT-END CHECK pull; becomes REFERENCE (pushed S11 23 Dec 19:17 auxetic-pack-1223191713-k)
+x-why-garter-course-flat,REFERENCE,DIAGNOSTIC flat start: strain at the limit 1.23 (curled 1.10; paper 0.61): the curled start is not the cause; judged S12 23 Dec 19:55
+x-why-seed-wale-flat,REFERENCE,DIAGNOSTIC flat start: nu 0.308 (curled 0.356; paper 0.165); predicted 0.10-0.25 = wrong; the waist still jumps; judged S12 23 Dec 19:55
+x-why-garter-course-ipc,REFERENCE,DIAGNOSTIC friction law ipc: middle stitch 9.36 mm (sqrt law 9.70); nu 0.485; judged S12 23 Dec 19:55
+x-why-seed-wale-ipc,REFERENCE,DIAGNOSTIC friction law ipc: middle stitch 4.85 mm (sqrt law 5.43); nu 0.164 but with a waist jump and 7 of 33 steps not settled: not a match; judged S12 23 Dec 19:55
