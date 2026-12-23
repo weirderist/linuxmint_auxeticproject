@@ -373,3 +373,9 @@ bx-garter-12-m5-strip-*,REFERENCE,BIAXIAL PILOT (100 rounds): FAILED the rule of
 bx-*-12-m5-strip300-*,READY,BIAXIAL side ratios with 300 rounds: jersey + rib then seed + garter; rule REPORT_NOTES 23 Dec 08:20
 pb-anas-24-*-m4,RUNNING,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41 (pushed S11 23 Dec 08:15 auxetic-pack-1223081557-k)
 pb-liu-24-wale-m4,RUNNING,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41 (pushed S11 23 Dec 08:15 auxetic-pack-1223081557-k)
+t-*-12-sf,REFERENCE,SINGAL'S OWN FABRIC 12 x 12 feasibility: at rest and intact; relaxed area per stitch in mm2 against measured: rib -6 %; seed -4 %; garter +32 %; verdict from 24 x 24
+t-jersey-12-sf,DEAD,did not start: no room for the edge turn (fixed S11 23 Dec 08:52); replaced by t-jersey-24-sf
+t-*-24-sf,READY,PACK 10 24: SINGAL'S OWN FABRIC, the folds of the verdict; rule REPORT_NOTES 23 Dec 07:15
+pb-*-12-*-sf,READY,PACK 11: feasibility pulls of Singal's fabric 12 x 12; no verdict
+bx-jersey-12-m5-strip300-*,RUNNING,BIAXIAL side ratios with 300 rounds; rule 08:20 (pushed S11 23 Dec 08:49 auxetic-pack-1223084941-k)
+bx-rib-12-m5-strip300-*,RUNNING,BIAXIAL side ratios with 300 rounds; rule 08:20 (pushed S11 23 Dec 08:49 auxetic-pack-1223084941-k)

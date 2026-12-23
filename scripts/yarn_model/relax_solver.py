@@ -334,7 +334,7 @@ def knit_edges(sim, W):
         for u, v in zip(pts, pts[1:]): I.append(u); J.append(v); Ls.append(float(np.linalg.norm(X[u] - X[v])))
     return np.array(I), np.array(J), np.array(Ls)
 
-def selvedge_turns(sim):
+def selvedge_turns(sim, core=1.0):
     """S6 (2026-12-17): the selvedge as REAL YARN. A flat-knitted (selvedged) fabric has no yarn ends at its sides: 'a selvedged edge is formed as the yarn rises up to the next
     course at either edge of the fabric' (Spencer 2001, Knitting Technology, sec. 5.17, p. 45); yarn-level models therefore use one continuous yarn (Kaldor et al. 2008, p. 3-4:
     the yarn 'doubles back and forms the next row'; Ding et al. 2023, arXiv:2307.12360, p. 11: 'we connect all loose ends of yarns ... to form a complete fabric solely composed of one continuous
@@ -344,6 +344,7 @@ def selvedge_turns(sim):
     geometric assumption, unchanged), with contact, bending and axial stiffness like any yarn. Its two ends stop 2R (the free yarn diameter: contact onset) short of the course
     ends and are welded to them by knit_edges (tension-only links of rest 2R, shorter than the stiff contact core can pass: no yarn slips through). Turn yarns are appended
     after the courses with course id -(k+1) and are NOT written to relaxed_axis.csv (relaxed_turns.csv instead), so every course-based tool is unchanged.
+    core (S11 23 Dec 2026) = stiff contact core over R: in a dense fabric (course ends less than 4R apart) the yarn of a turn starts pressed, closer to the course ends than 2R but never inside the core.
     Call on the AS-BUILT courses (after relax_state.load, before anything moves). Returns the number of turns."""
     from relax_state import Yarn
     order = sorted((k for k in range(len(sim.yarns)) if sim.yarns[k].course >= 0), key=lambda k: sim.yarns[k].course); R = sim.R
@@ -353,8 +354,9 @@ def selvedge_turns(sim):
     for n, (a, b) in enumerate(zip(order, order[1:])):
         right = n % 2 == 0; A = sim.yarns[a].X[-1 if right else 0]; B = sim.yarns[b].X[-1 if right else 0]
         r = 0.5*np.linalg.norm(B - A); u = (B - A)/(2*r); o = np.array([1.0 if right else -1.0, 0.0, 0.0]); o = o - (o @ u)*u; o /= np.linalg.norm(o)
-        if R/r >= np.sin(np.pi/6): raise ValueError('selvedge_turns: courses %d / %d end only %.2f R apart: no room for a turn' % (sim.yarns[a].course, sim.yarns[b].course, 2*r/R))
-        th0 = 2*np.arcsin(R/r); m = max(2, int(round(r*(np.pi - 2*th0)/ds))); th = th0 + (np.pi - 2*th0)*np.arange(m + 1)/m          # chord A -> first point = 2R, last point -> B = 2R
+        q = min(R, 0.95*r*np.sin(np.pi/6)) if R/r >= np.sin(np.pi/6) else R          # half the gap to the course ends: R, less only where the turn has no room
+        if q < core*R: raise ValueError('selvedge_turns: courses %d / %d end only %.2f R apart: no room for a turn' % (sim.yarns[a].course, sim.yarns[b].course, 2*r/R))
+        th0 = 2*np.arcsin(q/r); m = max(2, int(round(r*(np.pi - 2*th0)/ds))); th = th0 + (np.pi - 2*th0)*np.arange(m + 1)/m          # chord A -> first point = 2R, last point -> B = 2R
         P = 0.5*(A + B) - r*np.cos(th)[:, None]*u + r*np.sin(th)[:, None]*o
         y0 = sim.yarns[a]; new.append(Yarn(-(n + 1), P, np.linalg.norm(np.diff(P, axis=0), axis=1)*ratio, np.zeros(m), np.full(m + 1, bool(y0.pinned.all())),
                                            None if y0.s is None else np.full(m + 1, float(y0.s[-1 if right else 0]))))

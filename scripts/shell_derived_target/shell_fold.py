@@ -440,7 +440,7 @@ def run_fold(g, out, sh, meta):
     p = rs.Params(mu=g.mu, EA=EA, EI=EI, GJ=0.0, k_contact=g.k_contact, outer_max=g.outer, rest_length_ratio=ratio, curl=g.curl, ref_smooth=g.ref_smooth, ref_scale=g.ref_scale, ref_inplane=g.ref_inplane, stall_tol=g.stall_tol, creep_tau=g.creep_tau, hours=g.hours, capstan_slip=g.capstan_slip)
     sv.set_limit(g.strain_limit); a_creep = 1.0 - math.exp(-(g.hours/max(1, g.outer - g.settle_rounds))/g.creep_tau) if g.creep_tau else 0.0          # the creep time is spread over the rounds after the settling
     sim = rs.load(folder, p, ds_over_R=g.ds_over_r)
-    if g.edges in ('turns', 'bound'): print('edges: %d selvedge turn yarns (relax_solver.selvedge_turns: the yarn rises to the next course at the sides as real yarn)' % sv.selvedge_turns(sim), flush=True)          # before any per-vertex array is built (also on resume: deterministic from the build)
+    if g.edges in ('turns', 'bound'): print('edges: %d selvedge turn yarns (relax_solver.selvedge_turns: the yarn rises to the next course at the sides as real yarn)' % sv.selvedge_turns(sim, YD.core_ratio(meta) or 1.0), flush=True)          # before any per-vertex array is built (also on resume: deterministic from the build)
     if g.edges == 'bound': sv.edge_yarns(sim, meta['W'], folder)
     bar_flat = None
     if g.bar_ends:          # rigid bars at the two ends (K 2026-12-14): mask built on the FLAT build (rs.load = as knit), before any perturbation or resume
@@ -480,7 +480,7 @@ def run_fold(g, out, sh, meta):
         if comp: mu0, k_out = comp
         sv.set_outer(r_out, k_out, mu0); g.outer_stiff_used = k_out/ea_r3; g.outer_mu0 = mu0
         print('contact law: %s' % ('MEASURED compression curve, p %.2f, core %.4f mm' % mu0[1:] if comp else 'Neckar compression, free packing density %.3f at %.3f R (stiffens toward 0.8)' % (mu0, r_out/Rm) if mu0 else 'linear soft layer'), flush=True)
-        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff core starts at 2 x %.2f R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else (' (measured compression modulus %.2f N/mm^2, El Messiry & Eltahan 2023)' % YD.YARN_EC if g.outer_k == 'modulus' else ' (a fully pressed crossing pushes with the knitting tension)'), sv.CORE), flush=True)
+        print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff core starts at 2 x %.2f R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else (' (measured compression curve of this yarn)' if comp else ' (measured compression modulus %.2f N/mm^2, El Messiry & Eltahan 2023)' % YD.YARN_EC if g.outer_k == 'modulus' else ' (a fully pressed crossing pushes with the knitting tension)'), sv.CORE), flush=True)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None
     sim.crossings = 0          # counted from the very first move, pre-clear included

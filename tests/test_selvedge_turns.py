@@ -39,3 +39,10 @@ with tempfile.TemporaryDirectory() as d:
     try: sv.use_edges(make(), d, W, 'turns'); raise SystemExit('use_edges turns without turn yarns must refuse')
     except ValueError: pass
 print('ALL OK')
+
+def dense(): return rs.Sim('.', R, [rs.Yarn(k, course(k)*[1, 0.35, 1], np.full(n - 1, 0.1), np.zeros(n - 1), np.zeros(n, bool), np.ones(n)) for k in range(3)], rs.Params(ref_scale=0.0, curl=0.0))          # S11 23 Dec: courses 3.5 R apart (Singal's jersey)
+try: sv.selvedge_turns(dense()); raise SystemExit('a hard yarn has no room for this turn: it must be refused')
+except ValueError: pass
+s = dense(); assert sv.selvedge_turns(s, 0.5) == 2; t = s.yarns[3].X; g = np.linalg.norm(t[0] - s.yarns[0].X[-1])
+assert 2 * 0.5 * R < g < 2 * R and abs(np.linalg.norm(t[-1] - s.yarns[1].X[-1]) - g) < 1e-9, g          # pressed, but outside the stiff core
+print('dense edge ok')
