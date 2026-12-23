@@ -353,3 +353,4 @@ pb-surprise8-course-bc-m5,RUNNING,PACK 7b: SURPRISE TEST course pull from the fl
 t-surprise5-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
 t-surprise7-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
 t-surprise8-bw-m5,RUNNING,PACK 7b: SURPRISE TEST flat-end fold for the wale pull; used only after a refusal (pushed S11 23 Dec 03:51 auxetic-pack-1223035121-k)
+bx-garter-12-m5-strip-*,READY,PACK 9: BIAXIAL STRIP PULLS (pilot): x and y; steps 0.01 and 0.005 (-h); rule REPORT_NOTES 23 Dec 06:40
