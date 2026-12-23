@@ -404,3 +404,7 @@ t-surprise4-bw-m5,KEEP,SURPRISE TEST flat-end fold: at rest (285 rounds); unrave
 pb-surprise1-wale-bw-m5,RUNNING,PACK 13: SURPRISE TEST wale pull from the flat-end fold (pushed S11 23 Dec 12:47 auxetic-pack-1223124746-k)
 pb-surprise4-wale-bw-m5,RUNNING,PACK 13: SURPRISE TEST wale pull from the flat-end fold (pushed S11 23 Dec 12:47 auxetic-pack-1223124746-k)
 t-surprise3-bc-m5,RUNNING,PACK 13: SURPRISE TEST flat-end fold for the course pull (pushed S11 23 Dec 12:47 auxetic-pack-1223124746-k)
+pb-*-12-*-sf,REFERENCE,SINGAL'S OWN FABRIC 12 x 12 feasibility pulls: all six reached his force limit; balanced; no break; 5 of 6 ratios within 0.15 (RMS 0.094; constant 0.146); NO VERDICT (that is 24 x 24)
+t-liu-24-bc-m4,RUNNING,PACK 14: flat-end fold for the Liu course pull = the published curve (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
+t-anas-24-o-bw-m4,RUNNING,PACK 14: flat-end fold for the Anas original wale pull (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
+pb-random-12-*-m4,RUNNING,PACK 14: pulls of the random piece on idle cores (pushed S11 23 Dec 13:52 auxetic-pack-1223135248-k)
