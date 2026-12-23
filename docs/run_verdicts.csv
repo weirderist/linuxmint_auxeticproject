@@ -367,3 +367,5 @@ pb-surprise3-wale-bw-m5,KEEP,SURPRISE TEST: wale pull of fabric 3 from the flat-
 t-anas-24-w-m4,KEEP,Anas transposed 24 x 24 closed edges: SETTLED (1068 rounds); unravel 0.18; no pass-through; Munden only (wale spacing 13.8 %); A/L2 0.0455; guide complete: ready to pull
 t-anas-24-o-m4,KEEP,Anas original 24 x 24 closed edges: SETTLED (1719 rounds); unravel 0.13; no pass-through; Munden only (wale spacing 14.7 %); A/L2 0.0457; guide complete
 t-liu-24-m4,KEEP,Liu 24 x 24 closed edges: SETTLED (921 rounds); all checks passed; unravel 0.11; A/L2 0.0502; guide stopped at 0.80 (yarn strain guard)
+pb-anas-24-*-m4,READY,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41
+pb-liu-24-wale-m4,READY,PACK 12: auxetic pull; rule REPORT_NOTES 23 Dec 07:41
