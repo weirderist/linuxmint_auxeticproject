@@ -469,7 +469,7 @@ def set_outer(r_out, k_out, mu0=None):
     """Soft outer contact phase (None or r_out <= R = off). mu0 = packing density of the free yarn at radius r_out: Neckar's nonlinear compression law (outer_law); None = the linear
     spring used before 2026-12-08. Rebuilds the compiled energy."""
     global OUTER
-    OUTER = (float(r_out), float(k_out), float(mu0) if mu0 else None) if r_out and k_out and r_out > 0 else None; set_law(LAW)
+    OUTER = (float(r_out), float(k_out), (mu0 if isinstance(mu0, tuple) else float(mu0)) if mu0 else None) if r_out and k_out and r_out > 0 else None; set_law(LAW)
 
 _GL = np.polynomial.legendre.leggauss(8)
 def outer_law(d, xp=np, outer=None):
@@ -480,6 +480,9 @@ def outer_law(d, xp=np, outer=None):
     h = 2 r_out - d to first order (light touch exactly as the linear law; it stiffens toward mu_m = 0.8, at which g diverges). Phi = integral of h from d to 2 r_out
     (8-point Gauss-Legendre); below mu = 0.97 mu_m the force is held constant (numerical guard: the stiff core stops the yarns first in practice)."""
     r, k, mu0 = outer or OUTER; c = 2.0*r
+    if isinstance(mu0, tuple):          # S11 23 Dec: measured yarn, ('power', p, core radius): h = (b / p) (x^-p - 1), x = (d - 2 rc) / b, b = 2 r_out - 2 rc (yarn_defaults.measured_compression);
+        p, b = mu0[1], c - 2.0*mu0[2]; x = (d - 2.0*mu0[2])/b; xc = xp.clip(x, 0.05, 1.0)          # below x = 0.05 the force is held constant (numerical guard; the stiff core starts at x = 0)
+        h = b/p*(xc**-p - 1.0); return b*b/p*((xc**(1.0 - p) - 1.0)/(p - 1.0) - (1.0 - xc)) + h*b*(xc - xp.minimum(x, xc)), h
     if not mu0:
         h = xp.maximum(0.0, c - d); return 0.5*h*h, h
     mm = 0.8

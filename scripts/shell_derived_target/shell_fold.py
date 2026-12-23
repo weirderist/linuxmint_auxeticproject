@@ -476,8 +476,10 @@ def run_fold(g, out, sh, meta):
         mm = meta.get('structure', {}).get('units') == 'mm'
         if g.outer_k == 'modulus' and not mm: print('two-phase contact: --outer-k modulus needs a mm build: the tension rule is used', flush=True); g.outer_k = 'tension'
         k_out = g.outer_stiff*ea_r3 if g.outer_stiff else (sv.outer_stiffness_modulus(YD.YARN_EC, r_out) if g.outer_k == 'modulus' else sv.outer_stiffness(ten_strain*EA, Rm, r_out, mu0))          # modulus: El Messiry & Eltahan 2023 (2026-12-09); tension: a fully pressed crossing pushes with the knitting tension (UNSOURCED, before)
+        comp = YD.measured_compression(meta, r_out)
+        if comp: mu0, k_out = comp
         sv.set_outer(r_out, k_out, mu0); g.outer_stiff_used = k_out/ea_r3; g.outer_mu0 = mu0
-        print('contact law: %s' % ('Neckar compression, free packing density %.3f at %.3f R (stiffens toward 0.8)' % (mu0, r_out/Rm) if mu0 else 'linear soft layer'), flush=True)
+        print('contact law: %s' % ('MEASURED compression curve, p %.2f, core %.4f mm' % mu0[1:] if comp else 'Neckar compression, free packing density %.3f at %.3f R (stiffens toward 0.8)' % (mu0, r_out/Rm) if mu0 else 'linear soft layer'), flush=True)
         print('two-phase contact: soft phase out to 2 x %.3f R (%.4f mm), stiffness %.3g x EA/R^3%s; the stiff core starts at 2 x %.2f R; tubes drawn at the yarn radius R' % (r_out/Rm, r_out, k_out/ea_r3, '' if g.outer_stiff else (' (measured compression modulus %.2f N/mm^2, El Messiry & Eltahan 2023)' % YD.YARN_EC if g.outer_k == 'modulus' else ' (a fully pressed crossing pushes with the knitting tension)'), sv.CORE), flush=True)
     rs.release(sim); e0 = sv.energy_parts(sim, g.k_contact, g.E)                                   # also fixes kb0 of the flat state (relax_solver.baseline_curvature)
     preclear = None

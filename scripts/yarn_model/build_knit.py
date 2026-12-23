@@ -414,6 +414,8 @@ def main():
     a.add_argument('--diameter', choices=('neckar', 'peirce'), default='neckar', help="yarn radius of a --ne build: 'neckar' = free radius at Neckar's packing density for the twist "
                    "(yarn_defaults; K 2026-12-08), 'peirce' = d = 1/(28 sqrt Ne) inch (the rule used before 2026-12-08)")
     a.add_argument('--tpi', type=float, default=0.0, help='yarn twist, turns per inch, for --diameter neckar; 0 = yarn_defaults.TWIST_MULT x sqrt(Ne) (placeholder)')
+    a.add_argument('--yarn-diameter', type=float, default=0.0, help='MEASURED diameter of the free yarn, mm (S11 23 Dec 2026): replaces Neckar\'s radius for a yarn that was measured; the packing density then follows from the count. 0 = off')
+    a.add_argument('--yarn-compression', default='', help='MEASURED compression curve "k,p" of the yarn, k in N/mm^2 (Singal et al. 2024, Supp. Eq. 5; yarn_defaults.measured_compression): stored in meta.json, used by the fold and the pull instead of Neckar\'s law')
     a.add_argument('--tiles', type=int, default=25, help='repeats of the matrix in x and y')
     a.add_argument('--out', default='run_knit'); a.add_argument('--cache', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cell_cache'))
     a.add_argument('--labels', choices=('swapped', 'printed'), default='swapped'); a.add_argument('--swap-types', action='store_true')
@@ -437,8 +439,11 @@ def main():
         if g.diameter == 'neckar':          # Wadekar's builder takes R as given: build at the yarn's free radius (Neckar); stiffness stays on Peirce's R (yarn_defaults.section_radius)
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import yarn_defaults as YD
             tpi = g.tpi or YD.default_tpi(g.ne); R, mu = YD.neckar_radius(g.ne, tpi)
+            if g.yarn_diameter: R = g.yarn_diameter/2; mu = YD.packing_at(YD.tex_of(g.ne), R)
             neckar = dict(diameter_model='neckar', tpi=fnum(tpi, 4), twist_given=bool(g.tpi), packing=fnum(mu, 4), R_section=fnum(R_section, 6), R_peirce=fnum(R_section, 6), core_over_R=fnum(math.sqrt(mu/YD.MU_MAX), 4))
-            print('yarn radius: Neckar free radius %.4f mm (packing %.3f at %.2f TPI%s) = %.3f x Peirce %.4f mm' % (R, mu, tpi, '' if g.tpi else ', placeholder twist multiplier %.2f' % YD.TWIST_MULT, R/R_section, R_section))
+            if g.yarn_diameter: neckar['yarn_diameter_measured'] = g.yarn_diameter
+            if g.yarn_compression: neckar['compression_measured'] = [float(v) for v in g.yarn_compression.split(',')]
+            print('yarn radius: %s %.4f mm (packing %.3f at %.2f TPI%s) = %.3f x Peirce %.4f mm' % ('MEASURED free radius' if g.yarn_diameter else 'Neckar free radius', R, mu, tpi, '' if g.tpi else ', placeholder twist multiplier %.2f' % YD.TWIST_MULT, R/R_section, R_section))
         else: neckar = dict(diameter_model='peirce')
     print('W = %.4f  C = %.4f  R = %.4f   (W/R = %.2f, C/R = %.2f)' % (W, C, R, W/R, C/R))
     if physical and neckar.get('core_over_R'):          # S10b 22 Dec: geometry alone, on the first 12 x 12 stitches (seconds); 0.05 below the stiff core is an UNSOURCED margin

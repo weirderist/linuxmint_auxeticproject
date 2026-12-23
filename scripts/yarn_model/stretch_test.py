@@ -222,6 +222,7 @@ def main():
     A.add_argument('--stall-move', type=float, default=YD.STANDARD['stall_move'], help='largest vertex move per round for the stall rule, x R (yarn_defaults; UNSOURCED numerical)')
     A.add_argument('--resume', action='store_true', help='continue from <out>/stretch_state.pkl (saved after every settle try and every strain step; 2026-12-10, Kaggle sessions end at 12 h)')
     A.add_argument('--stop-at-break', action='store_true', help='stop after the step with the FIRST yarn break is recorded (with its pre-cut state): the graphs run from zero force to the break (K, task 77), so a Simulate does not run on to the tear (2026-12-12)')
+    A.add_argument('--max-force', type=float, default=0.0, help='uniaxial: stop after the first step whose force, above the force of step 0, passes this many N (a test that ends at a set force: Singal et al. 2024, 30 N on 31 stitches); 0 = off')
     A.add_argument('--probe', action='store_true', help='with --resume: TANGENT probe at the saved equilibrium (no step, state unchanged): the far jaw moved by du, the interior follows by the linear response H_ff dx = -H_fb e (MINRES on Hessian-vector products), giving the incremental force dF/du and the incremental Poisson ratio nu_t = -d eps_trans / d eps_long of the tape rectangle, with friction (stick) and without (free). Writes stretch_probe.csv (docs/research/FORCE_METHOD.md). Use --max-strain 0 to settle a fold without pulling first')
     A.add_argument('--probe-every', type=int, default=0, help='during the pull: run the tangent probe (see --probe) at step 0 and after every N-th step, so the measured (secant) curve gets the incremental nu_t and dF/du beside it, with the stick / free friction bracket (0 = off)')
     A.add_argument('--probe-tol', type=float, default=1e-6, help='MINRES relative tolerance of the probe (UNSOURCED numerical)')
@@ -304,8 +305,10 @@ def main():
             law = co.get('law', 'linear') if co else 'neckar'
         mu0 = YD.free_packing(meta, r_out) if law == 'neckar' else None
         rule = (co.get('stiffness_rule') or 'tension') if g.contact_law == 'source' and co else ('modulus' if meta.get('structure', {}).get('units') == 'mm' else 'tension')          # as the fabric was relaxed
-        ten = rs.strain_at(0.01*g.tension/EA); sv.set_outer(r_out, sv.outer_stiffness_modulus(YD.YARN_EC, r_out) if rule == 'modulus' else sv.outer_stiffness(ten*EA, R, r_out, mu0), mu0)
-        print('contact law: %s' % ('Neckar, free packing %.3f at %.3f R' % (mu0, r_out/R) if mu0 else 'linear soft layer'), flush=True)
+        ten = rs.strain_at(0.01*g.tension/EA); comp = YD.measured_compression(meta, r_out); k_out = sv.outer_stiffness_modulus(YD.YARN_EC, r_out) if rule == 'modulus' else sv.outer_stiffness(ten*EA, R, r_out, mu0)
+        if comp: mu0, k_out = comp
+        sv.set_outer(r_out, k_out, mu0)
+        print('contact law: %s' % ('MEASURED compression curve, p %.2f, core %.4f mm' % mu0[1:] if comp else 'Neckar, free packing %.3f at %.3f R' % (mu0, r_out/R) if mu0 else 'linear soft layer'), flush=True)
     sim.crossings = 0
     st = meta.get('structure', {}); ax, tr = (1, 0) if g.direction == 'wale' else (0, 1)
     pitch = st.get('C' if ax == 1 else 'W') or meta.get('C' if ax == 1 else 'W')
@@ -712,6 +715,7 @@ def main():
         if g.probe_every and (len(rows) - 1) % g.probe_every == 0: run_probe(eg, m0, Lg)          # after the checkpoint: a probe never changes the state
         i1 = next((i for i, r in enumerate(rows) if r.get('breaks')), len(rows)); Fpost = max([float(r['force_N']) for r in rows[max(i1 - 1, 0):]] or [0.0])          # S6 18 Dec (K): the tear rule counts the peak from the last step before the first yarn break on, so a jaw-jam spike earlier cannot end the pull early
         if nb and F < g.tear_frac*Fpost: rec['torn_at_grip_strain'] = eg; checkpoint('steps', rows=rows, rec=rec, lo0=lo0, Lg=Lg, m0=m0, hi=hi, eg=eg, nb=nb, Fmax=Fmax); print('TORN at grip strain %.3f: force %.4g N < %.0f %% of the peak %.4g N, %d yarn breaks' % (eg, F, 100*g.tear_frac, Fpost, nb), flush=True); break
+        if g.max_force and F - float(rows[0]['force_N']) > g.max_force: rec['stopped_at_force_N'] = F; print('STOPPED at grip strain %.3f: force %.4g N above step 0 passes --max-force %g' % (eg, F - float(rows[0]['force_N']), g.max_force), flush=True); break
         if g.stop_at_break and nb and rec.get('torn_at_grip_strain') is None: rec['stopped_at_first_break'] = eg; print('STOPPED after the first yarn break (grip strain %.3f, --stop-at-break)' % eg, flush=True); break
     rec['peak_force_N'] = Fmax; rec['finished'] = time.strftime('%Y-%m-%dT%H:%M:%S'); save()
 
