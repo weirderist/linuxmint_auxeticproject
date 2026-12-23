@@ -55,7 +55,7 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
   rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
 - **Pulls to the first yarn break**: all eight finished. Fitted Poisson's ratio within 0.15 of Singal in four of the eight (jersey both ways, garter along
   the courses, rib along the wales); too high for rib along the courses (0.47 against 0.21), garter along the wales (0.34 against 0.18) and both seed
-  pulls (courses 0.76 against 0.44, wales 0.40 against 0.17). The model is worse than one constant value for all fabrics (RMS difference 0.19 against 0.14). The whole curves agree less well
+  pulls (courses 0.76 against 0.44, wales 0.40 against 0.17). The model is worse than one constant value for all fabrics (RMS difference 0.19 against 0.14). The score also depends strongly on where the strain starts to count (write-up, section 5). The whole curves agree less well
   than the fitted slopes, worst for jersey.
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many

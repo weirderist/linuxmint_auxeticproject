@@ -344,6 +344,8 @@ Score over the 8 cells that have a published value: 4 inside the band; RMS diffe
 
 Four of the eight cells lie inside the band, and one constant value for all fabrics does better. Slope and curve disagree in both jersey pulls and in garter along the courses: the slopes are inside the band, but the curves lie far below the published ones (mean differences −0.962, −0.820 and −0.410), because the small curled piece first becomes wider.
 
+**The score depends on where the strain starts to count.** Here it starts at the first step above 1 % of the force limit, so that the uncurling of the piece is left out; this limit is UNSOURCED. Singal et al. count from the rest length at zero force (paper p. 17). Counted from the start of the pull, 6 of 8 cells lie inside the band with an RMS difference of 0.130; counted from 5 % of the limit, 1 of 8 with 0.619 (`docs/REPORT_NOTES.md`, 23 December, 18:38). This was found after the results. The score above is therefore not changed, but it is not robust.
+
 **Figure 4. Poisson's ratio against the grip force, model and Singal et al. (2024).** The strains are zero at the first loaded step.
 
 ![jersey](img/final_nu_force_jersey.png)
