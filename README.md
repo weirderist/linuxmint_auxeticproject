@@ -67,9 +67,13 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 
 ## Known gaps
 - A piece of 12 x 12 stitches is small: plain jersey rolls over its whole width, so its width under load cannot be compared with a real strip.
+  The agreement of jersey along the wales with Singal is therefore a coincidence, not evidence.
+- The fabric of the comparison is not the model's fabric: Singal's yarn is 6.7 times as heavy and thicker for its loops. His own fabric, built from
+  the yarn data he measured and with a rule fixed in advance, is being prepared as the fair test.
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
 - The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
-- No biaxial Poisson's ratio is reported: its force probes narrowly failed the check that was fixed in advance (three of four steps passed).
+- No biaxial Poisson's ratio is reported yet: the force probes narrowly failed the check that was fixed in advance (three of four steps passed). A new
+  method, which pulls one pair of sides and holds the other, is ready for its first test.
 - No unloading, permanent deformation or damage of the fabric during the pull.
 - Several numerical constants (contact penalty, stall rule, step sizes) are UNSOURCED; see the parameter table.
