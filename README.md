@@ -54,13 +54,14 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Relaxed pieces**: jersey, garter, rib and seed (12 x 12, Ne 10, 22 x 16 per inch) come to rest and keep their loops. Stitch area over jersey:
   rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
 - **Pulls to the first yarn break**: all eight finished. Fitted Poisson's ratio within 0.15 of Singal in four of the eight (jersey both ways, garter along
-  the courses, rib along the wales); too high for rib along the courses (0.47 against 0.21), garter along the wales (0.41 against 0.18) and both seed
-  pulls (courses 0.76 against 0.44, wales 0.56 against 0.17). The model is worse than one constant value for all fabrics (RMS difference 0.23 against 0.14). The whole curves agree less well
+  the courses, rib along the wales); too high for rib along the courses (0.47 against 0.21), garter along the wales (0.34 against 0.18) and both seed
+  pulls (courses 0.76 against 0.44, wales 0.40 against 0.17). The model is worse than one constant value for all fabrics (RMS difference 0.19 against 0.14). The whole curves agree less well
   than the fitted slopes, worst for jersey.
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
-  as along the courses; the model gives 1.34. The forces of garter, seed and rib along the wales are not settled numerically and are probably too high;
-  the three pulls are being repeated with three times as many solver rounds.
-- **Auxetic patterns** (Anas and Liu zigzags) relaxed; their pulls with the final model have not been made. An auxetic result is therefore not shown yet.
+  as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many
+  solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
+- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls have not been made. An auxetic
+  result is therefore not shown yet.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
   them is too dense for its yarn and has therefore failed the test. Their pulls are running.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).

@@ -252,9 +252,9 @@ Every value in the following tables is a result of the model unless the column n
 | 1 x 1 rib | done | done | done | not run |
 | seed | done | done | done | judged, not usable yet |
 | random | done | not run | not run | not run |
-| Liu zigzag | running | not run | not run | not run |
-| Anas zigzag, original | running | not run | not run | not run |
-| Anas zigzag, transposed | running | not run | not run | not run |
+| Liu zigzag | done | not run | not run | not run |
+| Anas zigzag, original | done | not run | not run | not run |
+| Anas zigzag, transposed | done | not run | not run | not run |
 <!-- END table coverage -->
 
 [TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]
@@ -273,6 +273,9 @@ The table shows whether each mesh reached balance, which checks it failed, and h
 | 1 x 1 rib | `t-rib-12-m5` | yes | 2277 | 0.00183 | median interior wale spacing (loops along a course) changed by 11.9 %, beyond the 10 %; median interior course spacing (between courses) changed by 11.4 %, beyond the 10 % | 0.14 / 1.68 | 1.0 | 19.8 / 27.9 | 0.0249 | 0.52 | 0.55 | 0.53 to 0.79 | IN |
 | seed | `t-seed-12-m5` | yes | 686 | 0.00865 | median interior wale spacing (loops along a course) changed by 23.1 %, beyond the 10 %; median interior course spacing (between courses) changed by 21.0 %, beyond the 10 % | 0.03 / 0.22 | 1.0 | 17.9 / 13.4 | 0.0492 | 1.03 | 0.79 | 0.72 to 1.06 | OUT |
 | random | `t-random-12-m4` | yes | 1511 | 0.00121 | median interior wale spacing (loops along a course) changed by 10.8 %, beyond the 10 %; median interior course spacing (between courses) changed by 17.8 %, beyond the 10 % | 0.10 / 0.88 | 1.0 | 26.0 / 18.5 | 0.0349 | 0.73 | n/a | n/a | n/a |
+| Liu zigzag | `t-liu-24-m4` | yes | 921 | 0.00494 | none | 0.11 / 2.35 | 0.8 | 22.1 / 15.2 | 0.0502 | 1.05 | n/a | n/a | n/a |
+| Anas zigzag, original | `t-anas-24-o-m4` | yes | 1719 | 0.00614 | median interior wale spacing (loops along a course) changed by 14.7 %, beyond the 10 % | 0.13 / 0.97 | 1.0 | 38.7 / 24.3 | 0.0457 | 0.95 | n/a | n/a | n/a |
+| Anas zigzag, transposed | `t-anas-24-w-m4` | yes | 1068 | 0.00482 | median interior wale spacing (loops along a course) changed by 13.8 %, beyond the 10 % | 0.18 / 1.90 | 1.0 | 37.7 / 25.0 | 0.0455 | 0.95 | n/a | n/a | n/a |
 <!-- END table relaxation -->
 
 The relaxed area of rib lies inside the band (0.52 against 0.55). Garter (0.80 against 0.55) and seed (1.03 against 0.79) lie outside: both are larger than the cotton fabrics. The model rib narrows by 43 % (from the 16 wales per inch of the input, `docs/PARAMETER_TABLE.md`, to 27.9), more than the 30 % of Spencer (2001, p. 68), and the model garter shortens by 29 % along the wales (from 22 to 31.0 courses per inch), the direction he describes (p. 78).
@@ -295,6 +298,9 @@ Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each lo
 | garter | 5.96 | 138 | 1.8 % | 11.0 % | -28.4 % (course 0, wale 6) | +32.0 % (course 11, wale 2) | 0.018 % |
 | 1 x 1 rib | 6.86 | 144 | 0.8 % | 5.2 % | -22.4 % (course 11, wale 2) | +45.8 % (course 11, wale 1) | 0.011 % |
 | seed | 7.39 | 144 | 0.3 % | 2.1 % | -11.3 % (course 11, wale 0) | +13.8 % (course 0, wale 6) | 0.013 % |
+| Liu zigzag | 6.19 | 572 | 3.6 % | 8.0 % | -22.0 % (course 22, wale 0) | +51.9 % (course 23, wale 11) | 0.022 % |
+| Anas zigzag, original | 3.88 | 568 | 2.4 % | 6.5 % | -30.1 % (course 22, wale 0) | +33.2 % (course 23, wale 4) | 0.017 % |
+| Anas zigzag, transposed | 3.88 | 564 | 3.0 % | 8.7 % | -27.8 % (course 23, wale 8) | +53.1 % (course 23, wale 17) | 0.016 % |
 <!-- END table fields -->
 
 Most of the yarn moves near the edges (values by position: `docs/REPORT_NOTES.md`, 22 December, 22:55). In the first and last course the median change is 14.5 % (jersey), 11.0 % (garter), 5.4 % (rib) and 2.7 % (seed). In the 100 inner stitches it is 3.1 %, 1.4 %, 0.5 % and 0.2 %, and the largest inner changes are 14.5 %, 15.9 %, 6.0 % and 1.9 %. The largest change of all, +68.7 %, belongs to a stitch in the last course of jersey. The yarn itself is hardly stretched: its largest axial strain is 0.018 %, against a breaking strain of 6.25 %. The loops therefore change their length because yarn slides from one loop to the next, not because it stretches.
@@ -329,20 +335,25 @@ The model value is the slope of the fitted line under the conditions of section 
 | jersey | course | 0.533 | 0.420 | IN | 1.002 | -0.962 | 27 | 0.07 to 0.59 | 1.00 / 0.59 | 9.45 |
 | jersey | wale | 0.395 | 0.412 | IN | 0.862 | -0.820 | 10 | 0.03 to 0.21 | 0.74 / 0.21 | 3.49 |
 | garter | course | 0.509 | 0.561 | IN | 0.418 | -0.410 | 28 | 0.07 to 0.61 | 1.16 / 0.61 | 9.50 |
-| garter | wale | 0.412 | 0.177 | OUT | 0.265 | 0.173 | 40 | 0.03 to 0.81 | 0.65 / 0.81 | 3.86 |
+| garter | wale | 0.335 | 0.177 | OUT | 0.197 | 0.163 | 40 | 0.03 to 0.81 | 0.74 / 0.81 | 3.86 |
 | 1 x 1 rib | course | 0.472 | 0.205 | OUT | 0.185 | 0.168 | 70 | 0.05 to 1.43 | 1.38 / 1.91 | 4.03 |
-| 1 x 1 rib | wale | 0.363 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
+| 1 x 1 rib | wale | 0.354 | 0.289 | IN | 0.172 | 0.117 | 26 | 0.03 to 0.53 | 0.97 / 0.53 | 3.83 |
 | seed | course | 0.758 | 0.435 | OUT | 0.175 | 0.142 | 29 | 0.05 to 0.61 | 1.11 / 0.61 | 11.66 |
-| seed | wale | 0.558 | 0.165 | OUT | 0.389 | 0.349 | 30 | 0.03 to 0.61 | 0.67 / 0.61 | 5.11 |
+| seed | wale | 0.400 | 0.165 | OUT | 0.303 | 0.236 | 30 | 0.03 to 0.61 | 0.69 / 0.61 | 5.11 |
 <!-- END table uniaxial -->
 
 <!-- BEGIN table score (generated) -->
-Score over the 8 cells that have a published value: 4 inside the band; RMS difference 0.226; mean difference (model minus paper) +0.167; correlation coefficient 0.29. For comparison, one constant equal to the mean of the published values (0.333), which uses no model at all, scores 5 inside the band and an RMS difference of 0.136.
+Score over the 8 cells that have a published value: 4 inside the band; RMS difference 0.186; mean difference (model minus paper) +0.136; correlation coefficient 0.54. For comparison, one constant equal to the mean of the published values (0.333), which uses no model at all, scores 5 inside the band and an RMS difference of 0.136.
 <!-- END table score -->
 
-[TO WRITE after the runs: number of cells inside the band; whether the model does better than one constant value for all fabrics; cells in which slope and curve disagree.]
+Four of the eight cells lie inside the band, and one constant value for all fabrics does better. Slope and curve disagree in both jersey pulls and in garter along the courses: the slopes are inside the band, but the curves lie far below the published ones (mean differences −0.962, −0.820 and −0.410), because the small curled piece first becomes wider.
 
-[TO WRITE after the runs: insert as Figure 4 the graphs final_nu_force_<pattern>.png of every judged pull, after checking that each file was made from the final runs.]
+**Figure 4. Poisson's ratio against the grip force, model and Singal et al. (2024).** The strains are zero at the first loaded step.
+
+![jersey](img/final_nu_force_jersey.png)
+![garter](img/final_nu_force_garter.png)
+![1 x 1 rib](img/final_nu_force_rib.png)
+![seed](img/final_nu_force_seed.png)
 
 The next table looks at the beginning of each pull, where the folds and the curl are opened.
 
@@ -352,14 +363,14 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | jersey | course | 0.11 at 0.03 | positive from the start | -0.79 at 0.05 | -0.73 to 0.10 | 18 of 20 |
 | jersey | wale | 0.67 at 0.03 | positive from the start | -0.62 at 0.03 | -0.67 to 0.27 | 10 of 29 |
 | garter | course | 0.14 at 0.03 | positive from the start | -0.06 at 0.05 | 0.03 to 0.30 | 0 of 24 |
-| garter | wale | -0.02 at 0.03 | positive from strain 0.07 | 0.07 at 0.02 | -0.99 to 0.34 | 21 of 36 |
+| garter | wale | -0.02 at 0.03 | positive from strain 0.07 | -0.02 at 0.02 | -2.45 to 0.28 | 17 of 38 |
 | 1 x 1 rib | course | -0.09 at 0.03 | positive from strain 0.41 | 0.03 at 0.03 | 0.03 to 0.15 | 0 of 55 |
-| 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.30 | 9 of 41 |
+| 1 x 1 rib | wale | -0.40 at 0.03 | positive from strain 0.21 | -0.07 at 0.02 | -0.28 to 0.29 | 9 of 40 |
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
-| seed | wale | 0.06 at 0.03 | positive from the start | 0.44 at 0.02 | -0.07 to 0.70 | 2 of 30 |
+| seed | wale | 0.06 at 0.03 | positive from the start | 1.05 at 0.02 | -0.07 to 0.61 | 2 of 31 |
 <!-- END table start -->
 
-[TO WRITE after the runs: for which patterns the model and the published curve have the same sign at small strain.]
+At the first loaded step the sign agrees with the published curve in three of the eight pulls: garter along the wales (both close to zero), rib along the wales (both negative) and seed along the wales (both positive). It is opposite in both jersey pulls and in garter, rib and seed along the courses.
 
 ### 5.4 The two phases
 
@@ -371,14 +382,14 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | jersey | course | 1.05 | 2.9 | 0.670 | 0.430 | 3.19 (ill-conditioned: not a result) | 0.75 / 3.52 | 1.04 | 9.0 / 2.8 |
 | jersey | wale | 0.60 | 6.8 | 0.389 | 0.485 | 0.37 (not comparable with Singal: 1 point(s) in the force window) | 0.01 / 0.08 | 0.21 | 7.6 / 4.0 |
 | garter | course | 1.25 | 4.4 | 0.449 | 0.595 | 1.68 (ill-conditioned: not a result) | 0.45 / 1.77 | 0.36 | 5.1 / 1.2 |
-| garter | wale | 0.74 | 8.9 | 0.565 | 0.215 | 2.92 (ill-conditioned: not a result) | 0.64 / 1.72 | 1.09 | 4.8 / 6.3 |
+| garter | wale | 0.78 | 6.5 | 0.296 | 0.215 | -0.65 (in Singal's force range in part: 3 points; value integrated to the break) | 0.22 / -0.08 | -0.15 | 4.8 / 4.8 |
 | 1 x 1 rib | course | 2.76 | 3.0 | 0.274 | 0.217 | 2.33 (ill-conditioned: not a result) | 0.26 / 2.36 | 0.23 | 3.9 / 1.8 |
-| 1 x 1 rib | wale | 0.84 | 7.1 | 0.456 | 0.286 | 0.46 (ill-conditioned: not a result) | 0.79 / 2.18 | 0.22 | 3.1 / 2.1 |
+| 1 x 1 rib | wale | 0.82 | 5.6 | 0.423 | 0.286 | -0.45 (ill-conditioned: not a result) | 0.57 / 2.68 | -0.07 | 3.1 / 6.4 |
 | seed | course | 1.35 | 6.3 | 0.507 | 0.489 | 3.03 (ill-conditioned: not a result) | 0.50 / 2.47 | 0.36 | 3.2 / 0.8 |
-| seed | wale | 0.62 | 9.9 | 0.189 | 0.210 | 3.51 (ill-conditioned: not a result) | 0.62 / 0.46 | 1.18 | 1.8 / 2.3 |
+| seed | wale | 0.64 | 7.3 | 0.481 | 0.210 | 1.18 (ill-conditioned: not a result) | 0.60 / 0.54 | 0.47 | 1.8 / 5.2 |
 <!-- END table phases -->
 
-[TO WRITE after the runs: whether the work-weighted ratio of the first phase is negative or positive for each pattern, that is, whether the hypothesis of section 2.5 holds, and which values of the second phase are reliable.]
+The work-weighted ratio of the first phase is positive in all eight pulls, from 0.274 to 0.670. In this form the hypothesis of section 2.5 is not supported. Single steps are negative: before the knee the ratio counted from the curled piece is below zero in 18 of 20 steps of jersey along the courses, 10 of 29 of jersey along the wales, 17 of 38 of garter along the wales, 9 of 40 of rib along the wales and 2 of 31 of seed along the wales. Very little work is done in these steps, so they hardly count in the weighted value. No value of the second phase is reliable enough to be used.
 
 ### 5.5 Force at the first yarn break
 
@@ -390,14 +401,23 @@ The status column states whether the force is a fabric strength or a lower bound
 | jersey | course | 23.3 | 1.6 | 16.8 | 1.36 | 46.4 | 33.5 | valid | 0/35 | yes |
 | jersey | wale | 54.3 | 0.0 | 28.5 | 0.75 | n/a | n/a | lower bound: the yarn was cut inside the gauge, but 1 of the 19 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.054 (inside the gauge) | 0/41 | yes |
 | garter | course | 26.7 | 0.2 | 19.3 | 1.55 | 44.1 | 31.8 | valid | 0/42 | yes |
-| garter | wale | 63.2 | 0.0 | 33.2 | 0.90 | 63.2 | 33.2 | mixed: 1 of 3 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.487 (inside the gauge) | 43/48 | NO |
+| garter | wale | 44.8 | 0.0 | 23.5 | 0.94 | n/a | n/a | mixed: 1 of 5 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.737 (inside the gauge) | 22/50 | NO |
 | 1 x 1 rib | course | 20.9 | 0.0 | 15.1 | 3.00 | 40.8 | 29.5 | lower bound: the yarn was cut inside the gauge, but 1 of the 4 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.884 (inside the gauge) | 0/60 | yes |
-| 1 x 1 rib | wale | 52.1 | 0.0 | 27.3 | 0.97 | 54.7 | 28.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.965 (jaw) | 14/50 | yes |
+| 1 x 1 rib | wale | 45.0 | 0.0 | 23.6 | 1.00 | 45.0 | 23.6 | lower bound: the yarn was cut inside the gauge, but 4 of the 6 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.066 (inside the gauge) | 13/54 | yes |
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
-| seed | wale | 57.2 | 0.0 | 30.0 | 0.77 | 57.2 | 30.0 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 40/42 | yes |
+| seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
 <!-- END table strength -->
 
-[TO WRITE after the runs: the order of the forces and elongations of jersey and rib in both directions, the four force ratios against Table 3, and whether the blind test is passed.]
+**Blind test.** The rule compares the maximum forces and did not say how to treat pulls of different width. A tester cuts strips of one width from the relaxed fabric, whereas the model pieces have 12 stitches across the pull. Both forms are given (`docs/REPORT_NOTES.md`, 23 December, 07:39).
+
+| Ratio of the maximum forces (`docs/REPORT_NOTES.md`, 23 December, 07:39) | Sitotaw and Adamu (2017) | Model, N (as first evaluated) | Model, N per cm of relaxed width |
+|---|---|---|---|
+| jersey, wales over courses | 1.39 | 1.17 | 0.87 |
+| rib, wales over courses | 3.2 | 1.10 | 1.56 |
+| rib over jersey, along the courses | 0.64 | 0.88 | 0.79 |
+| rib over jersey, along the wales | 1.47 | 0.83 | 1.40 |
+
+The test is not passed in either form (`docs/REPORT_NOTES.md`, 23 December, 07:39). In N only the first ratio is within 30 %. For equal widths the two ratios of rib to jersey are within 30 %, but both ratios of wales to courses are too low by 37 % and 51 %. The order of the four forces and the last pair in the order of the elongations also differ from the reference.
 
 ## 6. Biaxial results
 
@@ -422,15 +442,15 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 
 ## 7. Discussion
 
-**Agreement with the reference fabrics.** [TO WRITE after the runs: two or three sentences on which of the plain patterns and directions are predicted, and on the largest deviation.] A verdict inside the band is weak evidence, because the band is wide, each cell is a single run, and the reference yarn and loop size differ from the model.
+**Agreement with the reference fabrics.** Garter along the courses and rib along the wales are the two cells in which the slope is inside the band and no known reason speaks against the comparison; the two jersey slopes agree while their curves do not. The largest deviation is seed along the courses, 0.758 against 0.435. The model fabric is not the reference fabric (section 8, item 11). A verdict inside the band is weak evidence, because the band is wide, each cell is a single run, and the reference yarn and loop size differ from the model.
 
 **Relaxed size.** The area of garter and seed in the model depends on friction and on the path of the relaxation. It also varies strongly between real yarns: in the paper of Singal et al. (2024) the area ratio of garter to jersey ranges from 0.55 to 1.18, and cotton is at the lowest end. A deviation from the cotton value is therefore a deviation from one yarn. It is reported as outside the band, and nothing was changed to remove it.
 
 **Start of the pull.** The reference fabrics had already been pulled once and stretched across the pull before the counted runs (Singal et al. 2024), which removes at least part of the curl; the remaining curl is not described. The model jersey is rolled when the pull begins, and it stays rolled. In the wale pull of run `pb-jersey-12-wale-m4` the middle courses turn through about 590° from side to side at rest and about 530° at the last step before the break. The two rolls use all 12 wales, so the piece has no flat middle. Neighbouring wales move closer together from the start of the pull, but the rolls open slightly, and the width seen from above first increases. The reference jersey becomes narrower from the start. The comparison also depends on the point at which the strain is set to zero: for this pull the root-mean-square difference of the curves lies between 0.10 and 0.78 when the zero is set at 1 to 40 % of the force limit. The loops of the model are also slacker, and it reaches the force limit at a strain of 0.74 instead of 0.21. Neither the slope nor the curve of jersey along the wales is therefore strong evidence for or against the model (all values: `docs/REPORT_NOTES.md`, entry of the evening of 22 December). The proposal of section 2.5 treats this stage as a property of the fabric and not as an error of the test. For the comparison with published values, however, it is a real difference in the starting state.
 
-**Is the unfolding phase auxetic?** The published curves of Singal et al. (2024) begin with a negative ratio for some patterns and directions and with a positive one for others. They do not support a general rule. [TO WRITE after the runs: the same statement for the model, pattern by pattern.] A negative ratio at very small strain needs care, because both strains are then small and a few stitches at the edge can decide the sign.
+**Is the unfolding phase auxetic?** The published curves of Singal et al. (2024) begin with a negative ratio for some patterns and directions and with a positive one for others. They do not support a general rule. In the model, too, some steps at small strain are negative, most clearly in jersey, whose curled piece widens first, but the work-weighted ratio of the first phase is positive for every pattern (section 5.4). A negative ratio at very small strain needs care, because both strains are then small and a few stitches at the edge can decide the sign.
 
-**Strength.** The force at the first yarn break depends directly on the assumed tenacity. The value used is the minimum of the standard for carded hosiery yarn (section 3.1). A real yarn can be stronger or weaker, and the forces scale with its tenacity. Breaks at or near the grips give lower bounds. In both published data sets the rib is much stronger than the jersey along the wales, whereas the model has so far given nearly equal forces. [TO WRITE after the runs: whether this remains with the final rib, and the most likely cause.]
+**Strength.** The force at the first yarn break depends directly on the assumed tenacity. The value used is the minimum of the standard for carded hosiery yarn (section 3.1). A real yarn can be stronger or weaker, and the forces scale with its tenacity. Breaks at or near the grips give lower bounds. In both published data sets the rib is stronger than the jersey along the wales. For equal widths of relaxed fabric the model shows this too (section 5.5), because the relaxed rib is narrow and carries more wales in each centimetre. What the model does not show is the high strength along the wales compared with the courses. The cause is not known. A likely part of it is that the wale pulls break at or near the grips, so that their forces are lower bounds.
 
 **Use of the program.** [TO WRITE after the runs: for which decisions the results are good enough, for example the ranking of patterns, and for which they are not.]
 
@@ -444,10 +464,10 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 6. **Missing physics.** The model has no unloading, no permanent deformation of the fabric during the pull, and no torque from the yarn twist. It cannot repeat the discarded first run of the reference test. During relaxation the yarn may yield above an axial strain that is known only from a secondary source on cotton fibre. This limit, 1 %, was reached in one relaxation of section 5.2, the jersey with flat ends (`t-jersey-12-bc-m5`): 23 of its 5688 yarn segments were permanently stretched or shortened, by at most 5.1 %, while the total yarn length of every course stayed the same.
 7. **Second phase.** In small pieces pulled along the wales the second phase contains few steps and little strain, and stitches at the cut sides can flare out. Its Poisson's ratio is not reliable.
 8. **Biaxial ratios.** The force probes did not pass the check of section 3.7, so no biaxial Poisson's ratio is reported (section 6). The disagreement between the outward and the inward probe grows with the extension.
-9. **Steps that stopped at the limit of the solver.** A step of a pull ends when the yarn is at rest or after 100 solver rounds. In the four pulls along the courses and in jersey along the wales every step before the break came to rest. Along the wales 43 of 48 steps of garter, 40 of 42 of seed and 14 of 50 of rib ended at the limit. The garter pull was repeated from the same start with a limit of 40 rounds (`docs/REPORT_NOTES.md`, 23 December, 02:53). The Poisson's ratio was almost the same (0.408 against 0.412), but the force at the first break was 86.2 N instead of 63.2 N: at a given strain the force falls when the limit is raised. The breaking forces of these three pulls are therefore not shown to be settled and are probably too high. [TO WRITE after the runs: result of the same three pulls with a limit of 300 rounds.]
+9. **Steps that stopped at the limit of the solver.** A step of a pull ends when the yarn is at rest or after 100 solver rounds. In the four pulls along the courses and in jersey along the wales every step before the break came to rest. Along the wales 43 of 48 steps of garter, 40 of 42 of seed and 14 of 50 of rib ended at the limit (`docs/REPORT_NOTES.md`, 23 December, 02:53). The garter pull was repeated from the same start with a limit of 40 rounds (`docs/REPORT_NOTES.md`, 23 December, 02:53). The Poisson's ratio was almost the same (0.408 against 0.412), but the force at the first break was 86.2 N instead of 63.2 N: at a given strain the force falls when the limit is raised. All three pulls were therefore repeated with a limit of 300 rounds, and those values are used in this report, as fixed before the runs. They miss the limits for a settled result (`docs/REPORT_NOTES.md`, 23 December, 07:39). The first break fell from 63.2 to 44.8 N (garter), from 57.2 to 53.5 N (seed) and from 52.1 to 45.0 N (rib). The Poisson's ratio fell from 0.412 to 0.335, from 0.558 to 0.400 and from 0.363 to 0.354. With 300 rounds 22 of 50, 12 of 42 and 13 of 54 steps still end at the limit, so the true values are probably lower still.
 10. **Acceptance bands.** The bands for the Poisson's ratio, the area and the strength ratios are the project's own (UNSOURCED).
 11. **Reference yarn.** Only the cotton yarn of the reference paper is compared. The range over all its yarns was added after the model results had been seen. The model fabric is also not the reference fabric. The reference yarn is about 6.7 times as heavy (394 against 59 tex) and thicker for its loops: the measured diameter is 0.077 to 0.107 of the yarn per stitch, in the model 0.049 to 0.061 (`docs/REPORT_NOTES.md`, 23 December, 07:15). At the same force per stitch the reference pieces reach only 55 to 80 % of the length that the model pieces reach for the same yarn length. A comparison with the reference fabric itself, built from its measured yarn data, is prepared. [TO WRITE after the runs: its result.]
-12. **Blind strength test.** The test of section 4.3 is not passed (peak forces; `docs/REPORT_NOTES.md`, 22 December, 23:55). Rib has 0.88 of the strength of jersey along the courses, against 0.64 in the reference, and rib is 1.34 times as strong along the wales as along the courses, against 3.2. Both ratios lie outside the limit of 30 %. The model therefore does not reproduce the high strength of rib along the wales.
+12. **Blind strength test.** The test of section 4.3 is not passed (section 5.5; `docs/REPORT_NOTES.md`, 23 December, 07:39). For equal widths of relaxed fabric the rib is 1.56 times as strong along the wales as along the courses, against 3.2 in the reference, and jersey 0.87 times, against 1.39. The model does not reproduce the higher strength along the wales.
 13. **Sheet guide.** The guide leads the yarn towards one folded shape. If the guide stops early or finds another shape, the relaxed fabric can differ, above all for zigzag patterns.
 14. **No laboratory test.** No fabric was knitted or measured in this project.
 
