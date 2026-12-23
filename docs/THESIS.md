@@ -20,7 +20,7 @@ Each phase receives its own Poisson's ratio, weighted by the work done:
 - The boundary between the phases is the knee of the force-extension curve.
 - The pull starts from the relaxed, curled piece, so that the first phase is included.
 - The elements of the formula are standard. Their use for the two phases is the proposal of this project; no published source that weights the ratio by work was found.
-- In a biaxial test both strains are imposed. The ratio must then come from small force probes and not from the strains.
+- In a biaxial test both strains are imposed. The effect must then be read from the forces: one pair of sides is pulled, and the force on the held pair shows whether the fabric narrows (they pull back) or is auxetic (they go slack).
 
 ## 3. Comparison with published data
 Singal et al. (2024, p. 17) discard the first run and stretch the fabric across the pull before the counted runs. Their values are therefore compared only with values after the curl is removed.

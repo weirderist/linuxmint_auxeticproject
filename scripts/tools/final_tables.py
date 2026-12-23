@@ -40,7 +40,7 @@ def references(path=ROOT / 'data' / 'benchmarks' / 'final_reference_values.csv')
 
 def parse(name, tag):
     """(test, pattern key) of a production folder, None for any other: t- / pb- / bx-<pattern>-<size>[-w | -o][-course | -wale]...-<tag>[-r300][-c]. -r300 = the pull repeated with 300 solver rounds a step (REPORT_NOTES 23 Dec 02:53). w / o = the transposed / original orientation."""
-    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-(?:%s)(-r300)?(-c)*' % '|'.join(map(re.escape, tag.split(','))), name)
+    m = re.fullmatch(r'(t|pb|bx)-([a-z]+)-(\d+)((?:-[a-z]+)*)-(?:%s)(-r300)?(-strip300-x-h)?(-c)*' % '|'.join(map(re.escape, tag.split(','))), name)
     if not m or m[2] not in NAMES: return None
     words = m[4].split('-'); test = {'t': 'relaxed', 'bx': 'biaxial'}.get(m[1]) or next((w for w in words if w in ('course', 'wale')), None)
     return (test, m[2] + next(('-' + w for w in words if w in ('w', 'o')), '')) if test else None
@@ -142,16 +142,18 @@ def strength(P):
                    b['steps_at_round_cap_pre_break'], 'yes' if any((S.get('settle') or {}).get(k) for k in ('converged', 'stalled')) else 'NO'] for x, b, R, S, p in P])
 
 
-def biaxial(runs, keys):
-    rows = []
+def biaxial(runs, keys, ref=None):
+    rows, M, S = [], [], []
     for k in keys:
-        d = next((x['dir'] for x in runs if (x['key'], x['test'], x['use']) == (k, 'biaxial', 'KEEP')), None)
+        d = next((x['dir'] for x in runs if (x['key'], x['test'], x['use']) == (k, 'biaxial', 'KEEP') and (x['dir'] / 'biaxial_strips.csv').exists()), None)
         if d is None: rows.append([label(k), cell(runs, k, 'biaxial')] + [''] * 7); continue
-        S = ri.jl(d / 'biaxial_summary.json') or {}; O = S.get('overall_auxeticity') or {}; fb = S.get('first_break') or {}; F = ('pnu_xy', 'pnu_yx', 'pnu_area')
-        C = [r for r in dv._csv(d / 'biaxial_curve.csv') if r['step'] != 'relaxed' and int(float(r['breaks'] or 0)) == 0 and r.get('pnu_area')]          # probed states up to the first yarn break
-        rng = lambda f: '%s to %s' % tuple(num(g([float(r[f]) for r in C]), 2) for g in (min, max)) if C else 'n/a'
-        rows.append([label(k), 'done', len(C)] + ['%s; %s' % (rng(f), num((O.get(f) or {}).get('mean'), 2)) for f in F] + [num((O.get('pnu_area') or {}).get('share'), 2), num(fb.get('eg'), 2), num(fb.get('force_N'), 1)])
-    return table(['Pattern', 'Status', 'Probed states before the first break', 'ν_x: range; work-weighted', 'ν_y: range; work-weighted', 'ν_area: range; work-weighted', 'Share of the work with ν_area < 0', 'First break, traverse / half size', 'First break, N'], rows)
+        C = [r for r in dv._csv(d / 'biaxial_strips.csv') if float(r['e']) > 0.0199]; U = [r for r in C if r['ok'] == '1']; v = lambda f: [float(r[f]) for r in U]; s = lambda f: '%s (%s to %s)' % tuple(num(q, 2) for q in (np.median(v(f)), min(v(f)), max(v(f)))) if U else 'n/a'
+        w = [(ref or {}).get(('nu', k.replace('jersey', 'stockinette'), q)) for q in ('course', 'wale')]; o = None if None in w else float(np.sign(w[0])*abs(w[0]*w[1])**0.5)
+        if o is not None and 2*len(U) >= len(C): M.append(float(np.median(v('R_mean')))); S.append(o)
+        rows.append([label(k), 'done' if 2*len(U) >= len(C) else 'done, too few usable extensions', '%d of %d' % (len(U), len(C)), '%s to %s' % (num(float(U[0]['e']), 2), num(float(U[-1]['e']), 2)) if U else 'n/a'] + [s(f) for f in ('R_x', 'R_y', 'R_mean')] + [num(np.median(v('error')), 2) if U else 'n/a', num(o, 2)])
+    T = table(['Pattern', 'Status', 'Usable extensions', 'From / to extension', 'R_x', 'R_y', 'R_mean', 'Error of R, median', 'Singal et al., same mean'], rows)
+    if len(M) > 1: a, b = np.array(M), np.array(S); q = lambda x: float(np.sqrt(np.mean((x - b)**2))); T += '\n\nR_mean against the uniaxial values over %d patterns: RMS difference %.3f, mean difference %+.3f. One constant equal to the mean of the published values (%.3f), which uses no model, has an RMS difference of %.3f.' % (len(M), q(a), (a - b).mean(), b.mean(), q(np.full(len(b), b.mean())))
+    return T
 
 
 def nu_curve(d):
@@ -202,7 +204,7 @@ def refresh(text, tables):
 
 def build(res, tag, img, verdicts, sens):
     ref = references(); runs = collect(res, tag, verdicts); keys = list(dict.fromkeys(x['key'] for x in runs)); P = pull_rows(runs)
-    T = {}; T['relaxation'], T['fields'] = relaxation(runs, ref); T['uniaxial'], T['score'], T['phases'] = uniaxial(P, ref); T['start'] = start(P); T['strength'] = strength(P); T['friction'] = friction([], [x for x in collect(res, sens, verdicts) if x['use'] != 'SUPERSEDED']); T['biaxial'] = biaxial(runs, keys)
+    T = {}; T['relaxation'], T['fields'] = relaxation(runs, ref); T['uniaxial'], T['score'], T['phases'] = uniaxial(P, ref); T['start'] = start(P); T['strength'] = strength(P); T['friction'] = friction([], [x for x in collect(res, sens, verdicts) if x['use'] != 'SUPERSEDED']); T['biaxial'] = biaxial(runs, keys, ref)
     T['coverage'] = table(['Pattern', 'Relaxed mesh', 'Course pull', 'Wale pull', 'Biaxial'], [[label(k)] + [cell(runs, k, t) for t in TESTS] for k in keys])
     figs = figures(P, img)
     for x in runs:          # deliverables 1 to 3 of every judged relaxation, as deliverables.py drew them
@@ -225,7 +227,7 @@ CAPTIONS = (('coverage', 'Coverage: pattern x test', 'done = finished and judged
             ('phases', "Uniaxial pulls: the two phases, work-weighted Poisson's ratio", 'Phase 1 = unfolding, phase 2 = after unfolding; the boundary is the force knee. A phase-2 value may be compared with the paper only when its status is comparable. The overall value contains phase 2 and inherits its status. Last column: height range of the middle of the piece over that of the flat as-knitted build; well above 1 = curl or folds still present.'),
             ('start', "Start of the pulls: sign of the Poisson's ratio at small strain", 'Published curves: mean of the raw runs, zero at the start of a counted run. Model, first loaded step: both strains zero at the first load. Model from step 0: secant from the curled relaxed piece, slack included.'),
             ('strength', 'Force at the first yarn break', 'Width = stitches across times the as-knitted spacing. A jaw break is a lower bound of the fabric strength. At rest the two grips pull equally; half their difference at the last step before the break is given as the uncertainty of the force. A step at the round cap had not met either stopping rule when it was accepted.'),
-            ('biaxial', "Biaxial test: Poisson's ratio from the force probes", 'ν_x (probe along the courses), ν_y (probe along the wales) and ν_area up to the first yarn break: smallest to largest probed value; mean weighted by the work done.'))
+            ('biaxial', 'Biaxial test: side ratios from strip pulls', 'R = force of the held sides / force of the pulled sides, per width and above the start (scripts/tools/biaxial_strips.py): median over the usable extensions, smallest to largest in brackets. R_x: pull along the courses, R_y: along the wales, R_mean = square root of their product with their sign. Negative = auxetic under biaxial load. Usable: settled in all four pulls and error at most 0.15 (UNSOURCED). Last column: the same mean of the uniaxial Poisson ratios of Singal et al. (2024), Supp. Table 12.'))
 
 
 def main():

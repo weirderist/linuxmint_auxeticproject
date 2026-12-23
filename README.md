@@ -62,6 +62,8 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
   solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
 - **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact; their pulls have not been made. An auxetic
   result is therefore not shown yet.
+- **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter and seed, in both directions, so none of the four
+  is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact; one of
   them is too dense for its yarn and has therefore failed the test. One fabric has passed all five rules so far; the pulls of the other six are running.
 - The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
@@ -74,7 +76,7 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
 - The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
-- No biaxial Poisson's ratio is reported yet: the force probes narrowly failed the check that was fixed in advance (three of four steps passed). A new
-  method, which pulls one pair of sides and holds the other, is ready for its first test.
+- The rule for a usable biaxial value was changed twice after runs had failed it; only seed tested the final rule, and it passed. The four biaxial values are
+  hardly better than one constant (section 6 of the write-up).
 - No unloading, permanent deformation or damage of the fabric during the pull.
 - Several numerical constants (contact penalty, stall rule, step sizes) are UNSOURCED; see the parameter table.

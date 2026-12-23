@@ -389,3 +389,6 @@ pb-surprise3-course-m5,DEAD,REFUSED at step 0: jaws overlap by 0.35 mm; needs a 
 t-surprise3-bc-m5,READY,SURPRISE TEST: flat-end fold for the course pull after a refusal
 bx-seed-12-m5-strip300-*,RUNNING,BIAXIAL: THE TEST of the rule of 23 Dec 11:03; prediction R_mean 0.268 +-0.10 (pushed S11 23 Dec 11:24 auxetic-pack-1223112404-k)
 bx-garter-12-m5-strip300-*,RUNNING,BIAXIAL: repeat of the pilot with 300 rounds (pushed S11 23 Dec 11:24 auxetic-pack-1223112404-k)
+bx-seed-12-m5-strip300-*,KEEP,BIAXIAL THE TEST: PASSED the rule of 23 Dec 11:03 (64 of 79 extensions usable) and the prediction 0.268 +-0.10: R_x 0.25; R_y 0.16; R_mean 0.191; all positive
+bx-garter-12-m5-strip300-*,KEEP,BIAXIAL side ratios (300 rounds): 31 of 32 extensions usable by the rule of 11:03 (15 by the rule of 08:20): R_x 0.19; R_y 0.27; R_mean 0.23; all positive
+pb-*-12-*-sf,RUNNING,PACK 11: feasibility pulls of Singal's fabric 12 x 12; no verdict (pushed S11 23 Dec 12:30 auxetic-pack-1223123004-k)

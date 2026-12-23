@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'scrip
 import final_tables as ft
 
 # folder names -> (test, pattern); bar-ends, orientation and continuation suffixes; other tags and unknown patterns are left out
-for n, want in (('t-jersey-12-m3', ('relaxed', 'jersey')), ('t-seed-12-m3-c', ('relaxed', 'seed')), ('pb-jersey-12-course-bc-m3', ('course', 'jersey')), ('pb-rib-12-wale-m3', ('wale', 'rib')), ('bx-garter-12-m3', ('biaxial', 'garter')),
+for n, want in (('t-jersey-12-m3', ('relaxed', 'jersey')), ('t-seed-12-m3-c', ('relaxed', 'seed')), ('pb-jersey-12-course-bc-m3', ('course', 'jersey')), ('pb-rib-12-wale-m3', ('wale', 'rib')), ('bx-garter-12-m3', ('biaxial', 'garter')), ('bx-rib-12-m3-strip300-x-h', ('biaxial', 'rib')), ('bx-rib-12-m3-strip300-x', None),
                 ('t-anas-24-w-m3-c', ('relaxed', 'anas-w')), ('t-anas-24-o-m3', ('relaxed', 'anas-o')), ('pb-anas-24-w-course-m3', ('course', 'anas-w')), ('pb-garter-12-wale-bw-m3-r300', ('wale', 'garter')), ('pb-garter-12-wale-bw-m3-r40', None), ('t-jersey-12-m2', None), ('pb-t-rib-12-wale-nt', None), ('t-foo-12-m3', None)):
     assert ft.parse(n, 'm3') == want, (n, ft.parse(n, 'm3'))
 assert ft.grip_gap(dict(rows=[dict(breaks=0, force_imbalance_N=1.0), dict(breaks=0, force_imbalance_N=-6.0), dict(breaks=2, force_imbalance_N=9.0)])) == 3.0 and ft.grip_gap({}) is None
@@ -16,17 +16,16 @@ assert ft.refresh('a\n<!-- BEGIN table x (generated) -->\nold\n<!-- END table x 
 try: ft.refresh('<!-- BEGIN table gone -->\n<!-- END table gone -->', {}); raise SystemExit('an unknown table name must fail')
 except KeyError: pass
 
-with tempfile.TemporaryDirectory() as t:          # the last matching verdict wins; coverage words; the biaxial row stops at the first break
+with tempfile.TemporaryDirectory() as t:          # the last matching verdict wins; coverage words; the biaxial row counts only usable extensions from 0.02 on
     R = Path(t); V = [dict(pattern='*', use='DEAD'), dict(pattern='bx-*-m3', use='RUNNING'), dict(pattern='bx-rib-12-m3', use='KEEP'), dict(pattern='pb-rib-12-wale-m3', use='READY')]
     for n, k in (('bx-rib-12-m3', 'fetched'), ('bx-seed-12-m3', 'running'), ('bx-garter-12-m3', 'fetched'), ('pb-rib-12-wale-m3', '')):
         (R / n).mkdir(); (R / n / 'kaggle.json').write_text(json.dumps(dict(state=k)))
-    (R / 'bx-rib-12-m3' / 'biaxial_summary.json').write_text(json.dumps(dict(first_break=dict(eg=0.3, force_N=12.34), overall_auxeticity={k: dict(mean=m, share=0.25) for k, m in (('pnu_xy', 0.1), ('pnu_yx', 0.2), ('pnu_area', -0.3))})))
-    (R / 'bx-rib-12-m3' / 'biaxial_curve.csv').write_text('step,breaks,pnu_xy,pnu_yx,pnu_area\nrelaxed,0,,,\n0,0,0.1,0.2,-0.5\n1,0,0.3,0.4,0.1\n2,0,,,\n3,5,9,9,9\n')
+    (R / 'bx-rib-12-m3' / 'biaxial_strips.csv').write_text('e,R_x,R_y,R_mean,error,ok\n0.01,9,9,9,0,1\n0.02,9,9,9,0.3,0\n0.03,0.1,0.4,0.2,0.02,1\n0.04,0.3,0.4,0.3,0.04,1\n')
     runs = ft.collect(R, 'm3', V); assert {x['name']: x['use'] for x in runs} == {'bx-rib-12-m3': 'KEEP', 'bx-seed-12-m3': 'RUNNING', 'bx-garter-12-m3': 'RUNNING', 'pb-rib-12-wale-m3': 'READY'}
     assert [ft.cell(runs, k, 'biaxial') for k in ('rib', 'seed', 'garter', 'jersey')] == ['done', 'running', 'fetched, not judged', 'not run'] and ft.cell(runs, 'rib', 'wale') == 'not run'
     assert ft.cell([dict(key='rib', test='wale', use='REFERENCE', kaggle='fetched')], 'rib', 'wale') == 'judged, not usable yet'
     assert ft.cell([dict(key='rib', test='wale', use='RUNNING', kaggle='pushed')], 'rib', 'wale') == 'running'
-    b = ft.biaxial(runs, ['rib', 'seed']).splitlines(); assert '| done | 2 | 0.10 to 0.30; 0.10 | 0.20 to 0.40; 0.20 | -0.50 to 0.10; -0.30 | 0.25 | 0.30 | 12.3 |' in b[2] and '| running |' in b[3], b
+    b = ft.biaxial(runs, ['rib', 'seed'], ref).splitlines(); assert '| done | 2 of 3 | 0.03 to 0.04 | 0.20 (0.10 to 0.30) | 0.40 (0.40 to 0.40) | 0.25 (0.20 to 0.30) | 0.03 | 0.24 |' in b[2] and '| running |' in b[3], b
 
 # ---- the number check ----
 NUM = re.compile(r'(?<![\w.])\d+(?:\.\d+)?')
