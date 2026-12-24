@@ -320,11 +320,11 @@ def outer_cap(meta, tpi=0.0):
 
 def measured_compression(meta, r_out):
     """Soft contact of a yarn whose compression was MEASURED (build_knit --yarn-compression k,p; S11 23 Dec 2026), else None: (law for relax_solver.outer_law, k_out in N/mm^3).
-    Singal et al. 2024, Supp. Eq. 5 (p. 23): pressure = (k / p) [(l0 / l)^p - 1], l = thickness above the incompressible core, l0 its free value. Two crossing yarns at axis distance d:
+    Singal et al. 2024, Supp. Eq. 5 (p. 23): pressure = (k l0 / p) [(l0 / l)^p - 1], l = thickness above the incompressible core, l0 its free value. Two crossing yarns at axis distance d:
     l / l0 = (d - 2 rc) / (2 r_out - 2 rc) (Supp. Note 3, p. 25). Core radius rc = the count at packing MU_MAX (core_ratio), not the paper's fitted value."""
     c = (meta.get('structure') or {}).get('compression_measured')
     if not c: return None
-    k, p = c; rc = core_ratio(meta)*meta['R']; return ('power', float(p), float(rc)), k/(2*r_out - 2*rc)
+    k, p = c; rc = core_ratio(meta)*meta['R']; return ('power', float(p), float(rc)), k          # Supp. Eq. 5 and 6: pressure = (k l0 / p) [(l0 / l)^p - 1], so k is a stiffness per area and length (N/mm^3) and k_out = k; the solver's h already carries l0
 
 def free_packing(meta, r_out):
     """Packing density of the free (uncompressed) yarn when its soft contact radius is r_out: mm builds with a count only, else None (then the contact law stays linear)."""

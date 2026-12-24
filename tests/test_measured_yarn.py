@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as d:
     law, k_out = YD.measured_compression(m, m['R']); rc = law[2]; c = 2*m['R']; sv.set_outer(m['R'], k_out, law)
     x = np.array([1.2, 0.99, 0.5, 0.2, 0.06, 0.03, -0.1]); dd = 2*rc + x*(c - 2*rc); Phi, h = sv.outer_law(dd, np); e = 1e-6; num = -(sv.outer_law(dd + e, np)[0] - sv.outer_law(dd - e, np)[0])/(2*e)
     check('law: force = minus the slope of the energy, nothing beyond the free diameter', np.allclose(num, h, rtol=1e-4, atol=1e-8) and Phi[0] == h[0] == 0, (num, h))
-    p = 0.01149/2.94*(x[1:5]**-2.94 - 1); check('law: contact pressure = Supp. Eq. 5 of the paper, slope k at a light touch', np.allclose(k_out*h[1:5], p, rtol=1e-3) and abs(k_out*h[1]/0.01 - 0.01149) < 4e-4, (k_out*h, p))
+    b = c - 2*rc; p = 0.01149*b/2.94*(x[1:5]**-2.94 - 1); check('law: contact pressure = Supp. Eq. 5 of the paper (with its thickness l0), slope k at a light touch', np.allclose(k_out*h[1:5], p, rtol=1e-3) and abs(k_out*h[1]/(0.01*b) - 0.01149) < 4e-4, (k_out*h, p))
     f1, f2 = pn._outer_derivs()(jnp.array(dd)); check('law: the solver derivatives are finite, repulsive and convex', np.isfinite(np.r_[f1, f2]).all() and np.allclose(f1, -h, rtol=1e-5, atol=1e-7) and (np.asarray(f2) >= 0).all(), (f1, f2))
     # pull of two straight yarns along x, stopped at a force
     g = np.linspace(0, 5, 25); A = np.array([[r, u, r + 0.5, 0] for r in range(5) for u in g]); L = np.array([[r, i, g[1]] for r in range(5) for i in range(24)])

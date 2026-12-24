@@ -4,7 +4,7 @@ Why: a pull or fold with --solver pn runs on about one core (SuperLU is serial) 
 yarn_kaggle kernel runs its jobs one after another, so the other cores idle. The solver is NOT multithreaded here: every job is its own process on its own core(s).
 
   python scripts/kaggle/yarn_pack.py push [--workers N] [--hours H] --run <folder> <lane> "<args>" --run <folder> <lane> "<args>" ...
-      lane = stretch | fold | shellfold (the same arguments as yarn_kaggle.py's --stretch / --fold / --shellfold)
+      lane = stretch | fold | shellfold | tile (the same arguments as yarn_kaggle.py's --stretch / --fold / --shellfold / --tile)
   python scripts/kaggle/yarn_pack.py plan ...same...      builds nothing on Kaggle: prints what would be pushed (folders, inputs, refusals)
   python scripts/kaggle/yarn_kaggle.py status|fetch <folder>      as always, folder by folder (each folder keeps its own kaggle.json; the kernel is shared)
 
@@ -40,6 +40,7 @@ unpack('code', os.path.join(W, 'code')); S = os.path.join(W, 'code', 'scripts')
 def commands(r, d):
     a = r['args']; fold = os.path.join(S, 'shell_derived_target', 'shell_fold.py'); sr = os.path.join(d, 'shellrun')
     if r['script'] == 'stretch': return [([sys.executable, os.path.join(S, 'yarn_model', 'stretch_test.py'), '--src', d, '--out', d] + a, d)]
+    if r['script'] == 'tile': return [([sys.executable, os.path.join(S, 'yarn_model', 'tile_sim.py'), '--folder', d] + a, d)]
     a = a + ['--ignore-busy']          # shell_fold refuses to start next to another solver job (one at a time: the laptop's rule); here every job has its own core (first pack, 22 Dec 19:07: refused)
     if r['script'] == 'fold': return [([sys.executable, fold, '--run', sr, '--out', d] + a, d)]
     os.makedirs(sr, exist_ok=True); shutil.copy(os.path.join(d, 'shell_settings.json'), os.path.join(sr, 'settings.json')); cs = os.path.join(S, 'campaigns')
@@ -126,7 +127,7 @@ def check(runs):
         r['folder'] = os.path.abspath(r['folder'])
         if not os.path.isdir(r['folder']): raise SystemExit('no folder ' + r['folder'])
         if r['folder'] in seen: raise SystemExit('folder given twice: ' + r['folder'])
-        if r['script'] not in ('stretch', 'fold', 'shellfold'): raise SystemExit('unknown lane %r (stretch | fold | shellfold)' % r['script'])
+        if r['script'] not in ('stretch', 'fold', 'shellfold', 'tile'): raise SystemExit('unknown lane %r (stretch | fold | shellfold | tile)' % r['script'])
         if '--solver fire' in ' '.join(r['args']): raise SystemExit('--solver fire belongs on a GPU session: yarn_kaggle.py push')
         seen.add(r['folder']); r['name'] = 'p%d' % k
     return runs

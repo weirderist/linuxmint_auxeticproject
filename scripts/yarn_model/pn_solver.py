@@ -113,7 +113,7 @@ def _corot_kb0():
     if key not in _JIT: _JIT[key] = jax.jit(lambda *a: sv._corot_inside(*a))
     return _JIT[key]
 
-def assemble(x, args):
+def assemble(x, args, wv=None):
     """H~ (scipy CSR, 3N x 3N, symmetric PSD) at flat positions x for relax_solver.relax's args tuple (see module note)."""
     (l0, seg, tri, lbar, kb0, pairs, pm, EA, EI, kc, R2, cell, tgt, cnt, ks, tq, GJ, tau0, fr, bfr, cr) = args
     X = np.asarray(x, float).reshape(-1, 3); N = len(X); rows, cols, vals = [], [], []
@@ -132,7 +132,7 @@ def assemble(x, args):
         v = X[pr[:, 0]] - X[pr[:, 1]]; d = np.sqrt(np.sum(v*v, 1) + 1e-30); c = sv.CORE*float(R2)
         fp = -kc*pmk*np.maximum(0.0, c - d); fpp = kc*pmk*(d < c)
         if sv.OUTER is not None:
-            sl = np.asarray(seg); wv = 0.5*(np.bincount(sl[:, 0], l0, N) + np.bincount(sl[:, 1], l0, N)); w2 = sv.OUTER[1]*pmk*wv[pr[:, 0]]*wv[pr[:, 1]]
+            sl = np.asarray(seg); wv = 0.5*(np.bincount(sl[:, 0], l0, N) + np.bincount(sl[:, 1], l0, N)) if wv is None else wv; w2 = sv.OUTER[1]*pmk*wv[pr[:, 0]]*wv[pr[:, 1]]
             n = len(d); dp = np.full(-(-n//8192)*8192, float(d[0])); dp[:n] = d     # pad to a multiple of 8192 (as near_pairs): one compile per size, not per active-pair count (unpadded leaked JIT code -> LLVM OOM on Kaggle, S5)
             op, opp = (np.asarray(t)[:n] for t in _outer_derivs()(jnp.asarray(dp))); fp = fp + w2*op; fpp = fpp + w2*opp
         _coo_pair(pr[:, 0], pr[:, 1], _blocks_pair(v, fp, fpp), rows, cols, vals)
@@ -171,20 +171,21 @@ def assemble(x, args):
     r = np.concatenate(rows); c = np.concatenate(cols); val = np.concatenate(vals)
     return sp.csr_matrix((val, (r, c)), shape=(3*N, 3*N))
 
-def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=False):
+def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=False, ops=None):
     """Projected-Newton minimisation of relax_solver._energy from x0 (flat) with relax_solver.relax's args. lim: largest move of any coordinate
     from x0 (the contact-list box; None = unbounded). fixed: boolean mask of coordinates held at x0. Returns an object with x, fun, nit,
     message, conv (gradient converged on every free coordinate), bound (a coordinate reached the box), gmax.
     PN_PROJ True: Bertsekas' projected Newton in the box (SIAM J. Control Optim. 20 (1982) 221): coordinates on the box whose gradient points
     out of it are held for the step, the Newton step is taken in the others and searched along the projected path; the pass ends at the
     box-constrained minimum (then 'b' if a coordinate sits on the box: the caller rebuilds the contact list) - what an L-BFGS-B pass seeks.
-    PN_PROJ False: the whole step is scaled until the first coordinate touches the box, and the pass ends there."""
-    ja = jax.tree_util.tree_map(jnp.asarray, tuple(args)); F = sv._fire_fns()
+    PN_PROJ False: the whole step is scaled until the first coordinate touches the box, and the pass ends there.
+    ops (tile_sim): (value and gradient at x, exact Hessian at x times w, sparse H~ at x) of another energy; of args only EA (args[7]) is then used."""
+    if ops is None: ja = jax.tree_util.tree_map(jnp.asarray, tuple(args)); F = sv._fire_fns(); ops = (lambda x: sv._vg(jnp.asarray(x), *ja), lambda x, w: F['hvp'](jnp.asarray(x), jnp.asarray(w), *ja), lambda x: assemble(x, args))
     EA = float(np.asarray(args[7])); gtol = sv.FIRE_GTOL_REL*max(EA, 1e-30) if gtol is None else gtol
     free = np.ones(len(x0), bool) if fixed is None else ~np.asarray(fixed, bool)
     lo = np.full(len(x0), -np.inf) if lim is None else x0 - lim; hi = np.full(len(x0), np.inf) if lim is None else x0 + lim; tolb = 0.0 if lim is None else 1e-9*lim
     def vg(x):
-        E, g = sv._vg(jnp.asarray(x), *ja); g = np.asarray(g, float).copy(); g[~free] = 0.0; return float(E), g
+        E, g = ops[0](x); g = np.asarray(g, float).copy(); g[~free] = 0.0; return float(E), g
     x = np.asarray(x0, float).copy(); E, g = vg(x); lam = PN_LAM0; st = dict(its=0, conv=False, bound=False, t_asm=0.0, t_fac=0.0, t_pcg=0.0, t_ls=0.0, n_e=1)
     msg = 'maxiter'; it = -1; held_at = None
     for it in range(maxiter):
@@ -194,10 +195,10 @@ def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=Fal
         if held_at is not None and it - held_at >= PN_BOX_ITS: msg = 'box steps'; break
         if np.abs(g[fa]).max(initial=0.0) < gtol: msg = 'converged' if not act.any() else 'box minimum'; break
         def hv(w):
-            ww = np.zeros(len(x)); ww[fi] = w; return np.asarray(F['hvp'](jnp.asarray(x), jnp.asarray(ww), *ja), float)[fi]
+            ww = np.zeros(len(x)); ww[fi] = w; return np.asarray(ops[1](x, ww), float)[fi]
         stale = bool(LAZY and _LZ['lu'] is not None and _LZ['n'] == len(fi) and _LZ['age'] < LAZY)          # ghost 2026-12-19 lazy Hessian
         if not stale:
-            t0 = time.time(); H = assemble(x, args)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0
+            t0 = time.time(); H = ops[2](x)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0
         gf = g[fi]; ok = False; npcg = (LAZY_PCG or PN_PCG) if stale else PN_PCG
         while lam <= PN_LAM_MAX:
             t0 = time.time()
@@ -236,7 +237,7 @@ def minimize(x0, args, maxiter=300, gtol=None, lim=None, fixed=None, verbose=Fal
             st['t_ls'] += time.time() - t0
             if ok: break
             if stale:          # the reused factor gave no descent step: refresh it (assemble + factor at x) and retry before damping
-                stale = False; _LZ['lu'] = None; t0 = time.time(); H = assemble(x, args)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0; npcg = PN_PCG; continue
+                stale = False; _LZ['lu'] = None; t0 = time.time(); H = ops[2](x)[fi][:, fi].tocsc(); D = np.maximum(H.diagonal(), 1e-12*max(H.diagonal().max(), 1e-30)); st['t_asm'] += time.time() - t0; npcg = PN_PCG; continue
             lam *= 10.0
         st['its'] = it + 1
         if not ok: msg = 'line search failed (lam %.1e)' % lam; break

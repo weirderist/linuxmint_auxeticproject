@@ -193,7 +193,7 @@ def corot_args(sim):
     if c is None or c[0] is not P0 or c[1] is not nb: c = (P0, nb, P0[nb] - P0[nb].mean(1, keepdims=True)); sim._corot_A = c
     return (c[2], nb, kbf)
 
-def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None, cr=None):
+def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt, cnt, ks, tq=None, GJ=0.0, tau0=0.0, fr=None, bfr=None, cr=None, wv=None):
     X = x.reshape(-1, 3)
     if cr is not None: kb0 = _corot_inside(X, *cr, kb0)          # 2026-12-12 (K: "fix the mismatch"): rest curvature turned with the fabric INSIDE the energy (see corot_args)
     e = X[seg[:, 1]] - X[seg[:, 0]]; l = jnp.sqrt(jnp.sum(e*e, 1) + 1e-30)
@@ -217,7 +217,7 @@ def _energy(x, l0, seg, tri, lbar, kb0, pairs, pmask, EA, EI, kc, R2, cell, tgt,
     d = jnp.sqrt(jnp.sum((X[pairs[:, 0]] - X[pairs[:, 1]])**2, 1) + 1e-30)
     Ec = 0.5*kc*jnp.sum(pmask*jnp.maximum(0.0, CORE*R2 - d)**2)          # stiff core: axes 2 CORE R apart
     if OUTER is not None:          # soft outer contact phase (Sperl et al. 2022, Sec. 6.3): bulky yarn touches out to 2 r_out; jnp.sign(kc) keeps it out of the stretch / bend / shell splits
-        wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # yarn length per vertex: the pair sum is Sperl's double integral over the two yarns, so the force no longer grows with the number of vertex pairs
+        if wv is None: wv = 0.5*(jax.ops.segment_sum(l0, seg[:, 0], num_segments=X.shape[0]) + jax.ops.segment_sum(l0, seg[:, 1], num_segments=X.shape[0]))          # (tile_sim gives wv: its segment list holds one image only, the other images weighed nothing) yarn length per vertex: the pair sum is Sperl's double integral over the two yarns, so the force no longer grows with the number of vertex pairs
         Ec = Ec + jnp.sign(kc)*OUTER[1]*jnp.sum(pmask*wv[pairs[:, 0]]*wv[pairs[:, 1]]*outer_law(d, jnp)[0])
     mean = jax.ops.segment_sum(X, cell, num_segments=tgt.shape[0])/cnt[:, None]          # mean position of the vertices in each stitch cell
     Esh = 0.5*ks*jnp.sum(cnt*jnp.sum((mean - tgt)**2, 1))                                  # hold on the shell fold (ks = 0 when no shell)
