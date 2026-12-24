@@ -11,6 +11,8 @@ Proposal of K (20 December 2026; revised 21 December). The full first version is
 
 **Dropped on 21 December:** the statement that all patterns of one setting are the same fabric after unfolding. The yarn per loop differs between patterns (5.96 mm in garter to 7.39 mm in seed, `RESULTS_FINAL.md` section 4), and no common second phase was found.
 
+**From curl to a negative ratio.** Opposite curls of knit and purl make folds; the folds must shorten the fabric along the courses and along the wales; a pull along one direction then opens both, and the fabric becomes wider (Liu et al. 2010, p. 862, who also find the effect stronger in the more closely folded fabric). Curl by itself is a shape at rest and not a Poisson's ratio. Jersey curls without folding and is the control.
+
 ## 2. The measure
 Each phase receives its own Poisson's ratio, weighted by the work done:
 
