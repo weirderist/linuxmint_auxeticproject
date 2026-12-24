@@ -684,7 +684,7 @@ async function pollBuild() {
   if (!b.id) return; $('#nLog').textContent = b.log || '';
   if (b.running) { $('#nState').textContent = 'building ' + b.name + ' (' + b.id + ')\u2026 the first build of new dimensions takes a few minutes'; $('#nBuild').disabled = true; return setTimeout(pollBuild, 2500); }
   $('#nBuild').disabled = false; if (b.done === null) return;
-  if (b.done) { $('#nState').textContent = 'built ' + b.id; buildSeen = b.id; await poll(); if ($('#newDlg').open) $('#newDlg').close(); toast('Built "' + b.name + '" (' + b.id + ').', 'Open', () => show(b.id, true)); } else { $('#nState').textContent = b.error; }
+  if (b.done) { $('#nState').textContent = 'built ' + b.id; buildSeen = b.id; const waited = $('#newDlg').open; await poll(); if (waited) { $('#newDlg').close(); show(b.id, true); toast('Built "' + b.name + '". Next: Simulate.'); } else toast('Built "' + b.name + '" (' + b.id + ').', 'Open', () => show(b.id, true)); } else { $('#nState').textContent = b.error; }
 }
 let buildSeen = null;
 // ---- machine status strip
