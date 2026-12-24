@@ -538,3 +538,4 @@ pb-liu-24-course-bc-m4,KEEP,Liu courses to the break: all 157 steps settled; fir
 pb-garter-24-course-sf,REFERENCE,Singal's own garter (old contact 5 % too stiff): 45 of 46 steps settled; nu 0.462 from first load and 0.446 from rest (his 0.561) inside 0.15; force limit at 1.0 (his 0.61); to be repeated from t-garter-24-sf3; judged S12 24 Dec 10:31
 pb-garter-24-wale-sf,REFERENCE,Singal's own garter (old contact): 19 of 40 steps settled; nu 0.285 from first load and 0.270 from rest (his 0.177) inside 0.15; to be repeated from t-garter-24-sf3; judged S12 24 Dec 10:31
 pb-anas-24-o-wale-bw-m4,REFERENCE,Anas original wales to the break 56.9 N at 0.94; 0 of 51 steps settled at 100 rounds: sign NOT DECIDED (-0.065 at 0.1 to +0.40 at 1.0); fabric 1/7 of the real weight so not repeated; judged S12 24 Dec 10:31
+tile-*-ends3,READY,PACK 21 ends3: softer yarn for K's three parallel ends; prepared and NOT pushed; item 1c of the closing list
