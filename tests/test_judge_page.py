@@ -87,6 +87,8 @@ main._build_watch(Q(), t_, 'b1'); main.os.rename = ren; main.time.sleep = slp; r
 check('build: "running" until the folder is in the list, the move is tried again when a file is open', a is True and len(tries) == 2 and r['running'] is False and r['done'] is True and (tmp / 'b1' / 'meta.json').exists(), (a, tries, r))
 main.shellsim.DIR = tmp / 'shell'; sd = main.shellsim.DIR / '20261222-000000'; W(sd / 'request.json', dict(name='s', settings={})); (sd / 'metrics.json').write_text('{"fold_kx": NaN, "solver_seconds": 1.0}')
 r = c.get('/api/shellsim/20261222-000000'); check('a shell run with NaN metrics: 200, null', r.status_code == 200 and r.json()['metrics']['fold_kx'] is None, r.text[:200])
+u_ = fabric('t-unsettled', G); W(u_ / 'strain' / 'wale' / 'stretch_summary.json', dict(direction='wale', rows=[dict(eps_grip=0.0, converged=True)] + [dict(eps_grip=.1*k, converged=k > 3, force_imbalance_N=0.0) for k in range(1, 6)])); W(u_ / 'strain' / 'wale' / 'report_summary.json', {})
+tr = [x for x in c.get('/api/results/t-unsettled/state').json()['trust'] if x[1].startswith('Wale pull')]; check('a pull with most steps unsettled is NOT RELIABLE and decides no sign', tr and tr[0][0] == 'bad' and 'does not decide' in tr[0][1], tr)
 kgl = []
 for n in ('t-garter', 't-inter'): W(tmp / n / 'job_request.json', dict(where='kaggle_cpu')); W(tmp / n / 'kaggle.json', dict(state='job failed (exit 2)')); kgl.append(c.get('/api/results/%s/state' % n).json()['kaggle']['state'])
 check('a Kaggle fold that misses only the spacing yardstick is not called failed; a damaged one still is', kgl == ['fetched', 'job failed (exit 2)'], kgl)
