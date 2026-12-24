@@ -13,4 +13,6 @@ kaggle>=1.6                 # Kaggle CLI (scripts/kaggle); 2.x needs the KAGGLE_
 six                         # missing dependency of the kaggle package seen on 2026-11-27
 pillow>=10                  # photo to stitch matrix (web page "Read photo" fallback, scripts/tools/png_to_matrix.py)
 opencv-python-headless>=4.9 # photo to stitch matrix (web page "Read photo", scripts/tools/crop_classify.py)
+matplotlib>=3.8             # pictures and result tables (scripts/tools)
+h5py>=3.10                  # raw data of Singal et al. (scripts/tools/singal_*.py)
 psutil>=5.9                 # CPU / RAM / disk strip of the web page

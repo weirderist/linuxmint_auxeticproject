@@ -7,7 +7,7 @@ Proposal of K (20 December 2026; revised 21 December). The full first version is
 2. **A purl stitch is a knit stitch seen from the back** (Spencer, *Knitting Technology*, 3rd ed., pp. 43 and 76).
 3. **Every loop curls.** In plain jersey all loops curl the same way, and the curl shows as a roll at the free edges. In a pattern of knit and purl stitches the curls alternate, and they show as folds in the whole fabric. The folds are the curl.
 4. **A pull has two phases.** First the curl and the folds are removed at low force (*unfolding*). Then the loops are tight and the yarn carries the load (*after unfolding*).
-5. **The hypothesis.** While its curl is removed, a fabric can open in both directions. The first phase can therefore be auxetic in every fabric, also in jersey and rib.
+5. **The hypothesis.** While its curl is removed, a fabric can open in both directions. The first phase can therefore be auxetic in every fabric, also in jersey and rib. For jersey the published strips speak against it: they narrow from the start (Singal et al. 2024; Tiritoğlu et al. 2021).
 
 **Dropped on 21 December:** the statement that all patterns of one setting are the same fabric after unfolding. The yarn per loop differs between patterns (5.96 mm in garter to 7.39 mm in seed, `RESULTS_FINAL.md` section 4), and no common second phase was found.
 
@@ -25,10 +25,10 @@ Each phase receives its own Poisson's ratio, weighted by the work done:
 ## 3. Comparison with published data
 Singal et al. (2024, p. 17) discard the first run and stretch the fabric across the pull before the counted runs. Their values are therefore compared only with values after the curl is removed.
 
-## 4. State of the evidence (23 December 2026: eight finished pulls; garter, seed and rib along the wales are being repeated with more solver rounds)
+## 4. State of the evidence (24 December 2026: eight finished pulls; garter, seed and rib along the wales with 300 solver rounds)
 - **Work-weighted ratio of the first phase: positive in all eight** (0.23 to 0.67; `RESULTS_FINAL.md` section 7). It is positive in the published curves as well (0.21 to 0.60). In this measure the hypothesis is not confirmed for the plain patterns.
-- **At small strain the ratio is negative for a part of the first phase** in five of the eight pulls (2 to 21 steps before the knee; section 8); for rib, garter and seed along the courses it is positive throughout. For rib and garter along the wales the published fabric begins negative too. For jersey it is positive from the start in both directions, so there the sign of the model is wrong. For rib and seed along the courses the published fabric begins negative and the model does not.
-- **The second phase cannot be used yet.** In seven of the eight pulls the value is ill-conditioned, and in the eighth only one point lies in the force range of the paper.
+- **At small strain the ratio is negative for a part of the first phase** in five of the eight pulls (2 to 18 steps before the knee; section 8); for rib, garter and seed along the courses it is positive throughout. For rib and garter along the wales the published fabric begins negative too. For jersey it is positive from the start in both directions, so there the sign of the model is wrong. For rib and seed along the courses the published fabric begins negative and the model does not.
+- **The second phase cannot be used yet.** In six of the eight pulls the value is ill-conditioned. In the other two, jersey and garter along the wales, only one and three points lie in the force range of the paper.
 - The zigzag patterns with a published auxetic response (Liu et al. 2010; Anas et al. 2022) have been pulled with the final model since 23 December; none of these pulls shows a clear auxetic result yet (`README.md`, Status).
 
 ## 5. Limits

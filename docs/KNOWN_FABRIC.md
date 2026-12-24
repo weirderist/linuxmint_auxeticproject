@@ -33,7 +33,7 @@ For Ne 10. A measured strength or breaking strain replaces them.
 | 3.2 (10.1) | 13.0 cN/tex = 7.7 N | 1900 MPa | 0.364 mm |
 | 3.6 (11.4) | 14.7 = 8.7 N | 2150 | 0.352 |
 | 4.0 (12.6) | 16.7 = 9.9 N | 2438 | 0.343 |
-| 4.4 (13.9) | 16.2 = 9.6 N | 2363 | 0.335 |
+| 4.4 (13.9) | 16.2 = 9.5 N | 2363 | 0.335 |
 
 Strength: IS 834 by count, times the twist factor of Assefa and Govindan (2024), highest near 4.0. Diameter: Neckar's law. **Not dependent on twist:** the breaking strain (6.25 %, K's decision of 21 December), the bending stiffness (depends on the count only) and the friction. No source was found that is good enough for a rule for the last two.
 

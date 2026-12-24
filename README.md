@@ -19,7 +19,7 @@ it is computed from the same inputs and points the yarn mesh toward its relaxed 
 ## Pipeline
 1. **Stitch matrix**: 1 = knit (face) loop, 2 = purl (reverse) loop; rows separated by `/`, first row = bottom course.
 2. **Yarn build** (`scripts/yarn_model/build_knit.py`): yarn centrelines from Wadekar et al. 2020 unit cells at the given CPI / WPI; yarn
-   radius = Neckar free radius from count and twist; contact = Neckar fibre-bulk compression (soft to the free radius, stiffening to packing 0.8).
+   radius = Neckar free radius from count and twist; contact = Neckar fibre-bulk compression (soft at first touch, up to a stiff core at 0.68 of the free radius).
 3. **Shell** (`scripts/shell_model/shell_sim.py`): a thin continuum shell with each stitch's curvature (Niu, Dion & Kamien) gives the fold path.
 4. **Guided fold and relaxation** (`scripts/shell_derived_target/shell_fold.py`): the yarn mesh follows the shell's path in stages, then relaxes
    freely (stretching, bending, contact, friction; straight rest yarn; first and last courses closed by real yarn). Solvers: L-BFGS and projected
@@ -28,13 +28,18 @@ it is computed from the same inputs and points the yarn mesh toward its relaxed 
    step is solved to balance; tape-mark strains are read in the middle of the piece.
 6. **Report** (`scripts/yarn_model/stretch_report.py`): graphs against force, strain maps, break location, published curves overlaid.
 
+Other folders: `scripts/tools` judges runs and makes the tables and pictures, `scripts/kaggle` starts and fetches jobs, `scripts/shell_learning` holds the rules learnt from the shell runs;
+`scripts/legacy` and `deploy` are history, `campaigns` holds the earlier shell series.
+
 ## Running it
 - Set up: `python -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`.
-- Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1`, then http://127.0.0.1:8080/sim
+- Web page: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\start_services.ps1 -NoKaggle -NoAgent -AnalysisCampaigns ""`, then http://127.0.0.1:8080/sim
   (**+ New** builds a model; **Simulate** runs shell + fold; **Uniaxial Test** and **Biaxial Test** run the pulls; **Strain graphs** shows the results;
   **Loop length** / **Strain** / **Yarn strain** colour the mesh). The page works without internet; Simulate and the tests run on Kaggle. A small
   pattern is repeated to at least 12 x 12 stitches; the largest piece is 576 stitches (24 x 24).
-- Kaggle (large runs): `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py push|status|fetch <folder> ...` (`--shellfold`, `--fold`,
+  The finished runs are too large for the repository, so the library of the page is empty after a clone; the results are in docs/RESULTS_FINAL.md. Without the switches
+  the script also starts the background jobs of this project.
+- Kaggle (large runs; needs an own Kaggle account, the key stays in a file outside the repository): `venv\Scripts\python.exe scripts\kaggle\yarn_kaggle.py push|status|fetch <folder> ...` (`--shellfold`, `--fold`,
   `--stretch`, `--cpu`; GPU = `--solver fire` only).
 - Tests: each `tests/test_*.py` runs on its own (`tests/README.md`).
 
@@ -46,10 +51,10 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 | Source | Fabric | What is compared |
 |---|---|---|
 | Singal et al. 2024 (Nat. Commun.), cotton | jersey, garter, 1x1 rib, seed | relaxed stitch area ratios (garter / rib / seed over jersey 0.55 / 0.55 / 0.79) and Poisson's ratio (jersey / garter / rib / seed: courses 0.42 / 0.56 / 0.21 / 0.44, wales 0.41 / 0.18 / 0.29 / 0.17) |
-| Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevrons | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14) |
+| Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevrons | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14); yarn data incomplete, so no test (see Status) |
 | Liu et al. 2010, C12-W12 | Miura zigzag, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6), courses only |
 | Hu et al. 2011 | face / reverse rectangles | nu down to about -0.13 near 120 % |
-| Own samples (this project), cotton of about Ne 10 | Pattern 1 and Miura-ori as knitted, one hand pull each, filmed | sign only: Pattern 1 along the wales nu -0.28 / -0.24 / -0.23 at 25 / 50 / 100 %, Miura along the courses -0.06 / -0.06 / -0.10 at 50 / 100 / 200 % |
+| Own samples (this project), cotton of about Ne 10 | Pattern 1 and Miura-ori as knitted, one hand pull each, filmed | sign only: Pattern 1 along the wales nu -0.28 / -0.24 / -0.23 at 25 / 50 / 100 %, Miura along the courses -0.06 / -0.06 / -0.10 at 50 / 100 / 200 % (outline at half length; marks inside the fabric give -0.33 / -0.31 / -0.28 and -0.08 / -0.13 / -0.13) |
 
 The published fabrics are hints and not the final test, because no paper gives all settings. What a fabric with known settings needs, and what the program cannot take in yet: [docs/KNOWN_FABRIC.md](docs/KNOWN_FABRIC.md).
 
