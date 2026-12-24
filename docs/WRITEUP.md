@@ -268,7 +268,7 @@ Every value in the following tables is a result of the model unless the column n
 | seed | done | done | done | done |
 | random | done | done | running | done |
 | Liu zigzag | done | done | judged, not usable yet | not run |
-| Anas zigzag, original | done | done | running | not run |
+| Anas zigzag, original | done | done | judged, not usable yet | not run |
 | Anas zigzag, transposed | done | done | judged, not usable yet | not run |
 <!-- END table coverage -->
 
