@@ -285,12 +285,16 @@ def _vertex_values(f, field, variant):
             area = fstr.grid_strain(fstr.loop_centres(f.X0, f.vid0, f.ncol), fstr.loop_centres(f.Xr, f.vid0, f.ncol))[2]
             return fstr.per_vertex(area, f.vid0), "fabric"
         return fstr.per_vertex(np.zeros((len(f.courses), f.ncol)), f.vidF), "fabric"
+    if field == "stitch":          # 1 = front (knit) loop, 2 = back (purl) loop, seen from the technical face: the loop of course c is the entry of matrix row c (checked on the built crossings: how the loop passes through the one below)
+        if variant == "relaxed" and f.Xr is None: raise HTTPException(404, "no relaxed axis for this folder")
+        M = np.asarray(f.meta["matrix"], int); M = 3 - M if (f.meta.get("structure") or {}).get("swap_types") else M; ids = f.vid0 if variant == "relaxed" else f.vidF
+        return np.concatenate([M[c % len(M)][ids[i] % M.shape[1]] for i, c in enumerate(f.courses)]).astype(float), "stitch"
     if field == "migration":          # yarn material per loop against the build (sliding through crossings); the baseline is the build itself, so 0
         if variant == "relaxed":
             grid = migration_grid(f)[0]
             return np.concatenate([grid[i][f.vid0[i]] for i in range(len(f.courses))]), "migration"
         return np.concatenate([np.zeros(len(v)) for v in f.vidF]), "migration"
-    raise HTTPException(422, "field must be loop, looplen, restlen, strain, fabric or migration")
+    raise HTTPException(422, "field must be loop, looplen, restlen, strain, fabric, migration or stitch")
 
 
 # ------------------------------------------------------------------ colour maps
@@ -309,6 +313,8 @@ def colour_values(field, vals, flip, clip):
     so a few outlier loops cannot compress everything else into one colour (the old min-to-max range did). Non-finite values (a failed run) get the centre colour and are left out of the
     range, so the legend stays valid JSON (a NaN in X-Legend broke JSON.parse in the page, 2026-11-26)."""
     vals = np.asarray(vals, float); fin = np.isfinite(vals); fv = vals[fin] if fin.any() else np.zeros(1)
+    if field == "stitch":          # two classes, no scale: K's colours (26 Nov 2026: red = knit)
+        return np.where(vals[:, None] == 1, STITCH_FRONT, STITCH_BACK).astype(np.uint8), dict(field=field, label="loop type, seen from the technical face", classes=[["front loop (knit)", STITCH_FRONT.tolist()], ["back loop (purl)", STITCH_BACK.tolist()]])
     if field in ("looplen", "restlen"):
         h = max(float(np.percentile(np.abs(fv - 1.0), clip)), LOOP_HALF_MIN); lo, hi = 1.0 - h, 1.0 + h
         t = np.where(fin, (vals - lo) / (2 * h), 0.5)
@@ -332,6 +338,7 @@ def colour_values(field, vals, flip, clip):
                                               stops=[neg.astype(int).tolist(), STRAIN_NEUTRAL.astype(int).tolist(), pos.astype(int).tolist()], end_labels=["compression", "tension"],
                                               centre_label="as built" if field == "fabric" else "unstretched", label=FABRIC_LABEL if field == "fabric" else "yarn axial strain (relaxed fabric)", ticks=[-c, 0.0, c], clip_percentile=clip)
 
+STITCH_FRONT, STITCH_BACK = np.array((205, 60, 50)), np.array((55, 155, 85))
 FABRIC_LABEL = "fabric strain (area, per stitch, against the build)"
 MIGRATION_LABEL = "yarn length change per loop, against the build (yarn slid through the crossings)"
 MIGRATION_NOTE = "relative change of the yarn in each loop, loop boundaries carried by the crossings (scripts/tools/measure_migration.py); 0 = as built"

@@ -86,6 +86,9 @@ r = c.get(f"/api/results/{ID1}/colors?field=strain&variant=relaxed&kind=tube"); 
 sv = rv._vertex_values(f, "strain", "relaxed")[0][idx]; imax, imin = sv.argmax(), sv.argmin()
 check("strain: tension is red, compression is green, range symmetric about zero", r.status_code == 200 and ls["vmin"] == -ls["vmax"] and rs_[imax][0] > rs_[imax][1] and rs_[imin][1] > rs_[imin][0], (rs_[imax], rs_[imin], ls))
 near0 = np.abs(sv) < 1e-5; check("strain: neutral colour at zero", (not near0.any()) or np.abs(rs_[near0].astype(int) - np.array(ls["neutral"])).max() <= 3)
+for vv in ("relaxed", "baseline"):          # knit / purl (K 24 Dec 2026): only the two colours, and every loop has the colour of its place in the chart
+    q = c.get(f"/api/results/{ID1}/colors?field=stitch&variant={vv}&kind=tube"); u = {tuple(x) for x in np.unique(np.frombuffer(q.content, np.uint8).reshape(-1, 3), axis=0)}; v_ = rv._vertex_values(f, "stitch", vv)[0]; Mx = np.array(f.meta["matrix"]); ids_ = f.vid0 if vv == "relaxed" else f.vidF
+    want = np.concatenate([Mx[k % len(Mx)][ids_[i] % Mx.shape[1]] for i, k in enumerate(f.courses)]); check("knit / purl colours, " + vv, q.status_code == 200 and u <= {tuple(rv.STITCH_FRONT), tuple(rv.STITCH_BACK)} and len(json.loads(q.headers["X-Legend"])["classes"]) == 2 and np.array_equal(v_, want), u)
 r2 = c.get(f"/api/results/{ID1}/colors?field=strain&variant=relaxed&kind=tube&flip=1"); rf = np.frombuffer(r2.content, np.uint8).reshape(-1, 3)
 check("flip swaps tension and compression colours", rf[imax][1] > rf[imax][0] and rf[imin][0] > rf[imin][1] and json.loads(r2.headers["X-Legend"])["tension"] == "green")
 r3 = c.get(f"/api/results/{ID1}/colors?field=strain&variant=relaxed&kind=tube&clip=100"); l3 = json.loads(r3.headers["X-Legend"])

@@ -52,7 +52,7 @@ B = T('bx-g')['biaxial'] or {}; check('a fetched biaxial folder shows its own re
 
 # ---- legends
 _, lg = runview.colour_values('fabric', np.zeros(5), False, 98.0); check('an all-zero field (the baseline) has a +-1 % legend centred on "as built", not +-1e-12', lg['vmax'] == 0.01 and lg['ticks'][1] == 0 and lg['centre_label'] == 'as built', lg)
-ih = open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(); check('the page colours: yarn length change per loop (migration), fabric strain, yarn axial strain', "{ loop: 'migration', strain: 'fabric', axial: 'strain' }" in ih and all('id="%s"' % x in ih for x in ('bColLoop', 'bColStrain', 'bColAxial')))
+ih = open(os.path.join(ROOT, 'webui', 'index.html'), encoding='utf8').read(); check('the page colours: yarn length change per loop (migration), fabric strain, yarn axial strain', "{ stitch: 'stitch', loop: 'migration', strain: 'fabric', axial: 'strain' }" in ih and all('id="%s"' % x in ih for x in ('bColLoop', 'bColStrain', 'bColAxial')))
 
 # ---- cancel
 killed, kag = [], []; main._kill_group = lambda pid, hard=False, start_ticks=None: killed.append(pid); sys.modules['yarn_kaggle'] = types.SimpleNamespace(cancel=lambda f, log=None: kag.append(Path(f).name))
