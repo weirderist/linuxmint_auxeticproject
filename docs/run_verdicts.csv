@@ -510,3 +510,6 @@ pb-jersey-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.435 (free ends 0.407); fi
 pb-rib-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.407 (free ends 0.353); first break 68.5 N (52.1); free length corrected 24 Dec (REPORT_NOTES)
 pb-rib-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.452 (free ends 0.484); first break 41.9 N (20.9); free length corrected 24 Dec (REPORT_NOTES)
 pb-seed-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.760 (free ends 0.765); first break 34.3 N (32.1); free length corrected 24 Dec (REPORT_NOTES)
+tile-own-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
+tile-tir-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
+tile-rant-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
