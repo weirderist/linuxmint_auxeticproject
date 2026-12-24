@@ -73,8 +73,8 @@ The published fabrics are hints and not the final test, because no paper gives a
   strain and a jersey piece of the same size, yarn and start is not (`scripts/tools/sign_rule.py`; it calls none of 43 pulls of ordinary knits auxetic). The deciding runs
   are two cotton fabrics really knitted for this project, which get wider when pulled; they are being computed. The Anas zigzag, pulled as in the paper, gives +0.02 at 10 %
   stretch where the paper has −0.20, but the simulated fabric has only one seventh of the weight of the real one (61 against 410 g/m²), so this is not a fair test. The
-  Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33, paper −0.50): in the model it folds into straight pleats, in one direction
-  only, while the real fabric folds in both.
+  Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33, paper −0.50): in the model it folds along
+  the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6).
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
   directions, so none of the five is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
