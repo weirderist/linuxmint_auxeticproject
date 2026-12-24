@@ -51,6 +51,8 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 | Hu et al. 2011 | face / reverse rectangles | nu down to about -0.13 near 120 % |
 | Own samples (this project), cotton of about Ne 10 | Pattern 1 and Miura-ori as knitted, one hand pull each, filmed | sign only: Pattern 1 along the wales nu -0.28 / -0.24 / -0.23 at 25 / 50 / 100 %, Miura along the courses -0.06 / -0.06 / -0.10 at 50 / 100 / 200 % |
 
+The published fabrics are hints and not the final test, because no paper gives all settings. What a fabric with known settings needs, and what the program cannot take in yet: [docs/KNOWN_FABRIC.md](docs/KNOWN_FABRIC.md).
+
 ## Status (24 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
 - **Relaxed pieces**: jersey, garter, rib and seed (12 x 12, Ne 10, 22 x 16 per inch) come to rest and keep their loops. Stitch area over jersey:
   rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
