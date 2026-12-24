@@ -16,4 +16,4 @@ ends3) O="$B --do rest,poisson --strain 0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45
      for f in own-pattern1 own-miura; do add tile-$f tile-$f-ends3 "$O $G"; done; add tile-own-jersey-12x8 tile-own-jersey-12x8-ends3 "$P $G --bend-scale 0.005262";;
 *) echo "t11 or ends3"; exit 1;;
 esac
-python $YP $M "${A[@]}"
+python $YP $M "${A[@]}" "${@:3}"          # more jobs for the same session: --run <folder> <lane> "<args>"

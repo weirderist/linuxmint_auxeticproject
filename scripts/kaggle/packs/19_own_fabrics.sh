@@ -20,6 +20,9 @@ case ${2:?folds, more or pulls} in
 folds) fold t-patternone-24-bw-m5 pattern1 "--bar-ends wale --bar-rows 2"; fold t-jerseycontrol-24-bw-m5 jersey "--bar-ends wale --bar-rows 2"
    fold t-patternone-24-m5 pattern1 ""; fold t-miura-20-bc-m5 miura "--bar-ends course --bar-rows 2";;
 more) fold t-patternonewide-24-m5 wide ""; fold t-jerseycontrol-24-m5 jersey ""; fold t-miura-20-m5 miura ""; pull t-random-12-bw-m4 pb-random-12-wale-bw-m4 "$W";;          # last job: idle core, the last empty uniaxial cell of the result table (refused from free ends, REPORT_NOTES 23 Dec 22:46)
+control) pull t-jerseycontrol-24-m5 pb-jerseycontrol-24-wale-m5 "$W";;          # control of the main reading; pushed with pack 21 ends3 in one session: 19 plan control 300 prepares the folder, then 21 push ends3 --run <folder> stretch "<args printed by the plan>"
+last) d=$R/t-patternonewide-24-m5-c; [ -e $d ] || { mkdir $d; for x in $R/t-patternonewide-24-m5/*; do case $x in *kaggle.json|*state.json) ;; *) cp -r $x $d/;; esac; done; }; new $d; A+=(--run $d fold "$F --resume")          # cut off by the 12 h limit: goes on from its checkpoint
+   pull t-miura-20-m5 pb-miura-20-course-m5 "--direction course";;          # rule 24 Dec 03:50 point 5; push with 300 rounds
 pulls)
    pull t-patternone-24-m5 pb-patternone-24-wale-m5 "$W"; pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-m5 "$W"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-m5 "$W"; pull t-miura-20-bc-m5 pb-miura-20-course-bc-m5 "--direction course";;
 esac

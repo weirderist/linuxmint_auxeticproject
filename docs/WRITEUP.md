@@ -266,7 +266,7 @@ Every value in the following tables is a result of the model unless the column n
 | garter | done | done | done | done |
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
-| random | done | done | running | done |
+| random | done | done | done | done |
 | Liu zigzag | done | done | judged, not usable yet | not run |
 | Anas zigzag, original | done | done | judged, not usable yet | not run |
 | Anas zigzag, transposed | done | done | judged, not usable yet | not run |
@@ -302,11 +302,11 @@ The relaxed area of rib lies inside the band (0.52 against 0.55). Garter (0.80 a
 
 The curl was measured as the angle through which the fabric surface turns from one edge to the other (median over the courses or over the wales; `docs/REPORT_NOTES.md`, 22 December, 22:55). Jersey turns by 493° from side to side, towards the back, and by 101° from bottom to top, towards the face. These are the directions given by Spencer (2001, p. 63); the size of the angles was not compared with a measurement. Seed (5° and 8°) and rib (22° and 12°) lie nearly flat. Garter remains domed, with 39° from side to side and 52° from bottom to top.
 
-**Fold of a knitted fabric.** Pattern 1 (section 4.2) was relaxed as a piece of 20 wales and 24 courses, that is one repeat wide, with the default yarn and density (`docs/REPORT_NOTES.md`, 24 December, folds of the two own fabrics). It folds in both directions. Seen from above, one stitch has 0.36 of the width and 0.54 of the height of a stitch in relaxed plain jersey. In the knitted fabric the video gives 0.31 and 0.54, with an uncertainty of about 15 %. No value was fitted. The agreement concerns the size only: the small free piece folds into one irregular bundle, whereas the fabric, about seven repeats wide, shows regular ridges. The Miura-ori piece, with its ends held flat, reaches 0.37 and 0.77 against 0.24 and 0.69 and is therefore folded less than the fabric.
+**Fold of a knitted fabric.** Pattern 1 (section 4.2) was relaxed as a piece of 20 wales and 24 courses, that is one repeat wide, with the default yarn and density (`docs/REPORT_NOTES.md`, 24 December, folds of the two own fabrics). It folds in both directions. Seen from above, one stitch has 0.36 of the width and 0.54 of the height of a stitch in relaxed plain jersey. In the knitted fabric the video gives 0.31 and 0.54, with an uncertainty of about 15 %. No value was fitted. The agreement concerns the size only: the small free piece folds into one irregular bundle, whereas the fabric, about seven repeats wide, shows regular ridges. The Miura-ori piece of 20 wales and 20 courses also folds by itself, into a deep zigzag. Its stitch has 0.68 to 0.72 of the height; the width is 0.11 of plain jersey between the first and the last stitch and 0.31 by the outline, because a piece of one repeat ends in half a fold. The fabric (0.24 and 0.69) lies inside this range. With its ends held flat the same piece folds less (0.37 and 0.77).
 
 ![Pattern 1 as knitted, simulated at rest, six views](img/own_pattern1_views.png)
 
-![Miura-ori as knitted, simulated at rest with its side ends held flat, six views](img/own_miura_views.png)
+![Miura-ori as knitted, simulated at rest with free ends, six views](img/own_miura_views.png)
 
 Figure 1 shows each relaxed mesh from six sides (red knit, green purl, grey edge yarn), Figure 2 the change of yarn length in each loop, and Figure 3 the strain of the fabric and of the yarn.
 
@@ -368,6 +368,7 @@ The model value is the slope of the fitted line under the conditions of section 
 | seed | course | 0.765 | 0.435 | OUT | 0.179 | 0.148 | 29 | 0.05 to 0.61 | 1.10 / 0.61 | 16.54 |
 | seed | wale | 0.378 | 0.165 | OUT | 0.288 | 0.215 | 30 | 0.03 to 0.61 | 0.73 / 0.61 | 10.58 |
 | random | course | 0.419 | n/a | not validated | n/a | n/a | n/a | n/a | 1.39 / n/a | 6.84 |
+| random | wale | 0.409 | n/a | not validated | n/a | n/a | n/a | n/a | 0.84 / n/a | 7.75 |
 | Liu zigzag | course | 0.638 | n/a | not validated | n/a | n/a | n/a | n/a | 1.12 / n/a | 8.17 |
 | Anas zigzag, original | course | 1.185 | n/a | not validated | n/a | n/a | n/a | n/a | 0.57 / n/a | 14.10 |
 | Anas zigzag, transposed | course | n/a | n/a | not validated | n/a | n/a | n/a | n/a | n/a / n/a | 3.71 |
@@ -406,6 +407,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 0.99 at 0.02 | -0.07 to 0.58 | 2 of 31 |
 | random | course | n/a | n/a | -0.07 at 0.04 | -0.00 to 0.14 | 2 of 46 |
+| random | wale | n/a | n/a | -1.35 at 0.03 | -0.33 to 0.57 | 6 of 31 |
 | Liu zigzag | course | n/a | n/a | 0.06 at 0.02 | 0.01 to 0.07 | 0 of 116 |
 | Anas zigzag, original | course | n/a | n/a | 1.07 at 0.02 | -0.11 to 0.22 | 25 of 43 |
 | Anas zigzag, transposed | course | n/a | n/a | no loaded step before the break | 0.01 to 0.03 | 0 of 47 |
@@ -429,6 +431,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | seed | course | 1.35 | 6.3 | 0.513 | 0.489 | 3.04 (ill-conditioned: not a result) | 0.51 / 2.49 | 0.37 | 3.2 / 0.8 |
 | seed | wale | 0.64 | 7.3 | 0.453 | 0.210 | 1.14 (ill-conditioned: not a result) | 0.57 / 0.52 | 0.45 | 1.8 / 5.2 |
 | random | course | 2.35 | 3.6 | 0.266 | n/a | 2.24 (ill-conditioned: not a result) | 0.25 / 1.78 | 0.26 | 7.6 / 1.9 |
+| random | wale | 0.64 | 6.9 | 0.411 | n/a | 0.29 (in Singal's force range in part: 2 points; value integrated to the break) | 0.54 / 0.76 | 0.16 | 4.2 / 5.5 |
 | Liu zigzag | course | 5.85 | 10.0 | 0.143 | n/a | 3.35 (ill-conditioned: not a result) | 0.14 / 3.24 | 0.15 | 10.3 / 2.9 |
 | Anas zigzag, original | course | 2.20 | 2.0 | 0.419 | n/a | 1.90 (ill-conditioned: not a result) | 0.46 / 1.91 | 0.27 | 12.5 / 2.6 |
 | Anas zigzag, transposed | course | 2.40 | 0.0 | 0.021 | n/a | 0.07 (in Singal's force range in part: 3 points; value integrated to the break) | 0.02 / 0.03 | 0.02 | 15.6 / 10.4 |
@@ -452,6 +455,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
 | random | course | 23.9 | 0.0 | 17.3 | 2.76 | 39.3 | 28.4 | valid | 0/67 | yes |
+| random | wale | 60.3 | 0.0 | 31.7 | 0.80 | n/a | n/a | valid | 35/44 | yes |
 | Liu zigzag | course | 65.9 | 0.0 | 23.8 | 6.58 | 65.9 | 23.8 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.632 (inside the gauge) | 1/157 | yes |
 | Anas zigzag, original | course | 15.0 | 0.1 | 8.4 | 2.44 | 15.6 | 8.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.984 (jaw) | 1/55 | yes |
 | Anas zigzag, transposed | course | 0.8 | 0.0 | 0.4 | 2.51 | 0.8 | 0.4 | no break | 0/50 | yes |

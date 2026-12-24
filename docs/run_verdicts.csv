@@ -540,3 +540,11 @@ pb-garter-24-wale-sf,REFERENCE,Singal's own garter (old contact): 19 of 40 steps
 pb-anas-24-o-wale-bw-m4,REFERENCE,Anas original wales to the break 56.9 N at 0.94; 0 of 51 steps settled at 100 rounds: sign NOT DECIDED (-0.065 at 0.1 to +0.40 at 1.0); fabric 1/7 of the real weight so not repeated; judged S12 24 Dec 10:31
 tile-*-ends3,READY,PACK 21 ends3: softer yarn for K's three parallel ends; prepared and NOT pushed; item 1c of the closing list
 t-worked2-*,RUNNING,PACK 22 release repaired: let go and relaxed with cut sides (rule 24 Dec 08:43; pushed S12 24 Dec 14:29 auxetic-pack-1224142914-k)
+t-jerseycontrol-24-m5,KEEP,jersey control 24 x 20 with free ends: at rest after 1172 rounds; every check passed; judged S12 24 Dec 16:30
+t-miura-20-m5,KEEP,Miura-ori as knitted 20 x 20 with free ends: at rest after 1024 rounds; one stitch 0.11-0.31 x 0.68-0.72 of jersey (real 0.24 x 0.69); judged S12 24 Dec 16:30
+t-patternonewide-24-m5,DEAD,cut off at round 29 of the final relaxation; not judged; goes on as t-patternonewide-24-m5-c
+t-patternonewide-24-m5-c,READY,Pattern 1 two repeats wide: continuation (--resume); next free slot: packs/19_own_fabrics.sh push last
+pb-miura-20-course-m5,READY,THE SIGN: Miura from its free fold along the courses (rule 24 Dec 03:50 point 5); next free slot: packs/19_own_fabrics.sh push last
+pb-random-12-wale-bw-m4,KEEP,random along the wales: nu 0.409 PPR; first break 60.3 N in the middle; 9 of 44 steps settled; judged S12 24 Dec 16:30
+pb-jerseycontrol-24-wale-m5,RUNNING,PACK 19: control of the main reading (free ends; 300 rounds; pushed S12 24 Dec 16:22 auxetic-pack-1224162059-k)
+tile-*-ends3,RUNNING,PACK 21 ends3: softer yarn (three parallel ends); judge with judge_tiles.py beside pack 21 (pushed S12 24 Dec 16:22 auxetic-pack-1224162059-k)
