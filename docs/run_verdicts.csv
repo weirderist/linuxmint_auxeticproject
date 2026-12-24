@@ -548,3 +548,5 @@ pb-miura-20-course-m5,READY,THE SIGN: Miura from its free fold along the courses
 pb-random-12-wale-bw-m4,KEEP,random along the wales: nu 0.409 PPR; first break 60.3 N in the middle; 9 of 44 steps settled; judged S12 24 Dec 16:30
 pb-jerseycontrol-24-wale-m5,RUNNING,PACK 19: control of the main reading (free ends; 300 rounds; pushed S12 24 Dec 16:22 auxetic-pack-1224162059-k)
 tile-*-ends3,RUNNING,PACK 21 ends3: softer yarn (three parallel ends); judge with judge_tiles.py beside pack 21 (pushed S12 24 Dec 16:22 auxetic-pack-1224162059-k)
+x-why-garter-wale-ipc,DEAD,diagnostic prepared on 23 Dec; never pushed; no new physics after pack 22 (closing list 24 Dec)
+x-why-seed-course-ipc,DEAD,diagnostic prepared on 23 Dec; never pushed; no new physics after pack 22 (closing list 24 Dec)
