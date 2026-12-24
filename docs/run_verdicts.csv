@@ -578,3 +578,5 @@ pb-jerseycontrol-24-wale-l0,RUNNING,PACK 19 free: its jersey control with the sa
 t-liufull-24-*,RUNNING,PACK 23: Liu C12-W12 at full panel size; free ends and flat course ends (rule 24 Dec 21:35; pushed S13 24 Dec 21:26 auxetic-pack-1224212554-k)
 pb-jerseycontrol-24-wale-m5,DEAD,CANCELLED S13 24 Dec 21:26: control with the levelled start; its partner was refused; replaced by pb-jerseycontrol-24-wale-l0
 tile-*-ends3,DEAD,CANCELLED S13 24 Dec 21:26: could only support a sentence that pack 21 has ruled out
+t-*-24-sf3,SUPERSEDED,PACK 10 sf3: not at rest (jersey and seed cut off by the time limit; garter and rib ended on the solver tolerance); goes on as t-*-24-sf3-c
+t-*-24-sf3-c,RUNNING,PACK 10 sf3: Singal's four fabrics relax on (rule 24 Dec 21:55; pushed S13 24 Dec auxetic-pack-1224215228-k)
