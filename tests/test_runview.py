@@ -68,11 +68,11 @@ f = rv.fields(R1); nvr = int(np.frombuffer((R1 / "relaxed_tube.bin").read_bytes(
 r = c.get(f"/api/results/{ID1}/colors?field=looplen&variant=relaxed&kind=tube")
 leg = json.loads(r.headers["X-Legend"]); rgb = np.frombuffer(r.content, np.uint8).reshape(-1, 3)
 check("looplen relaxed tube: one RGB triple per mesh vertex", r.status_code == 200 and len(rgb) == nvr == int(r.headers["X-Count"]), (len(rgb), nvr))
-lo, hi = leg["vmin"], leg["vmax"]; ratios = (f.arc_rel / f.mean_asb)[f.arc_rel > 0]; h = max(np.percentile(np.abs(rv._vertex_values(f, "looplen", "relaxed")[0] - 1), 98), 0.01)
+lo, hi = leg["vmin"], leg["vmax"]; ratios = (f.arc_rel / f.mean_asb)[f.arc_rel > 0]; h = max(np.percentile(np.abs(rv._vertex_values(f, "looplen", "relaxed")[0] - 1), rv.CLIP_PERCENTILE), 0.01)
 check("legend range = 1 +- h (robust, symmetric about the as-built mean); yellow = shorter, dark blue = longer; note says geometric", abs(lo - (1 - h)) < 1e-9 and abs(hi - (1 + h)) < 1e-9 and leg["centre"] == 1.0 and leg["stops"][0] == [253, 231, 37] and leg["stops"][-1][2] > leg["stops"][-1][0] and "does not show migration" in leg["note"], leg)
 check("colours span yellow ... dark blue", tuple(rgb[rgb.sum(1).argmax()]) != tuple(rgb[rgb.sum(1).argmin()]) and rgb[:, 2].min() >= 0)
 # per-vertex truth: the colour of ring vertex k must be the colour of loop value at its source vertex
-Xr = f.Xr; idx, sides = rv.tube_layout(Xr, f.R, nvr); vals = rv._vertex_values(f, "looplen", "relaxed")[0]; exp, _ = rv.colour_values("looplen", vals, False, 98.0)
+Xr = f.Xr; idx, sides = rv.tube_layout(Xr, f.R, nvr); vals = rv._vertex_values(f, "looplen", "relaxed")[0]; exp, _ = rv.colour_values("looplen", vals, False, rv.CLIP_PERCENTILE)
 check("per-vertex colours equal the loop-length colour of each vertex's source point (independent recomputation)", np.array_equal(rgb, exp[idx]))
 import build_knit; from build_knit import write_obj; build_knit.smooth_coarse = lambda P, R: np.asarray(P, float)          # without the smoothing (tests/test_smooth_tube.py), so that tube_layout can re-derive the rings
 # 2026-12-06: a tube drawn at another radius and side count (shell_fold's effective radius) is mapped from the mesh's own faces

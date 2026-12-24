@@ -70,9 +70,9 @@
  <div id="nGrid"></div><div id="nDims" class="note"></div>
  <div class="grid">
   <label id="nNeL"><span>Yarn count Ne</span><input id="nNe" type="number" step="any" min="1" max="200" required value="10"></label>
-  <label id="nTpiL" title="Turns per inch. Sets the yarn's free diameter (Neckar's packing density from twist). Empty = 3.2 x sqrt(Ne), a placeholder knitting twist"><span>Yarn twist (TPI)</span><input id="nTpi" type="number" step="any" min="1" max="60" placeholder="3.2 &times; &radic;Ne"></label>
-  <label><span>Courses per inch (CPI)</span><input id="nCpi" type="number" step="any" min="5" max="80" required value="22"></label>
-  <label><span>Wales per inch (WPI)</span><input id="nWpi" type="number" step="any" min="5" max="80" required value="16"></label>
+  <label id="nTpiL" title="Turns per inch. Sets the free diameter of the yarn (Neckar's packing density from twist), its strength and its axial stiffness. Empty = 3.2 x sqrt(Ne), the lowest usual twist of knitting yarn"><span>Yarn twist (TPI)</span><input id="nTpi" type="number" step="any" min="1" max="60" placeholder="3.2 &times; &radic;Ne"></label>
+  <label title="As knitted: on the flat fabric before it relaxes, every course counted. The relaxed fabric has other values; the program calculates them"><span>Courses per inch as knitted (CPI)</span><input id="nCpi" type="number" step="any" min="5" max="80" required value="22"></label>
+  <label title="As knitted: on the flat fabric before it relaxes, every wale counted, knit and purl. The relaxed fabric has other values; the program calculates them"><span>Wales per inch as knitted (WPI)</span><input id="nWpi" type="number" step="any" min="5" max="80" required value="16"></label>
   <label title="Empty = automatic: each direction is repeated until the piece is at least 12 stitches wide and 12 courses high, the size of the checked runs"><span>Repeats of the pattern, each way</span><input id="nTiles" type="number" min="1" max="40" placeholder="automatic"></label>
   <label class="row"><input id="nTop" type="checkbox" checked><span>Pattern is drawn top course first (stored with row 1 = bottom course)</span></label>
  </div>
@@ -176,7 +176,7 @@ function axisLines(t) {
 function fit(obj, cam = camera, ctl = controls) {
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const r = Math.max(s.x, s.y, s.z, 1e-3) / 2;
-  const dist = r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.4;
+  const dist = r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.15;
   ctl.target.copy(c); cam.position.set(c.x, c.y, c.z + dist);
   cam.near = dist / 100; cam.far = dist * 100; cam.updateProjectionMatrix(); ctl.update(); invalidate();
 }

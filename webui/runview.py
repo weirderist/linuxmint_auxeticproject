@@ -27,7 +27,7 @@ import measure_migration as mmig  # yarn material per loop: loop boundaries carr
 RESULTS = HERE / "results"
 ID_RE = re.compile(r"^[0-9A-Za-z_-]{1,64}$")
 RUN_ID_RE = re.compile(r"^run~([0-9A-Za-z_-]{1,64})~([0-9]{1,6})$")
-CLIP_PERCENTILE = 98.0        # UNSOURCED: the strain colour range is +-(this percentile of |strain|); a display choice, adjustable with ?clip=
+CLIP_PERCENTILE = 85.0        # 98 until 24 Dec 2026: a few loose edge loops then set a range 1.5 to 15 times that of the inner stitches and the fabric looked white. UNSOURCED: the strain colour range is +-(this percentile of |strain|); a display choice, adjustable with ?clip=
 router = APIRouter()
 
 
