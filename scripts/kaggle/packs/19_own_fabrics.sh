@@ -25,5 +25,7 @@ last) d=$R/t-patternonewide-24-m5-c; [ -e $d ] || { mkdir $d; for x in $R/t-patt
    pull t-miura-20-m5 pb-miura-20-course-m5 "--direction course";;          # rule 24 Dec 03:50 point 5; push with 300 rounds
 pulls)
    pull t-patternone-24-m5 pb-patternone-24-wale-m5 "$W"; pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-m5 "$W"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-m5 "$W"; pull t-miura-20-bc-m5 pb-miura-20-course-bc-m5 "--direction course";;
+held) pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-l0 "$W --level-stages 0"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-l0 "$W --level-stages 0"          # S13: the levelling of the jaws let the flat ends fold up again; now locked as relaxed (rule REPORT_NOTES 24 Dec 21:20); push with 300
+   pull t-jersey-12-bw-m5 pb-jersey-12-wale-bw-m5-r300 "$W";;          # T19 (rule 24 Dec 18:03)
 esac
 python scripts/kaggle/yarn_pack.py $M "${A[@]}"

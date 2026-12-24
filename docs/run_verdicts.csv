@@ -566,3 +566,10 @@ tile-rant-*-mu,DEAD,PACK 21: never started (time limit); way B only adds words; 
 tile-*-ends3,RUNNING,PACK 21 ends3: softer yarn (three parallel ends); reported beside pack 21 (pushed S12 24 Dec 16:22 auxetic-pack-1224162059-k)
 t-patternonewide-24-m5-c,RUNNING,PACK 19 last: Pattern 1 two repeats wide goes on (pushed S13 24 Dec 19:34 auxetic-pack-1224193409-k)
 pb-miura-20-course-m5,RUNNING,PACK 19 last: THE SIGN: Miura from its free fold along the courses; 300 rounds (rule 24 Dec 03:50 point 5; pushed S13 24 Dec 19:34 auxetic-pack-1224193409-k)
+pb-patternone-24-wale-m5,DEAD,PACK 19: REFUSED: the ends of the free fold overlap along the pull; no ratio; judged S13 24 Dec 21:20
+pb-patternone-24-wale-bw-m5,DEAD,PACK 19: REFUSED: the levelling of the jaws let the flat ends fold up; repeated as pb-patternone-24-wale-bw-l0
+pb-jerseycontrol-24-wale-bw-m5,REFERENCE,PACK 19: control with flat ends: +0.062 at 0.25 and +0.337 at 0.5 = PPR; cut off at 0.62 before a break; judged S13 24 Dec 21:20
+pb-miura-20-course-bc-m5,KEEP,PACK 19: Miura from flat ends along the courses: NO SIGN (+0.001 at 1.5; +0.002 at 2.0); first break 13.2 N; 234 of 238 steps settled; judged S13 24 Dec 21:20
+pb-patternone-24-wale-bw-l0,RUNNING,PACK 19 held: Pattern 1 with its flat ends locked as relaxed (rule 24 Dec 03:45 and 21:20; pushed S13 24 Dec auxetic-pack-1224210843-k)
+pb-jerseycontrol-24-wale-bw-l0,RUNNING,PACK 19 held: its jersey control with the same start (pushed S13 24 Dec auxetic-pack-1224210843-k)
+pb-jersey-12-wale-bw-m5-r300,RUNNING,T19: jersey along the wales from flat ends with 300 rounds (rule 24 Dec 18:03; pushed S13 24 Dec auxetic-pack-1224210843-k)
