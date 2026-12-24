@@ -39,7 +39,7 @@ def score(nu, ref):
 
 
 def report(n, tag):
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import measure_relaxation as mr, final_tables as ft
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import measure_relaxation as mr, final_tables as ft; from judge_worked import settled
     S = [r for r in csv.DictReader(l for l in open(OUT) if not l.startswith('#'))]; T = ft.references(); nu, ref = [], []; pc = lambda a, b: '%+.0f %%' % (100*(float(a)/float(b) - 1))
     print('V1 relaxed piece (along the surface), model / measured: wale spacing | course spacing | area per stitch (IN / OUT: within twice the uncertainty of the paper; in brackets the first band of %.0f %%)' % (100*BAND_V1))
     for p in YARN:
@@ -48,9 +48,11 @@ def report(n, tag):
         w, c = mr.measure(d)[4:6]; a = w*c; print('  %-7s %.2f / %s mm (%s) | %.2f / %s mm (%s) | %.2f / %s mm2 (%s) %s (%s)' % (p, w, r['wale_spacing_mm'], pc(w, r['wale_spacing_mm']), c, r['course_spacing_mm'], pc(c, r['course_spacing_mm']), a, r['area_mm2'], pc(a, r['area_mm2']), *['IN' if abs(a/float(r['area_mm2']) - 1) <= b else 'OUT' for b in (AREA_2U[p], BAND_V1)]))
     print("V2 Poisson's ratio and V3 clamp strain at the force limit, model / measured")
     for r in S:
-        f = os.path.join(RES, 'pb-%s-%s-%s-%s' % (r['pattern'], n, r['direction'], tag), 'report_summary.json'); q = (json.load(open(f)).get('singal_preconditioned') or {}) if os.path.exists(f) else {}
-        if q.get('nu') is None: print('  %-7s %-6s no judged pull yet' % (r['pattern'], r['direction'])); continue
-        v = T[('nu', r['pattern'].replace('jersey', 'stockinette'), r['direction'])]; nu.append(q['nu']); ref.append(v); print('  %-7s %-6s nu %.3f / %.3f %s | strain %.2f / %s (%s)' % (r['pattern'], r['direction'], q['nu'], v, 'IN' if abs(q['nu'] - v) <= BAND_NU else 'OUT', q['strain_range'][1], r['clamp_strain_at_30N'], pc(q['strain_range'][1], r['clamp_strain_at_30N'])))
+        d = os.path.join(RES, 'pb-%s-%s-%s-%s' % (r['pattern'], n, r['direction'], tag)); f = os.path.join(d, 'report_summary.json'); q = json.load(open(f)) if os.path.exists(f) else {}
+        if q.get('nu_singal_fit') is None: print('  %-7s %-6s no judged pull yet' % (r['pattern'], r['direction'])); continue
+        v = T[('nu', r['pattern'].replace('jersey', 'stockinette'), r['direction'])]; m, e, z = q['nu_singal_fit'], q['singal_fit_strain_range'][1], (q.get('singal_preconditioned') or {}).get('nu'); k = settled(json.load(open(os.path.join(d, 'stretch_summary.json')))['rows'])[0]
+        if k >= .5: nu.append(m); ref.append(v)          # rule REPORT_NOTES 24 Dec 12:36: strains from step 0; fewer than half of the steps settled = reported, not scored
+        print('  %-7s %-6s nu %.3f / %.3f %s | strain %.2f / %s (%s) | %.0f %% of the steps settled%s | second reading, from the first load: %s' % (r['pattern'], r['direction'], m, v, 'IN' if abs(m - v) <= BAND_NU else 'OUT', e, r['clamp_strain_at_30N'], pc(e, r['clamp_strain_at_30N']), 100*k, '' if k >= .5 else ', NOT SCORED', '%.3f' % z if z is not None else 'none'))
     if nu: print('  score over %d cells: inside, RMS, mean difference: model %d, %.3f, %+.3f; one constant %d, %.3f, %+.3f' % ((len(nu),) + sum(score(nu, ref), ())))
 
 
