@@ -457,13 +457,13 @@ def write_yarns(folder, sim, prefix='relaxed'):
 
 def use_edges(sim, folder, W, mode):
     """mode 'knitted' / 'turns': load <folder>/edge_ties.csv (a resumed run, or the stretch test, keeps the ties of the start) or make them with knit_edges and save; 'cut': no ties.
-    'turns' expects the turn yarns already in the sim (selvedge_turns on a fresh or resumed build, add_turns_from on a relaxed piece)."""
-    if mode not in ('knitted', 'turns', 'bound'): set_ties(None); return 0
+    'cutsides' (S12 24 Dec): the edge yarns of 'bound' without the side turns, as the pulls: a specimen with cut sides. 'turns' expects the turn yarns already in the sim (selvedge_turns on a fresh or resumed build, add_turns_from on a relaxed piece)."""
+    if mode not in ('knitted', 'turns', 'bound', 'cutsides'): set_ties(None); return 0
     if mode in ('turns', 'bound') and not any(-1000 < y.course < 0 for y in sim.yarns): raise ValueError('use_edges: mode %s but the sim has no turn yarns (call selvedge_turns first)' % mode)
-    if mode == 'bound' and not any(y.course <= -1000 for y in sim.yarns): raise ValueError('use_edges: mode bound but the sim has no edge yarns (call edge_yarns first)')
+    if mode in ('bound', 'cutsides') and not any(y.course <= -1000 for y in sim.yarns): raise ValueError('use_edges: mode %s but the sim has no edge yarns (call edge_yarns first)' % mode)
     f = os.path.join(folder, 'edge_ties.csv')
     if os.path.exists(f): T = np.loadtxt(f, delimiter=',', skiprows=1, ndmin=2); t = (T[:, 0].astype(int), T[:, 1].astype(int), T[:, 2])
-    else: t = knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])
+    else: t = edge_end_ties(sim, np.vstack([y.X for y in sim.yarns])) if mode == 'cutsides' else knit_edges(sim, W); np.savetxt(f, np.c_[t[0], t[1], t[2]], delimiter=',', header='i,j,L', comments='', fmt=['%d', '%d', '%.6f'])
     set_ties(t); return len(t[0])
 
 OUTER = None             # two-phase contact (Sperl et al. 2022, Sec. 6.3): (r_out, k_out, mu0) = soft contact out to axis distance 2 r_out, stiffness k_out; the stiff phase stays at 2R. None = off

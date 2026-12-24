@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as base:
         i, j, L = sv.knit_edges(sim, W); assert len(i) == 2*5 + 4 and np.allclose(L[:10], 2*R, atol=1e-6)          # 2 welds per selvedge turn + the 4 ends of the edge yarns; no bind-off / cast-on ties
         s2 = rs.load(d, P0, ds_over_R=1.0); sv.selvedge_turns(s2); sv.edge_yarns(s2, W, d); assert all(np.allclose(a.X, b.X, atol=2e-6) for a, b in zip(sim.yarns, s2.yarns))          # a resume reads the saved curves
         sv.write_yarns(d, sim); s3 = rs.load(d, P0, ds_over_R=1.0); assert sv.add_turns_from(s3, d, edges_only=True) == 2 and [y.course for y in s3.yarns[-2:]] == [-1001, -1002]
+        s4 = rs.load(d, P0, ds_over_R=1.0); sv.edge_yarns(s4, W, d); q = os.path.join(base, 'cs_' + name); os.makedirs(q); assert sv.use_edges(s4, q, W, 'cutsides') == 4 and not any(-1000 < y.course < 0 for y in s4.yarns)          # cut sides: closed first and last course, no side turns, only the 4 ends tied
+        V = np.vstack([y.X for y in s4.yarns]); assert np.allclose(np.linalg.norm(V[sv.TIES[0]] - V[sv.TIES[1]], axis=1), sv.TIES[2]) and np.allclose(np.sort(sv.TIES[2]), np.sort(L[-4:])), name; sv.set_ties(None)
         print('PASS', name, flush=True)
     d = os.path.join(base, 'jersey'); np.savetxt(os.path.join(d, 'edge_ties.csv'), np.zeros((1, 3)), delimiter=',', header='i,j,L', comments='')
     for dr in ('course', 'wale', 'biaxial'):

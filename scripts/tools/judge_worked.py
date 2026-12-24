@@ -5,9 +5,9 @@
 import sys, os, json, numpy as np
 P = 'D:/auxetic_project/'; R = P + 'webui/results/'; sys.path.insert(0, P + 'scripts/tools')
 # cell: new pull, present pull, start fold after working, scatter of repeats, Singal's cotton (Table 12), one-stitch forecast: width, height of the loop length after working, force at 0.10 in mN per stitch (R4 page 2 and section B, C)
-CELLS = {'seed wale': ('pb-worked-seed-wale', 'pb-seed-12-wale-m5-r300', 't-worked-seed-wale', .08, .165, .290, .166, 48), 'seed course': ('pb-worked-seed-course', 'pb-seed-12-course-m5', 't-worked-seed-course', .06, .435, .230, .204, 1.5),
-         'rib wale': ('pb-worked-rib-wale', 'pb-rib-12-wale-m5-r300', 't-worked-rib-wale', .08, .289, .160, .186, 19), 'rib course': ('pb-worked-rib-course', 'pb-rib-12-course-m5', 't-worked-rib-course', .06, .205, .128, .233, 10.5),
-         'jersey wale': ('pb-worked-jersey-wale', 'pb-jersey-12-wale-m5', 't-worked-jersey-wale', .08, .412, .294, .181, 43), 'garter course': ('pb-worked-garter-course', 'pb-garter-12-course-m5', 't-worked-garter-course', .06, .561, .293, .154, 9.2),
+CELLS = {'seed wale': ('pb-worked-seed-wale', 'pb-seed-12-wale-m5-r300', 't-worked2-seed-wale', .08, .165, .290, .166, 48), 'seed course': ('pb-worked-seed-course', 'pb-seed-12-course-m5', 't-worked2-seed-course', .06, .435, .230, .204, 1.5),
+         'rib wale': ('pb-worked-rib-wale', 'pb-rib-12-wale-m5-r300', 't-worked2-rib-wale', .08, .289, .160, .186, 19), 'rib course': ('pb-worked-rib-course', 'pb-rib-12-course-m5', 't-worked2-rib-course', .06, .205, .128, .233, 10.5),
+         'jersey wale': ('pb-worked-jersey-wale', 'pb-jersey-12-wale-m5', 't-worked2-jersey-wale', .08, .412, .294, .181, 43), 'garter course': ('pb-worked-garter-course', 'pb-garter-12-course-m5', 't-worked2-garter-course', .06, .561, .293, .154, 9.2),
          'jersey course': ('pb-ipc36-jersey-course', 'pb-jersey-12-course-bc-m5', None, .06, .420, None, None, None), 'garter wale': ('pb-ipc36-garter-wale', 'pb-garter-12-wale-bw-m5-r300', None, .08, .177, None, None, None)}
 js = lambda f: json.load(open(R + f, encoding='utf-8'))
 def shape(fold): import measure_relaxation as mr; o = mr.measure(R + fold); return o[4]/o[0], o[5]/o[0], o[4]/o[5]          # width, height as share of the loop length, width / height (SURFACE)
