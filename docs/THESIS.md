@@ -29,7 +29,7 @@ Singal et al. (2024, p. 17) discard the first run and stretch the fabric across 
 - **Work-weighted ratio of the first phase: positive in all eight** (0.19 to 0.67; `RESULTS_FINAL.md` section 7). It is positive in the published curves as well (0.21 to 0.60). In this measure the hypothesis is not confirmed for the plain patterns.
 - **At small strain the ratio is negative for a part of the first phase** in five of the eight pulls (2 to 21 steps before the knee; section 8); for rib, garter and seed along the courses it is positive throughout. For rib and garter along the wales the published fabric begins negative too. For jersey it is positive from the start in both directions, so there the sign of the model is wrong. For rib and seed along the courses the published fabric begins negative and the model does not.
 - **The second phase cannot be used yet.** In seven of the eight pulls the value is ill-conditioned, and in the eighth only one point lies in the force range of the paper.
-- The zigzag patterns with a published auxetic response (Liu et al. 2010; Anas et al. 2022) have not yet been pulled with the final model.
+- The zigzag patterns with a published auxetic response (Liu et al. 2010; Anas et al. 2022) have been pulled with the final model since 23 December; none of these pulls shows a clear auxetic result yet (`README.md`, Status).
 
 ## 5. Limits
 - The curl of jersey lies at the free edges. Its share in the result falls when the piece becomes larger, so the piece size must be stated with every value.

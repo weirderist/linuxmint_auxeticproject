@@ -6,7 +6,7 @@ Final-year project in textile technology, PSG Polytechnic.
 
 ## Abstract
 
-A fabric with a negative Poisson's ratio, called auxetic, becomes wider when it is pulled. Weft-knitted fabrics made only of knit and purl stitches can show this effect, because the two stitches curl in opposite directions and fold the fabric. No open tool that predicts the effect from the cotton yarn, the density and the stitch pattern alone was found in the searches made for this project. This project proposes one. The user enters a stitch matrix, the yarn count, the twist, and the numbers of courses and wales per inch. The program builds every yarn of a small fabric piece in three dimensions, lets it relax, and pulls it until the first yarn breaks. It reports the relaxed yarn mesh, the change of yarn length in every loop, the strain of the fabric and of the yarn, the Poisson's ratio from zero force to the first yarn break, and the force at that break. A second test pulls all four sides and obtains the Poisson's ratio from small force probes. The project also proposes to read each pull in two phases, unfolding and after unfolding, with one work-weighted Poisson's ratio for each. The results are compared with published measurements on cotton knits that were not used to build the model. All results are computed; no laboratory test was made.
+A fabric with a negative Poisson's ratio, called auxetic, becomes wider when it is pulled. Weft-knitted fabrics made only of knit and purl stitches can show this effect, because the two stitches curl in opposite directions and fold the fabric. No open tool that predicts the effect from the cotton yarn, the density and the stitch pattern alone was found in the searches made for this project. This project proposes one. The user enters a stitch matrix, the yarn count, the twist, and the numbers of courses and wales per inch. The program builds every yarn of a small fabric piece in three dimensions, lets it relax, and pulls it until the first yarn breaks. It reports the relaxed yarn mesh, the change of yarn length in every loop, the strain of the fabric and of the yarn, the Poisson's ratio from zero force to the first yarn break, and the force at that break. A second test pulls all four sides and obtains the Poisson's ratio from small force probes. The project also proposes to read each pull in two phases, unfolding and after unfolding, with one work-weighted Poisson's ratio for each. The results are compared with published measurements on cotton knits that were not used to build the model. All results are computed. No laboratory test was made; two fabrics that were knitted earlier in the project and pulled by hand serve only as a check of the sign.
 
 [TO WRITE after the runs: three sentences with the number of cells inside the acceptance band, the quality of the force at break, and the main limitation.]
 
@@ -167,6 +167,14 @@ Two rules decide what a break force means. If fewer than 95 % of the stitches ar
 
 This is the mean of the momentary ratio −dε_T / dε_L, in which every part of the pull counts in proportion to the work done in it. At constant force it equals the usual ratio of the end strains. The elements of the formula are standard; their use for the two phases is the proposal of this project. A second value is computed without the outermost stitch line on each side, because these stitches can flare out. A value for the second phase is marked as not reliable if the strain in that phase is below 0.02 or if the ratio exceeds 1 in size (UNSOURCED limits).
 
+**When a fabric is called auxetic.** A relaxed piece is rolled at its edges or folded, and a roll that opens makes the piece wider as well. A free jersey piece of 12 x 12 stitches therefore has a negative ratio up to a strain of about 0.27 along the wales, although jersey is not auxetic. For this reason a rule with a control was fixed before the first pull of the two fabrics that were knitted for this project (section 4.2). The strain is the change of the distance between the grips, the width is that of the outline at mid-length, and both are counted from the relaxed state. Along the wales the ratio is read at strains of 0.5 and 1.0, and also at 0.25 if the ends were relaxed flat; along the courses it is read at 1.5 and 2.0. A fabric is called auxetic only if
+
+1. the ratio is below −0.03 at every reading strain that the pull reaches, and it reaches at least two;
+2. at least half of the steps up to there have settled;
+3. a jersey piece of the same size, yarn and start has a ratio above +0.03 at the same strains.
+
+The limits are UNSOURCED. The rule was applied to 43 earlier pulls of jersey, rib, garter, seed and nine random patterns. It calls none of them auxetic: 23 have a positive ratio, 5 have no clear sign and 15 are not decided (`docs/REPORT_NOTES.md`, 24 December, 03:51; `scripts/tools/sign_rule.py`). This shows that the rule gives no false alarm. It does not show that the model can recognise an auxetic fabric.
+
 ### 3.7 Biaxial test with strip pulls
 
 In the biaxial test clips hold all four sides of the piece. The piece starts flat, as knitted, because clipping a rolled edge tore yarns in trial simulations. One pair of sides is moved outwards up to the first yarn break. The other pair keeps its distance, and its clips may slide along the direction of the pull. The test is made once along the courses and once along the wales. The result of each pull is the **side ratio**
@@ -202,9 +210,20 @@ A/L² and the ratios are computed here from the printed values. The range over a
 
 The comparison has limits. The reference yarn is much thicker, and its count is not given. The reference jersey has a yarn length in each loop of 9.4 yarn diameters, the model jersey about 17, so the model fabric is looser. The paper does not say how the first and last courses were finished.
 
-### 4.2 Zigzag patterns
+### 4.2 Auxetic patterns
 
 Anas et al. (2022) knitted a zigzag pattern from 16 tex cotton with 18 turns per inch and measured 34 courses and 19 wales per inch on the finished fabric (Tables 5 and 6). They pulled an area of 100 x 100 mm along the courses. The stitch matrix was read from their Fig. 1b; the repeat of the band is an assumption. The zigzag of Liu et al. (2010) is wool, and its density is not given. It is simulated with the cotton yarn of this project, so only the sign and the trend can be compared.
+
+The data of Anas et al. do not describe the yarn completely. 646 stitches per square inch, 3.8 mm of yarn in each stitch and a single yarn of 16 tex give 61 g/m²; their Table 6 reports 410 g/m². All their samples are six to nine times heavier than a single yarn allows, also those of nylon, which do not fold. Several yarns must therefore have been knitted together, but their number is not given. The simulated piece contains one seventh of the yarn of the real fabric, and its pulls are no test against the published curve.
+
+**Two fabrics of this project.** Pattern 1 consists of blocks of 6 courses and 10 wales of knit or purl stitches; each row of blocks is shifted by 2 wales. The Miura-ori pattern consists of bands of 10 wales that move by one wale in each course and turn after 10 courses. Both were knitted from cotton with the total count of about Ne 10, made of two or three finer yarns (2/20s or 3/30s; the records differ). Each was pulled once by hand and filmed. The strains were read from the video in two ways: from marks inside the fabric, and from the outline at mid-length and the distance between the clamps. Both fabrics become wider in both readings:
+
+| Fabric, direction of the pull | Strain | ν from marks | ν from the outline |
+|---|---|---|---|
+| Pattern 1, along the wales | 0.25 / 0.5 / 1.0 | −0.33 / −0.31 / −0.28 | −0.28 / −0.24 / −0.23 |
+| Miura-ori, along the courses | 0.5 / 1.0 / 2.0 | −0.08 / −0.13 / −0.13 | −0.06 / −0.06 / −0.10 |
+
+No force was measured, and the densities were not recorded. The two fabrics are therefore used only for the sign of the ratio (`data/benchmarks/own2026_pattern1_wale.csv`, `own2026_miura_course.csv`).
 
 ### 4.3 Strength
 

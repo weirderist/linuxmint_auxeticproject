@@ -49,8 +49,9 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 | Anas et al. 2022, cotton zigzag | Miura-type knit / purl chevrons | nu -0.20 at 10 %, 0 at 40 %, +0.19 at 100 % (Fig. 14) |
 | Liu et al. 2010, C12-W12 | Miura zigzag, wool | nu -0.50 at 33 % falling to -0.25 (Fig. 6), courses only |
 | Hu et al. 2011 | face / reverse rectangles | nu down to about -0.13 near 120 % |
+| Own samples (this project), cotton of about Ne 10 | Pattern 1 and Miura-ori as knitted, one hand pull each, filmed | sign only: Pattern 1 along the wales nu -0.28 / -0.24 / -0.23 at 25 / 50 / 100 %, Miura along the courses -0.06 / -0.06 / -0.10 at 50 / 100 / 200 % |
 
-## Status (23 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
+## Status (24 Dec 2026; all numbers: [docs/RESULTS_FINAL.md](docs/RESULTS_FINAL.md), history: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md))
 - **Relaxed pieces**: jersey, garter, rib and seed (12 x 12, Ne 10, 22 x 16 per inch) come to rest and keep their loops. Stitch area over jersey:
   rib 0.52 (Singal 0.55) inside the project's band of +-0.10; garter 0.80 (0.55) and seed 1.03 (0.79) outside.
 - **Pulls to the first yarn break**: all eight finished. Fitted Poisson's ratio within 0.15 of Singal in four of the eight (jersey both ways, garter along
@@ -60,10 +61,12 @@ Every input, value and source: [docs/PARAMETER_TABLE.md](docs/PARAMETER_TABLE.md
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many
   solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
-- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact. An auxetic result is NOT shown yet. Anas pulled
-  as in the paper gives a ratio of +0.02 at 10 % stretch, read as in the paper, where the paper has −0.20; at the narrowest place it is −0.07 and inside the piece −0.19.
-  Pulled along the folds in the turned piece it is negative in every reading (−0.15), but those steps have not settled. A small free jersey also widens at first, because its
-  edges unroll; a jersey with the same yarn, size and pull is being computed as a control, and no fabric is called auxetic before that control reads positive.
+- **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact. An auxetic result is NOT shown yet. A small free jersey
+  also widens at first, because its rolled edges open. A rule was therefore fixed before the deciding runs: a knit is called auxetic only if it is wider at every reading
+  strain and a jersey piece of the same size, yarn and start is not (`scripts/tools/sign_rule.py`; it calls none of 43 pulls of ordinary knits auxetic). The deciding runs
+  are two cotton fabrics really knitted for this project, which get wider when pulled; they are being computed. The Anas zigzag, pulled as in the paper, gives +0.02 at 10 %
+  stretch where the paper has −0.20, but the simulated fabric has only one seventh of the weight of the real one (61 against 410 g/m²), so this is not a fair test. The
+  pulls of the Liu zigzag are still running.
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
   directions, so none of the five is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
