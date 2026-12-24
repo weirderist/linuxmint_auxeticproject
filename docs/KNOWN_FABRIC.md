@@ -3,6 +3,8 @@
 **Aim (K, 24 December 2026):** published fabrics cannot be reproduced exactly, because their papers do not give all settings. The program must predict a fabric correctly **when all its settings are known**.
 A match or miss with Singal, Liu or Anas is therefore a hint and not the verdict.
 
+**For now (K, same day):** no new fabric can be knitted. Until then the program is compared with the published fabrics as an approximation, first of all with Singal et al. (2024), who measured the most settings of their yarn. Values near theirs are the goal, not equal values. The agreement must come from sourced physics: no input is adjusted to come closer.
+
 ## What must be known, and whether the program takes it
 
 | Setting | How to get it | Input today |
