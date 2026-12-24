@@ -82,7 +82,8 @@ The published fabrics are hints and not the final test, because no paper gives a
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
   Seven have passed all five rules and one has failed (too dense for its yarn). The test shows that the program gives a complete
   and labelled answer for an unknown pattern; no measurement of these fabrics exists, so it does not show that the numbers are right.
-- The proposal of two phases in one pull (unfolding, after unfolding): [docs/THESIS.md](docs/THESIS.md).
+- **Thesis of the project**: every knit and purl fabric has a first phase in which it can become wider, because its curl and folds open before the yarn is loaded; the length of this phase says how auxetic
+  the fabric is. What supports it and what is not shown yet: [docs/THESIS.md](docs/THESIS.md).
 
 ## Known gaps
 - A piece of 12 x 12 stitches is small: plain jersey rolls over its whole width, so its width under load cannot be compared with a real strip.

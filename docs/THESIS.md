@@ -1,17 +1,20 @@
-# The curl thesis: two phases in one pull
+# The curl thesis: every knit and purl fabric has an auxetic phase
 
-Proposal of K (20 December 2026; revised 21 December). The full first version is kept in `scripts/legacy/md/THESIS_2026-12-20.md`. The same proposal in report form: `docs/WRITEUP.md`, sections 2.5, 3.6 and 5.4.
+Proposal of K (20 December 2026; restored on 21 December; stated in its present form on 24 December). The full first version is kept in `scripts/legacy/md/THESIS_2026-12-20.md`. The same proposal in report form: `docs/WRITEUP.md`, sections 2.3, 2.5, 3.6 and 5.4.
 
 ## 1. The claim
+**Every weft-knitted fabric of knit and purl stitches is auxetic while it unfolds, and the length of this phase says how auxetic it is.**
+
 1. **Scope.** Fabrics of knit and purl stitches only; no tuck and no miss stitches.
 2. **A purl stitch is a knit stitch seen from the back** (Spencer, *Knitting Technology*, 3rd ed., pp. 43 and 76).
-3. **Every loop curls.** In plain jersey all loops curl the same way, and the curl shows as a roll at the free edges. In a pattern of knit and purl stitches the curls alternate, and they show as folds in the whole fabric. The folds are the curl.
-4. **A pull has two phases.** First the curl and the folds are removed at low force (*unfolding*). Then the loops are tight and the yarn carries the load (*after unfolding*).
-5. **The hypothesis.** While its curl is removed, a fabric can open in both directions. The first phase can therefore be auxetic in every fabric, also in jersey and rib. For jersey the published strips speak against it: they narrow from the start (Singal et al. 2024; Tiritoğlu et al. 2021).
+3. **Every loop curls, and edge curl is a form of folding.** In plain jersey all loops curl the same way, and the curl shows as a roll at the free edges. In a pattern of knit and purl stitches the curls alternate, and they show as folds in the whole fabric.
+4. **A pull has four steps.** The curl and the folds open at low force and the piece can become wider (the *auxetic phase*); it becomes narrower while the pull is still easy; the loops lock; then the yarn carries the load and the fabric is stiff. The first two steps together are the phase of *unfolding*, the last is the phase *after unfolding*.
+5. **The length of the auxetic phase** is the strain up to which the piece is wider than at rest. It is long in folded patterns and short in plain ones. The largest widening is given beside it.
+6. **Tests that remove the curl first leave this phase out.** The simulation starts from the curled piece and records width, force and work at every step, so it can show it.
+
+**How folds make a fabric wider.** Opposite curls of knit and purl make folds; the folds must shorten the fabric along the courses and along the wales; a pull along one direction then opens both (Liu et al. 2010, p. 861; the effect is stronger in the more closely folded fabric, p. 862). A curl at rest has no Poisson's ratio, because a ratio needs a pull; the opening of the curl is the first auxetic phase.
 
 **Dropped on 21 December:** the statement that all patterns of one setting are the same fabric after unfolding. The yarn per loop differs between patterns (5.96 mm in garter to 7.39 mm in seed, `RESULTS_FINAL.md` section 4), and no common second phase was found.
-
-**From curl to a negative ratio.** Opposite curls of knit and purl make folds; the folds must shorten the fabric along the courses and along the wales; a pull along one direction then opens both, and the fabric becomes wider (Liu et al. 2010, p. 862, who also find the effect stronger in the more closely folded fabric). Curl by itself is a shape at rest and not a Poisson's ratio. Jersey curls without folding and is the control.
 
 ## 2. The measure
 Each phase receives its own Poisson's ratio, weighted by the work done:
@@ -25,15 +28,24 @@ Each phase receives its own Poisson's ratio, weighted by the work done:
 - In a biaxial test both strains are imposed. The effect must then be read from the forces: one pair of sides is pulled, and the force on the held pair shows whether the fabric narrows (they pull back) or is auxetic (they go slack).
 
 ## 3. Comparison with published data
-Singal et al. (2024, p. 17) discard the first run and stretch the fabric across the pull before the counted runs. Their values are therefore compared only with values after the curl is removed.
+Singal et al. (2024, p. 17) leave out a first full run and stretch the fabric across the pull between the runs. Their printed values are therefore compared only with values after the curl is removed. Their raw files hold five runs for each cotton sample (one has six), while the figures show four; so the first run in the files is the one that was left out, and it can be read.
 
-## 4. State of the evidence (24 December 2026: eight finished pulls; garter, seed and rib along the wales with 300 solver rounds)
-- **Work-weighted ratio of the first phase: positive in all eight** (0.23 to 0.67; `RESULTS_FINAL.md` section 7). It is positive in the published curves as well (0.21 to 0.60). In this measure the hypothesis is not confirmed for the plain patterns.
-- **At small strain the ratio is negative for a part of the first phase** in five of the eight pulls (2 to 18 steps before the knee; section 8); for rib, garter and seed along the courses it is positive throughout. For rib and garter along the wales the published fabric begins negative too. For jersey it is positive from the start in both directions, so there the sign of the model is wrong. For rib and seed along the courses the published fabric begins negative and the model does not.
-- **The second phase cannot be used yet.** In six of the eight pulls the value is ill-conditioned. In the other two, jersey and garter along the wales, only one and three points lie in the force range of the paper.
-- The zigzag patterns with a published auxetic response (Liu et al. 2010; Anas et al. 2022) have been pulled with the final model since 23 December; none of these pulls shows a clear auxetic result yet (`README.md`, Status).
+## 4. State of the evidence (25 December 2026; numbers: `WRITEUP.md` 2.5 and 5.4, `REPORT_NOTES.md` 25 December 00:55)
+**For the thesis**
+- **Real folded fabrics** stay wider than at rest up to the end of their tests: Pattern 1 to a strain of 1.29, the Miura-ori to 2.97 (one pull each, by hand).
+- **Real plain fabrics:** rib, garter and seed widen first in at least one direction. In four of the five cells that widen, the phase is longer in the run that was left out than in the later ones (garter along the wales 0.26 against 0.07). Pulling a fabric repeatedly shortens its auxetic phase in most cases.
+- **Model:** jersey (both directions), garter and rib (along the wales) widen first by both measures of width; seed and a random fabric along the wales by one of the two.
+- **The order of the steps** is the same in every finished pull of the plain patterns that widens: wider, narrower at low force, lock, stiff.
+
+**Not shown**
+- **"Every fabric, every direction".** Real jersey does not widen, not even in the run that was left out; Tiritoğlu et al. (2021) measured +0.51. In the model garter, rib, seed and the random fabric narrow from the first step along the courses.
+- **A negative ratio weighted by work.** The auxetic phase takes at most 7 % of the work to the first break, so the work-weighted ratio of the whole unfolding phase is positive in all eight pulls (0.23 to 0.67; `RESULTS_FINAL.md` section 7). The length shows the phase, this measure hides it.
+- **That curl, creep and yarn moving between loops drive each other.** Creep is not in the model. Yarn does slide between loops, but not from stretched to compressed areas.
+- **The second phase** cannot be used yet: in six of the eight pulls its value is ill-conditioned, in the other two it rests on one and three points in the force range of the paper.
+- **The model does not reproduce the long phase of the folded fabrics so far** (`README.md`, Status).
 
 ## 5. Limits
 - The curl of jersey lies at the free edges. Its share in the result falls when the piece becomes larger, so the piece size must be stated with every value.
 - At very small strain a few edge stitches can decide the sign.
-- That curl removal is auxetic in every fabric is a hypothesis of this project and not an established law.
+- The comparison of first and later runs was calculated after the thesis had been stated, with one sample for each cell; it cannot separate curl, other folds and friction.
+- That every fabric has an auxetic phase is a proposal of this project and not an established law.

@@ -2,7 +2,7 @@
 
 Source: github.com/sabetta/stitch-by-stitch (MIT), data/uniaxial_experiments/experimentData/outputData_Pearlized Cotton <pattern> <X|Y>.h5
 (README there: traj = tracked points per frame: right pin, left pin, ..., bottom clamp, top clamp (last two); forces in N).
-Singal protocol (SI p. 17-19, 38): longitudinal strain from the clamp marks, transverse from the left / right pins, first run = initialisation (discarded),
+Singal protocol (SI p. 17-19, 38): longitudinal strain from the clamp marks, transverse from the left / right pins, first run = initialisation (discarded; that this is video1 follows from the captions, 'the four experiment runs', and five videos in the files),
 loaded to 30 N. Per file: runs 2..n, secant nu = -eps_t / eps_l, binned on eps_l (bin width 0.02), mean over runs; plus the run-wise linear-fit nu.
 Usage: python scripts/tools/singal_benchmarks.py <experimentData folder> [--out data/benchmarks]
 Check (S9 20 Dec): the run-wise fits reproduce Supp. Table 12 within 0.04 for all 8 cells."""
