@@ -9,7 +9,7 @@ new() { [ -f $1/kaggle.json ] && { echo "already pushed: $1"; exit 1; }; mkdir -
 fold() { local d=$R/$1; new $d; python - $d/shell_settings.json "$2" <<'PY'
 import json, sys
 a, b = '1'*10 + '2'*10, '2'*8 + '1'*10 + '2'*2; z = '1'*10 + '2'*10; turn = lambda s, k: s[-k:] + s[:-k] if k else s; p = ([a]*6 + [b]*6)*2
-M = dict(pattern1=p, wide=[r*2 for r in p], miura=[turn(z, k if k <= 10 else 20 - k) for k in range(20)], jersey=['1'*20]*24)[sys.argv[2]]
+M = dict(pattern1=p, wide=[r*2 for r in p], miura=[turn(z, k if k <= 10 else 20 - k) for k in range(20)], jersey=['1'*20]*24, long=p*2, jerseylong=['1'*20]*48, miuralong=[turn(z, k if k <= 10 else 20 - k)*2 for k in range(20)])[sys.argv[2]]
 s = json.load(open('webui/results/t-liu-24-m4/shell_settings.json')); s.update(matrix=[[int(c) for c in r] for r in M], tiles=1, source_note='S12 24 Dec: settings of t-liu-24-m4; own fabric as knitted (Batch A) or its jersey control; REPORT_NOTES 24 Dec 03:45')
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
@@ -25,6 +25,7 @@ last) d=$R/t-patternonewide-24-m5-c; [ -e $d ] || { mkdir $d; for x in $R/t-patt
    pull t-miura-20-m5 pb-miura-20-course-m5 "--direction course";;          # rule 24 Dec 03:50 point 5; push with 300 rounds
 pulls)
    pull t-patternone-24-m5 pb-patternone-24-wale-m5 "$W"; pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-m5 "$W"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-m5 "$W"; pull t-miura-20-bc-m5 pb-miura-20-course-bc-m5 "--direction course";;
+long) fold t-patternonelong-48-m5 long ""; fold t-jerseycontrollong-48-m5 jerseylong ""; fold t-miuralong-20-m5 miuralong "";;          # S13: twice as long ALONG THE PULL, so that cloth lies free between the jaws (rule REPORT_NOTES 24 Dec 23:55); cut off: --resume as "last"
 free) pull t-patternone-24-m5 pb-patternone-24-wale-l0 "$W --level-stages 0"; pull t-jerseycontrol-24-m5 pb-jerseycontrol-24-wale-l0 "$W --level-stages 0";;          # S13: main reading, free ends locked as they lie (rule REPORT_NOTES 24 Dec 21:30); push with 300
 held) pull t-patternone-24-bw-m5 pb-patternone-24-wale-bw-l0 "$W --level-stages 0"; pull t-jerseycontrol-24-bw-m5 pb-jerseycontrol-24-wale-bw-l0 "$W --level-stages 0"          # S13: the levelling of the jaws let the flat ends fold up again; now locked as relaxed (rule REPORT_NOTES 24 Dec 21:20); push with 300
    pull t-jersey-12-bw-m5 pb-jersey-12-wale-bw-m5-r300 "$W";;          # T19 (rule 24 Dec 18:03)
