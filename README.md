@@ -75,6 +75,8 @@ The published fabrics are hints and not the final test, because no paper gives a
   stretch where the paper has −0.20, but the simulated fabric has only one seventh of the weight of the real one (61 against 410 g/m²), so this is not a fair test. The
   Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33, paper −0.50): in the model it folds along
   the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6).
+  On endlessly repeated patterns, without edges and clamps, plain jersey and two narrow zigzags come out positive as measured, but none of four auxetic knits comes out auxetic
+  (rule fixed before the runs; write-up, section 5.3).
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
   directions, so none of the five is auxetic under biaxial load.
 - **Unseen inputs**: eight random fabrics were fixed in advance (`data/surprise_inputs.json`). All eight come to rest with their loops intact.
