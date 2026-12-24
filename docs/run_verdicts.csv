@@ -587,3 +587,8 @@ t-jerseycontrollong-48-m5,RUNNING,PACK 19 long: jersey control 48 x 20 with free
 t-miuralong-20-m5,RUNNING,PACK 19 long: THE SIGN: Miura-ori 20 x 40 with free ends (rule 24 Dec 23:55; pushed S13 24 Dec 23:57 auxetic-pack-1224235732-k)
 t-*-24-sf3-c,KEEP,Singal's own fabric; right contact: jersey and seed at rest (area -12 % and -3 % = IN); garter and rib end on the solver tolerance = readings only; judged S13 25 Dec 00:12
 pb-*-24-*-sf3-c,RUNNING,Singal's own fabric: his eight pulls once (rule 24 Dec 12:36 and 25 Dec 00:12; pushed S13 25 Dec auxetic-pack-1225000725-k)
+t-worked2-*-c,REFERENCE,PACK 22: seed wale at rest after 3201 rounds (shape 1.61); jersey wale not at rest after 6000; judged S13 25 Dec 01:35
+pb-worked-rib-*,REFERENCE,PACK 22 outcome C (only named in the text): worked rib; ipc 0.36: wales 0.272; courses 0.354; judged S13 25 Dec 01:35
+pb-worked-seed-course,DEAD,PACK 22: REFUSED: the unravelled ends overlap along the pull; not repeated
+pb-worked-garter-course,DEAD,PACK 22: REFUSED: the unravelled ends overlap along the pull; not repeated
+pb-ipc36-*,REFERENCE,PACK 22 outcome C (only named in the text): friction law that holds (ipc 0.36) alone: jersey courses 0.558; garter wales 0.058; judged S13 25 Dec 01:35
