@@ -523,3 +523,11 @@ pb-seed-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.601 (free ends 0.528 with 1
 pb-anas-24-w-wale-m4-r300,REFERENCE,Anas transposed wales with 300 rounds: cut off at 0.29; 2 of 11 steps settled: not decided; judged S12 24 Dec 08:21
 t-*-24-sf2,DEAD,cancelled after 45 min to free the slot for the last physics run; pushed again as sf3
 x-work-*,RUNNING,PACK 22 work: last physics run step 1: standard pieces stretched across to 0.3 with friction 0.36 ipc (pushed S12 24 Dec 08:45 auxetic-pack-1224084449-k)
+t-patternone-24-m5,KEEP,Pattern 1 as knitted 24 x 20 free ends: at rest; folds both ways 0.36 x 0.54 of jersey (real 0.31 x 0.54); judged S12 24 Dec 09:28
+t-patternone-24-bw-m5,KEEP,Pattern 1 with flat wale ends: at rest; hardly folded (0.95 x 0.82); judged S12 24 Dec 09:28
+t-miura-20-bc-m5,KEEP,Miura-ori 20 x 20 with flat course ends: at rest; 0.37 x 0.77 of jersey (real 0.24 x 0.69); judged S12 24 Dec 09:28
+t-jerseycontrol-24-bw-m5,KEEP,jersey control 24 x 20 with flat wale ends: at rest; judged S12 24 Dec 09:28
+pb-patternone-24-wale-m5,RUNNING,PACK 19 pulls: THE SIGN on the own fabrics (300 rounds; rule 24 Dec 03:45 and 03:50; pushed S12 24 Dec 09:28 auxetic-pack-1224092708-k)
+pb-patternone-24-wale-bw-m5,RUNNING,PACK 19 pulls: THE SIGN on the own fabrics (300 rounds; rule 24 Dec 03:45 and 03:50; pushed S12 24 Dec 09:28 auxetic-pack-1224092708-k)
+pb-jerseycontrol-24-wale-bw-m5,RUNNING,PACK 19 pulls: THE SIGN on the own fabrics (300 rounds; rule 24 Dec 03:45 and 03:50; pushed S12 24 Dec 09:28 auxetic-pack-1224092708-k)
+pb-miura-20-course-bc-m5,RUNNING,PACK 19 pulls: THE SIGN on the own fabrics (300 rounds; rule 24 Dec 03:45 and 03:50; pushed S12 24 Dec 09:28 auxetic-pack-1224092708-k)

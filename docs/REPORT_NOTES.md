@@ -3244,3 +3244,12 @@ because of the folds unfolding flat at the connection with the bar")
   PREDICTIONS (shift 4): A 60 %, B 25 %, C 15 %; both rib cells move by more than 0.08 (80 %), mostly upwards; the count of 5 of 8 may fall.
   PACK 10 sf2 (Singal's four fabrics, pushed 08:14) IS CANCELLED for this slot after about 45 minutes and pushed again into the next free one: the main table comes first.
 - S12 24 Dec 08:45 PUSHED: auxetic-pack-1224084449-k = pack 22, step "work" (6 short pulls). Pack 10 sf2 (auxetic-pack-1224081451-k) cancelled; it goes out again as tag sf3.
+- S12 24 Dec 09:28 FOLDS OF THE TWO OWN FABRICS JUDGED (pack 19, auxetic-pack-1224034435-k, 5.6 h, fetched complete). All four at rest, loops intact, no yarn through another.
+  | piece | rounds | guide | one stitch seen from above, width x height as share of plain jersey (inner part; look_beside.py of the deep check) | real fabric (video, +-15 %) |
+  |---|---|---|---|---|
+  | Pattern 1, 24 x 20, free ends | 1197 | 0.90 | 0.36 x 0.54 (by the outline 0.37 x 0.51) | 0.31 x 0.54 |
+  | Pattern 1, flat wale ends | 471 | 0.10 | 0.95 x 0.82: hardly folded, the ends hold it open | - |
+  | Miura-ori, 20 x 20, flat course ends | 800 | 0.30 | 0.37 x 0.77 | 0.24 x 0.69 |
+  | jersey control, 24 x 20, flat wale ends | 706 | 0.00 | 0.87 x 1.06 | 1 x 1 |
+  PATTERN 1 FOLDS IN BOTH DIRECTIONS AND AS DEEPLY AS THE KNITTED FABRIC, with no input fitted (prediction of 03:45, 70 %: right). Caveats: the piece is one repeat wide, the fabric about seven; the fabric is three parallel ends of Ne 30; its density was not recorded. The free piece fails only the spacing yardstick of plain jersey (10.0 against 10 %). The flat-end piece is hardly folded, so its pull (second reading) can say little about folds. Its last three rounds had 0 solver passes, after rounds that moved 0.0018 R (the stall limit is 0.01 R): counted as at rest.
+  PUSHED: auxetic-pack-1224092708-k = the pulls of the rule of 03:45 / 03:50 with 300 rounds: Pattern 1 from free and from flat ends and the jersey control along the wales, Miura along the courses. The 12 h limit will probably cut them (--resume).
