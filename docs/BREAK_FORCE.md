@@ -1,3 +1,5 @@
+**Superseded.** Pulls of 18 and 19 December with open first and last courses and other yarn data. The valid break forces are in [RESULTS_FINAL.md](RESULTS_FINAL.md), section 9.
+
 | pattern | folder | direction | ne | cpi | wpi | tpi | grip_strain_at_break | force_at_break_N | nu_singal | nu_singal_pre | steps | converged_steps | width_nominal_mm | force_at_break_N_per_cm | peak_force_N | peak_force_N_per_cm | grip_strain_at_peak | torn_at_grip_strain | first_break_at_jaw | first_gauge_break_N | first_gauge_break_N_per_cm | note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | anas | pb-t-anas-24-bar-course | course | 10 | 22 | 16 | 10.12 | 1.99 | 38.37 | 0.3529 |  | 52 | 28 | 27.71 |  |  |  |  |  |  |  |  |  |

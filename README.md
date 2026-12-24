@@ -62,7 +62,7 @@ The published fabrics are hints and not the final test, because no paper gives a
   than the fitted slopes, worst for jersey.
 - **Force at break**: the strength test fixed in advance (Sitotaw and Adamu 2017) is not passed. The real rib is 3.2 times as strong along the wales
   as along the courses; the model gives 1.56 for equal widths of relaxed fabric. Garter, seed and rib along the wales were repeated with three times as many
-  solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight forces are lower bounds or breaks at a clamp.
+  solver rounds; their forces fell by 6 to 29 % and are still not settled. Six of the eight breaks lie at or near a clamp.
 - **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact. An auxetic result is NOT shown yet. A small free jersey
   also widens at first, because its rolled edges open. A rule was therefore fixed before the deciding runs: a knit is called auxetic only if it is wider at every reading
   strain and a jersey piece of the same size, yarn and start is not (`scripts/tools/sign_rule.py`; it calls none of 43 pulls of ordinary knits auxetic). The deciding runs
@@ -83,7 +83,8 @@ The published fabrics are hints and not the final test, because no paper gives a
   the yarn data he measured and with a rule fixed in advance, is being prepared as the fair test.
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
-- The friction coefficient 0.5 describes friction between fibres; no measurement of slow sliding between two yarns in a fabric was found.
+- The friction coefficient 0.5 is a nominal value from friction between fibres. The smoothed law of the program lets about 0.35 act, close to the
+  value reported for cotton strings; no measurement on two yarns inside a fabric was found.
 - The rule for a usable biaxial value was changed twice after runs had failed it; only seed and the random fabric were run after the final rule; both passed,
   the random one narrowly. The four biaxial values that can be compared are hardly better than one constant (section 6 of the write-up).
 - No unloading, permanent deformation or damage of the fabric during the pull.
