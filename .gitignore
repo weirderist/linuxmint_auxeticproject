@@ -122,3 +122,5 @@ scripts/legacy/md/local/
 deep_check/
 !docs/img/final_*.png
 !docs/img/own_*.png
+# private working file of the Claude sessions (like CLAUDE.md); committed by mistake 24 Dec 21:53, K decides if it is published
+docs/PROJECT_CONTEXT.md
