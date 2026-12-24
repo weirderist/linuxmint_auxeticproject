@@ -824,7 +824,8 @@ def _kaggle_state(d, alive):
     if not str((_read_json(d / "job_request.json") or {}).get("where", "")).startswith("kaggle"): return None
     k = _read_json(d / "kaggle.json")
     if not k: return {"state": "uploading" if alive else "not pushed", "watching": alive}
-    return {"state": k.get("state"), "watching": alive, "pushed": k.get("pushed"), "checked": k.get("checked"), "slug": k.get("slug"), "user": k.get("user")}
+    st = "fetched" if k.get("state") == "job failed (exit 2)" and sim_suite.munden_only(d) else k.get("state")          # S13: the run came back complete, only the plain-jersey spacing yardstick is missed (the page says "settled" beside it)
+    return {"state": st, "watching": alive, "pushed": k.get("pushed"), "checked": k.get("checked"), "slug": k.get("slug"), "user": k.get("user")}
 
 @app.get("/api/results/{rid}/log")
 def sim_log(rid: str):

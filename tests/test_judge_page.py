@@ -87,4 +87,7 @@ main._build_watch(Q(), t_, 'b1'); main.os.rename = ren; main.time.sleep = slp; r
 check('build: "running" until the folder is in the list, the move is tried again when a file is open', a is True and len(tries) == 2 and r['running'] is False and r['done'] is True and (tmp / 'b1' / 'meta.json').exists(), (a, tries, r))
 main.shellsim.DIR = tmp / 'shell'; sd = main.shellsim.DIR / '20261222-000000'; W(sd / 'request.json', dict(name='s', settings={})); (sd / 'metrics.json').write_text('{"fold_kx": NaN, "solver_seconds": 1.0}')
 r = c.get('/api/shellsim/20261222-000000'); check('a shell run with NaN metrics: 200, null', r.status_code == 200 and r.json()['metrics']['fold_kx'] is None, r.text[:200])
+kgl = []
+for n in ('t-garter', 't-inter'): W(tmp / n / 'job_request.json', dict(where='kaggle_cpu')); W(tmp / n / 'kaggle.json', dict(state='job failed (exit 2)')); kgl.append(c.get('/api/results/%s/state' % n).json()['kaggle']['state'])
+check('a Kaggle fold that misses only the spacing yardstick is not called failed; a damaged one still is', kgl == ['fetched', 'job failed (exit 2)'], kgl)
 print('ALL OK' if not bad else 'FAILED: %s' % bad); sys.exit(1 if bad else 0)
