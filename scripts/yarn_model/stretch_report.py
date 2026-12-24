@@ -378,7 +378,10 @@ def main():
     # session 2 (K: 'perfect strain, NPR values'): each paper measured differently; the model is also drawn with THAT paper's definitions (Smith, Wootton & Evans
     # 1999: for nonlinear materials nu depends on how strain is defined). tape = central marks both ways (Liu eq. 6-7); grip_marks = axial from the grips, transverse
     # from central marks (Hu, KES); grip_width = axial from the grips, the whole width at mid-gauge (Anas, scale behind the specimen). All engineering, secant vs step 0.
-    gj = rec.get('gauge_jaws_mm'); gt_, gt_how = tester_gauge(rec); gsc = (gj/gt_) if (gj and gt_) else 1.0          # tester gauge = between the jaws' inner edges (runs before session 2: centroid distance, gsc 1)
+    try:          # the clamp centroids of the COURSES alone: the cast-on / bind-off yarns lie outside the first / last course and shifted the gauge of a wale pull (garter 10.67 instead of 8.80 mm)
+        nr_, fr_ = grip_sets(np.loadtxt(os.path.join(f, 'material_coords.csv'), delimiter=',', skiprows=1)[:, 1:4], ax, rec['grip_rows'], rec['pitch_long']); jc_ = float(P0[fr_, ax].mean() - P0[nr_, ax].mean())
+    except (OSError, KeyError, IndexError): jc_ = None
+    gj = rec.get('gauge_jaws_mm'); gt_, gt_how = tester_gauge(dict(rec, gauge_jaws_mm=jc_) if (gj and jc_) else rec); gsc = (gj/gt_) if (gj and gt_) else 1.0          # tester gauge = between the jaws' inner edges (runs before session 2: centroid distance, gsc 1)
     if gj: notes.append('tester gauge %.2f mm (%s; nearest clamped points %.2f mm)' % (gt_, gt_how, rec.get('gauge_inner_mm') or float('nan')))
     egg = eg_all*gsc          # grip strain against the tester gauge (protocol curves only; the force chart and file names keep eps_grip)
     etx_all = np.array([r.get('eps_trans_extent', np.nan) if r.get('eps_trans_extent') is not None else np.nan for r in rows], float); gk = np.abs(eg_all) > 1e-9

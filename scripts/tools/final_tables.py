@@ -119,7 +119,7 @@ def uniaxial(P, ref):
         s = ref.get(('nu', p, x['test'])); m = b['nu_singal_pre']; ok = None if None in (s, m) else abs(m - s) <= band
         if ok is not None: pairs.append((m, s))
         nu.append([label(x['key']), x['test'], num(m), num(s), 'not validated' if ok is None else 'IN' if ok else 'OUT', num(c.get('rms')), num(c.get('bias')), c.get('points', 'n/a'), '%.2f to %.2f' % tuple(c['strain_range']) if c.get('strain_range') else 'n/a',
-                   '%s / %s' % (num(((R.get('singal_preconditioned') or {}).get('strain_range') or [None])[-1], 2), num(A[-1, 0], 2) if A is not None else 'n/a'), num(S.get('gauge_inner_mm'), 2)])
+                   '%s / %s' % (num(((R.get('singal_preconditioned') or {}).get('strain_range') or [None])[-1], 2), num(A[-1, 0], 2) if A is not None else 'n/a'), num((R.get('tester_gauge') or {}).get('mm'), 2)])
         phase.append([label(x['key']), x['test'], num(t.get('boundary_grip_strain'), 2), num(t.get('force_at_boundary_N'), 1), num(b['nu_phase1_work']), num(q.get('nu_phase1_work')), '%s (%s)' % (num(b['nu_phase2_work'], 2), b['phase2_status']), '%s / %s' % (num(b['nu_phase1_work_centre'], 2), num(b['nu_phase2_work_centre'], 2)), num(b['nu_overall_work'], 2),
                       '%s / %s' % (num(z.get('ratio_step0'), 1), num(z.get('ratio_last_before_break'), 1))])
     score = 'No score yet: fewer than 3 cells have a published value.'
@@ -127,7 +127,7 @@ def uniaxial(P, ref):
         M, Q = np.array(pairs).T; k = Q.mean(); rms = lambda v: float(np.sqrt(np.mean((v - Q) ** 2))); inn = lambda v: int((np.abs(v - Q) <= band).sum())
         score = ('Score over the %d cells that have a published value: %d inside the band; RMS difference %.3f; mean difference (model minus paper) %+.3f%s. For comparison, one constant equal to the mean of the published '
                  'values (%.3f), which uses no model at all, scores %d inside the band and an RMS difference of %.3f.' % (len(Q), inn(M), rms(M), (M - Q).mean(), '; correlation coefficient %.2f' % np.corrcoef(M, Q)[0, 1] if len(Q) >= 8 else '', k, inn(k), rms(k)))
-    return (table(['Pattern', 'Pull', 'ν model (preconditioned)', 'ν Singal et al.', 'Verdict (±%.2f)' % band, 'Curve RMS', 'Curve mean, model − paper', 'Points', 'Strain range', 'Strain at the force cap, model / paper', 'Inner gauge at step 0, mm'], nu), score,
+    return (table(['Pattern', 'Pull', 'ν model (preconditioned)', 'ν Singal et al.', 'Verdict (±%.2f)' % band, 'Curve RMS', 'Curve mean, model − paper', 'Points', 'Strain range', 'Strain at the force cap, model / paper', 'Free length at step 0, mm'], nu), score,
             table(['Pattern', 'Pull', 'Knee, grip strain', 'Knee, N', 'Phase 1 ν, model', 'Phase 1 ν, Singal et al.', 'Phase 2 ν (status)', 'Phase 1 / 2 ν without the edge stitches', 'Overall ν from step 0', 'Height over the flat build, step 0 / last step before the break'], phase))
 
 
@@ -223,7 +223,7 @@ CAPTIONS = (('coverage', 'Coverage: pattern x test', 'done = finished and judged
             ('friction', 'Friction sensitivity of the relaxed state', 'The same relaxation with two friction coefficients; none of them is a production result: all have the older edges (selvedge turn yarns), so only the friction differs. The breaking strain and the modulus are the same.'),
             ('fields', 'Yarn-length change and yarn strain of the relaxed pieces', 'Change of the yarn length of each loop against the as-knitted build, for the loops whose crossings could be followed (courses and wales counted from 0); largest tensile strain of a yarn segment.'),
             ('uniaxial', "Uniaxial pulls: Poisson's ratio by the preconditioned Singal protocol", "ν = minus the slope of a straight-line fit of waist strain against clamp strain, both zero at the first loaded step, up to 30 N scaled by the stitch count (the force cap). Singal et al. (2024), Supp. Table 12 (p. 43). The tolerance of the verdict is the project's own acceptance band "
-             "(UNSOURCED; the paper's standard deviations are far smaller). Curve = secant ν against the paper's raw runs over the strain range shown. Inner gauge = free length between the jaws at step 0; every clamp strain is divided by it."),
+             "(UNSOURCED; the paper's standard deviations are far smaller). Curve = secant ν against the paper's raw runs over the strain range shown. Free length = distance of the clamp centres at step 0 minus one grip depth; every clamp strain is divided by it."),
             ('score', 'Score of the uniaxial cells', ''),
             ('phases', "Uniaxial pulls: the two phases, work-weighted Poisson's ratio", 'Phase 1 = unfolding, phase 2 = after unfolding; the boundary is the force knee. A phase-2 value may be compared with the paper only when its status is comparable. The overall value contains phase 2 and inherits its status. Last column: height range of the middle of the piece over that of the flat as-knitted build; well above 1 = curl or folds still present.'),
             ('start', "Start of the pulls: sign of the Poisson's ratio at small strain", 'Published curves: mean of the raw runs, zero at the start of a counted run. Model, first loaded step: both strains zero at the first load. Model from step 0: secant from the curled relaxed piece, slack included.'),
