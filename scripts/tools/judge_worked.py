@@ -19,6 +19,7 @@ def shapes():
     out = {}
     for n, (_, _, f, _, _, w, h, _) in CELLS.items():
         if not f: continue
+        f += '-c' * os.path.isfile(R + f + '-c/relaxed_axis.csv')          # S13: relaxed on after the cap of 2000 rounds
         if not os.path.isfile(R + f + '/relaxed_axis.csv'): print('%-14s %s not fetched' % (n, f)); continue
         s = out[n] = shape(f); st = js(f + '/state.json').get('state'); print('%-14s after working: %.3f x %.3f of the loop, width / height %.2f, state "%s" | one stitch said %.3f x %.3f (%+.0f %%, %+.0f %%)' % (n, *s, st, w, h, 100*(s[0]/w - 1), 100*(s[1]/h - 1)))
     a = 1.5 <= out['seed wale'][2] <= 2.2 if 'seed wale' in out else None; b = .145 <= out['rib wale'][0] <= .175 if 'rib wale' in out else None; print('(c) SHAPE: seed width / height 1.5 to 2.2 (before 1.33, cloth 1.9): %s | rib width 0.145 to 0.175 (before 0.131, cloth 0.157): %s' % tuple({None: 'missing', True: 'yes', False: 'NO'}[q] for q in (a, b))); return a, b
