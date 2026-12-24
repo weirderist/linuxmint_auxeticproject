@@ -267,7 +267,7 @@ Every value in the following tables is a result of the model unless the column n
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
 | random | done | done | running | done |
-| Liu zigzag | done | running | judged, not usable yet | not run |
+| Liu zigzag | done | done | judged, not usable yet | not run |
 | Anas zigzag, original | done | done | running | not run |
 | Anas zigzag, transposed | done | done | judged, not usable yet | not run |
 <!-- END table coverage -->
@@ -368,6 +368,7 @@ The model value is the slope of the fitted line under the conditions of section 
 | seed | course | 0.765 | 0.435 | OUT | 0.179 | 0.148 | 29 | 0.05 to 0.61 | 1.10 / 0.61 | 16.54 |
 | seed | wale | 0.378 | 0.165 | OUT | 0.288 | 0.215 | 30 | 0.03 to 0.61 | 0.73 / 0.61 | 10.58 |
 | random | course | 0.419 | n/a | not validated | n/a | n/a | n/a | n/a | 1.39 / n/a | 6.84 |
+| Liu zigzag | course | 0.638 | n/a | not validated | n/a | n/a | n/a | n/a | 1.12 / n/a | 8.17 |
 | Anas zigzag, original | course | 1.185 | n/a | not validated | n/a | n/a | n/a | n/a | 0.57 / n/a | 14.10 |
 | Anas zigzag, transposed | course | n/a | n/a | not validated | n/a | n/a | n/a | n/a | n/a / n/a | 3.71 |
 <!-- END table uniaxial -->
@@ -379,6 +380,10 @@ Score over the 8 cells that have a published value: 5 inside the band; RMS diffe
 Five of the eight cells lie inside the band. One constant value for all fabrics also reaches five and has a smaller RMS difference. Slope and curve disagree in both jersey pulls and in garter along the courses: the slopes are inside the band, but the curves lie far below the published ones (mean differences −0.962, −0.817 and −0.407), because the small curled piece first becomes wider.
 
 **The score depends on where the strain starts to count.** Here it starts at the first step above 1 % of the force limit, so that the uncurling of the piece is left out; this limit is UNSOURCED. Singal et al. count from the rest length at zero force (paper p. 17). Counted from the start of the pull, 5 of 8 cells lie inside the band with an RMS difference of 0.127; counted from 5 % of the limit, 1 of 8 with 0.633 (`docs/REPORT_NOTES.md`, 24 December, free length). This was found after the results. The score above is therefore not changed, but it is not robust.
+
+**Zigzag of Liu et al. (2010).** The pattern was relaxed in the default cotton yarn (24 x 24 stitches, one repeat, side ends held flat) and pulled along the courses to the first yarn break. All 157 steps came to rest, and the first yarn broke at 65.9 N. The model fabric is not auxetic: the ratio from the outline at half length is +0.04 at a strain of 0.33 and +0.03 at 1.0, where Liu et al. (Fig. 6, p. 862) measured −0.50 and −0.41 on a wool fabric. The reason can be seen on the mesh. The relaxed piece has 0.40 of its built length along the courses, but all of its built length along the wales. It closes into straight pleats, which open like an accordion without a change of width. The fold angles of the real fabric (their Table 1 and eq. 3) give 0.58 and 0.41, that is a fold in both directions, and only such a fold can widen the fabric when it is pulled. The yarn, the density and the size of the piece differ from the paper, so it is not known how much of the difference comes from the model itself (`docs/REPORT_NOTES.md`, 24 December, pb-liu-24-course-bc-m4).
+
+![Zigzag of Liu et al. pulled along the courses to a strain of 1.0, six views](img/final_liu_pull.png)
 
 **Figure 4. Poisson's ratio against the grip force, model and Singal et al. (2024).** The strains are zero at the first loaded step.
 
@@ -401,6 +406,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 0.99 at 0.02 | -0.07 to 0.58 | 2 of 31 |
 | random | course | n/a | n/a | -0.07 at 0.04 | -0.00 to 0.14 | 2 of 46 |
+| Liu zigzag | course | n/a | n/a | 0.06 at 0.02 | 0.01 to 0.07 | 0 of 116 |
 | Anas zigzag, original | course | n/a | n/a | 1.07 at 0.02 | -0.11 to 0.22 | 25 of 43 |
 | Anas zigzag, transposed | course | n/a | n/a | no loaded step before the break | 0.01 to 0.03 | 0 of 47 |
 <!-- END table start -->
@@ -423,6 +429,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | seed | course | 1.35 | 6.3 | 0.513 | 0.489 | 3.04 (ill-conditioned: not a result) | 0.51 / 2.49 | 0.37 | 3.2 / 0.8 |
 | seed | wale | 0.64 | 7.3 | 0.453 | 0.210 | 1.14 (ill-conditioned: not a result) | 0.57 / 0.52 | 0.45 | 1.8 / 5.2 |
 | random | course | 2.35 | 3.6 | 0.266 | n/a | 2.24 (ill-conditioned: not a result) | 0.25 / 1.78 | 0.26 | 7.6 / 1.9 |
+| Liu zigzag | course | 5.85 | 10.0 | 0.143 | n/a | 3.35 (ill-conditioned: not a result) | 0.14 / 3.24 | 0.15 | 10.3 / 2.9 |
 | Anas zigzag, original | course | 2.20 | 2.0 | 0.419 | n/a | 1.90 (ill-conditioned: not a result) | 0.46 / 1.91 | 0.27 | 12.5 / 2.6 |
 | Anas zigzag, transposed | course | 2.40 | 0.0 | 0.021 | n/a | 0.07 (in Singal's force range in part: 3 points; value integrated to the break) | 0.02 / 0.03 | 0.02 | 15.6 / 10.4 |
 <!-- END table phases -->
@@ -445,6 +452,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
 | random | course | 23.9 | 0.0 | 17.3 | 2.76 | 39.3 | 28.4 | valid | 0/67 | yes |
+| Liu zigzag | course | 65.9 | 0.0 | 23.8 | 6.58 | 65.9 | 23.8 | break site uncertain: one course was cut 2 times in the first break step (cut rule weakest; the force is valid, the site is not); the most strained segment before the cut was at gauge 0.632 (inside the gauge) | 1/157 | yes |
 | Anas zigzag, original | course | 15.0 | 0.1 | 8.4 | 2.44 | 15.6 | 8.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.984 (jaw) | 1/55 | yes |
 | Anas zigzag, transposed | course | 0.8 | 0.0 | 0.4 | 2.51 | 0.8 | 0.4 | no break | 0/50 | yes |
 <!-- END table strength -->
@@ -515,7 +523,7 @@ The biaxial test starts from the flat piece. Its ratios therefore describe the l
 10. **Acceptance bands.** The bands for the Poisson's ratio, the area and the strength ratios are the project's own (UNSOURCED).
 11. **Reference yarn.** Only the cotton yarn of the reference paper is compared. The range over all its yarns was added after the model results had been seen. The model fabric is also not the reference fabric. The reference yarn is about 6.7 times as heavy (394 against 59 tex) and thicker for its loops: the measured diameter is 0.077 to 0.107 of the yarn per stitch, in the model 0.049 to 0.061 (`docs/REPORT_NOTES.md`, 23 December, 07:15). At the same force per stitch the reference pieces reach only 55 to 80 % of the length that the model pieces reach for the same yarn length. A comparison with the reference fabric itself, built from its measured yarn data, is prepared. [TO WRITE after the runs: its result.]
 12. **Blind strength test.** The test of section 4.3 is not passed (section 5.5; `docs/REPORT_NOTES.md`, 23 December, 07:39). For equal widths of relaxed fabric the rib is 1.56 times as strong along the wales as along the courses, against 3.2 in the reference, and jersey 0.87 times, against 1.39. The model does not reproduce the higher strength along the wales.
-13. **Sheet guide.** The guide leads the yarn towards one folded shape. If the guide stops early or finds another shape, the relaxed fabric can differ, above all for zigzag patterns.
+13. **Sheet guide.** The guide leads the yarn towards one folded shape. If the guide stops early or finds another shape, the relaxed fabric can differ, above all for zigzag patterns. The zigzag of Liu et al. folds in one direction only in the model and in both in reality (section 5.3).
 14. **No laboratory test.** Two fabrics were knitted and pulled by hand (section 4.2), without a measured force or density. No yarn and no fabric was tested on a machine.
 
 ## 9. References
