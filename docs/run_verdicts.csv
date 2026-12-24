@@ -513,3 +513,7 @@ pb-seed-12-course-bc-m5,REFERENCE,FLAT-END CHECK: nu 0.760 (free ends 0.765); fi
 tile-own-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
 tile-tir-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
 tile-rant-*,RUNNING,PACK 21: THE SIGN on endless repeats; judge only with scripts/tools/judge_tiles.py (rule REPORT_NOTES 24 Dec 05:54; pushed S12 24 Dec 08:01 auxetic-pack-1224080120-k)
+t-jersey-24-anas-m4,DEAD,no relaxed state: after 12 h still in stage 3 of 10 of the guide; judged S12 24 Dec 08:10
+t-jersey-24-anas-bc-m4,REFERENCE,jersey with the yarn of Anas and flat course ends: at rest after 1674 rounds; not pulled (Anas is no sign test any more); judged S12 24 Dec 08:10
+pb-anas-24-o-course-m4-c,KEEP,Anas original courses to the break: first break 15.0 N at 2.44; 60 of 65 steps settled; PPR at every strain; fabric has 1/7 of the real weight: no test against the paper; judged S12 24 Dec 08:10
+pb-liu-24-wale-m4-r300,REFERENCE,Liu wales with 300 rounds: cut off at clamp strain 0.44; 7 of 19 steps settled; +0.17 at 0.25: not decided; judged S12 24 Dec 08:10

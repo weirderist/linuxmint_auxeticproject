@@ -216,7 +216,7 @@ Anas et al. (2022) knitted a zigzag pattern from 16 tex cotton with 18 turns per
 
 The data of Anas et al. do not describe the yarn completely. 646 stitches per square inch, 3.8 mm of yarn in each stitch and a single yarn of 16 tex give 61 g/m²; their Table 6 reports 410 g/m². All twelve samples are six to ten times heavier than a single yarn allows, also those of nylon, which do not fold. Several yarns must therefore have been knitted together, but their number is not given. The simulated piece contains one seventh of the yarn of the real fabric, and its pulls are no test against the published curve.
 
-**Two fabrics of this project.** Pattern 1 consists of blocks of 6 courses and 10 wales of knit or purl stitches; each row of blocks is shifted by 2 wales. The Miura-ori pattern consists of bands of 10 wales that move by one wale in each course and turn after 10 courses. Both were knitted from cotton with the total count of about Ne 10, made of two or three finer yarns (2/20s or 3/30s; the records differ). Each was pulled once by hand and filmed. The strains were read from the video in two ways: from marks inside the fabric, and from the outline at mid-length and the distance between the clamps. Both fabrics become wider in both readings:
+**Two fabrics of this project.** Pattern 1 consists of blocks of 6 courses and 10 wales of knit or purl stitches; each row of blocks is shifted by 2 wales. The Miura-ori pattern consists of bands of 10 wales that move by one wale in each course and turn after 10 courses. Both were knitted from three ends of cotton yarn Ne 30 that were fed together as parallel ends, without being twisted into a folded yarn. Their total count is Ne 10. The simulation uses one single yarn of Ne 10: it has the same mass, but it is round and thicker, and its bending stiffness is up to three times higher. For this reason, and because the machine settings are not known, the size of the ratio cannot be reproduced. Each was pulled once by hand and filmed. The strains were read from the video in two ways: from marks inside the fabric, and from the outline at mid-length and the distance between the clamps. Both fabrics become wider in both readings:
 
 | Fabric, direction of the pull | Strain | ν from marks | ν from the outline |
 |---|---|---|---|
@@ -267,8 +267,8 @@ Every value in the following tables is a result of the model unless the column n
 | 1 x 1 rib | done | done | done | done |
 | seed | done | done | done | done |
 | random | done | done | running | done |
-| Liu zigzag | done | running | running | not run |
-| Anas zigzag, original | done | running | running | not run |
+| Liu zigzag | done | running | judged, not usable yet | not run |
+| Anas zigzag, original | done | done | running | not run |
 | Anas zigzag, transposed | done | done | running | not run |
 <!-- END table coverage -->
 
@@ -360,6 +360,7 @@ The model value is the slope of the fitted line under the conditions of section 
 | seed | course | 0.765 | 0.435 | OUT | 0.179 | 0.148 | 29 | 0.05 to 0.61 | 1.10 / 0.61 | 16.54 |
 | seed | wale | 0.378 | 0.165 | OUT | 0.288 | 0.215 | 30 | 0.03 to 0.61 | 0.73 / 0.61 | 10.58 |
 | random | course | 0.419 | n/a | not validated | n/a | n/a | n/a | n/a | 1.39 / n/a | 6.84 |
+| Anas zigzag, original | course | 1.185 | n/a | not validated | n/a | n/a | n/a | n/a | 0.57 / n/a | 14.10 |
 | Anas zigzag, transposed | course | n/a | n/a | not validated | n/a | n/a | n/a | n/a | n/a / n/a | 3.71 |
 <!-- END table uniaxial -->
 
@@ -392,6 +393,7 @@ The next table looks at the beginning of each pull, where the folds and the curl
 | seed | course | -0.34 at 0.03 | positive from strain 0.09 | 0.29 at 0.05 | 0.11 to 0.49 | 0 of 26 |
 | seed | wale | 0.06 at 0.03 | positive from the start | 0.99 at 0.02 | -0.07 to 0.58 | 2 of 31 |
 | random | course | n/a | n/a | -0.07 at 0.04 | -0.00 to 0.14 | 2 of 46 |
+| Anas zigzag, original | course | n/a | n/a | 1.07 at 0.02 | -0.11 to 0.22 | 25 of 43 |
 | Anas zigzag, transposed | course | n/a | n/a | no loaded step before the break | 0.01 to 0.03 | 0 of 47 |
 <!-- END table start -->
 
@@ -413,6 +415,7 @@ Each pull is divided at the knee of its force-extension curve. The status in bra
 | seed | course | 1.35 | 6.3 | 0.513 | 0.489 | 3.04 (ill-conditioned: not a result) | 0.51 / 2.49 | 0.37 | 3.2 / 0.8 |
 | seed | wale | 0.64 | 7.3 | 0.453 | 0.210 | 1.14 (ill-conditioned: not a result) | 0.57 / 0.52 | 0.45 | 1.8 / 5.2 |
 | random | course | 2.35 | 3.6 | 0.266 | n/a | 2.24 (ill-conditioned: not a result) | 0.25 / 1.78 | 0.26 | 7.6 / 1.9 |
+| Anas zigzag, original | course | 2.20 | 2.0 | 0.419 | n/a | 1.90 (ill-conditioned: not a result) | 0.46 / 1.91 | 0.27 | 12.5 / 2.6 |
 | Anas zigzag, transposed | course | 2.40 | 0.0 | 0.021 | n/a | 0.07 (in Singal's force range in part: 3 points; value integrated to the break) | 0.02 / 0.03 | 0.02 | 15.6 / 10.4 |
 <!-- END table phases -->
 
@@ -434,6 +437,7 @@ The status column states whether the force is a fabric strength or a lower bound
 | seed | course | 32.1 | 0.4 | 23.1 | 1.49 | 51.6 | 37.2 | mixed: 1 of 2 first cuts at the jaw: the force is a lower bound of the fabric strength, not a valid gauge break; the most strained segment before the cut was at gauge 0.029 (jaw) | 0/33 | yes |
 | seed | wale | 53.5 | 0.0 | 28.1 | 0.80 | 53.5 | 28.1 | lower bound: the yarn was cut inside the gauge, but 4 of the 5 yarn segments above the breaking strain just before lie at the jaw; the most strained segment before the cut was at gauge 0.948 (inside the gauge) | 12/42 | yes |
 | random | course | 23.9 | 0.0 | 17.3 | 2.76 | 39.3 | 28.4 | valid | 0/67 | yes |
+| Anas zigzag, original | course | 15.0 | 0.1 | 8.4 | 2.44 | 15.6 | 8.7 | jaw break: not a fabric strength (a strip test discards it); the most strained segment before the cut was at gauge 0.984 (jaw) | 1/55 | yes |
 | Anas zigzag, transposed | course | 0.8 | 0.0 | 0.4 | 2.51 | 0.8 | 0.4 | no break | 0/50 | yes |
 <!-- END table strength -->
 

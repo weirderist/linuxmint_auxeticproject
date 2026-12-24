@@ -11,7 +11,7 @@ def table(n):
     T = [[x.strip() for x in l.strip().strip('|').split('|')] for l in md.split('\n## %d. ' % n)[1].split('\n## ')[0].splitlines() if l.startswith('|')]; return [dict(zip(T[0], r)) for r in T[2:]]
 key = lambda n: {(r['Pattern'], r['Pull']): r for r in table(n)}
 nu, phase, force, relaxed = key(5), key(7), key(9), {r['Run'].strip('`'): r for r in table(2)}
-biax, used10 = {r['Pattern']: r for r in table(10)}, set(); NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed', random='random', anas='Anas zigzag, transposed'); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
+biax, used10 = {r['Pattern']: r for r in table(10)}, set(); NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed', random='random', **{'anas-24-w': 'Anas zigzag, transposed', 'anas-24-o': 'Anas zigzag, original'}); name = lambda i: next((v for k, v in NAME.items() if i[2:].startswith(k + '-')), None); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
 def eq(what, page, want):
     global count
     count += 1
@@ -22,7 +22,7 @@ for r in rows:
     eq(i + ' pulls in the list, the results and the graphs', (sorted(x for x in r['tests'] if x != 'biaxial'), sorted(graphs)), (sorted(U), sorted(U))); eq(i + ' yarn', ([x for x in r['info'] if x.startswith('Ne ')][0].split(), s['physics']['E'], s['physics']['mu']), (['Ne', '%g' % st['ne'], 'CPI', '%g' % st['cpi'], 'WPI', '%g' % st['wpi']], fold['E'], fold['mu']))
     eq(i + ' every pull has a result or a reason', all(dr in U or s['missing'][dr] for dr in ('wale', 'course')), True)
     for dr, u in U.items():
-        w, k = '%s %s ' % (i, dr), (NAME.get(i.split('-')[1]), dr); said = ' '.join(t for _, t in s['trust'] if t.lower().startswith(dr)); num = lambda p: (re.search(p, said) or [None, '0'])[1]
+        w, k = '%s %s ' % (i, dr), (name(i), dr); said = ' '.join(t for _, t in s['trust'] if t.lower().startswith(dr)); num = lambda p: (re.search(p, said) or [None, '0'])[1]
         q = main._pull_dir(R / i, dr); S, own, G = J(q / 'stretch_summary.json'), J(q / 'report_summary.json')['strength'], graphs[dr]['rows']; m = J(R / i / 'meta.json')
         eq(w + 'direction', (S['direction'], graphs[dr]['direction']), (dr, dr)); eq(w + 'forces of the run', (u['first_break_N'], u['peak_N']), (own['first_break_force_N'], own['peak_force_N']))
         across = m['stitches_per_course'] * 25.4 / st['wpi'] if dr == 'wale' else m['courses'] * 25.4 / st['cpi']; eq(w + 'N per cm of the width across the pull', f(u['first_break_N'] / across * 10, 3), f(u['first_break_N_per_cm'], 3))
@@ -34,7 +34,7 @@ for r in rows:
         eq(w + 'section 7', (f(t['nu_phase1_work'], 3), f(t['force_at_boundary_N'], 1), bool(t['phase2_ill_conditioned'])), (p['Phase 1 ν, model'], p['Knee, N'], 'ill-conditioned' in p['Phase 2 ν (status)']))
         eq(w + 'section 5', (f(u['nu_singal_pre'], 3), "ratio %s; measured on another cotton fabric with a yarn 6.7 times as heavy %s " % (b['ν model (preconditioned)'], b['ν Singal et al.']) in said, 'does not agree' in said), (b['ν model (preconditioned)'], b['ν Singal et al.'] != 'n/a', b['Verdict (±0.15)'] == 'OUT'))          # without a published value the page compares with nothing
         eq(w + 'trust lines', (num(r'(\d+) of \d+ steps stopped'), 'not settled in the clamps' in said, f(float(num(r'\+-([\d.]+) N')), 1)), (cap, a['Step 0 settled'] == 'NO', a['± half the grip difference, N']))
-    B, b = s['tests']['biaxial'], biax.get(NAME.get(i.split('-')[1]), {}) if i in relaxed else {}          # section 10: side ratios of the strip pulls
+    B, b = s['tests']['biaxial'], biax.get(name(i), {}) if i in relaxed else {}          # section 10: side ratios of the strip pulls
     if (b.get('Status') or '').startswith('done'): used10.add(b['Pattern']); q = lambda k: '%s (%s to %s)' % tuple(f(B[k][x], 2) for x in ('median', 'low', 'high')); eq(i + ' section 10', B and ('%d of %d' % (B['usable'], B['extensions']), q('R_x'), q('R_y'), q('R_mean'), f(B['error'], 2)), tuple(b[k] for k in ('Usable extensions', 'R_x', 'R_y', 'R_mean', 'Error of R, median')))
     v = relaxed.get(i, {}); verdict = v.get('Verdict against cotton (±0.10)')
     if verdict in ('IN', 'OUT'): said = [t for _, t in s['trust'] if t.startswith('Relaxed area')]; eq(i + ' section 2', (len(said), '%s of plain jersey; measured on cotton %s ' % (v['A/L² over jersey'], v['Singal et al., cotton']) in said[0], 'does not agree' in said[0]), (1, True, verdict == 'OUT'))
