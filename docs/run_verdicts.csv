@@ -517,3 +517,7 @@ t-jersey-24-anas-m4,DEAD,no relaxed state: after 12 h still in stage 3 of 10 of 
 t-jersey-24-anas-bc-m4,REFERENCE,jersey with the yarn of Anas and flat course ends: at rest after 1674 rounds; not pulled (Anas is no sign test any more); judged S12 24 Dec 08:10
 pb-anas-24-o-course-m4-c,KEEP,Anas original courses to the break: first break 15.0 N at 2.44; 60 of 65 steps settled; PPR at every strain; fabric has 1/7 of the real weight: no test against the paper; judged S12 24 Dec 08:10
 pb-liu-24-wale-m4-r300,REFERENCE,Liu wales with 300 rounds: cut off at clamp strain 0.44; 7 of 19 steps settled; +0.17 at 0.25: not decided; judged S12 24 Dec 08:10
+t-*-24-sf2,RUNNING,PACK 10 (sf2): his four fabrics 24 x 24 with the contact of Supp. Eq. 5 (pushed S12 24 Dec 08:15 auxetic-pack-1224081451-k)
+pb-surprise2-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.230 (free ends 0.094); first break 53.5 N; 14 of 37 steps settled; judged S12 24 Dec 08:21
+pb-seed-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.601 (free ends 0.528 with 100 rounds); first break 71.6 N; 8 of 43 steps settled; judged S12 24 Dec 08:21
+pb-anas-24-w-wale-m4-r300,REFERENCE,Anas transposed wales with 300 rounds: cut off at 0.29; 2 of 11 steps settled: not decided; judged S12 24 Dec 08:21

@@ -269,7 +269,7 @@ Every value in the following tables is a result of the model unless the column n
 | random | done | done | running | done |
 | Liu zigzag | done | running | judged, not usable yet | not run |
 | Anas zigzag, original | done | done | running | not run |
-| Anas zigzag, transposed | done | done | running | not run |
+| Anas zigzag, transposed | done | done | judged, not usable yet | not run |
 <!-- END table coverage -->
 
 [TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]
