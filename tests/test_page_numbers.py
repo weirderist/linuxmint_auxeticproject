@@ -11,7 +11,7 @@ def table(n):
     T = [[x.strip() for x in l.strip().strip('|').split('|')] for l in md.split('\n## %d. ' % n)[1].split('\n## ')[0].splitlines() if l.startswith('|')]; return [dict(zip(T[0], r)) for r in T[2:]]
 key = lambda n: {(r['Pattern'], r['Pull']): r for r in table(n)}
 nu, phase, force, relaxed = key(5), key(7), key(9), {r['Run'].strip('`'): r for r in table(2)}
-biax, used10 = {r['Pattern']: r for r in table(10)}, set(); NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed', random='random', **{'anas-24-w': 'Anas zigzag, transposed', 'anas-24-o': 'Anas zigzag, original'}); name = lambda i: next((v for k, v in NAME.items() if i[2:].startswith(k + '-')), None); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
+biax, used10 = {r['Pattern']: r for r in table(10)}, set(); NAME = dict(jersey='jersey', garter='garter', rib='1 x 1 rib', seed='seed', random='random', **{'anas-24-w': 'Anas zigzag, transposed', 'anas-24-o': 'Anas zigzag, original', 'liu-24': 'Liu zigzag'}); name = lambda i: next((v for k, v in NAME.items() if i[2:].startswith(k + '-')), None); bad, count, used = [], 0, set(); f = lambda v, d: 'n/a' if v is None else '%.*f' % (d, v)
 def eq(what, page, want):
     global count
     count += 1
