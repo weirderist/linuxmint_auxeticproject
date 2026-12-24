@@ -1,7 +1,7 @@
 """deliverables.py - the static figures and the break-force table of a finished run (final-report deliverables 1-5).
 
 Usage:  python scripts/tools/deliverables.py <relaxed folder> [<pull folder> ...] [--out <dir>]      (default out: <relaxed folder>/deliverables)
-Writes  mesh.png (relaxed yarn centrelines, oblique + along the best-fit plane normal; selvedge turn yarns grey),
+Writes  mesh.png (relaxed yarn mesh from six angles at the real yarn thickness, mesh_views.py),
         yarn_length_change.png/.csv (per-loop yarn length change = migration field of webui/runview.py, as a course x wale map and painted on the yarn),
         strain.png (per-stitch fabric strain against the build; yarn axial strain l/l0 - 1 per segment) of the relaxed state,
         <pull>_strain_steps.png/.csv (the same two fields painted on the DEFORMED yarn at 6 grip steps: 0, 25/50/75 % of the first-break grip, first break, peak force; one plane and one colour scale per field),
@@ -58,17 +58,7 @@ def _equal3d(ax, P):
 
 
 def mesh_png(d, out, plt):
-    cur, tur = curves(d / "relaxed_axis.csv"), (curves(d / "relaxed_turns.csv") if (d / "relaxed_turns.csv").exists() else {})
-    P = np.vstack(list(cur.values()) + list(tur.values())); c, B = plane_basis(P); m = _meta(d)
-    fig = plt.figure(figsize=(13, 6)); a3 = fig.add_subplot(121, projection="3d"); a2 = fig.add_subplot(122)
-    cm = plt.get_cmap("viridis")
-    for i, (k, X) in enumerate(cur.items()):
-        col = cm(i / max(len(cur) - 1, 1)); a3.plot(*X.T, color=col, lw=0.8); Y = (X - c) @ B.T; a2.plot(Y[:, 0], Y[:, 1], color=col, lw=0.8)
-    for X in tur.values():
-        a3.plot(*X.T, color="0.6", lw=0.8); Y = (X - c) @ B.T; a2.plot(Y[:, 0], Y[:, 1], color="0.6", lw=0.8)
-    _equal3d(a3, P); a3.set_title("oblique view"); a3.view_init(25, -60); a2.set_aspect("equal"); a2.set_title("along the best-fit plane normal (colour = course, grey = edge yarns)")
-    fig.suptitle("%s: relaxed yarn centrelines (Ne %s, CPI %s, WPI %s)" % (d.name, m["ne"], m["cpi"], m["wpi"]))
-    fig.savefig(out / "mesh.png", dpi=130, bbox_inches="tight"); plt.close(fig)
+    import mesh_views; mesh_views.draw(d, out / "mesh.png")          # six angles (K 24 Dec 2026)
 
 
 def _paint(ax, f, vals, c, B, cmap, norm, label_ok=True):

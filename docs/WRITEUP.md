@@ -302,7 +302,11 @@ The curl was measured as the angle through which the fabric surface turns from o
 
 **Fold of a knitted fabric.** Pattern 1 (section 4.2) was relaxed as a piece of 20 wales and 24 courses, that is one repeat wide, with the default yarn and density (`docs/REPORT_NOTES.md`, 24 December, folds of the two own fabrics). It folds in both directions. Seen from above, one stitch has 0.36 of the width and 0.54 of the height of a stitch in relaxed plain jersey. In the knitted fabric the video gives 0.31 and 0.54, with an uncertainty of about 15 %. No value was fitted. The agreement concerns the size only: the small free piece folds into one irregular bundle, whereas the fabric, about seven repeats wide, shows regular ridges. The Miura-ori piece, with its ends held flat, reaches 0.37 and 0.77 against 0.24 and 0.69 and is therefore folded less than the fabric.
 
-Figure 1 shows the relaxed meshes, Figure 2 the change of yarn length in each loop, and Figure 3 the strain of the fabric and of the yarn.
+![Pattern 1 as knitted, simulated at rest, six views](img/own_pattern1_views.png)
+
+![Miura-ori as knitted, simulated at rest with its side ends held flat, six views](img/own_miura_views.png)
+
+Figure 1 shows each relaxed mesh from six sides (red knit, green purl, grey edge yarn), Figure 2 the change of yarn length in each loop, and Figure 3 the strain of the fabric and of the yarn.
 
 | | Figure 1: relaxed yarn mesh | Figure 2: change of yarn length | Figure 3: fabric strain and yarn strain |
 |---|---|---|---|
