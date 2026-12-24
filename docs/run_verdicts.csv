@@ -521,3 +521,5 @@ t-*-24-sf2,RUNNING,PACK 10 (sf2): his four fabrics 24 x 24 with the contact of S
 pb-surprise2-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.230 (free ends 0.094); first break 53.5 N; 14 of 37 steps settled; judged S12 24 Dec 08:21
 pb-seed-12-wale-bw-m5,REFERENCE,FLAT-END CHECK: nu 0.601 (free ends 0.528 with 100 rounds); first break 71.6 N; 8 of 43 steps settled; judged S12 24 Dec 08:21
 pb-anas-24-w-wale-m4-r300,REFERENCE,Anas transposed wales with 300 rounds: cut off at 0.29; 2 of 11 steps settled: not decided; judged S12 24 Dec 08:21
+t-*-24-sf2,DEAD,cancelled after 45 min to free the slot for the last physics run; pushed again as sf3
+x-work-*,RUNNING,PACK 22 work: last physics run step 1: standard pieces stretched across to 0.3 with friction 0.36 ipc (pushed S12 24 Dec 08:45 auxetic-pack-1224084449-k)
