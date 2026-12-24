@@ -178,12 +178,22 @@ def _mtime(p):
     try: return os.stat(p).st_mtime_ns
     except OSError: return 0
 
+LIBRARY = HERE / "library.json"
+def _library():
+    """({folder: (place, title)}, own_since): the example of every pattern that the page shows (webui/library.json). ({}, "") without the file or when none of its folders is here: then everything is listed."""
+    j = _read_json(LIBRARY) or {}; out = {}
+    for f in j.get("fabrics", []):
+        run = next((r for r in f["runs"] if (RESULTS / r / "relaxed_axis.csv").is_file()), None)
+        if run: out[run] = (len(out), f["title"])
+    return out, str(j.get("own_since", "")) if out else ""
+
 @app.get("/api/results")
-def list_results():
-    out = []; L = _ledger()
+def list_results(all: bool = False):
+    out = []; L = _ledger(); lib, since = _library()
     for d in sorted((p for p in RESULTS.iterdir() if p.is_dir() and not p.name.startswith(".")),
                     key=lambda p: p.name, reverse=True):
-        base = str(d) + os.sep; stamp = tuple(_mtime(base + f) for f in ROW_FILES) + (bool(L), str(L.get(d.name)))
+        if lib and not all and d.name not in lib and not (re.match(r"\d{8}-\d{6}", d.name) and d.name[:8] >= since): continue          # K 24 Dec 2026: one example per pattern, and the models built here from then on; the rest stays on disk (?all=1)
+        base = str(d) + os.sep; stamp = tuple(_mtime(base + f) for f in ROW_FILES) + (bool(L), str(L.get(d.name)), lib.get(d.name))
         if _ROWS.get(base, (None,))[0] == stamp: out.append(_ROWS[base][1]); continue
         m = _read_json(d / "meta.json")
         if m is None:
@@ -197,7 +207,7 @@ def list_results():
             name = "Biaxial test: %s" % d.name
         elif ss is None and not m.get("renamed") and any(j.get("script") == "stretch" for j in (_read_json(d / "kaggle.json") or {}).get("jobs", [])):
             name = "Stretch test sent to Kaggle (input copy; results in %s-s1, -s2 ...): %s" % (d.name, d.name)          # was shown with the fold's name
-        row = {"id": d.name, "created": m.get("created"), "name": name,
+        row = {"id": d.name, "created": m.get("created"), "name": name, "library": lib.get(d.name, (None,))[0], "title": lib.get(d.name, (None, None))[1],
                     "label": m.get("label", ""), "units": st.get("units", ""), "R": m.get("R"), "tpi": st.get("tpi"), "diameter_model": st.get("diameter_model", "peirce"),
                     "info": ["Name: %s" % name, "Id: %s" % d.name] + [x for x in m.get("info") or [] if not str(x).startswith(("Name: ", "Id: "))], "settings": m.get("settings", {}), "report": m.get("report", ""),
                     "matrix_text": _matrix_text(m), "n_sims": len(m.get("simulations") or []), "sim": _sim_summary(d, m.get("matrix")), "physics": _physics(d),

@@ -87,7 +87,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = s => document.querySelector(s);
 const LITE = new URLSearchParams(location.search).has('lite');   // open /sim?lite for a lighter render
 // ?run=<campaign>/<id>: read-only view of a campaign run (webui/runview.py). Simulate, rename and delete are hidden here and refused by the server (HTTP 403).
-const RUNQ = new URLSearchParams(location.search).get('run');
+const RUNQ = new URLSearchParams(location.search).get('run'), ALL = new URLSearchParams(location.search).has('all');          // /sim?all=1: every folder of the project instead of the library (webui/library.json)
 const RUNID = RUNQ && /^[0-9A-Za-z_-]{1,64}\/[0-9]{1,6}$/.test(RUNQ) ? 'run~' + RUNQ.replace('/', '~') : null;
 if (RUNID) { document.body.classList.add('runmode'); const rn = document.getElementById('runNote'); rn.hidden = false; rn.textContent = 'read-only run ' + RUNQ + ': Simulate, rename and delete are disabled'; }
 const view = $('#view');
@@ -294,6 +294,7 @@ function renderShells(el) {
 }
 const idT = id => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id || ''); return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6]) : 0; }, when = r => Date.parse(r.created || '') || idT(r.created) || idT(r.id) || 0;
 const finished = r => !!(r.sim && r.sim.has_relaxed && (r.final != null ? r.final : r.physics && r.physics.current && (r.tests || []).length));          // a final fabric of the project (main.py _ledger), or a model built here: relaxed, with saved pull tests, made with today's production yarn values
+const inLib = r => r.library != null, spec = r => (r.name || '').replace(/^[^,]*, /, '');          // library title above, 'size, Ne, CPI, WPI' below
 let oldOpen = false; const nTests = r => (r.tests || []).length;
 let listSort = (() => { try { return localStorage.getItem('listSort') || 'new'; } catch (e) { return 'new'; } })();
 function renderList() {
@@ -304,22 +305,25 @@ function renderList() {
   [['new', 'newest first'], ['old', 'oldest first'], ['az', 'name A–Z'], ['za', 'name Z–A']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
   sel.value = listSort; sel.onchange = () => { listSort = sel.value; try { localStorage.setItem('listSort', listSort); } catch (e) {} renderList(); };
   lab.append(sel); bar.append(lab, ' ' + results.length + ' models'); el.append(bar);
+  const lib = ALL ? [] : results.filter(inLib).sort((a, b) => a.library - b.library), foot = t => { const f = document.createElement('div'); f.className = 'item'; const a = document.createElement('a'); a.className = 'small'; a.textContent = t; a.href = ALL ? '/sim' : '/sim?all=1'; f.append(a); el.append(f); };
+  if (lib.length) bar.remove();          // ten fabrics in a fixed order need no sorting
   const nm = r => (r.name || r.id || '').toLowerCase();
   const order = [...results].sort(listSort === 'az' ? (a, b) => nm(a).localeCompare(nm(b)) : listSort === 'za' ? (a, b) => nm(b).localeCompare(nm(a)) : listSort === 'old' ? (a, b) => when(a) - when(b) || a.id.localeCompare(b.id) : (a, b) => when(b) - when(a) || b.id.localeCompare(a.id));
   let box = el; const done = order.filter(finished).sort((a, b) => listSort === 'new' ? nTests(b) - nTests(a) : 0),          /* fabrics with all their pulls first */ mine = order.filter(r => !finished(r) && r.final !== false), old = order.filter(r => !finished(r) && r.final === false);          // S10 22 Dec: the finished fabrics first, or a judge has to find them among 300 models
   const head = (t, tag = 'div') => { const h = document.createElement(tag); h.className = 'item head'; h.textContent = t; box.append(h); };
-  for (const r of [...(done.length ? ['Finished fabrics', ...done] : []), ...(done.length && mine.length ? ['Other models'] : []), ...mine, ...(old.length ? [null, ...old] : [])]) {
+  const own = order.filter(r => !inLib(r));
+  for (const r of lib.length ? ['Library', ...lib, ...(own.length ? ['Your models', ...own] : [])] : [...(done.length ? ['Finished fabrics', ...done] : []), ...(done.length && mine.length ? ['Other models'] : []), ...mine, ...(old.length ? [null, ...old] : [])]) {
     if (!r) { box = document.createElement('details'); box.open = oldOpen || old.some(q => q.id === current); box.ontoggle = e => { oldOpen = e.target.open; }; el.append(box); head('Trial runs of the project (' + old.length + ')', 'summary'); continue; }
     if (typeof r === 'string') { head(r); continue; }
     const d = document.createElement('div'); d.className = 'item' + (r.id === current ? ' sel' : ''); d.dataset.id = r.id;
     const a = document.createElement('div');
     const x = document.createElement('span'); x.className = 'del'; x.textContent = '\u{1F5D1}'; x.title = 'Delete this result'; x.onclick = ev => { ev.stopPropagation(); delResult(r); };
-    if (RUNID) a.append(r.name || fmt(r)); else a.append(x, r.name || fmt(r));
+    if (RUNID) a.append(r.name || fmt(r)); else a.append(x, (!ALL && r.title) || r.name || fmt(r));
     if (r.sim && r.sim.state) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = r.sim.state === 'failed' && r.sim.failures.length ? 'failed a check' : BADGE[r.sim.state] || r.sim.state; b.title = r.sim.failures ? r.sim.failures.join('; ') || r.sim.note : ''; a.append(b); }
-    const s = document.createElement('small'); s.textContent = (r.final ? 'pulls: ' + ((r.tests || []).filter(t => t !== 'biaxial').join(' and ') || 'none finished') + ' | ' : '') + r.id + ' | ' + (r.matrix_text ? r.matrix_text + ' | ' : '') + fmt(r); d.title = r.id;
+    const s = document.createElement('small'); s.textContent = (r.final ? 'pulls: ' + ((r.tests || []).filter(t => t !== 'biaxial').join(' and ') || 'none finished') + ' | ' : '') + (!ALL && r.title ? spec(r) : r.id + ' | ' + (r.matrix_text ? r.matrix_text + ' | ' : '') + fmt(r)); d.title = r.id;
     d.append(a, s); d.onclick = () => show(r.id, true); box.append(d);
   }
-  renderShells(el);
+  renderShells(el); if (!RUNID && (ALL || lib.length)) foot(ALL ? 'Back to the library' : 'All runs of the project');
 }
 async function delResult(r) {
   if (!confirm('Delete "' + (r.name || fmt(r)) + '" (' + r.id + ') permanently? This removes its whole folder and cannot be undone.')) return;
@@ -756,12 +760,12 @@ async function pollState() {
 async function poll() {
   try {
     if (RUNID) { const ri = await fetch('/api/results/' + RUNID + '/info'); if (!ri.ok) { const e = await ri.json().catch(() => ({})); $('#info').textContent = 'Run ' + RUNQ + ': ' + (e.detail || ('HTTP ' + ri.status)); markSrv(true); return; } results = [await ri.json()]; }
-    else { results = await (await fetch('/api/results')).json(); try { shells = await (await fetch('/api/shellsim')).json(); } catch (e) { shells = []; } }
+    else { results = await (await fetch('/api/results' + (ALL ? '?all=1' : ''))).json(); try { shells = await (await fetch('/api/shellsim')).json(); if (!ALL && results.some(inLib)) shells = shells.filter(s => s.id >= '20261224'); } catch (e) { shells = []; } }
     markSrv(true);
     const s = results.map(r => r.id + ':' + ((r.sim && r.sim.state) || '') + ((r.sim && r.sim.relaxed_at) || '') + r.final + r.tests).join(',') + '|' + shells.map(r => r.id + r.state).join(',');
     if (s !== sig) { sig = s; renderList(); setVariantButtons(); }
     const newest = results.length ? results[0].id : '';
-    if (known === null) { known = newest; if (newest && !current) { const f = results.filter(finished).sort((a, b) => nTests(b) - nTests(a) || when(b) - when(a))[0]; if (f) variant = 'relaxed'; show(f ? f.id : newest, true); } }          // S10 22 Dec: open on the newest finished fabric (the first folder name was an old 16 x 16 model)
+    if (known === null) { known = newest; if (newest && !current) { const f = results.filter(inLib).sort((a, b) => a.library - b.library)[0] || results.filter(finished).sort((a, b) => nTests(b) - nTests(a) || when(b) - when(a))[0]; if (f) variant = 'relaxed'; show(f ? f.id : newest, true); } }          // S10 22 Dec: open on the newest finished fabric (the first folder name was an old 16 x 16 model)
     else if (newest && newest !== known) { known = newest; toast('New result available: ' + (results[0].name || fmt(results[0])), 'View', () => show(results[0].id, true)); }
   } catch (e) { markSrv(false); }
 }

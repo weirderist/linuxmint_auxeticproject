@@ -16,7 +16,7 @@ def eq(what, page, want):
     global count
     count += 1
     if page != want: bad.append(what); print('FAIL  %s: page %r, wanted %r' % (what, page, want))
-rows = [r for r in c.get('/api/results').json() if r['final']]
+rows = [r for r in c.get('/api/results?all=1').json() if r['final']]
 for r in rows:
     i = r['id']; s = c.get('/api/results/%s/state' % i).json(); U, fold, st = s['tests']['uniaxial'], J(R / i / 'fold_summary.json')['settings'], J(R / i / 'meta.json')['structure']; graphs = {v['sub'][7:]: v for v in s['stretch_sub']}
     eq(i + ' pulls in the list, the results and the graphs', (sorted(x for x in r['tests'] if x != 'biaxial'), sorted(graphs)), (sorted(U), sorted(U))); eq(i + ' yarn', ([x for x in r['info'] if x.startswith('Ne ')][0].split(), s['physics']['E'], s['physics']['mu']), (['Ne', '%g' % st['ne'], 'CPI', '%g' % st['cpi'], 'WPI', '%g' % st['wpi']], fold['E'], fold['mu']))

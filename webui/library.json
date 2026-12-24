@@ -1,0 +1,16 @@
+{
+ "note": "The library of the page (K 24 Dec 2026: 'make it a proper library ... one fine example' per pattern). Order = order on the page. runs = first one that exists and is relaxed. Nothing is deleted by this file: every other folder stays in webui/results and is listed with /sim?all=1. Models built on the page since own_since are always shown.",
+ "own_since": "20261224",
+ "fabrics": [
+  {"title": "Plain jersey", "runs": ["t-jersey-12-m4"]},
+  {"title": "1 x 1 rib", "runs": ["t-rib-12-m5"]},
+  {"title": "Garter", "runs": ["t-garter-12-m5"]},
+  {"title": "Seed (moss) stitch", "runs": ["t-seed-12-m5"]},
+  {"title": "Miura-ori, knitted for this project", "runs": ["t-miura-20-m5", "t-miura-20-bc-m5"]},
+  {"title": "Pattern 1, knitted for this project", "runs": ["t-patternone-24-m5"]},
+  {"title": "Zigzag after Liu et al. 2010", "runs": ["t-liu-24-m4"]},
+  {"title": "Zigzag after Anas et al. 2022", "runs": ["t-anas-24-o-m4"]},
+  {"title": "Random knit and purl", "runs": ["t-random-12-m4"]},
+  {"title": "Unseen test fabric, finer yarn", "runs": ["t-surprise8-m5"]}
+ ]
+}
