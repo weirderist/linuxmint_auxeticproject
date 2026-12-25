@@ -71,9 +71,9 @@ The published fabrics are hints and not the final test, because no paper gives a
 - **Auxetic patterns** (Anas and Liu zigzags, 24 x 24): the final relaxed pieces are at rest with their loops intact. An auxetic result is NOT shown yet. A small free jersey
   also widens at first, because its rolled edges open. A rule was therefore fixed before the deciding runs: a knit is called auxetic only if it is wider at every reading
   strain and a jersey piece of the same size, yarn and start is not (`scripts/tools/sign_rule.py`; it calls none of 43 pulls of ordinary knits auxetic). Two cotton fabrics
-  really knitted for this project, which get wider when pulled, were simulated. Pattern 1 folds like the real one (0.33 x 0.53 of a jersey stitch, video 0.31 x 0.54; assumed density; the width varies by about ±0.06 between runs). Pulled, it keeps its
-  width within 7 % up to a strain of 1.35, while jersey of the same size loses 25 % at 0.59; the ratio is about zero (−0.04 and −0.01, real −0.24 and −0.23) and by the rule not decided, because too few
-  solver steps settled. The Miura-ori keeps its width as well (0.00, real −0.06 to −0.13). Pieces twice as long are being computed. The Anas zigzag, pulled as in the paper, gives +0.02 at 10 %
+  really knitted for this project, which get wider when pulled, were simulated. Pattern 1 folds like the real one (0.33 x 0.53 of a jersey stitch, video 0.31 x 0.54; assumed density; the width varies by about ±0.06 between runs). Pulled, four
+  slightly different pieces of it narrow less than jersey of the same size or not at all (mean width −6 to +15 % at a strain of 0.5, jersey −16 %), but by the rule the sign is not decided, because too few
+  solver steps settled (ratio −0.04 to +0.26, real −0.24). The Miura-ori keeps its width as well (0.00, real −0.06 to −0.13). Pieces twice as long are being computed. The Anas zigzag, pulled as in the paper, gives +0.02 at 10 %
   stretch where the paper has −0.20, but the simulated fabric has only one seventh of the weight of the real one (61 against 410 g/m²), so this is not a fair test. The
   Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33). It has panels of 6 x 6 stitches; the paper measured −0.50 on panels of 12 x 12 and only −0.20 and −0.02 when one side was halved, and it folds along
   the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6). With full panels the zigzag does become wider: from a strain of 0.7 to 5.2, at most

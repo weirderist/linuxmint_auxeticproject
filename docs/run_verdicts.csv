@@ -665,3 +665,6 @@ pb-jerseycontrollong-48-wale-l0,RUNNING,CONTROL of the long Pattern 1: jersey 48
 pb-miura-20-course-bc-m5-gain1,REFERENCE,YARN RULE strength 1: NO SIGN (+0.012 / +0.010 at 1.5 / 2.0; settled; judged S13 26 Dec 01:25)
 pb-miura-20-course-bc-m5-gain3,REFERENCE,YARN RULE strength 3: NO SIGN (-0.008 / -0.009; settled; widest +2.8 %)
 pb-miura-20-course-bc-m5-gain6,REFERENCE,YARN RULE strength 6 (guide and rule undone): NO SIGN (+0.002 / +0.001; settled)
+pb-patternone-24-wale-l0-gain1,REFERENCE,YARN RULE strength 1: NOT DECIDED (+0.26 at 0.5; 11 % settled; cut off at 0.67; judged S13 26 Dec 04:05)
+pb-patternone-24-wale-l0-gain3,REFERENCE,YARN RULE strength 3: NOT DECIDED (+0.11 / +0.04; 38 % settled; judged S13 26 Dec 04:05)
+pb-patternone-24-wale-l0-gain6,REFERENCE,YARN RULE strength 6: NOT DECIDED (+0.12 / +0.15; 22 % settled; judged S13 26 Dec 04:05)
