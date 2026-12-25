@@ -1,7 +1,7 @@
 """Length of the auxetic phase (docs/THESIS.md): the strain up to which a piece, pulled from rest, stays wider than at rest by more than 0.2 % (UNSOURCED), without a gap from the start; with the largest widening and the share of the work.
   python scripts/tools/auxetic_phase.py <pull folder> [...]     after stretch_report.py; up to the first yarn break; strain = extension over the distance between the inner clamp edges; width = outline at mid-length and narrowest width
   python scripts/tools/auxetic_phase.py --singal <folder with cotton_<pattern>_<X|Y>.h5>     raw runs of Singal et al. 2024 (github.com/sabetta/stitch-by-stitch), first run apart; needs h5py (system python)
-  python scripts/tools/auxetic_phase.py --mean <pull folder> [...]     the criterion of docs/REPORT_NOTES.md, 25 Dec 2026, 10:30: mean width of all free rows of stitches; PASSED / NOT SETTLED / NARROWS
+  python scripts/tools/auxetic_phase.py --mean <pull folder> [...]     the criterion of docs/REPORT_NOTES.md, 25 Dec 2026, 10:18: mean width of all free rows of stitches; PASSED / NOT SETTLED / NARROWS
   python scripts/tools/auxetic_phase.py --self-check"""
 import csv, glob, json, os, re, sys
 import numpy as np

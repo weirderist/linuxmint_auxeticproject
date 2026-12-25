@@ -602,3 +602,7 @@ pb-patternone-24-wale-l0,KEEP,THE SIGN main reading: Pattern 1 from its free fol
 pb-jerseycontrol-24-wale-l0,KEEP,THE SIGN main reading: jersey control: +0.423 at 0.5 = PPR; 45 of 48 steps settled; judged S13 25 Dec 09:10
 t-liufull-24-*,KEEP,Liu C12-W12 at full panel size: at rest; every check passed; fold 0.12 x 0.89 (free) and 0.28 x 0.82 (flat ends); not below 0.8 along the wales; judged S13 25 Dec 09:10
 pb-liufull-24-course-bc-l0,RUNNING,PACK 23 pull: Liu full panels along the courses from flat ends (rule 24 Dec 21:35; pushed S13 25 Dec 09:07 auxetic-yarn-1225090710-k)
+t-*-gain1,RUNNING,PACK 24: K's yarn rule at strength 1 (rule 25 Dec 10:16; pushed S13 25 Dec 10:17 auxetic-pack-1225101633-k and auxetic-pack-1225101706-k)
+t-*-gain3,RUNNING,PACK 24: K's yarn rule at strength 3 (rule 25 Dec 10:16; pushed S13 25 Dec 10:17 auxetic-pack-1225101633-k and auxetic-pack-1225101706-k)
+t-*-gain6,RUNNING,PACK 24: K's yarn rule at strength 6 (rule 25 Dec 10:16; pushed S13 25 Dec 10:17 auxetic-pack-1225101633-k and auxetic-pack-1225101706-k)
+ph-*,READY,PACK 25: first phase from the curled piece; missing directions (criterion 25 Dec 10:18; list 10:20); next free slots: packs/25_first_phase.sh push small then large
