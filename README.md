@@ -75,8 +75,9 @@ The published fabrics are hints and not the final test, because no paper gives a
   width within 7 % up to a strain of 1.35, while jersey of the same size loses 25 % at 0.59; the ratio is about zero (−0.04 and −0.01, real −0.24 and −0.23) and by the rule not decided, because too few
   solver steps settled. The Miura-ori keeps its width as well (0.00, real −0.06 to −0.13). Pieces twice as long are being computed. The Anas zigzag, pulled as in the paper, gives +0.02 at 10 %
   stretch where the paper has −0.20, but the simulated fabric has only one seventh of the weight of the real one (61 against 410 g/m²), so this is not a fair test. The
-  Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33). It has panels of 6 x 6 stitches; the paper measured −0.50 on panels of 12 x 12 and only −0.20 and −0.02 when one side was halved, so the full panels are being computed: in the model it folds along
-  the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6).
+  Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33). It has panels of 6 x 6 stitches; the paper measured −0.50 on panels of 12 x 12 and only −0.20 and −0.02 when one side was halved, and it folds along
+  the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6). With full panels the zigzag does become wider: from a strain of 0.7 to 5.2, at most
+  by 4.6 %, every step settled. Its ratio (−0.01 at 1.5 and 2.0, paper −0.36 and −0.30) has the right sign but is too small to be called auxetic by the rule.
   On endlessly repeated patterns, without edges and clamps, plain jersey and two narrow zigzags come out positive as measured, but none of four auxetic knits comes out auxetic
   (rule fixed before the runs; write-up, section 5.3).
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
