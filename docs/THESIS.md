@@ -34,11 +34,11 @@ Singal et al. (2024, p. 17) leave out a first full run and stretch the fabric ac
 **For the thesis**
 - **Real folded fabrics** stay wider than at rest up to the end of their tests: Pattern 1 to a strain of 1.29, the Miura-ori to 2.97 (one pull each, by hand).
 - **Real plain fabrics:** rib, garter and seed widen first in at least one direction. In four of the five cells that widen, the phase is longer in the run that was left out than in the later ones (garter along the wales 0.26 against 0.07). Pulling a fabric repeatedly shortens its auxetic phase in most cases.
-- **Model:** jersey (both directions), garter and rib (along the wales) widen first by both measures of width; seed and a random fabric along the wales by one of the two.
+- **Model:** by a criterion fixed in advance (mean width of the whole piece at least 1 % above rest; `WRITEUP.md` 5.4), **7 of 13 small fabrics widen first in at least one direction: all four plain ones (jersey, rib, garter, seed), a random fabric (+11.8 %) and two of the eight unseen fabrics (up to +12.7 %).**
 - **The order of the steps** is the same in every finished pull of the plain patterns that widens: wider, narrower at low force, lock, stiff.
 
 **Not shown**
-- **"Every fabric, every direction".** Real jersey does not widen, not even in the run that was left out; Tiritoğlu et al. (2021) measured +0.51. In the model garter, rib, seed and the random fabric narrow from the first step along the courses.
+- **"Every fabric".** Six of the eight unseen fabrics do not pass the criterion in either direction. The model jersey widens along the wales in a piece of 12 x 12 stitches but not in one of 24 x 20. Real jersey does not widen, not even in the run that was left out; Tiritoğlu et al. (2021) measured +0.51. In the model garter, rib, seed and the random fabric narrow from the first step along the courses.
 - **A negative ratio weighted by work.** The auxetic phase takes at most 7 % of the work to the first break, so the work-weighted ratio of the whole unfolding phase is positive in all eight pulls (0.23 to 0.67; `RESULTS_FINAL.md` section 7). The length shows the phase, this measure hides it.
 - **That curl, creep and yarn moving between loops drive each other.** Creep is not in the model. Yarn does slide between loops, but not from stretched to compressed areas.
 - **The second phase** cannot be used yet: in six of the eight pulls its value is ill-conditioned, in the other two it rests on one and three points in the force range of the paper.

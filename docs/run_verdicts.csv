@@ -625,3 +625,20 @@ t-miura-20-bc-m5-gain6,REFERENCE,YARN RULE strength 6: guide and rule undone at 
 pb-miura-20-course-bc-m5-gain*,RUNNING,YARN RULE: pulls with the arguments of the pull without the rule (rule 25 Dec 10:16; pushed S13 25 Dec 13:42 auxetic-pack-1225134139-k)
 t-jerseycontrollong-48-m5,SUPERSEDED,PACK 19 long: cut off in the final relaxation at round 161; goes on in t-jerseycontrollong-48-m5-c
 t-jerseycontrollong-48-m5-c,RUNNING,PACK 19 long goes on: jersey control 48 x 20 (pushed S13 25 Dec 13:42 auxetic-pack-1225134139-k)
+ph-garter-flat-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): PASSED +1.7 % until 0.20; 89 % settled"
+ph-random-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): PASSED +11.8 % until 0.50 (end); 80 % settled"
+ph-surprise7-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): PASSED +12.7 % until 0.50 (end); 80 % settled"
+ph-garter-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-random-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-surprise1-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows after 0.02"
+ph-surprise4-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows; +1.3 % until 0.04"
+ph-surprise5-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows; +0.3 %"
+ph-surprise8-wale,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows after 0.04; not settled"
+ph-surprise1-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-surprise3-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-surprise4-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-surprise7-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): narrows"
+ph-surprise6-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): not passed: +0.5 % until 0.46; settled"
+ph-surprise6-wale,DEAD,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): refused: jaws overlap by 0.08 mm"
+ph-surprise8-course,DEAD,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): refused: jaws overlap by 0.42 mm"
+t-jerseycontrol-24-bc-m5,RUNNING,JERSEY AT BOTH SIZES: 24 x 20 jersey with flat course ends (rule 25 Dec 14:15; pushed S13 25 Dec 14:15 auxetic-yarn-1225141525-k)
