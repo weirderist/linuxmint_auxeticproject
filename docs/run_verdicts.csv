@@ -609,3 +609,13 @@ ph-*,READY,PACK 25: first phase from the curled piece; missing directions (crite
 t-patternone-36x40-m5,READY,PACK 26: large Pattern 1; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35
 t-miura-40-m5,READY,PACK 26: large Miura 40 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35
 t-jerseycontrol-36x40-m5,READY,PACK 26: jersey control 36 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35, same session
+ph-*,RUNNING,PACK 25 small: 16 pulls for 'every fabric widens first' (criterion 25 Dec 10:18; pushed S13 25 Dec 11:34 auxetic-pack-1225113402-k)
+ph-patternonewide-course,RUNNING,PACK 25 large (pushed S13 25 Dec 11:38 auxetic-pack-1225113828-k)
+ph-liufull-wale,RUNNING,PACK 25 large (pushed S13 25 Dec 11:38 auxetic-pack-1225113828-k)
+ph-miura-wale,RUNNING,PACK 25 large; starts when a core is free (pushed S13 25 Dec 11:38 auxetic-pack-1225113828-k)
+t-patternonelong-48-m5,SUPERSEDED,PACK 19 long: cut off by the 12 h limit after 7 of 10 guide stages; goes on in t-patternonelong-48-m5-c
+t-miuralong-20-m5,SUPERSEDED,PACK 19 long: cut off by the 12 h limit after 6 of 10 guide stages; goes on in t-miuralong-20-m5-c
+t-patternonelong-48-m5-c,RUNNING,PACK 19 long goes on: THE SIGN: Pattern 1 48 x 20 (rule 24 Dec 23:55; pushed S13 25 Dec 11:38 auxetic-pack-1225113828-k)
+t-miuralong-20-m5-c,RUNNING,PACK 19 long goes on: THE SIGN: Miura-ori 20 x 40 (rule 24 Dec 23:55; pushed S13 25 Dec 11:38 auxetic-pack-1225113828-k)
+t-jerseycontrollong-48-m5,READY,PACK 19 long: jersey control 48 x 20; cut off in the final relaxation at round 161; goes on (--resume in a -c folder) in the next free slot
+20261225-012902,REFERENCE,PAGE WALK DONE: basket 3 x 3 built; relaxed and pulled from the web page alone; wale 59.8 N (32 of 41 steps unsettled) and course 24.4 N at the first break; nu 0.47 courses; no sign (rule of the cut pieces)
