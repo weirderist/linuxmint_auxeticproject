@@ -653,3 +653,10 @@ t-patternone-36x40-m5-cpu,RUNNING,PACK 26 insurance on the CPU; stopped if the G
 t-miura-40-m5-cpu,RUNNING,PACK 26 insurance on the CPU; stopped if the GPU guide is usable (rule 25 Dec evening; pushed S13 25 Dec 18:50 auxetic-pack-1225185018-k)
 pb-liufull-24-course-bc-l0,REFERENCE,PACK 23: Liu full panels along the courses: NO SIGN by the rule (-0.009 / -0.012 at 1.5 / 2.0; all 200 steps settled); wider than at rest from 0.7 to 5.2; at most +4.6 % (judged S13 25 Dec 20:50)
 pb-jersey24-course-bc-l0,RUNNING,CONTROL for the full Liu zigzag: 24 x 20 jersey; same arguments (rule 25 Dec 20:50; pushed S13 25 Dec 20:50 auxetic-yarn-1225205009-k)
+ph-patternonewide-course,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): narrows; +0.4 % at most until 0.36; settled
+ph-miura-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): narrows after 0.04
+ph-liufull-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): +5.9 % until 0.22 but NOT SETTLED
+t-patternonelong-48-m5-c,REFERENCE,PACK 19 long: Pattern 1 48 x 20 at rest (1032 rounds); 0.23 x 0.33 of jersey; every check passed (S13 25 Dec 22:01)
+t-miuralong-20-m5-c,REFERENCE,PACK 19 long: Miura-ori 20 x 40 at rest (1252 rounds); every check passed (S13 25 Dec 22:01)
+pb-patternonelong-48-wale-l0,RUNNING,THE SIGN: long Pattern 1 along the wales (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
+pb-miuralong-20-course-l0,RUNNING,THE SIGN: long Miura along the courses; may be refused (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
