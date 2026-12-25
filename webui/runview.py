@@ -413,6 +413,7 @@ def _check_layout(V, idx, pts, R):
     dist = np.linalg.norm(V[sel] - pts[idx[sel]], axis=1)
     if not np.all(np.isfinite(dist)) or float(np.median(np.abs(dist - R))) > 0.25 * R: raise HTTPException(409, "the mesh does not match this axis (vertices are not one yarn radius from the yarn centre)")
 
+_ICACHE = {}          # (axis and mesh with their times) -> source point of every mesh vertex: 1 to 2 s for a large fabric, the same for every colour of one shape (25 Dec)
 def colour_bytes(rid, field, variant, kind, flip, clip):
     d = view_dir(rid); f = fields(d); vals, field = _vertex_values(f, field, variant)
     rgb, legend = colour_values(field, vals, flip, clip)
@@ -421,16 +422,20 @@ def colour_bytes(rid, field, variant, kind, flip, clip):
     if kind == "tube":
         mf = _served_mesh_file(rid, d, variant)
         if not mf.exists(): raise HTTPException(404, "no tube mesh yet; open the view first")
-        with open(mf, "rb") as fh:
-            head = fh.read(16); nv = int(np.frombuffer(head[8:12], "<u4")[0])
-        V = np.memmap(mf, dtype="<f4", mode="r", offset=16, shape=(nv, 3))
-        try: idx, _ = tube_layout(curves, f.R, nv); _check_layout(V, idx, pts, f.R)
-        except HTTPException:
-            try: idx = mesh_layout(curves, mf, nv, f.R)          # coarsened or effective-radius tubes: read the layout from the mesh
-            except HTTPException:          # shortcut: legacy meshes of another writer (no per-course blocks): nearest axis point per vertex; may bleed between courses exactly where yarns touch
-                from scipy.spatial import cKDTree
-                dist, idx = cKDTree(pts).query(np.asarray(V, float))
-                if float(np.median(dist)) > 1.5 * f.R: raise HTTPException(409, "the mesh does not match this axis")
+        key = (str(mf), mf.stat().st_mtime_ns, (d / ("relaxed_axis.csv" if variant == "relaxed" else "fab_axis.csv")).stat().st_mtime_ns); idx = _ICACHE.get(key)
+        if idx is None:
+            with open(mf, "rb") as fh:
+                head = fh.read(16); nv = int(np.frombuffer(head[8:12], "<u4")[0])
+            V = np.memmap(mf, dtype="<f4", mode="r", offset=16, shape=(nv, 3))
+            try: idx, _ = tube_layout(curves, f.R, nv); _check_layout(V, idx, pts, f.R)
+            except HTTPException:
+                try: idx = mesh_layout(curves, mf, nv, f.R)          # coarsened or effective-radius tubes: read the layout from the mesh
+                except HTTPException:          # shortcut: legacy meshes of another writer (no per-course blocks): nearest axis point per vertex; may bleed between courses exactly where yarns touch
+                    from scipy.spatial import cKDTree
+                    dist, idx = cKDTree(pts).query(np.asarray(V, float))
+                    if float(np.median(dist)) > 1.5 * f.R: raise HTTPException(409, "the mesh does not match this axis")
+            while len(_ICACHE) >= 40: _ICACHE.pop(next(iter(_ICACHE)), None)
+            _ICACHE[key] = idx
         return rgb[idx].tobytes(), legend
     if kind == "axis":
         keeps, o = [], 0
@@ -493,13 +498,13 @@ def field_info(rid: str, field: str = "loop", variant: str = "baseline", flip: i
     return dict(field=fu, requested=field, variant=variant, legend=legend, mean_loop_asbuilt=f.mean_asb, n_loops=int((f.arc_asb > 0).sum()), rest_source=f.rest_src, rest_exact=f.rest_exact, identity=f.identity, notes=[n for n in notes if n])
 
 @router.get("/api/results/{rid}/colors")
-def colors(rid: str, field: str = "loop", variant: str = "baseline", kind: str = "tube", flip: int = 0, clip: float = CLIP_PERCENTILE):
+def colors(rid: str, field: str = "loop", variant: str = "baseline", kind: str = "tube", flip: int = 0, clip: float = CLIP_PERCENTILE, t: int = 0):          # t: as for /mesh
     if variant not in ("baseline", "relaxed", "infinite") or not (50.0 <= clip <= 100.0): raise HTTPException(422, "bad variant or clip")
     if variant == "infinite":
         if is_run(rid) or kind != "tube": raise HTTPException(404, "the infinite view exists for simulator results, as a tube")
         data, legend = infinite_colour_bytes(view_dir(rid), field, clip)
     else: data, legend = colour_bytes(rid, field, variant, kind, bool(flip), clip)
-    return Response(data, media_type="application/octet-stream", headers={"Content-Encoding": "identity", "X-Count": str(len(data) // 3), "X-Legend": json.dumps(legend)})
+    return Response(data, media_type="application/octet-stream", headers={"X-Count": str(len(data) // 3), "X-Legend": json.dumps(legend)} | ({"Cache-Control": "private, max-age=3600"} if t else {}))          # gzipped by the app: whole loops have one colour, so it shrinks a lot
 
 @router.get("/api/results/{rid}/loops")
 def loops(rid: str):
@@ -558,8 +563,8 @@ def tube_status(rid: str):
 # ------------------------------------------------------------------ pages (static files, re-read on every request like index.html)
 from fastapi.responses import HTMLResponse
 
-def _static(name, media):
-    return Response((HERE / name).read_text(encoding="utf8"), media_type=media, headers={"Cache-Control": "no-cache"})
+def _static(name, media, cache="no-cache"):
+    return Response((HERE / name).read_text(encoding="utf8"), media_type=media, headers={"Cache-Control": cache})
 
 @router.get("/strain", response_class=HTMLResponse)
 def page_strain(): return _static("strain.html", "text/html; charset=utf-8")
@@ -574,9 +579,9 @@ def js_strain(): return _static("strain.js", "application/javascript")
 def js_run(): return _static("run.js", "application/javascript")
 
 @router.get("/vendor/three.module.min.js")
-def js_three(): return _static("vendor/three.module.min.js", "application/javascript")          # three.js 0.160.0, local copy (S11 22 Dec): the 3D views need no internet
+def js_three(): return _static("vendor/three.module.min.js", "application/javascript", "max-age=604800")          # three.js 0.160.0, local copy (S11 22 Dec): the 3D views need no internet
 @router.get("/vendor/OrbitControls.js")
-def js_orbit(): return _static("vendor/OrbitControls.js", "application/javascript")
+def js_orbit(): return _static("vendor/OrbitControls.js", "application/javascript", "max-age=604800")
 @router.get("/viewer_core.js")
 def js_core(): return _static("viewer_core.js", "application/javascript")
 

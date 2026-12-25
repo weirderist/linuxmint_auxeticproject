@@ -231,10 +231,21 @@ body.sim { display: flex; flex-direction: column; height: 100vh; }
 body.sim main { flex: 1; display: flex; flex-direction: row; min-height: 0; max-width: none; margin: 0; padding: 0; gap: 0; }
 body.sim .topbar { gap: 12px; padding: 8px var(--gap); }
 body.sim .topbar h1 { flex: 0 0 auto; margin-right: 8px; }
-body.sim .topbar .grow { flex: 1; }
+body.sim .topbar .grow { flex: 1; } body.sim .topbar button { padding: 0 10px; } body.sim .topbar { gap: 8px; }
 #fps, #vinfo, #sys { color: var(--mut); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 #fps { min-width: 4.5rem; text-align: right; }
-#list { width: 260px; overflow-y: auto; border-right: 1px solid var(--line); background: var(--card); }
+#left { width: 260px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--card); }
+#left > .btnrow { padding: 8px 12px; } #left > .btnrow button { flex: 1; padding: 0 8px; } #pinNote { margin: 0; padding: 0 12px 8px; }
+#list { flex: 1; overflow-y: auto; border-top: 1px solid var(--line); }
+.pin { float: right; height: 24px; padding: 0 8px; margin-left: 6px; font-size: var(--fs-xs); color: var(--mut); } .pin.on { color: var(--st-run); border-color: var(--st-run); }
+#vstat { position: absolute; right: 10px; top: 8px; z-index: 2; pointer-events: none; }
+/* 25 Dec (K: the simulate and settings part was unusable): full-height panel at the right with four tabs, instead of a low strip under the 3-D view */
+#side { width: clamp(400px, 34vw, 620px); flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--card); font-size: var(--fs-sm); }
+#tabs { padding: 8px 12px; border-bottom: 1px solid var(--line); } #tabs button { flex: 1; padding: 0 8px; }
+#side > section { flex: 1; overflow: auto; padding: 12px var(--gap); }
+#side h3 { margin: 18px 0 4px; } #side .note { margin: 4px 0 8px; } #side summary { cursor: pointer; font-weight: 600; } #side details { border-top: 1px solid var(--line); padding: 10px 0; margin-top: 10px; }
+#side th, #side td { font-family: var(--font); white-space: normal; padding: 7px 6px; } #side th, #side tbody tr { cursor: default; } #side #logBox th, #side #logBox td { white-space: nowrap; }
+ul.sum li.bad::before { background: var(--dot-bad); } ul.sum li.ok::before { background: var(--dot-ok); } #rTrust ul { margin-top: 8px; }
 .item { padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: var(--fs-sm); }
 .item:hover { background: var(--hover); } .item.sel { background: var(--sel); }
 .item small { display: block; color: var(--mut); font-size: var(--fs-xs); }
@@ -247,14 +258,11 @@ body.sim .topbar .grow { flex: 1; }
 /* strain graph viewer (K 2026-12-13): takes the 3-D view's place (same flex share and minimum height), graphs of the stretch test to break and a table of every calculated value */
 #gview { flex: 1; min-height: 62vh; overflow: auto; padding: 12px var(--pad); background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 #gview[hidden] { display: none; }
-#gview .grow { flex: 1; } #gview .seg:empty { display: none; }
+#gcharts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); } #gview .grow { flex: 1; } #gview .seg:empty { display: none; }
 #gview #biaxBox { flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; } #gview .tw { flex-shrink: 0; max-height: 360px; } #gview #mainStretch { max-height: none; overflow: visible; }
 #gview th, #gview tbody tr { cursor: default; } #gview tbody tr.brk td { color: var(--chart-3); font-weight: 600; }
 .chart .mk.hol { fill: var(--bg); stroke: var(--c); stroke-width: 1.75; }
 #gtip { position: fixed; z-index: 6; pointer-events: none; white-space: pre; background: var(--card); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-s); padding: 6px 8px; font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.35; }
-#tools { max-height: 45%; min-height: 42px; overflow: auto; border-top: 1px solid var(--line); font-size: var(--fs-sm); background: var(--card); }
-#tools details { border-bottom: 1px solid var(--line); padding: 8px var(--gap); }
-#tools summary { cursor: pointer; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; margin: 8px 0; }
 .grid label { display: flex; flex-direction: column; gap: 3px; }
 .grid input[type=number], .grid input[type=text], .grid select { width: 100%; }
@@ -262,7 +270,7 @@ body.sim .topbar .grow { flex: 1; }
 .grid .full { grid-column: 1 / -1; }
 #simState { margin: 6px 0; font-weight: 600; }
 progress { width: 100%; height: 8px; accent-color: var(--fill); }
-#info { max-height: 30%; overflow: auto; margin: 0; padding: 8px var(--gap); border: 0; border-top: 1px solid var(--line); border-radius: 0; font-size: var(--fs-xs); white-space: pre-wrap; background: var(--bg); }
+#info { max-height: none; white-space: pre-wrap; }
 #toast { position: fixed; right: var(--gap); bottom: var(--gap); background: var(--card); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 12px var(--pad); max-width: 320px; z-index: 5; font-size: var(--fs-sm); }
 #toast button { margin: 8px 8px 0 0; }
 #nGrid { display: grid; gap: 2px; margin: 6px 0; width: max-content; max-width: 100%; overflow: auto; }
@@ -277,9 +285,10 @@ dialog#newDlg { width: min(920px, 96vw); max-height: 92vh; overflow: auto; borde
 dialog#newDlg::backdrop { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .dh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 #logSelect { max-width: 100%; margin: 4px 0; }
-.runmode #simBox, .runmode #tileBox, .runmode #bNew { display: none; }
+.runmode [data-tab=simBox], .runmode [data-tab=logBox], .runmode #simBox, .runmode #left { display: none; }
 #runNote { font-size: var(--fs-xs); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 9px; color: var(--mut); }
-@media (max-width: 700px) { body.sim main { flex-direction: column; } #list { width: 100%; max-height: 30%; border-right: 0; border-bottom: 1px solid var(--line); } }
+@media (max-width: 1050px) { body.sim { height: auto; min-height: 100vh; } body.sim main { flex-wrap: wrap; } #left { max-height: 70vh; } #right { min-height: 70vh; } #side { width: 100%; border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 700px) { body.sim main { flex-direction: column; flex-wrap: nowrap; } #left { width: 100%; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } }
 .scrollx { overflow: auto; } .wrap { white-space: pre-wrap; }
 .legend.lg-static { position: static; display: inline-block; margin-top: 6px; }
 .item.head { cursor: default; color: var(--mut); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; background: var(--bg); } .item.head:hover { background: var(--bg); } summary.item.head { cursor: pointer; } #gsum { white-space: pre-line; }

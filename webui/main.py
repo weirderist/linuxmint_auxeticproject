@@ -854,7 +854,8 @@ def _obj_to_bin(obj, binp):
     os.replace(tmp, binp)
 
 @app.get("/api/results/{rid}/mesh")
-def mesh(rid: str, request: Request, v: str = "baseline"):
+def mesh(rid: str, request: Request, v: str = "baseline", q: int = 0, t: int = 0):
+    """The tube mesh. q=1: the small copy for the viewer (_small_mesh). t = the time of the relaxed shape as the page knows it: a new shape has a new address, so the browser may keep this one."""
     if v == "infinite":          # the periodic tile repeated (sim_suite.py)
         f = runview.view_dir(rid) / "infinite" / "relaxed_tube.bin"
         if runview.is_run(rid) or not runview.kmsh_ok(f): raise HTTPException(404, "no infinite (periodic) result yet")
@@ -873,23 +874,39 @@ def mesh(rid: str, request: Request, v: str = "baseline"):
         objs = sorted(h for h in d.glob("*_tube.obj") if h.name.startswith("relaxed_") == rel)
         if not objs: raise HTTPException(404)
         _obj_to_bin(objs[0], objs[0].with_suffix(".bin")); cand = [objs[0].with_suffix(".bin")]
-    return _mesh_response(cand[0], request)
+    return _mesh_response(cand[0], request, small=bool(q), keep=t > 0)
 
 GZ_CACHE = HERE / "cache" / "mesh_gz"          # gzipped copies of the meshes (2026-11-28): never inside results/, keyed by the source path, size and modification time; safe to delete at any time
 
-def _gz_copy(src):
-    """Path of a gzip (level 6) copy of src, made once per version of src. Measured 2026-11-28: a KMSH tube mesh shrinks to about 33 % (the triangle indices compress well, the float
+def _small_mesh(b):
+    """KMSH bytes -> KMQ1, about 5 times smaller after gzip (25 Dec: jersey 2.4 -> 0.45 MB): positions as uint16 steps of (largest side / 65535), under 1/500 of a yarn radius, stored as differences to the vertex before,
+    low bytes first and then high bytes, x, y, z after one another; triangle indices as differences to the triangle before. Header: magic, nv, nf, 0, origin (3 float32), step (float32). Read by unpackMesh in index.html."""
+    import numpy as np
+    nv, nf = (int(x) for x in np.frombuffer(b, "<u4", 2, 8)); V = np.frombuffer(b, "<f4", 3 * nv, 16).reshape(-1, 3); F = np.frombuffer(b, "<u4", 3 * nf, 16 + 12 * nv).reshape(-1, 3)
+    lo = V.min(0); step = np.float32((V.max(0) - lo).max() / 65535 or 1); Q = np.clip(np.round((V - lo) / step), 0, 65535).astype("<u2")
+    D = np.diff(Q, axis=0, prepend=np.zeros((1, 3), "<u2")).T.copy().view("u1").reshape(3, nv, 2).transpose(0, 2, 1); G = np.diff(F, axis=0, prepend=np.zeros((1, 3), "<u4"))
+    return b"KMQ1" + np.array([nv, nf, 0], "<u4").tobytes() + lo.astype("<f4").tobytes() + step.astype("<f4").tobytes() + D.tobytes() + G.astype("<u4").tobytes()
+
+def _gz_copy(src, small=False):
+    """Path of a gzip (level 6) copy of src (small: of its _small_mesh), made once per version of src. Measured 2026-11-28: a KMSH tube mesh shrinks to about 33 % (the triangle indices compress well, the float
     positions less), 0.11 s per 11 MB on the workstation; the 130 MB meshes took about 2 min to download over the server's 1 MB/s Wi-Fi."""
     st = src.stat(); key = hashlib.sha1(("%s|%d|%d" % (src.resolve(), st.st_size, st.st_mtime_ns)).encode()).hexdigest()[:24]
-    out = GZ_CACHE / (key + ".gz")
+    out = GZ_CACHE / (key + (".q1.gz" if small else ".gz"))
     if out.is_file(): return out
-    GZ_CACHE.mkdir(parents=True, exist_ok=True); tmp = out.with_suffix(".tmp%d" % os.getpid())
-    with open(src, "rb") as fi, gzip.open(tmp, "wb", compresslevel=6) as fo: shutil.copyfileobj(fi, fo, 1 << 20)
+    GZ_CACHE.mkdir(parents=True, exist_ok=True); tmp = out.with_suffix(".tmp%d-%d" % (os.getpid(), threading.get_ident()))          # per thread: a preload and a click may ask for the same mesh together
+    with open(src, "rb") as fi, gzip.open(tmp, "wb", compresslevel=6) as fo:
+        if small: fo.write(_small_mesh(fi.read()))
+        else: shutil.copyfileobj(fi, fo, 1 << 20)
     os.replace(tmp, out); return out
 
-def _mesh_response(src, request):
+def _mesh_response(src, request, small=False, keep=False):
     """The mesh gzipped when the browser accepts it (it unpacks it itself); X-Raw-Length = the size before gzip, for the progress readout and the single-buffer read."""
-    raw = src.stat().st_size; hd = {"X-Raw-Length": str(raw), "Access-Control-Expose-Headers": "X-Raw-Length"}
+    raw = src.stat().st_size; hd = {"X-Raw-Length": str(raw), "Access-Control-Expose-Headers": "X-Raw-Length"} | ({"Cache-Control": "private, max-age=604800"} if keep else {})
+    if small and "gzip" in (request.headers.get("accept-encoding") or ""):
+        try:
+            with open(src, "rb") as f: h = f.read(16)
+            nv, nf = int.from_bytes(h[8:12], "little"), int.from_bytes(h[12:16], "little"); return FileResponse(_gz_copy(src, True), media_type="application/octet-stream", headers=dict(hd, **{"X-Raw-Length": str(32 + 6 * nv + 12 * nf), "Content-Encoding": "gzip"}))
+        except OSError: pass
     if raw > 1 << 20 and "gzip" in (request.headers.get("accept-encoding") or ""):
         try: return FileResponse(_gz_copy(src), media_type="application/octet-stream", headers=dict(hd, **{"Content-Encoding": "gzip"}))
         except OSError: pass                      # no room for the cache: send it as it is
