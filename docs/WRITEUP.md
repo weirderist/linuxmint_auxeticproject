@@ -502,7 +502,7 @@ In the model jersey, garter and rib widen first along the wales by both measures
 | unseen 7 | yes, wales | +12.7 %, 0.50 (end of this pull) | 80 % |
 | unseen 1, 3, 4, 5, 6, 8 | no | below 1 %, too short or not settled | - |
 
-Seven of the 13 small fabrics pass, among them all four plain ones. The statement is therefore shown in the simulation for these seven and not for every knit and purl fabric. Two limits apply. All passes but one are along the wales; along the courses only jersey widens. For jersey the phase also depends on the size of the piece: a piece of 24 x 20 stitches narrows from the first step along the wales, and the real strip of Singal et al. (2024) does not widen. The folded fabrics are larger pieces and are judged separately [TO WRITE after the runs].
+Seven of the 13 small fabrics pass, among them all four plain ones. The statement is therefore shown in the simulation for these seven and not for every knit and purl fabric. Two limits apply. All passes but one are along the wales; along the courses only jersey widens. For jersey the size of the piece matters in one direction. Along the courses a piece of 24 x 20 stitches widens by 6.0 % up to the end of its pull at 0.50, all steps settled, as much as the 12 x 12 piece (both from flat ends; `docs/REPORT_NOTES.md`, 25 December, 18:49). Along the wales the larger piece narrows from the first step. The real strip of Singal et al. (2024) does not widen. The folded fabrics are larger pieces and are judged separately [TO WRITE after the runs].
 
 ### 5.5 Force at the first yarn break
 

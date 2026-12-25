@@ -648,3 +648,6 @@ t-patternone-24-m5-gain6,REFERENCE,YARN RULE strength 6: at rest; guide 0.90; 0.
 pb-patternone-24-wale-l0-gain*,RUNNING,YARN RULE: pulls with the arguments of the main reading (rule 25 Dec 10:16; pushed S13 25 Dec 16:26 auxetic-pack-1225162609-k)
 t-jerseycontrol-24-bc-m5,REFERENCE,JERSEY AT BOTH SIZES: 24 x 20 jersey with flat course ends: at rest; every check passed (S13 25 Dec)
 ph-jersey24flat-course,RUNNING,JERSEY AT BOTH SIZES: first part of the pull along the courses (rule 25 Dec 14:15; pushed S13 25 Dec 18:34 auxetic-yarn-1225183401-k)
+ph-jersey24flat-course,REFERENCE,JERSEY AT BOTH SIZES: PASSED +6.0 % until 0.50 (end); 100 % settled; 24 x 20 along the courses from flat ends (judged S13 25 Dec 18:50; criterion 10:18)
+t-patternone-36x40-m5-cpu,RUNNING,PACK 26 insurance on the CPU; stopped if the GPU guide is usable (rule 25 Dec evening; pushed S13 25 Dec 18:50 auxetic-pack-1225185018-k)
+t-miura-40-m5-cpu,RUNNING,PACK 26 insurance on the CPU; stopped if the GPU guide is usable (rule 25 Dec evening; pushed S13 25 Dec 18:50 auxetic-pack-1225185018-k)
