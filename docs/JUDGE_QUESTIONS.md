@@ -35,7 +35,7 @@ State of the evidence: 24 December 2026. Numbers marked (*) must be updated when
    Evidence: "How far to trust this result" on the page; data/surprise_inputs.json.
 
 9. **The sheet model leads the yarn to a folded shape. Does it decide the answer?**
-   Partly. The guide is removed and the yarn relaxes freely, but friction keeps some memory of the path. When a fault in the first guide stage was repaired, the area of the fabrics changed by 0 % (seed), +5 % (rib) and -7 % (garter). For folded patterns there is one check: Pattern 1 folds to 0.36 of the width and 0.54 of the height of plain jersey, the knitted fabric to 0.31 and 0.54. The Miura-ori piece folds less than the fabric.
+   Partly. The guide is removed and the yarn relaxes freely, but friction keeps some memory of the path. When a fault in the first guide stage was repaired, the area of the fabrics changed by 0 % (seed), +5 % (rib) and -7 % (garter). For folded patterns there is one check: Pattern 1 folds to 0.36 of the width and 0.54 of the height of plain jersey, the knitted fabric to 0.31 and 0.54. Four runs with slightly different yarn lengths gave widths of 0.25 to 0.36, so this agreement is good to about ±0.06 and no better. The Miura-ori piece folds less than the fabric.
    Evidence: t-seed-12-m5, t-rib-12-m5, t-garter-12-m5 against m4.
 
 10. **If you run it again, do you obtain the same number?**

@@ -642,3 +642,7 @@ ph-surprise6-course,REFERENCE,"PACK 25: first phase, criterion 25 Dec 10:18 (jud
 ph-surprise6-wale,DEAD,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): refused: jaws overlap by 0.08 mm"
 ph-surprise8-course,DEAD,"PACK 25: first phase, criterion 25 Dec 10:18 (judged S13 25 Dec 14:15): refused: jaws overlap by 0.42 mm"
 t-jerseycontrol-24-bc-m5,RUNNING,JERSEY AT BOTH SIZES: 24 x 20 jersey with flat course ends (rule 25 Dec 14:15; pushed S13 25 Dec 14:15 auxetic-yarn-1225141525-k)
+t-patternone-24-m5-gain1,REFERENCE,YARN RULE strength 1 (judged S13 25 Dec 16:26): at rest; guide 0.90; 0.30 x 0.51; yarn does not stay (+0.13)
+t-patternone-24-m5-gain3,REFERENCE,YARN RULE strength 3: at rest; guide 0.90; 0.25 x 0.48; yarn does not stay (+0.17)
+t-patternone-24-m5-gain6,REFERENCE,YARN RULE strength 6: at rest; guide 0.90; 0.36 x 0.54 as without the rule; yarn does not stay (+0.24)
+pb-patternone-24-wale-l0-gain*,RUNNING,YARN RULE: pulls with the arguments of the main reading (rule 25 Dec 10:16; pushed S13 25 Dec 16:26 auxetic-pack-1225162609-k)
