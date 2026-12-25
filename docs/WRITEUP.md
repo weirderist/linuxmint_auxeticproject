@@ -522,6 +522,8 @@ The test is not passed in either form (`docs/REPORT_NOTES.md`, 23 December, 07:3
 
 **Where the difference arises.** At the first yarn break, per cm of relaxed width, the same four ratios are 1.74, 3.04, 0.80 and 1.40, all within 30 % of the reference (`docs/REPORT_NOTES.md`, 23 December, "Search for the cause"). After the first break the force doubles along the courses, but ends along the wales. This comparison was made after the results were known. The test therefore remains not passed.
 
+**Jersey along the wales from flat ends.** The curled ends of the jersey piece are caught unevenly by the clamps. The pull was therefore repeated from a piece whose ends were relaxed flat, with three times as many solver rounds and a rule fixed before the run (`docs/REPORT_NOTES.md`, 24 December, 18:03, and 25 December, 08:50). The first yarn breaks at 76.0 N, inside the piece, and 26 of 29 steps had come to rest. This is 0.41 of the strength of the yarns that carry the load, against 0.29 from the curled piece (54.3 N) and 0.42 to 0.63 in two cotton jerseys (calculated from the strip forces of Jovanović et al. 2023 and Sitotaw and Adamu 2017 with an assumed yarn strength of 13 to 17 cN/tex, which neither paper gives; accurate to about 20 %). By the rule 76.0 N is the strength of the model jersey along the wales; the table above keeps the value of the curled piece.
+
 ## 6. Biaxial results
 
 The table gives the side ratios up to the first yarn break. The forces of this test are forces on the clips and not a fabric strength.
