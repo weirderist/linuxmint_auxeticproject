@@ -42,7 +42,7 @@ Singal et al. (2024, p. 17) leave out a first full run and stretch the fabric ac
 - **A negative ratio weighted by work.** The auxetic phase takes at most 7 % of the work to the first break, so the work-weighted ratio of the whole unfolding phase is positive in all eight pulls (0.23 to 0.67; `RESULTS_FINAL.md` section 7). The length shows the phase, this measure hides it.
 - **That curl, creep and yarn moving between loops drive each other.** Creep is not in the model. Yarn does slide between loops, but not from stretched to compressed areas. Put in as a rule at three strengths, most of this shift slides back during the relaxation, and the fold does not change in step with it (`WRITEUP.md` 5.2).
 - **The second phase** cannot be used yet: in six of the eight pulls its value is ill-conditioned, in the other two it rests on one and three points in the force range of the paper.
-- **The model shows the long phase of a folded fabric only weakly.** Liu's zigzag with full panels is wider than at rest from a strain of 0.7 to 5.2, every step settled, but by 4.6 % at most; its ratio is about one twentieth of the measured one (`WRITEUP.md` 5.3).
+- **The model shows the long phase of a folded fabric only weakly.** Liu's zigzag with full panels is wider than at rest from a strain of 0.7 to 5.2, every step settled, but by 4.6 % at most; its ratio is about one twentieth of the measured one and not larger than the scatter between runs (`WRITEUP.md` 5.3).
 
 ## 5. Limits
 - The curl of jersey lies at the free edges. Its share in the result falls when the piece becomes larger, so the piece size must be stated with every value.
