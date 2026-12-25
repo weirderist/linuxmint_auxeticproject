@@ -5,7 +5,7 @@ set -e
 M=${1:?plan or push}; W=${2:?guide, final or pull}; shift 2; R=webui/results; A=()
 F="--ne 10.0 --settle-rounds 400 --maxiter 300 --sides 16 --contact-outer auto --corotate --ds-over-r 1.0 --gain 0 --ref-scale 0 --edges bound --final-solver pn --corot-blend 1e-9,1e-2 --pn-lazy 8"
 P="--level-stages 0 --max-strain 0.5 --step 0.05 --start-step 0.02 --solver pn --corot-blend 1e-9,1e-2 --contact-law neckar --grip 2 --ref-scale 0 --pull-ties selvedge --rounds 300 --align --no-turns --accept-failed-source"
-for n in ${*:-p1 miura jersey}; do case $n in p1) s=t-patternone-36x40-m5; a=wale;; miura) s=t-miura-40-m5; a=course;; jersey) s=t-jerseycontrol-36x40-m5; a=wale;; esac
+for n in ${*:-p1 miura jersey}; do case $n in p1) s=t-patternone-36x40-m5; a=wale;; miura) s=t-miura-40-m5; a=course;; jersey) s=t-jerseycontrol-36x40-m5; a=wale;; jersey-course) s=t-jerseycontrol-36x40-m5; a=course;; esac          # jersey-course: for pull only (jersey at both sizes, K 25 Dec)
   case $W in guide) d=$R/$s;; final) d=$R/$s-c;; pull) d=$R/pb-${s#t-}-$a-l0;; esac; [ -f $d/kaggle.json ] && ! grep -q '"state": "push failed"' $d/kaggle.json && { echo "already pushed: $d"; exit 1; }; mkdir -p $d
   case $W in
   guide) python - $d/shell_settings.json $n <<'PY'
