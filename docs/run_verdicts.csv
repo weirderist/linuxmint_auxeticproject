@@ -660,3 +660,5 @@ t-patternonelong-48-m5-c,REFERENCE,PACK 19 long: Pattern 1 48 x 20 at rest (1032
 t-miuralong-20-m5-c,REFERENCE,PACK 19 long: Miura-ori 20 x 40 at rest (1252 rounds); every check passed (S13 25 Dec 22:01)
 pb-patternonelong-48-wale-l0,RUNNING,THE SIGN: long Pattern 1 along the wales (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
 pb-miuralong-20-course-l0,RUNNING,THE SIGN: long Miura along the courses; may be refused (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
+t-jerseycontrollong-48-m5-c,REFERENCE,PACK 19 long: jersey control 48 x 20 at rest (1123 rounds); every check passed (S13 26 Dec 01:17)
+pb-jerseycontrollong-48-wale-l0,RUNNING,CONTROL of the long Pattern 1: jersey 48 x 20 along the wales; same arguments (rule 24 Dec 23:55; pushed S13 26 Dec 01:17 auxetic-yarn-1226011718-k)
