@@ -606,6 +606,6 @@ t-*-gain1,RUNNING,PACK 24: K's yarn rule at strength 1 (rule 25 Dec 10:16; pushe
 t-*-gain3,RUNNING,PACK 24: K's yarn rule at strength 3 (rule 25 Dec 10:16; pushed S13 25 Dec 10:17 auxetic-pack-1225101633-k and auxetic-pack-1225101706-k)
 t-*-gain6,RUNNING,PACK 24: K's yarn rule at strength 6 (rule 25 Dec 10:16; pushed S13 25 Dec 10:17 auxetic-pack-1225101633-k and auxetic-pack-1225101706-k)
 ph-*,READY,PACK 25: first phase from the curled piece; missing directions (criterion 25 Dec 10:18; list 10:20); next free slots: packs/25_first_phase.sh push small then large
-t-patternone-36x40-m5,READY,PACK 26: large Pattern 1; guide on the GPU (rule 25 Dec 10:55); push 26 Dec 05:35
-t-miura-40-m5,READY,PACK 26: large Miura 40 x 40; guide on the GPU (rule 25 Dec 10:55); push 26 Dec 05:35
-t-jerseycontrol-36x40-m5,READY,PACK 26: jersey control 36 x 40; guide on the GPU (rule 25 Dec 10:55); push after the other two
+t-patternone-36x40-m5,READY,PACK 26: large Pattern 1; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35
+t-miura-40-m5,READY,PACK 26: large Miura 40 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35
+t-jerseycontrol-36x40-m5,READY,PACK 26: jersey control 36 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46); push 26 Dec 05:35, same session

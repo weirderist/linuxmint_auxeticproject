@@ -60,7 +60,7 @@ class Job:
     def next(self):
         c, cwd = self.todo.pop(0)
         if self.todo: self.log.write('PRE: ' + ' '.join(c) + chr(10)); self.log.flush()
-        n = str(len(share[self.slot])); env = dict(os.environ, OMP_NUM_THREADS=n, OPENBLAS_NUM_THREADS=n, MKL_NUM_THREADS=n)
+        n = str(len(share[self.slot])); env = dict(os.environ, OMP_NUM_THREADS=n, OPENBLAS_NUM_THREADS=n, MKL_NUM_THREADS=n, CUDA_VISIBLE_DEVICES=str(self.slot))          # GPU session (T4 x2): one card per job; no effect on a CPU session
         pin = (lambda: os.sched_setaffinity(0, share[self.slot])) if hasattr(os, 'sched_setaffinity') else None          # own core(s): JAX sizes its thread pool from the affinity
         self.p = subprocess.Popen(c, stdout=self.log, stderr=subprocess.STDOUT, cwd=cwd, env=env, preexec_fn=pin)
     def poll(self):          # True when the whole job is over
@@ -119,6 +119,9 @@ def input_items(folder, script, args):
     return list(dict(items).items())
 
 
+fire = lambda r: ' --solver fire' in ' ' + ' '.join(r['args'])          # all jobs fire = a GPU session (two cards, so two workers; the weekly quota counts the session once: 38.66 h for 34.4 h of jobs, week to 26 Dec 2026)
+
+
 def check(runs):
     """Refusals that need no network; returns the runs with unique job names."""
     if len(runs) < 2: raise SystemExit('a pack needs at least two --run (one job: yarn_kaggle.py push)')
@@ -128,8 +131,8 @@ def check(runs):
         if not os.path.isdir(r['folder']): raise SystemExit('no folder ' + r['folder'])
         if r['folder'] in seen: raise SystemExit('folder given twice: ' + r['folder'])
         if r['script'] not in ('stretch', 'fold', 'shellfold', 'tile'): raise SystemExit('unknown lane %r (stretch | fold | shellfold | tile)' % r['script'])
-        if '--solver fire' in ' '.join(r['args']): raise SystemExit('--solver fire belongs on a GPU session: yarn_kaggle.py push')
         seen.add(r['folder']); r['name'] = 'p%d' % k
+    if len({fire(r) for r in runs}) > 1: raise SystemExit('--solver fire (GPU) and CPU solvers do not share a session')
     return runs
 
 
@@ -142,7 +145,7 @@ def build(runs, dsd):
 
 
 def push(runs, workers=0, hours=None, log=print):
-    runs = check(runs)
+    runs = check(runs); gpu = fire(runs[0]); workers = 2 if gpu else workers
     for r in runs:
         old = yk.open_run(r['folder'])
         if old: raise SystemExit('%s already has an unfetched Kaggle run (%s): fetch or cancel it first' % (r['folder'], old))
@@ -162,13 +165,13 @@ def push(runs, workers=0, hours=None, log=print):
     else: raise SystemExit('dataset %s not ready after 15 min: no kernel pushed' % slug)
     hard = min(float(hours)*3600, yk.HARD_S) if hours else yk.HARD_S; budget = min(yk.BUDGET_S, 0.7*hard) if hours else yk.BUDGET_S; ks = slug + '-k'
     open(os.path.join(kd, 'yarn_kernel.py'), 'w').write(kernel_text([{k: r[k] for k in ('name', 'script', 'args')} for r in runs], workers, budget, hard))
-    json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=False, enable_internet=False,
+    json.dump(dict(id='%s/%s' % (user, ks), title=ks, code_file='yarn_kernel.py', language='python', kernel_type='script', is_private=True, enable_gpu=gpu, enable_internet=False,
                    dataset_sources=['%s/%s' % (user, slug)], competition_sources=[], kernel_sources=[]), open(os.path.join(kd, 'kernel-metadata.json'), 'w'))
-    rc, o = kc.run(['kernels', 'push', '-p', kd], timeout=600); log('push:', rc, o.strip()[-200:])
+    rc, o = kc.run(['kernels', 'push', '-p', kd] + (['--accelerator', yk.ACCELERATOR] if gpu else []), timeout=600); log('push:', rc, o.strip()[-200:])
     if rc != 0 and kc.run(['kernels', 'status', '%s/%s' % (user, ks)])[0] == 0: rc, o = 0, 'success: the push call failed but the kernel exists. ' + o
     ok = rc == 0 and 'success' in o.lower(); code = yk.code_version(os.path.join(dsd, 'code.pack'))
     for r in runs:          # one record per folder: yarn_kaggle status / fetch read the job name and the shared kernel from it
-        yk._wj(os.path.join(r['folder'], 'kaggle.json'), dict(slug=ks, dataset=slug, user=user, gpu=False, jobs=[dict(name=r['name'], args=r['args'], script=r['script'])], pack=[os.path.basename(q['folder']) for q in runs],
+        yk._wj(os.path.join(r['folder'], 'kaggle.json'), dict(slug=ks, dataset=slug, user=user, gpu=gpu, jobs=[dict(name=r['name'], args=r['args'], script=r['script'])], pack=[os.path.basename(q['folder']) for q in runs],
                workdir=wd, pushed=time.strftime('%Y-%m-%dT%H:%M:%S'), state='pushed' if ok else 'push failed', push_out=o.strip()[-300:], code=code))
     return ks, ok
 

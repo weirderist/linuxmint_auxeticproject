@@ -190,6 +190,7 @@ def main():
     A.add_argument('--biax-probe-diag', action='store_true', help='GHOST G diagnostic: at every biaxial state also probe with h/2, with the friction anchors reset before every probe solve, forward differences and mu 0 (columns *_c_h2, *_cr, *_fr, *_fr_h2, *_m0); changes no default')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
+    A.add_argument('--start-step', type=float, default=0.0, help='uniaxial: grip strain per solve up to 0.1, for the first phase of large pieces (0 = --step from the start)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
     A.add_argument('--break-strain', type=float, default=None, help='a segment stretched beyond this breaks (default yarn_defaults.BREAK_STRAIN, 6.25 %% since S9 21 Dec, sourced there; a resume keeps the value of the run)')
@@ -681,7 +682,7 @@ def main():
             return          # the run itself is not advanced (no checkpoint written)
     prev = None          # (positions at the last step, its grip increment): the secant predictor's memory; not checkpointed (a resume starts with the material guess)
     while eg < g.max_strain - 1e-12:
-        d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.step, g.max_strain - eg); P = getP(); Pnow = P.copy()
+        d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.start_step if g.start_step and eg < 0.1 - 1e-9 else g.step, g.max_strain - eg); P = getP(); Pnow = P.copy()
         if g.predictor == 'secant' and prev is not None and prev[0].shape == P.shape:          # continuation predictor (Allgower & Georg): extrapolate the last increment, scaled to this step
             P = P + (P - prev[0])*(d/prev[1]); P[near | far] = Pnow[near | far]; P[far, ax] += d*Lg          # the jaws move exactly as before
         else: P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays

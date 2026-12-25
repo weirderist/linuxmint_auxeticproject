@@ -68,6 +68,7 @@ import atexit, json; atexit.register(lambda: json.dump(PINS, open(os.path.join(o
         except SystemExit: return True
     ok('refusals: one run, a folder twice, unknown lane, fire', refuses([dict(folder=F[0], script='stretch', args=[])]) and refuses([dict(folder=F[0], script='stretch', args=[])]*2)
        and refuses([dict(folder=F[0], script='relax', args=[]), dict(folder=F[1], script='stretch', args=[])]) and refuses([dict(folder=F[0], script='fold', args=['--solver', 'fire']), dict(folder=F[1], script='stretch', args=[])]))
+    gp = yp.check([dict(folder=F[k], script='shellfold', args=['--final-solver', 'pn', '--solver', 'fire']) for k in (0, 1)]); ok('two GPU folds share a session, one card each; a pn final solver is no GPU job', all(map(yp.fire, gp)) and not yp.fire(dict(args=['--final-solver', 'fire'])) and 'CUDA_VISIBLE_DEVICES=str(self.slot)' in yp.kernel_text([]))
     rs, w_, h_ = yp.parse(['--workers', '3', '--run', 'a', '--stretch', '--direction wale', '--hours', '6', '--run', 'b', 'fold', '--resume']); ok('command line', [r['script'] for r in rs] == ['stretch', 'fold'] and rs[0]['args'] == ['--direction', 'wale'] and (w_, h_) == (3, 6.0))
 finally: shutil.rmtree(T, ignore_errors=True)
 print('ALL OK' if not bad else 'FAILURES: ' + ', '.join(bad)); sys.exit(1 if bad else 0)

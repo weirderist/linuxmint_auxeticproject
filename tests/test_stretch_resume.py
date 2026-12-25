@@ -19,8 +19,8 @@ NX = NY = 4; SUB = 2; CPI, WPI = 22.0, 16.0; W, C = 25.4/WPI, 25.4/CPI
 gx, gy = NX*SUB + 1, NY*SUB + 1; ii, jj = np.meshgrid(np.arange(gx), np.arange(gy)); x = ii*W/SUB; y = jj*C/SUB
 X = np.stack([x, y, 0*x], -1)          # flat sheet: a quick fold, the stretch test is what is tested
 ST = os.path.join(ROOT, 'scripts', 'yarn_model', 'stretch_test.py')
-def stretch(src, out, maxs, resume=False):
-    a = [sys.executable, ST, '--src', src, '--out', out, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', str(maxs), '--accept-failed-source'] + (['--resume'] if resume else [])
+def stretch(src, out, maxs, resume=False, more=()):
+    a = [sys.executable, ST, '--src', src, '--out', out, '--direction', 'wale', '--settle', '2', '--settle-tries', '1', '--rounds', '2', '--maxiter', '20', '--step', '0.05', '--max-strain', str(maxs), '--accept-failed-source'] + (['--resume'] if resume else []) + list(more)
     return subprocess.run(a, capture_output=True, text=True)
 with tempfile.TemporaryDirectory() as base:
     sr = os.path.join(base, 'shellrun'); os.makedirs(sr)
@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as base:
     finally: sys.argv = sv_
     A, B = os.path.join(base, 'A'), os.path.join(base, 'B')
     ra = stretch(src, A, 0.10); check('A: straight run to 0.10 finishes', ra.returncode == 0, ra.stderr[-400:])
+    rs_ = stretch(src, os.path.join(base, 'S'), 0.15, more=['--start-step', '0.04']); g_ = [round(r['eps_grip'], 3) for r in json.load(open(os.path.join(base, 'S', 'stretch_summary.json')))['rows']] if rs_.returncode == 0 else rs_.stderr[-300:]; check('--start-step: small steps up to 0.1, then --step', g_ == [0.0, 0.04, 0.08, 0.12, 0.15], g_)
     rb1 = stretch(src, B, 0.05); check('B: first session to 0.05 finishes and leaves stretch_state.pkl', rb1.returncode == 0 and os.path.exists(os.path.join(B, 'stretch_state.pkl')), rb1.stderr[-400:])
     rr = stretch(src, B, 0.10); check('B: a finished folder is refused without --resume', rr.returncode != 0 and 'never overwritten' in (rr.stdout + rr.stderr))
     rb2 = stretch(src, B, 0.10, resume=True); check('B: --resume continues and says RESUMED', rb2.returncode == 0 and 'RESUMED' in rb2.stdout, rb2.stderr[-400:])
