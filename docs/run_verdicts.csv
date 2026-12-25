@@ -646,3 +646,5 @@ t-patternone-24-m5-gain1,REFERENCE,YARN RULE strength 1 (judged S13 25 Dec 16:26
 t-patternone-24-m5-gain3,REFERENCE,YARN RULE strength 3: at rest; guide 0.90; 0.25 x 0.48; yarn does not stay (+0.17)
 t-patternone-24-m5-gain6,REFERENCE,YARN RULE strength 6: at rest; guide 0.90; 0.36 x 0.54 as without the rule; yarn does not stay (+0.24)
 pb-patternone-24-wale-l0-gain*,RUNNING,YARN RULE: pulls with the arguments of the main reading (rule 25 Dec 10:16; pushed S13 25 Dec 16:26 auxetic-pack-1225162609-k)
+t-jerseycontrol-24-bc-m5,REFERENCE,JERSEY AT BOTH SIZES: 24 x 20 jersey with flat course ends: at rest; every check passed (S13 25 Dec)
+ph-jersey24flat-course,RUNNING,JERSEY AT BOTH SIZES: first part of the pull along the courses (rule 25 Dec 14:15; pushed S13 25 Dec 18:34 auxetic-yarn-1225183401-k)
