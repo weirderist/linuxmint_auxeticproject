@@ -89,7 +89,8 @@ The published fabrics are hints and not the final test, because no paper gives a
 - A piece of 12 x 12 stitches is small: plain jersey rolls over its whole width, so its width under load cannot be compared with a real strip.
   The agreement of jersey along the wales with Singal is therefore a coincidence, not evidence.
 - The fabric of the comparison is not the model's fabric: Singal's yarn is 6.7 times as heavy and thicker for its loops. His own fabric, built from
-  the yarn data he measured and with a rule fixed in advance, is being prepared as the fair test.
+  the yarn data he measured and pulled by a rule fixed in advance, agrees better: seed is right in both directions (0.44 against 0.44, 0.20 against 0.17), jersey along the wales is not (0.17 against 0.41).
+  By the strict rule 2 of 3 values are within 0.15 (a constant does as well); over all six settled pulls 5 of 6, closer than one constant (RMS difference 0.11 against 0.14).
 - The breaking force depends directly on the assumed yarn strength (13.0 cN/tex, the minimum of IS 834, not a measured value). A break at a clamp
   gives only a lower limit.
 - The friction coefficient 0.5 is a nominal value from friction between fibres. The smoothed law of the program lets about 0.35 act, close to the
