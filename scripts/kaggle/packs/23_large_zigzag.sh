@@ -1,4 +1,4 @@
-# Liu et al. 2010, C12-W12 at FULL panel size (12 courses x 12 wales; t-liu-24 has 6 x 6), one repeat = 24 x 24, free ends and flat course ends: bash scripts/kaggle/packs/23_large_zigzag.sh plan|push [more jobs for the same session: --run <folder> <lane> "<args>"]
+# Liu et al. 2010, C12-W12 at FULL panel size (12 courses x 12 wales; t-liu-24 has 6 x 6), one repeat = 24 x 24, free ends and flat course ends: bash scripts/kaggle/packs/23_large_zigzag.sh plan|push [pull] [more jobs for the same session: --run <folder> <lane> "<args>"]
 # rule: REPORT_NOTES 24 Dec 21:35. Settings of t-liu-24-m4 (Ne 10, 22 / 16), arguments of pack 19
 set -e
 M=${1:?plan or push}; R=webui/results; A=()
@@ -10,5 +10,8 @@ assert b(6) == [''.join(map(str, r)) for r in s['matrix']]          # the same z
 s.update(matrix=[[int(c) for c in r] for r in b(12)], tiles=1, source_note='S13 24 Dec: Liu 2010 C12-W12 at full panel size; settings of t-liu-24-m4; REPORT_NOTES 24 Dec 21:35'); json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
 A+=(--run $d shellfold "$F $2"); }
-fold t-liufull-24-m5 ""; fold t-liufull-24-bc-m5 "--bar-ends course --bar-rows 2"
+if [ "$2" = pull ]; then shift; d=$R/pb-liufull-24-course-bc-l0; [ -f $d/kaggle.json ] && { echo "already pushed: $d"; exit 1; }; mkdir -p $d          # S13 25 Dec: the free piece overlaps between the jaws, so by the rule the flat-end one, jaws locked as it lies
+  for x in edge_ties.csv fab_axis.csv fab_edges.csv fab_nodes.csv fold_checkpoint.npz fold_source.json fold_summary.json meta.json relaxed_axis.csv relaxed_l0.csv relaxed_turns.csv relaxed_turns_l0.csv shell.npz state.json; do cp $R/t-liufull-24-bc-m5/$x $d/; done
+  [ $M = push ] && python scripts/kaggle/yarn_kaggle.py push $d --cpu --stretch --hours 12 --job s "--direction course --level-stages 0 --solver pn --corot-blend 1e-9,1e-2 --contact-law neckar --grip 2 --ref-scale 0 --pull-ties selvedge --rounds 300 --align --max-strain 40 --no-turns --accept-failed-source"; exit 0          # one job: no pack
+else fold t-liufull-24-m5 ""; fold t-liufull-24-bc-m5 "--bar-ends course --bar-rows 2"; fi
 python scripts/kaggle/yarn_pack.py $M "${A[@]}" "${@:2}"

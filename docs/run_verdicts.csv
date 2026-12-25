@@ -598,3 +598,7 @@ pb-jersey-24-course-sf3-c,DEAD,Singal's own fabric: REFUSED: the rolled ends ove
 pb-jersey-12-wale-bw-m5-r300,REFERENCE,T19: jersey along the wales from flat ends (300 rounds): first break 76.0 N = 0.41 of the yarn strength per strand; passes the rule of 24 Dec 18:03; given as the strength beside 54.3 N; judged S13 25 Dec 08:50
 pb-patternone-24-wale-bw-l0,REFERENCE,PACK 19 held: Pattern 1 from flat ends: NOT DECIDED (+0.06 / +0.27 / +0.34 at 0.25 / 0.5 / 1.0; 38 % of the steps settled); hardly folded piece; judged S13 25 Dec 08:55
 pb-jerseycontrol-24-wale-bw-l0,REFERENCE,PACK 19 held: its jersey control: +0.63 / +0.68 at 0.25 / 0.5; 18 % settled; judged S13 25 Dec 08:55
+pb-patternone-24-wale-l0,KEEP,THE SIGN main reading: Pattern 1 from its free folded ends: NOT DECIDED (31 % settled); -0.037 at 0.5; -0.010 at 1.0; keeps its width to 1.35; jersey control +0.42; judged S13 25 Dec 09:10
+pb-jerseycontrol-24-wale-l0,KEEP,THE SIGN main reading: jersey control: +0.423 at 0.5 = PPR; 45 of 48 steps settled; judged S13 25 Dec 09:10
+t-liufull-24-*,KEEP,Liu C12-W12 at full panel size: at rest; every check passed; fold 0.12 x 0.89 (free) and 0.28 x 0.82 (flat ends); not below 0.8 along the wales; judged S13 25 Dec 09:10
+pb-liufull-24-course-bc-l0,RUNNING,PACK 23 pull: Liu full panels along the courses from flat ends (rule 24 Dec 21:35; pushed S13 25 Dec 09:07 auxetic-yarn-1225090710-k)
