@@ -491,7 +491,7 @@ In the model jersey, garter and rib widen first along the wales by both measures
 
 **Does every fabric widen first?** To test the thesis as a whole, a criterion was fixed before the measure was calculated for any pull (`docs/REPORT_NOTES.md`, 25 December, 10:18). The width is now the mean width of the whole free piece, not of one place. A pull passes if this width rises by at least 1.0 % above rest, in an unbroken run of three or more steps that begins at a strain of 0.12 or less, with at least half of these steps settled, before the first yarn breaks (limits UNSOURCED). A fabric passes if it does so along the courses or along the wales. Missing directions were computed for this test from the relaxed, curled piece.
 
-| Fabric (12 x 12 stitches) | Widens first in at least one direction | Largest widening, until strain | Settled steps |
+| Fabric, 12 x 12 stitches (`docs/REPORT_NOTES.md`, 25 December, 10:20 and 14:15) | Widens first in at least one direction | Largest widening, until strain | Settled steps |
 |---|---|---|---|
 | jersey | yes, courses (flat ends) and wales | +6.1 %, 0.65 and +4.1 %, 0.26 | 100 % |
 | 1 x 1 rib | yes, wales | +1.1 %, 0.20 | 100 % |
