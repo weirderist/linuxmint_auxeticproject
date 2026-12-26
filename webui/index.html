@@ -12,8 +12,6 @@
 </div>
 <aside id="side"><div class="seg" id="tabs"><button data-tab="resBox" class="on">Results</button><button data-tab="simBox">Simulate</button><button data-tab="setBox">View</button><button data-tab="logBox">Log</button></div>
 <section id="resBox"><div id="rOut"></div>
- <details id="rTrust" hidden><summary></summary><ul class="sum"></ul></details>
- <details id="rAll"><summary>All details</summary><pre id="info"></pre></details>
 </section>
 <section id="simBox" hidden>
  <div id="simState">Select a result.</div><div id="suiteState" class="note"></div><div id="kagState" class="banner" role="status" hidden></div><div id="simTimer" class="note"></div><progress id="simProg" value="0" max="1" hidden></progress>
@@ -46,7 +44,8 @@
  <div class="btnrow"><button id="bBiax" disabled>Biaxial Test (starts flat)</button></div>
  <p class="note" id="eNote"></p>
 </section>
-<section id="logBox" hidden><select id="logSelect" hidden></select><div id="logHead" class="note"></div><div id="logBody" class="scrollx"></div></section>
+<section id="logBox" hidden><select id="logSelect" hidden></select><div id="logHead" class="note"></div><div id="logBody" class="scrollx"></div>
+ <details id="rAll"><summary>Run data</summary><pre id="info"></pre></details></section>
 <section id="setBox" hidden>
  <div class="grid">
   <label><span>Zoom speed <output id="oZoom"></output></span><input id="sZoom" type="range" min="0.5" max="8" step="0.1"></label>
@@ -94,7 +93,7 @@ const LITE = new URLSearchParams(location.search).has('lite');   // open /sim?li
 // ?run=<campaign>/<id>: read-only view of a campaign run (webui/runview.py). Simulate, rename and delete are hidden here and refused by the server (HTTP 403).
 const RUNQ = new URLSearchParams(location.search).get('run'), ALL = new URLSearchParams(location.search).has('all');          // /sim?all=1: every folder of the project instead of the library (webui/library.json)
 const RUNID = RUNQ && /^[0-9A-Za-z_-]{1,64}\/[0-9]{1,6}$/.test(RUNQ) ? 'run~' + RUNQ.replace('/', '~') : null;
-if (RUNID) { document.body.classList.add('runmode'); document.getElementById('rAll').open = true; const rn = document.getElementById('runNote'); rn.hidden = false; rn.textContent = 'read-only run ' + RUNQ; }
+if (RUNID) { document.body.classList.add('runmode'); document.getElementById('resBox').append(document.getElementById('rAll')); document.getElementById('rAll').open = true; const rn = document.getElementById('runNote'); rn.hidden = false; rn.textContent = 'read-only run ' + RUNQ; }
 const view = $('#view');
 const renderer = new THREE.WebGLRenderer({ antialias: !LITE, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(LITE ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
@@ -401,8 +400,7 @@ function infoText() {
       if (st.state === 'failed' && !(st.failures || []).length) t += '\nthe iteration limit was reached before the energy and rest lengths settled; the relaxed shape is the last iterate';
     } catch (e) { t += '\n(the end summary holds missing or non-finite values: ' + e.message + ')'; }
   }
-  const simText = t; t = intro; let trust = '';
-  if (st && (st.trust || []).length) trust += '\n\n--- How far to trust this result ---' + st.trust.map(([l, x]) => '\n' + ({ ok: 'OK: ', check: 'CHECK: ', bad: 'NOT RELIABLE: ' }[l] || '') + x).join('');
+  const simText = t; t = intro;
   if (st && st.tests) try {          // the two tests of the fold, saved results (K S8 19 Dec): shown for a settled result too, no click needed
     const T = st.tests, U = T.uniaxial || {}, folded = !!(rec.sim && rec.sim.has_relaxed), dirs = ['wale', 'course'].filter(k => U[k]);
     const fx = k => n => n == null ? 'n/a' : (+n).toFixed(k), f1 = fx(1), f3 = fx(3), pct = e => e == null ? 'n/a' : (e >= 0 ? '+' : '') + (100 * e).toFixed(2) + ' %', npr = n => n == null ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(3) + (n < 0 ? ' (auxetic)' : '');
@@ -422,38 +420,42 @@ function infoText() {
       t += '\n' + (B.passed ? 'pull along the courses: R = ' + rg(B.R_x) + '\npull along the wales: R = ' + rg(B.R_y) + '\nwhole fabric (mean of both): R = ' + rg(B.R_mean) + '\nmedian, with the smallest and largest value, over the ' + B.usable + ' of ' + B.extensions + ' extensions that can be used; error about ' + B.error.toFixed(2) : 'no value: only ' + B.usable + ' of ' + B.extensions + ' extensions can be used, fewer than half') + (B.source_note ? '\n' + B.source_note : '');
     } else if (folded) t += '\n\n--- Biaxial Test (starts flat) ---\nnot run yet';
   } catch (e) { t += '\n(the saved test results hold missing values: ' + e.message + ')'; }
-  t += trust + simText; if (build.length) t += '\n\n--- start mesh (as built, before the relaxation) ---\n' + build.join('\n');
+  t += simText; if (build.length) t += '\n\n--- start mesh (as built, before the relaxation) ---\n' + build.join('\n');
   if (st && st.log && (st.running || st.state === 'none' || st.state === 'interrupted' || st.state === 'failed')) t += '\n\n' + st.log;
   return t;
 }
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const WEAK = t => /^lower bound/.test(t) ? 'the fabric is at least this strong; part of the overstrained yarn lay at a clamp' : /^mixed/.test(t) ? 'the fabric is at least this strong; some of the yarn cuts were at a clamp' : /^jaw break/.test(t) ? 'the yarn broke at a clamp, so this is not the strength of the fabric itself' : t;          // strength_status of deliverables.py in short; the full sentence is under All details
+// the server's lines on each result (main.py _trust) as short marks beside the value they concern (K 26 Dec: values only, no sentences); what each mark means: docs/RESULT_MARKS.md
+const mark = t => t ? ' <span class="mark">' + esc(t) + '</span>' : '', said = re => { const x = ((st && st.trust) || []).map(l => l[1].match(re)).find(Boolean); return x || []; };
+const DIR = { wale: 'Along the wales', course: 'Along the courses' }, isSaid = (k, t) => ((st && st.trust) || []).some(l => l[1].toLowerCase().startsWith(k + ' pull') && l[1].includes(t));
+const forceMark = t => !t || t === 'valid' ? '' : /^(lower bound|mixed)/.test(t) ? 'lower bound' : /^jaw break/.test(t) ? 'clamp break' : '';
+const settleMark = k => { const [, c, n] = said(new RegExp('^' + k + ' pull: .*?(\\d+) of (\\d+) steps stopped', 'i')); return c ? (2 * c > n ? 'not settled' : 'partly settled') : isSaid(k, 'had not settled in the clamps') ? 'start not settled' : ''; };
+const pullMark = k => { const m = (st && st.missing && st.missing[k]) || ''; return st && st.running && (st.pull || '').split(',').includes(k) || /still being computed/.test(m) ? 'running' : /overlap/.test(m) ? 'clamps overlap' : /not usable/.test(m) ? 'not usable' : /report is not written/.test(m) ? 'no report yet' : 'not run'; };
 let resSig = '';
-function renderResults() {          // K 25 Dec: the numbers a judge asks for, in one table; everything else is under 'All details' (infoText)
+function renderResults() {
   $('#info').textContent = infoText();
-  const rec = recOf(current), T = (st && st.tests) || {}, U = T.uniaxial || {}, B = T.biaxial, dirs = ['wale', 'course'].filter(k => U[k]), folded = !!(rec && rec.sim && rec.sim.has_relaxed), trust = (st && st.trust) || [];
-  const num = (v, d, unit = '') => v == null ? '\u2013' : (+v).toFixed(d) + unit, sg = (v, d) => v == null ? '\u2013' : (v >= 0 ? '+' : '') + v.toFixed(d), nu = v => v == null ? '\u2013' : '<b>' + sg(v, 3) + '</b> <span class="mut">' + (v < 0 ? 'auxetic' : 'not auxetic') + '</span>', side = { wale: 'Along the wales', course: 'Along the courses' };
-  const row = (name, f) => '<tr><td>' + name + '</td>' + dirs.map(k => '<td>' + f(U[k], U[k].two_phase || {}) + '</td>').join('') + '</tr>', weak = u => u.strength_status && u.strength_status !== 'valid';
+  const rec = recOf(current), T = (st && st.tests) || {}, U = T.uniaxial || {}, B = T.biaxial, dirs = ['wale', 'course'], folded = !!(rec && rec.sim && rec.sim.has_relaxed), none = '\u2013';
+  const num = (v, d, unit = '') => v == null ? none : (+v).toFixed(d) + unit, sg = (v, d) => v == null ? none : (v >= 0 ? '+' : '') + (+v).toFixed(d);
+  const row = (name, f) => '<tr><td>' + name + '</td>' + dirs.map(k => '<td>' + (U[k] ? f(U[k], U[k].two_phase || {}, k) : none) + '</td>').join('') + '</tr>', ref = k => said(new RegExp('^' + k + " pull: Poisson's ratio .*? (-?[\\d.]+) \\(Singal", 'i'))[1];
   let h = '';
   if (!rec) h = '<p class="note">Select a fabric in the list.</p>';
   else {
-    h = '<h2>' + esc((!ALL && rec.title) || rec.name || rec.id) + '</h2><p class="note">' + esc(!ALL && rec.title ? spec(rec) : rec.matrix_text) + '</p>';
+    const flags = [[/^Too dense/, 'too dense for this yarn'], [/unravelled at its cut sides/, 'unravelled'], [/^Untested setting/, 'untested setting'], [/^Twist multiplier/, 'twist outside tested range'], [/^No published cotton/, 'not validated'], [/checks could not be completed/, 'not checked']].filter(([re]) => said(re).length);
+    h = '<h2>' + esc((!ALL && rec.title) || rec.name || rec.id) + '</h2><p class="note">' + esc(!ALL && rec.title ? spec(rec) : rec.matrix_text) + flags.map(x => mark(x[1])).join('') + '</p>';
     if (st && (st.running || st.state !== 'settled')) h += '<p class="banner">' + esc(stateLabel(st)) + '</p>';
-    if (dirs.length) {
-      h += '<h3>Pulled until the yarn breaks</h3><table><thead><tr><th></th>' + dirs.map(k => '<th>' + side[k] + '</th>').join('') + '</tr></thead><tbody>' +
-        row('Poisson\u2019s ratio', u => nu(u.nu_singal_pre)) + row('&nbsp; while unfolding', (u, p) => sg(p.nu_phase1_work, 3)) + row('&nbsp; after unfolding', (u, p) => p.phase2_ill_conditioned ? 'not reliable' : sg(p.nu_phase2_work, 3)) +
-        row('Force at the first yarn break', u => '<b>' + num(u.first_break_N, 1, ' N') + '</b>' + (weak(u) ? ' *' : '')) + row('&nbsp; per cm of width', u => num(u.first_break_N_per_cm, 1, ' N')) + row('Stretch at the break', u => u.grip_strain_at_break == null ? '\u2013' : num(100 * u.grip_strain_at_break, 0, ' %')) + '</tbody></table>' +
-        dirs.filter(k => weak(U[k])).map(k => '<p class="note">* ' + side[k] + ': ' + esc(WEAK(U[k].strength_status)) + '.</p>').join('') + dirs.filter(k => !U[k].finished).map(k => '<p class="note">' + side[k] + ':' + esc(notEnd(false, U[k].first_break_N)) + '.</p>').join('');
-    }
-    const gone = folded && st ? missing(['wale', 'course'].filter(k => !U[k])) : ''; if (gone) h += '<p class="note">' + esc(gone).replace(/\n/g, '<br>') + '</p>';
-    if (B) h += '<h3>Pulled one way, held the other</h3>' + (B.passed ? '<table><thead><tr><th></th><th>Force, held / pulled sides</th><th>Range</th></tr></thead><tbody>' + [['R_mean', 'Whole fabric'], ['R_y', 'Pull along the wales'], ['R_x', 'Pull along the courses']].map(([k, n]) => '<tr><td>' + n + '</td><td><b>' + sg(B[k].median, 2) + '</b></td><td>' + sg(B[k].low, 2) + ' to ' + sg(B[k].high, 2) + '</td></tr>').join('') + '</tbody></table>' : '<p class="note">No usable value: only ' + B.usable + ' of ' + B.extensions + ' steps can be used.</p>');
-    if (!folded && st && !st.running) h += '<p class="note">Not relaxed yet.</p>';
+    const [, area, areaRef] = said(/^Relaxed area.*?: ([\d.]+) of plain jersey; measured on cotton ([\d.]+)/);
+    if (area) h += '<h3>Relaxed fabric</h3><table><thead><tr><th></th><th>Simulated</th><th>Measured *</th></tr></thead><tbody><tr><td>Stitch area (plain jersey = 1)</td><td><b>' + area + '</b></td><td>' + areaRef + '</td></tr></tbody></table>';
+    if (st && (folded || dirs.some(k => U[k]))) h += '<h3>Uniaxial Test</h3><table><thead><tr><th></th>' + dirs.map(k => '<th>' + DIR[k] + (U[k] ? /ends held flat/.test(U[k].source_note || '') ? mark('ends held flat') : '' : mark(pullMark(k))) + '</th>').join('') + '</tr></thead><tbody>' + (!dirs.some(k => U[k]) ? '' :
+      row('Poisson\u2019s ratio', (u, p, k) => '<b>' + sg(u.nu_singal_pre, 3) + '</b>' + mark(settleMark(k)) + mark(isSaid(k, 'but by chance') ? 'chance match' : '')) + (dirs.some(ref) ? row('&nbsp; measured *', (u, p, k) => ref(k) ? sg(ref(k), 3) : none) : '') +
+      row('&nbsp; while unfolding', (u, p, k) => sg(p.nu_phase1_work, 3) + mark(p.nu_phase1_work != null && settleMark(k) === 'not settled' ? 'not settled' : '')) + row('&nbsp; after unfolding', (u, p, k) => p.phase2_ill_conditioned ? none + mark('not reliable') : sg(p.nu_phase2_work, 3) + mark(p.nu_phase2_work == null ? '' : k === 'wale' ? 'not reliable' : p.phase2_points_under_cap < 2 ? 'few points' : settleMark(k) === 'not settled' ? 'not settled' : '')) +
+      row('Force at first yarn break', (u, p, k) => { const e = said(new RegExp('^' + k + ' pull: .*known to \\+-([\\d.]+) N', 'i'))[1]; return '<b>' + num(u.first_break_N, 1, ' N') + '</b>' + (e ? ' \u00b1 ' + e : '') + mark(u.first_break_N == null ? 'no break yet' : forceMark(u.strength_status) || (isSaid(k, 'at or beside a clamp') ? 'lower bound' : '')) + mark(u.first_break_N == null ? '' : settleMark(k)) + mark(isSaid(k, 'clamps pulled unequally') ? 'clamps uneven' : '') + mark(isSaid(k, 'closes the edge of the piece broke') ? 'edge yarn' : '') + mark(isSaid(k, 'still looped') ? 'unravelled' : ''); }) +
+      row('&nbsp; per width', u => num(u.first_break_N_per_cm, 1, ' N/cm')) + row('Stretch at first yarn break', u => u.grip_strain_at_break == null ? none : num(100 * u.grip_strain_at_break, 0, ' %'))) + '</tbody></table>';
+    if (B) h += '<h3>Biaxial Test (starts flat)</h3><table><thead><tr><th></th><th>Force, held / pulled sides</th><th>Range</th></tr></thead><tbody>' + [['R_mean', 'Whole fabric'], ['R_y', 'Pull along the wales'], ['R_x', 'Pull along the courses']].map(([k, n]) => '<tr><td>' + n + '</td><td>' + (B.passed ? '<b>' + sg(B[k].median, 2) + '</b> \u00b1 ' + num(B.error, 2) : none + mark('not reliable')) + '</td><td>' + (B.passed ? sg(B[k].low, 2) + ' to ' + sg(B[k].high, 2) : none) + '</td></tr>').join('') + '</tbody></table>';
+    if (area || dirs.some(ref)) h += '<p class="note">* cotton, Singal et al. 2024</p>';
+    if (!folded && st && !st.running && !dirs.some(k => U[k])) h += '<p class="note">Not relaxed yet</p>';
   }
-  const sig = h + JSON.stringify(trust); if (sig === resSig) return; resSig = sig;          // polled every few seconds: keep the scroll position and the open parts
+  if (h === resSig) return; resSig = h;          // polled every few seconds: keep the scroll position
   $('#rOut').innerHTML = h;
-  const n = l => trust.filter(x => x[0] === l).length, box = $('#rTrust'), ul = box.querySelector('ul'); box.hidden = !trust.length; box.open = n('bad') > 0;
-  box.querySelector('summary').textContent = 'How far to trust this: ' + [[n('bad'), 'not reliable'], [n('check'), 'to keep in mind'], [n('ok'), 'fine']].filter(x => x[0]).map(x => x.join(' ')).join(', ');
-  ul.innerHTML = trust.map(([l, x]) => '<li class="' + ({ bad: 'bad', check: 'warn', ok: 'ok' }[l] || '') + '"><span>' + (l === 'bad' ? '<b>Not reliable.</b> ' : '') + esc(x) + '</span></li>').join('');
 }
 function setTab(id) { for (const b of $('#tabs').children) { b.classList.toggle('on', b.dataset.tab === id); $('#' + b.dataset.tab).hidden = b.dataset.tab !== id; } if (id === 'logBox') loadLog(); }
 $('#tabs').onclick = e => { if (e.target.dataset.tab) setTab(e.target.dataset.tab); };
@@ -554,7 +556,7 @@ function renderBiaxial() {          // S11 23 Dec: the side ratios of the strip 
   const b = st && st.tests && st.tests.biaxial, ok = !!(b && b.rows && b.rows.length); $('#biaxBox').hidden = !ok; if (!ok || !graphsOn) return;
   const c = $('#biaxChart'), W = c.clientWidth, sig = current + W + JSON.stringify(b); if (sig === biaxSig) return; biaxSig = sig;
   const S = [['R_x', 'g0', 'pull along the courses'], ['R_y', 'g1', 'pull along the wales'], ['R_mean', 'g2', 'whole fabric']], n2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
-  $('#biaxNote').textContent = 'Biaxial Test (starts flat): ' + b.usable + ' of ' + b.extensions + ' extensions can be used' + (b.passed ? '.' : ', fewer than half: do not use these ratios.');
+  $('#biaxNote').innerHTML = 'Biaxial Test (starts flat) \u00b7 ' + b.usable + ' of ' + b.extensions + ' extensions usable' + (b.passed ? '' : mark('not reliable'));
   $('#biaxTab').innerHTML = b.usable ? '<table><thead><tr><th></th><th>R, median</th><th>smallest</th><th>largest</th></tr></thead><tbody>' + S.map(([k, , nm]) => '<tr><td>' + nm + '</td><td>' + n2(b[k].median) + '</td><td>' + n2(b[k].low) + '</td><td>' + n2(b[k].high) + '</td></tr>').join('') + '</tbody></table>' : '';
   const pts = []; for (const r of b.rows) for (const [k, cls, nm] of S) if (r[k] != null && Math.abs(r[k]) < 2) pts.push({ x: 100 * r.e, y: r[k], cls: r.ok ? cls : cls + ' hol', tip: nm + ': R = ' + n2(r[k]) + (r.error == null ? '' : ' +- ' + r.error.toFixed(2)) + '\nextension ' + (100 * r.e).toFixed(0) + ' %' + (r.ok ? '' : ' (cannot be used)') });
   c.innerHTML = ChartKit.scatter(pts, { xlabel: 'extension (%)', ylabel: 'force ratio, held / pulled sides', zero: true, x0: 0 }, ChartKit.size(c));
@@ -568,13 +570,7 @@ function renderMainStretch() {          // the report's PNG graphs and strain ma
 }
 function renderStretch(sx, box, body) {          // 2026-12-12: the stretch test to break (graphs against force, Poisson curve, strain map per grip step)
   box.hidden = !sx; body.textContent = ''; if (!sx) return;
-  const rows = (sx.rows || []).filter(r => r.kind === 'step' || r.kind == null), last = rows[rows.length - 1] || {}, nconv = rows.filter(r => r.converged).length;
-  const f = (v, d) => v == null ? '-' : (+v).toFixed(d);
-  const p = document.createElement('div');
-  p.textContent = 'Pull along the ' + (sx.direction || '?') + 's, ' + rows.length + ' grip steps (' + nconv + ' converged). Last step: grip strain ' + f(last.eps_grip, 3) +
-    ', tape longitudinal strain ' + f(last.eps_long, 3) + ', transverse ' + f(last.eps_trans, 3) + ', ν ' + f(last.nu, 3) + ', force ' + f(last.force_tared_N, 2) + ' N, largest yarn strain ' +
-    f(last.max_yarn_strain == null ? null : 100*last.max_yarn_strain, 2) + ' %. ' + (sx.first_break ? 'First yarn break at grip strain ' + f(sx.first_break.eps_grip != null ? sx.first_break.eps_grip : sx.first_break.grip_strain, 3) + '.' : 'No yarn break yet.');
-  body.append(p);
+  body.append(DIR[sx.direction] || '');
   const q = (sx.sub ? '&s=' + encodeURIComponent(sx.sub) : '') + (sx.version ? '&v=' + sx.version : '');          // v: report time (no stale cached images)
   const img = (name, alt) => { const i = document.createElement('img'); i.loading = 'lazy'; i.src = '/api/results/' + current + '/stretch-image?p=' + encodeURIComponent(name) + q; i.alt = alt; i.style.maxWidth = '100%'; i.style.display = 'block'; i.style.marginTop = '6px'; return i; };
   (sx.graphs || []).forEach(g => body.append(img(g, g.replace('.png', ''))));
@@ -615,9 +611,10 @@ function renderGraphs(force) {
   if (!sx) { $('#gsum').textContent = current ? 'No graphs yet.\n' + missing(['wale', 'course']) : 'Select a result.'; return; }
   const rows = sx.rows || [], F = r => r.force_tared_N != null ? r.force_tared_N : r.force_N, brk = rows.find(r => r.kind === 'first yarn break'), steps = rows.filter(r => r.kind !== 'first yarn break' && r.eps_grip > 0), rest = r => r.converged || r.stalled, nus = rows.map(r => r.nu).filter(v => v != null);
   const u = st.tests && st.tests.uniaxial && st.tests.uniaxial[gPull.split(' ')[0]];
-  const p2 = (u && u.two_phase) || {}, gone = u ? ['wale', 'course'].filter(k => !st.tests.uniaxial[k]) : [];
-  $('#gsum').innerHTML = ''; $('#gsum').append(gPull + ': ' + (brk ? 'first yarn break at ' + gFmt('N', F(brk)) + ' N' + (u && u.first_break_N_per_cm != null ? ' = ' + gFmt('N', u.first_break_N_per_cm) + ' N per cm of fabric width' : '') + ', grip strain ' + gFmt('pct', brk.eps_grip) + (u && u.strength_status && u.strength_status !== 'valid' ? ' (' + u.strength_status + ')' : '') + '.' : 'no yarn break yet.') +
-    ' ' + steps.length + ' steps, ' + steps.filter(r => !rest(r)).length + ' of them stopped before they fully settled.' + (nus.length ? ' \u03bd ' + Math.min(...nus).toFixed(3) + ' to ' + Math.max(...nus).toFixed(3) + '.' : '') + (gone.length ? '\n' + missing(gone) : ''));
+  const gone = u ? ['wale', 'course'].filter(k => !st.tests.uniaxial[k]) : [];
+  const open_ = steps.filter(r => !rest(r)).length, range = nus.length ? ' \u00b7 \u03bd ' + Math.min(...nus).toFixed(3) + ' to ' + Math.max(...nus).toFixed(3) : '';
+  $('#gsum').innerHTML = (brk ? 'First yarn break ' + gFmt('N', F(brk)) + ' N' + (u && u.first_break_N_per_cm != null ? ' \u00b7 ' + gFmt('N', u.first_break_N_per_cm) + ' N/cm' : '') + ' \u00b7 grip strain ' + gFmt('pct', brk.eps_grip) + mark(u && forceMark(u.strength_status)) : 'No yarn break yet') +
+    '\n' + steps.length + ' steps, ' + open_ + ' not settled' + range + gone.map(k => '\n' + DIR[k] + mark(pullMark(k))).join('');
   const lg = document.createElement('div'); lg.innerHTML = '<span class="lgd g0">&#9679;</span> settled step &nbsp; <span class="lgd g0">&#9675;</span> step stopped before it settled &nbsp; <span class="lgd g2">&#9670;</span> first yarn break'; $('#gsum').append(lg);
   const tip = r => G_COLS.map(([k, h, f]) => h + ': ' + gFmt(f, r[k])).join('\n');
   const chart = (xf, yf, xlabel, ylabel, zero) => { const c = document.createElement('div'); c.className = 'chart'; $('#gcharts').append(c);
