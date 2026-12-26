@@ -658,8 +658,8 @@ ph-miura-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec
 ph-liufull-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): +5.9 % until 0.22 but NOT SETTLED
 t-patternonelong-48-m5-c,REFERENCE,PACK 19 long: Pattern 1 48 x 20 at rest (1032 rounds); 0.23 x 0.33 of jersey; every check passed (S13 25 Dec 22:01)
 t-miuralong-20-m5-c,REFERENCE,PACK 19 long: Miura-ori 20 x 40 at rest (1252 rounds); every check passed (S13 25 Dec 22:01)
-pb-patternonelong-48-wale-l0,RUNNING,THE SIGN: long Pattern 1 along the wales (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
-pb-miuralong-20-course-l0,RUNNING,THE SIGN: long Miura along the courses; may be refused (rule 24 Dec 23:55; pushed S13 25 Dec 22:01 auxetic-pack-1225220122-k)
+pb-patternonelong-48-wale-l0,REFERENCE,THE SIGN: long Pattern 1: NOT DECIDED (0 of 19 steps settled; cut off at clamp strain 1.00); -0.056 at 0.5; outline wider by up to 6.6 %; not continued (rule 24 Dec 23:55; judged S14 26 Dec 10:05)
+pb-miuralong-20-course-l0,REFERENCE,THE SIGN: long Miura from free ends: NO SIGN (+0.017 / +0.013 at 1.5 / 2.0; 100 % settled); narrows; its "break" at 0.03 N is a solver artefact (judged S14 26 Dec 10:05)
 t-jerseycontrollong-48-m5-c,REFERENCE,PACK 19 long: jersey control 48 x 20 at rest (1123 rounds); every check passed (S13 26 Dec 01:17)
 pb-jerseycontrollong-48-wale-l0,RUNNING,CONTROL of the long Pattern 1: jersey 48 x 20 along the wales; same arguments (rule 24 Dec 23:55; pushed S13 26 Dec 01:17 auxetic-yarn-1226011718-k)
 pb-miura-20-course-bc-m5-gain1,REFERENCE,YARN RULE strength 1: NO SIGN (+0.012 / +0.010 at 1.5 / 2.0; settled; judged S13 26 Dec 01:25)
