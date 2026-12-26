@@ -190,6 +190,8 @@ def main():
     A.add_argument('--biax-probe-diag', action='store_true', help='GHOST G diagnostic: at every biaxial state also probe with h/2, with the friction anchors reset before every probe solve, forward differences and mu 0 (columns *_c_h2, *_cr, *_fr, *_fr_h2, *_m0); changes no default')
     A.add_argument('--level-stages', type=int, default=5, help='biaxial: K\'s rule, every clip is moved vertically to the AVERAGE clip height so the folds can be removed, in this many stages (each relaxed with all clips fixed; numerical choice)')
     A.add_argument('--step', type=float, default=0.05, help='grip strain per solve while the yarn is far from breaking (numerical choice)')
+    A.add_argument('--roller', action='store_true', help='uniaxial, with --level-stages 0: ROLLER JAWS, the gripped rows keep their place along the pull and their height but slide freely across it, so folded ends can open too (S15 26 Dec; default off = locked jaws, every result before)')
+    A.add_argument('--no-pull', action='store_true', help='uniaxial: the same steps and rounds without moving the jaws: the drift of an unpulled twin (S15 26 Dec); eps_grip is then only the step label')
     A.add_argument('--start-step', type=float, default=0.0, help='uniaxial: grip strain per solve up to 0.1, for the first phase of large pieces (0 = --step from the start)')
     A.add_argument('--fine-step', type=float, default=0.01, help='grip strain per solve once a yarn passes half its breaking strain or has broken (numerical choice)')
     A.add_argument('--max-strain', type=float, default=5.0, help='safety stop (grip strain) if the fabric never tears')
@@ -239,6 +241,7 @@ def main():
     g = A.parse_args()
     if g.hold and not g.resume: sys.exit('--hold needs --resume (it checks a saved state)')
     if g.probe and not g.resume: sys.exit('--probe needs --resume (it probes a saved equilibrium; settle first with --max-strain 0)')
+    if (g.roller or g.no_pull) and (g.direction == 'biaxial' or g.level_stages or g.clamp_flat): sys.exit('--roller needs a uniaxial pull with --level-stages 0 and no --clamp-flat (--no-pull too)')
     if g.biax_axis != 'both' and (g.direction != 'biaxial' or g.biax_control == 'tension'): sys.exit('--biax-axis x / y needs --direction biaxial --biax-control displacement')
     if g.direction == 'biaxial' and not g.align: sys.exit('--direction biaxial needs --align (the clip directions are world x / y = the material x / y of the built fabric)')
     CK = os.path.join(g.out, 'stretch_state.pkl')
@@ -329,12 +332,12 @@ def main():
     if ney and g.no_turns: sv.set_ties(sv.edge_end_ties(sim, Pb)); print('edges: %d edge yarns, their ends tied to the edge courses' % ney, flush=True)
     near, far = grip_sets(np.where((cid >= 0)[:, None], Pb, np.nan), ax, g.grip, pitch)          # jaws and tape marks are placed on the COURSES (stretch_report sees only those) ...
     if ney: s_ = Pb[:, ax]; ey_ = cid <= -1000; near |= ey_ & (s_ <= s_[near].max()); far |= ey_ & (s_ >= s_[far].min())          # ... and hold the edge yarn that lies in them
-    fixed = np.repeat(near | far, 3); farv, nearv = np.where(far)[0], np.where(near)[0]
+    fixed = np.repeat(near | far, 3); fixed[tr::3] &= not g.roller; farv, nearv = np.where(far)[0], np.where(near)[0]
     M = tape_sets(np.where((cid >= 0)[:, None], Pb, np.nan), ax, near & (cid >= 0), far & (cid >= 0)); frm = pull_fraction(Pb, ax, M, near, far); lo, hi = float(P[near, ax].mean()), float(P[far, ax].mean())          # grip-strain gauge = distance between the clamp centroids along the pull (a curled
                                                                                                             # clamped row of the folded strip spans 13 mm: its inner edge is no jaw line). Bookkeeping
                                                                                                             # of the step size only: the strains are the tape rectangle's
     if not os.path.exists(os.path.join(g.out, 'material_coords.csv')): np.savetxt(os.path.join(g.out, 'material_coords.csv'), np.c_[cid, Pb][cid >= 0], delimiter=',', header='course,bx,by,bz', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
-    cfg = dict(align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'), biax_axis=(g.biax_axis if g.direction == 'biaxial' else 'both'), edge_yarns=int(ney))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
+    cfg = dict(roller=bool(g.roller), no_pull=bool(g.no_pull), align=bool(g.align), grips='material', E=g.E, bend_scale=g.bend_scale, break_strain=g.break_strain, grip=g.grip, direction=g.direction, corot_inside=bool(g.corot_inside), clamp_flat=int(g.clamp_flat), no_turns=bool(g.no_turns), level_stages=int(g.level_stages), biax_control=(g.biax_control if g.direction == 'biaxial' else 'displacement'), biax_axis=(g.biax_axis if g.direction == 'biaxial' else 'both'), edge_yarns=int(ney))          # a resume must match (checkpoints); biax_control: older checkpoints = displacement
     print('tensile test of %s to rupture, %s direction, %d axis points, clamps %d + %d points (the first / last %.3g built row(s)), tape rectangle %d / %d / %d / %d points, solver %s, kb0 %s, soft contact %s, yarn breaks at %.1f %%' % (
         g.src, g.direction, len(P), near.sum(), far.sum(), g.grip, len(M['A']), len(M['B']), len(M['C']), len(M['D']), g.solver, kb_note, ('off' if r_out is None else '2 x %.3f R' % (r_out/R)), 100*g.break_strain), flush=True)
     rec = dict(src=os.path.abspath(g.src), direction=g.direction, solver=g.solver, E=g.E, mu=g.mu, kc_ratio=g.kc_ratio, break_strain=g.break_strain, tear_frac=g.tear_frac, cut_rule=g.cut_rule, bend_min=g.bend_min,
@@ -423,7 +426,7 @@ def main():
         ci = bool(sc.get('corot_inside', False))          # a resume keeps the run's OWN scheme (checkpoints made before 2026-12-12 have no key: lagged turn)
         if ci != bool(g.corot_inside): print('resume: the checkpoint was made %s the in-energy corotation: kept that way' % ('with' if ci else 'without (lagged turn)'), flush=True)
         sv.COROT_INSIDE = ci; g.corot_inside = ci; cfg['corot_inside'] = ci; sc = dict(sc, corot_inside=ci)
-        sc = dict({'clamp_flat': 0, 'no_turns': False, 'level_stages': 0, 'biax_control': 'displacement', 'biax_axis': 'both', 'edge_yarns': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
+        sc = dict({'roller': False, 'no_pull': False, 'clamp_flat': 0, 'no_turns': False, 'level_stages': 0, 'biax_control': 'displacement', 'biax_axis': 'both', 'edge_yarns': 0}, **sc)          # checkpoints from before 2026-12-13: clamps held as folded; before S7: turns kept
         if int(sc['clamp_flat']) != int(g.clamp_flat): print('resume: the checkpoint was made with clamp-flat %d: kept that way' % int(sc['clamp_flat']), flush=True)
         g.clamp_flat = int(sc['clamp_flat']); cfg['clamp_flat'] = g.clamp_flat          # a resume keeps the run's own clamping (the clamps were placed at its start)
         bad = [k for k in cfg if (abs(sc[k] - cfg[k]) > 1e-9*max(1.0, abs(cfg[k])) if isinstance(cfg[k], float) and isinstance(sc.get(k), (int, float)) else sc.get(k) != cfg[k])]
@@ -680,14 +683,15 @@ def main():
                     fh.write('%.4f,%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.8g,%s,%s' % (eg, k + 1, F, Fimb, el, et, nu, E, conv, stl) + chr(10)); fh.flush()
                     print('hold %d at grip %.3f: force %.4g N (imbalance %.3g), tape eps_long %.4f eps_trans %+.4f nu %+.4f, E %.8g, converged %s, stalled %s' % (k + 1, eg, F, Fimb, el, et, nu, E, conv, stl), flush=True)
             return          # the run itself is not advanced (no checkpoint written)
+    Lm = 0.0 if g.no_pull else Lg
     prev = None          # (positions at the last step, its grip increment): the secant predictor's memory; not checkpointed (a resume starts with the material guess)
     while eg < g.max_strain - 1e-12:
         d = min(g.fine_step if (nb or emax() > 0.5*g.break_strain) else g.start_step if g.start_step and eg < 0.1 - 1e-9 else g.step, g.max_strain - eg); P = getP(); Pnow = P.copy()
         if g.predictor == 'secant' and prev is not None and prev[0].shape == P.shape:          # continuation predictor (Allgower & Georg): extrapolate the last increment, scaled to this step
-            P = P + (P - prev[0])*(d/prev[1]); P[near | far] = Pnow[near | far]; P[far, ax] += d*Lg          # the jaws move exactly as before
-        else: P[:, ax] += frm*d*Lg;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
+            P = P + (P - prev[0])*(d/prev[1]); P[near | far] = Pnow[near | far]; P[far, ax] += d*Lm          # the jaws move exactly as before
+        else: P[:, ax] += frm*d*Lm;          # start guess from the MATERIAL position along the gauge (pull_fraction); the far clamp moves RIGIDLY by d x gauge, the near clamp stays
         prev = (Pnow, d)
-        setP(P); hi += d*Lg; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
+        setP(P); hi += d*Lm; eg = round(eg + d, 6); E, conv, stl = solve(); nstep = 0; pre = None
         if emax() > g.break_strain:          # the state AT the break, before any cut (review 2026-12-11), saved as positions too (precut_grip*.csv) so stretch_report can recompute it
             Pp = getP(); np.savetxt(os.path.join(g.out, 'precut_grip%.3f.csv' % eg), np.vstack([np.c_[np.full(len(y.X), y.course), y.X] for y in sim.yarns if y.course >= 0]), delimiter=',', header='course,x,y,z', comments='', fmt=['%d', '%.6f', '%.6f', '%.6f'])
             Fp, Ip = force(); pre = dict(force_N_precut=Fp, force_imbalance_N_precut=Ip, max_yarn_strain_precut=emax(), closest_over_2R_precut=sv.min_axis_distance(sim)/(2*R), **{k + '_precut': v for k, v in tape_strains(tape_measure(Pp, ax, M), m0).items()})

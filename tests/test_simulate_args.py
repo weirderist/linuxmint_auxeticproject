@@ -27,3 +27,6 @@ h = open(os.path.join(T, '..', 'webui', 'index.html'), encoding='utf-8').read();
 import subprocess
 r = subprocess.run([sys.executable, os.path.join(T, '..', 'scripts', 'yarn_model', 'sim_suite.py'), '--help'], capture_output=True, text=True); assert '--yarn-tenacity' in r.stdout and '--break-strain' in r.stdout, r.stderr[-300:]
 print('ALL OK')
+import json as _j, os as _o, tempfile as _t          # S15 26 Dec: folded fabrics are clamped as they lie, the four plain ones as in the final table
+for _m, _w in (([[1, 1], [1, 1]], []), ([[1, 2], [1, 2]], []), ([[1, 1, 2, 2], [1, 2, 2, 1]], ['--level-stages', '0'])):
+    with _t.TemporaryDirectory() as _d: _j.dump(dict(matrix=_m), open(_o.path.join(_d, 'meta.json'), 'w')); assert sim_suite.jaws(_d) == _w, _m

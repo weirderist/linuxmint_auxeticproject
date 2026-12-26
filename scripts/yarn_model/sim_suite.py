@@ -46,6 +46,13 @@ def benchmarks_for(meta, direction):
     if f and os.path.isfile(f): return [f]
     return [os.path.join(BENCH, b) for b in (COURSE_BENCHMARKS if direction == 'course' else ())]
 
+def jaws(d):
+    """S15 26 Dec: a fabric that is not one of the four plain ones is clamped as it lies (--level-stages 0, as in the judged pulls of folded pieces): moving the clamped stitches to one height pushed
+    folded ends into each other. Jersey, garter, rib and seed keep the levelled jaws of the final table."""
+    try: M = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8')).get('matrix')
+    except (OSError, ValueError): M = None
+    return [] if singal_pattern(M or []) else ['--level-stages', '0']
+
 def pull_state(out):
     """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
     step, so it does not mean finished (review 2026-12-12: a resumed suite skipped a half-done pull)."""
@@ -199,7 +206,7 @@ def main():
             for rescued in (False, True):          # S10b 22 Dec (K: any setting must give a result): a piece that curls until the jaws would overlap is folded again with its ends held flat, and pulled from there
                 src = flat if has_flat() else d; cont = pull_state(out) == 'resume' and not refused(out)
                 if not cont and refusal(src): rc = 1; bad.append('%s: not pulled, because the relaxed fabric failed its own check (%s)' % (dr, refusal(src))); break
-                sargs = yarn(dr) + TO_BREAK + (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []) + (['--accept-failed-source'] if munden_only(src) else [])
+                sargs = yarn(dr) + TO_BREAK + jaws(src) + (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []) + (['--accept-failed-source'] if munden_only(src) else [])
                 if refused(out) and src == d: rc = 1          # refused in an earlier session: do not run it again
                 elif g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', src, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
                 else: rc = kaggle_pull(src, out, sargs, g.pull_where == 'kaggle_gpu', cont)

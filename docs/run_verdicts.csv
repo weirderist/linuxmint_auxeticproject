@@ -674,3 +674,4 @@ t-jerseycontrol-36x40-m5,REFERENCE,PACK 26: guide on the GPU done to 0.30 of the
 t-patternone-36x40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (pn) from the GPU guide; usable rule 25 Dec 10:38 (pushed S14 26 Dec 12:48 auxetic-yarn-1226124611-k)
 t-miura-40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (pn) from the GPU guide; usable rule 25 Dec 10:38 (pushed S14 26 Dec 12:48 auxetic-yarn-1226124658-k)
 t-jerseycontrol-36x40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (pn) from the GPU guide; usable rule 25 Dec 10:38 (pushed S14 26 Dec 12:48 auxetic-yarn-1226124746-k)
+pr-check-*,RUNNING,ROLLER JAWS: mechanical check on two small pieces; no ratio is read (rule S15 26 Dec)

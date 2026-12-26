@@ -43,7 +43,7 @@
  </div>
  <div class="btnrow"><button id="bForce" disabled>Uniaxial Test</button></div>
  <h3>3. Pull one way, hold the other</h3>
- <div class="btnrow"><button id="bBiax" disabled>Biaxial Test</button></div>
+ <div class="btnrow"><button id="bBiax" disabled>Biaxial Test (starts flat)</button></div>
  <p class="note" id="eNote"></p>
 </section>
 <section id="logBox" hidden><select id="logSelect" hidden></select><div id="logHead" class="note"></div><div id="logBody" class="scrollx"></div></section>
@@ -418,9 +418,9 @@ function infoText() {
     const B = T.biaxial;          // S11 23 Dec: strip pulls (scripts/tools/biaxial_strips.py)
     if (B) {
       const rg = o => (o.median < 0 ? '' : '+') + o.median.toFixed(2) + ' (' + o.low.toFixed(2) + ' to ' + o.high.toFixed(2) + ')';
-      t += '\n\n--- Biaxial Test --- (R = force of the held sides / force of the pulled sides)';
+      t += '\n\n--- Biaxial Test (starts flat) --- (R = force of the held sides / force of the pulled sides)';
       t += '\n' + (B.passed ? 'pull along the courses: R = ' + rg(B.R_x) + '\npull along the wales: R = ' + rg(B.R_y) + '\nwhole fabric (mean of both): R = ' + rg(B.R_mean) + '\nmedian, with the smallest and largest value, over the ' + B.usable + ' of ' + B.extensions + ' extensions that can be used; error about ' + B.error.toFixed(2) : 'no value: only ' + B.usable + ' of ' + B.extensions + ' extensions can be used, fewer than half') + (B.source_note ? '\n' + B.source_note : '');
-    } else if (folded) t += '\n\n--- Biaxial Test ---\nnot run yet';
+    } else if (folded) t += '\n\n--- Biaxial Test (starts flat) ---\nnot run yet';
   } catch (e) { t += '\n(the saved test results hold missing values: ' + e.message + ')'; }
   t += trust + simText; if (build.length) t += '\n\n--- start mesh (as built, before the relaxation) ---\n' + build.join('\n');
   if (st && st.log && (st.running || st.state === 'none' || st.state === 'interrupted' || st.state === 'failed')) t += '\n\n' + st.log;
@@ -554,7 +554,7 @@ function renderBiaxial() {          // S11 23 Dec: the side ratios of the strip 
   const b = st && st.tests && st.tests.biaxial, ok = !!(b && b.rows && b.rows.length); $('#biaxBox').hidden = !ok; if (!ok || !graphsOn) return;
   const c = $('#biaxChart'), W = c.clientWidth, sig = current + W + JSON.stringify(b); if (sig === biaxSig) return; biaxSig = sig;
   const S = [['R_x', 'g0', 'pull along the courses'], ['R_y', 'g1', 'pull along the wales'], ['R_mean', 'g2', 'whole fabric']], n2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
-  $('#biaxNote').textContent = 'Biaxial Test: ' + b.usable + ' of ' + b.extensions + ' extensions can be used' + (b.passed ? '.' : ', fewer than half: do not use these ratios.');
+  $('#biaxNote').textContent = 'Biaxial Test (starts flat): ' + b.usable + ' of ' + b.extensions + ' extensions can be used' + (b.passed ? '.' : ', fewer than half: do not use these ratios.');
   $('#biaxTab').innerHTML = b.usable ? '<table><thead><tr><th></th><th>R, median</th><th>smallest</th><th>largest</th></tr></thead><tbody>' + S.map(([k, , nm]) => '<tr><td>' + nm + '</td><td>' + n2(b[k].median) + '</td><td>' + n2(b[k].low) + '</td><td>' + n2(b[k].high) + '</td></tr>').join('') + '</tbody></table>' : '';
   const pts = []; for (const r of b.rows) for (const [k, cls, nm] of S) if (r[k] != null && Math.abs(r[k]) < 2) pts.push({ x: 100 * r.e, y: r[k], cls: r.ok ? cls : cls + ' hol', tip: nm + ': R = ' + n2(r[k]) + (r.error == null ? '' : ' +- ' + r.error.toFixed(2)) + '\nextension ' + (100 * r.e).toFixed(0) + ' %' + (r.ok ? '' : ' (cannot be used)') });
   c.innerHTML = ChartKit.scatter(pts, { xlabel: 'extension (%)', ylabel: 'force ratio, held / pulled sides', zero: true, x0: 0 }, ChartKit.size(c));
@@ -803,7 +803,7 @@ $('#bForce').onclick = async () => {
 $('#bBiax').onclick = async () => {          // the Biaxial Test (stretch_test --direction biaxial; sim_suite.BIAX), same launch route as the Uniaxial Test
   const body = { where: $('#fWhere').value, directions: 'biaxial', clamp_flat: 0, grip: 2, probe_every: 0 };
   const lane = { thinkpad: 'this PC', kaggle_cpu: 'a Kaggle CPU session', kaggle_gpu: 'a Kaggle GPU session' }[body.where];
-  if (!confirm('Biaxial Test on "' + ((recOf(current) || {}).name || current) + '" on ' + lane + '?')) return;
+  if (!confirm('Biaxial Test (starts flat) on "' + ((recOf(current) || {}).name || current) + '" on ' + lane + '?')) return;
   $('#bBiax').disabled = true;
   try {
     const r = await fetch('/api/results/' + current + '/stretch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
