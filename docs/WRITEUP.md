@@ -8,7 +8,9 @@ Final-year project in textile technology, PSG Polytechnic.
 
 A fabric with a negative Poisson's ratio, called auxetic, becomes wider when it is pulled. Weft-knitted fabrics made only of knit and purl stitches can show this effect, because the two stitches curl in opposite directions and fold the fabric. No open tool that predicts the effect from the cotton yarn, the density and the stitch pattern alone was found in the searches made for this project. This project proposes one. The user enters a stitch matrix, the yarn count, the twist, and the numbers of courses and wales per inch. The program builds every yarn of a small fabric piece in three dimensions, lets it relax, and pulls it until the first yarn breaks. It reports the relaxed yarn mesh, the change of yarn length in every loop, the strain of the fabric and of the yarn, the Poisson's ratio from zero force to the first yarn break, and the force at that break. A second test clips all four sides, pulls one pair of them and reads from the force on the held pair whether the fabric is auxetic under biaxial load. The project also proposes to read each pull in two phases, unfolding and after unfolding, with one work-weighted Poisson's ratio for each. The results are compared with published measurements on cotton knits that were not used to build the model. All results are computed. No laboratory test was made; two fabrics that were knitted earlier in the project and pulled by hand serve only as a check of the sign.
 
-[TO WRITE after the runs: three sentences with the number of cells inside the acceptance band, the quality of the force at break, and the main limitation.]
+For the four plain cotton patterns, five of the eight uniaxial Poisson's ratios lie within ±0.15 of the published values (root-mean-square difference 0.18), but one constant value for all patterns does as well. The force at the first yarn break is given for every completed pull; the strength test fixed beforehand was not passed, and most of these forces are lower bounds because the yarn broke at or near a clamp. The main limitation is the small size of the pieces, 12 x 12 stitches for the plain patterns, in which edge curl and clamps affect a large part of the fabric.
+
+[TO WRITE after the long and large folded pieces: one sentence on whether a folded fabric widens in the model.]
 
 ## 1. Introduction and aim
 
@@ -280,7 +282,9 @@ Every value in the following tables is a result of the model unless the column n
 | Anas zigzag, transposed | done | done | judged, not usable yet | not run |
 <!-- END table coverage -->
 
-[TO WRITE after the runs: which patterns and tests are complete, and which were not finished and why.]
+The four plain patterns and the random pattern are complete: relaxed mesh, both pulls and the biaxial test. The three published zigzags have a relaxed mesh and a pull along the courses. Their pulls along the wales were made, but too few of their steps came to rest, so they are not in the tables (`docs/REPORT_NOTES.md`, 24 December). They were also not tested biaxially, because that test starts from the flat piece and therefore cannot show the effect of folds (section 6). In the pull of the transposed zigzag of Anas et al. no yarn broke. The two fabrics knitted in this project, Pattern 1 and the Miura-ori, and the zigzag of Liu et al. with panels of full size are reported separately in sections 5.2 and 5.3.
+
+[TO WRITE after the runs: the long and the large pieces of Pattern 1 and the Miura-ori.]
 
 ### 5.2 Relaxed state
 
