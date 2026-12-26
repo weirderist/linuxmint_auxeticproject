@@ -652,7 +652,7 @@ ph-jersey24flat-course,REFERENCE,JERSEY AT BOTH SIZES: PASSED +6.0 % until 0.50 
 t-patternone-36x40-m5-cpu,READY,PACK 26 insurance on the CPU; HELD at the 12 h cap: continue by --resume ONLY if the GPU folds are not usable; stopped if the GPU guide is usable (rule 25 Dec evening; pushed S13 25 Dec 18:50 auxetic-pack-1225185018-k)
 t-miura-40-m5-cpu,READY,PACK 26 insurance on the CPU; HELD at the 12 h cap: continue by --resume ONLY if the GPU folds are not usable; stopped if the GPU guide is usable (rule 25 Dec evening; pushed S13 25 Dec 18:50 auxetic-pack-1225185018-k)
 pb-liufull-24-course-bc-l0,REFERENCE,PACK 23: Liu full panels along the courses: NO SIGN by the rule (-0.009 / -0.012 at 1.5 / 2.0; all 200 steps settled); wider than at rest from 0.7 to 5.2; at most +4.6 % (judged S13 25 Dec 20:50)
-pb-jersey24-course-bc-l0,RUNNING,CONTROL for the full Liu zigzag: 24 x 20 jersey; same arguments (rule 25 Dec 20:50; pushed S13 25 Dec 20:50 auxetic-yarn-1225205009-k)
+pb-jersey24-course-bc-l0,REFERENCE,CONTROL for the full Liu zigzag: jersey 24 x 20 is WIDER than Liu at 1.5 and 2.0 (+16.2 and +12.0 %; ratio -0.108 and -0.060; settled): the pull cannot tell them apart; wider 0.43 to 2.41; first break 83.0 N at clamp strain 3.76; judged S14 26 Dec 08:46
 ph-patternonewide-course,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): narrows; +0.4 % at most until 0.36; settled
 ph-miura-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): narrows after 0.04
 ph-liufull-wale,REFERENCE,PACK 25 large: criterion 25 Dec 10:18 (judged S13 25 Dec 22:01): +5.9 % until 0.22 but NOT SETTLED

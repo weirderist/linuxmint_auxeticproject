@@ -78,6 +78,7 @@ The published fabrics are hints and not the final test, because no paper gives a
   Liu zigzag, pulled along the courses, keeps its width (ratio +0.04 at a strain of 0.33). It has panels of 6 x 6 stitches; the paper measured −0.50 on panels of 12 x 12 and only −0.20 and −0.02 when one side was halved, and it folds along
   the courses as much as the real fabric (0.40 against 0.41 of the flat size), but not along the wales (1.00 against about 0.6). With full panels the zigzag does become wider: from a strain of 0.7 to 5.2, at most
   by 4.6 %, every step settled. Its ratio (−0.01 at 1.5 and 2.0, paper −0.36 and −0.30) is not below the limit of the rule and, with a scatter of about ±0.01 between runs, cannot be told from zero.
+  Plain jersey of 24 x 20 stitches widens more in the same pull (+16 % at 1.5, up to a strain of 2.4), so this pull does not prove an effect of the folds.
   On endlessly repeated patterns, without edges and clamps, plain jersey and two narrow zigzags come out positive as measured, but none of four auxetic knits comes out auxetic
   (rule fixed before the runs; write-up, section 5.3).
 - **Biaxial pulls** (one pair of sides pulled, the other held): the held sides pull back in jersey, rib, garter, seed and one random fabric, in both
