@@ -485,7 +485,7 @@ class StretchBody(BaseModel):
     directions: str = Field("wale,course", pattern="^(biaxial|(wale|course)(,(wale|course))?)$")          # K S8 19 Dec: 'biaxial' alone = the Biaxial Test (clip test, stretch_test --direction biaxial)
     clamp_flat: int = Field(0, ge=0, le=40, description="flat jaws: stages that press the clamped rows flat (stretch_test --clamp-flat; 0 = clamps held as folded)")          # K S8 19 Dec: default 0 = clamps held as folded, the production pull judged against Singal 2024 (REPORT_NOTES 6.63); 10 presses the ends flat
     probe_every: int = Field(0, ge=0, le=50, description="tangent probe (incremental nu_t and stiffness, with / without friction) at step 0 and every N-th step (stretch_test --probe-every; 0 = off)")
-    grip: float = Field(2.0, ge=0.5, le=30.0, description="rows (wale pull) or columns (course pull) held in each jaw (stretch_test --grip); Liu 2010 1.4, Anas 2022 4 on a 24-row piece (REPORT_NOTES 6.24)")
+    grip: float = Field(1.0, ge=0.5, le=30.0, description="rows (wale pull) or columns (course pull) held in each jaw (stretch_test --grip); Liu 2010 1.4, Anas 2022 4 on a 24-row piece (REPORT_NOTES 6.24)")
 
 @app.post("/api/results/{rid}/stretch")
 @_one_start
@@ -514,7 +514,7 @@ def stretch(rid: str, b: StretchBody):
            "--directions", b.directions, "--clamp-flat", str(b.clamp_flat), "--grip", repr(b.grip), "--probe-every", str(b.probe_every), "--pull-where", {"thinkpad": "local"}.get(b.where, b.where)] + y.pull_args()
     sh = Path(jr.get("shell_dir") or "")          # S10b 22 Dec: a pull refused for overlapping jaws is folded again with flat ends by itself (sim_suite --rescue); needs the shell run of this page's fold
     if jr.get("shell_dir") and y.bar_ends == "off" and (sh / "metrics.json").is_file():
-        fb = y.model_copy(update=dict(bar_ends="course", bar_rows=b.grip, where=b.where)); rc_ = _fold_cmd(d, fb, sh, jr["ne"])
+        fb = y.model_copy(update=dict(bar_ends="course", bar_rows=max(b.grip, 2.0), where=b.where)); rc_ = _fold_cmd(d, fb, sh, jr["ne"])
         rc_ = ["{out}" if x == str(d) else x.replace("--bar-ends course", "--bar-ends {dir}") for x in rc_ if x != "--in-model"] + ["--reuse-shell"]
         cmd += ["--rescue", json.dumps(rc_)]
     _launch(rid, d, cmd)

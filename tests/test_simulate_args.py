@@ -6,12 +6,12 @@ def has(L, k, v): return k in L and L[L.index(k) + 1] == v
 for k, v in [('--edges', 'bound'), ('--ref-scale', '0'), ('--gain', '0'), ('--corot-blend', '1e-9,1e-2')]: assert has(short_fold.PROD, k, v), k
 assert '--fold-to' not in short_fold.PROD
 assert has(short_fold.CPU, '--solver', 'lbfgs') and has(short_fold.CPU, '--final-solver', 'pn')          # S10b: guide stages never with pn
-for k, v in [('--pull-ties', 'selvedge'), ('--rounds', '100'), ('--solver', 'pn'), ('--contact-law', 'neckar')]: assert has(sim_suite.TO_BREAK, k, v), k
+for k, v in [('--pull-ties', 'selvedge'), ('--rounds', '300'), ('--solver', 'pn'), ('--contact-law', 'neckar')]: assert has(sim_suite.TO_BREAK, k, v), k
 assert '--settle' not in sim_suite.TO_BREAK
 assert '--align' in sim_suite.TO_BREAK          # S6 18 Dec: the relaxed piece tumbles; pulls turn it onto its built frame first
 import main as M
 b = M.SimBody(); assert b.ref_scale == 0 and b.fold_to == 1.0 and b.where == 'kaggle_cpu'
-assert M.StretchBody().where == 'kaggle_cpu' and M.StretchBody().grip == 2.0
+assert M.StretchBody().where == 'kaggle_cpu' and M.StretchBody().grip == 1.0
 assert '--stop-at-break' not in sim_suite.TO_BREAK          # S6 18 Dec (K): pulls run on past the first break to the peak force
 # S10b 22 Dec (K): optional yarn strength and breaking strain: nothing is passed when the boxes are empty; own values reach the fold AND the pulls, set E, keep EI, and survive job_request.json
 import yarn_defaults as YD
@@ -26,7 +26,5 @@ for bad in (dict(tenacity=0), dict(tenacity=-1), dict(break_strain_pct=0), dict(
 h = open(os.path.join(T, '..', 'webui', 'index.html'), encoding='utf-8').read(); assert 'id="optBox"' in h and 'id="fTenac"' in h and 'id="fBreak"' in h and 'fE"' not in h
 import subprocess
 r = subprocess.run([sys.executable, os.path.join(T, '..', 'scripts', 'yarn_model', 'sim_suite.py'), '--help'], capture_output=True, text=True); assert '--yarn-tenacity' in r.stdout and '--break-strain' in r.stdout, r.stderr[-300:]
+assert has(sim_suite.CLAMPS, '--level-stages', '0') and '--roller' in sim_suite.CLAMPS and '--start-step' in sim_suite.CLAMPS          # S15 27 Dec: every fabric is clamped as docs/PULL_PROTOCOL.md says
 print('ALL OK')
-import json as _j, os as _o, tempfile as _t          # S15 26 Dec: folded fabrics are clamped as they lie, the four plain ones as in the final table
-for _m, _w in (([[1, 1], [1, 1]], []), ([[1, 2], [1, 2]], []), ([[1, 1, 2, 2], [1, 2, 2, 1]], ['--level-stages', '0'])):
-    with _t.TemporaryDirectory() as _d: _j.dump(dict(matrix=_m), open(_o.path.join(_d, 'meta.json'), 'w')); assert sim_suite.jaws(_d) == _w, _m

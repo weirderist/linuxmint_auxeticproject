@@ -14,7 +14,8 @@ import fabric_strain as fs
 import yarn_defaults as YD
 
 PARTS = ('finite', 'strain')
-TO_BREAK = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '100', '--contact-law', 'neckar', '--align', '--max-strain', '40', '--no-turns']          # S9 21 Dec (K 06:40): production reads the pull FROM THE CURLED (relaxed) START: phase 1 = unfolding (curl out), phase 2 = after unfolding; the flat start (--uni-start built) is only the Singal-comparison reference          # S8 19 Dec: = the judged production pull (CLAUDE.md COMMANDS; cut sides are stretch_test's default since S8; wale adds --step 0.02 below)          # S6 18 Dec (K): no --stop-at-break, pulls run on to the tear for the peak force. S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
+TO_BREAK = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--pull-ties', 'selvedge', '--rounds', '300', '--contact-law', 'neckar', '--align', '--max-strain', '40', '--no-turns']          # S9 21 Dec (K 06:40): production reads the pull FROM THE CURLED (relaxed) START: phase 1 = unfolding (curl out), phase 2 = after unfolding; the flat start (--uni-start built) is only the Singal-comparison reference          # S8 19 Dec: = the judged production pull (CLAUDE.md COMMANDS; cut sides are stretch_test's default since S8; wale adds --step 0.02 below)          # S6 18 Dec (K): no --stop-at-break, pulls run on to the tear for the peak force. S6 2026-12-17: the production pull args (REPORT_NOTES 6.63); selvedge ties because bind-off ties carry ~99 % of the force otherwise          # --clamp-flat 5 was added and REMOVED 2026-12-13: on the Liu accordion its first stage stretched yarn 1130 % with 12 pass-throughs (REPORT_NOTES 6.19)          # --stop-at-break 2026-12-12: the graphs end at the first yarn break (K); the 8 x 8 E2E course pull ran on for hours to the tear          # step 0 settle as the 12-11/12 Kaggle strip runs; steps, rounds and the break rule are stretch_test's defaults
+CLAMPS = ['--roller', '--level-stages', '0', '--start-step', '0.02']          # S15 27 Dec: the clamps of docs/PULL_PROTOCOL.md for every fabric: held as the piece lies, free to slide across; 300 rounds a step here (protocol 1200) so that a pull to the tear ends within a session
 BIAX = ['--solver', 'pn', '--corot-blend', '1e-9,1e-2', '--contact-law', 'neckar', '--pull-ties', 'selvedge', '--rounds', '300', '--align', '--max-strain', '0.6', '--stop-at-break', '--biax-start', 'built', '--biax-probe', '0', '--biax-control', 'displacement', '--clip-corner', '2']          # S11 23 Dec: STRIP PULLS as scripts/kaggle/packs/9_biaxial_strips.sh (rule: REPORT_NOTES 23 Dec 11:03); before: equal pull on all four sides with force probes, which failed its check
 STRIPS = (('x-h', 'x', '0.005', '0.0025'), ('y-h', 'y', '0.005', '0.0025'), ('x', 'x', '0.01', '0.005'), ('y', 'y', '0.01', '0.005'))          # (folder in strain/biaxial, pulled axis, step, fine step); the half steps are the result, the others give its error
 TILE_STRAINS = '0.01,0.03,0.05'
@@ -45,13 +46,6 @@ def benchmarks_for(meta, direction):
     f = os.path.join(BENCH, 'singal2024_cotton_%s_%s.csv' % (pat, direction)) if pat else None
     if f and os.path.isfile(f): return [f]
     return [os.path.join(BENCH, b) for b in (COURSE_BENCHMARKS if direction == 'course' else ())]
-
-def jaws(d):
-    """S15 26 Dec: a fabric that is not one of the four plain ones is clamped as it lies (--level-stages 0, as in the judged pulls of folded pieces): moving the clamped stitches to one height pushed
-    folded ends into each other. Jersey, garter, rib and seed keep the levelled jaws of the final table."""
-    try: M = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8')).get('matrix')
-    except (OSError, ValueError): M = None
-    return [] if singal_pattern(M or []) else ['--level-stages', '0']
 
 def pull_state(out):
     """'done' (stretch_test wrote 'finished'), 'resume' (started: its checkpoint stretch_state.pkl is there) or 'new'. stretch_curve.csv is written after EVERY
@@ -153,7 +147,7 @@ def main():
     a.add_argument('--pull-where', choices=('local', 'kaggle_cpu', 'kaggle_gpu'), default='kaggle_cpu', help='where the pulls run (Kaggle: yarn_kaggle run --stretch on a copy of the inputs in strain/<dir>)')
     a.add_argument('--directions', default='wale,course'); a.add_argument('--clamp-flat', type=int, default=0, help='stretch_test --clamp-flat N (flat jaws, K 2026-12-13); 0 = clamps held as folded')
     a.add_argument('--probe-every', type=int, default=0, help='stretch_test --probe-every: tangent probe (nu_t, dF/du, stick / free) at step 0 and every N-th step (session 2, 14 Dec; 0 = off)')
-    a.add_argument('--grip', type=float, default=2.0, help='stretch_test --grip: rows / columns in each jaw (session 2: the share of the benchmark specimen held in its jaws, REPORT_NOTES 6.24)')
+    a.add_argument('--grip', type=float, default=1.0, help='stretch_test --grip: rows / columns in each jaw (session 2: the share of the benchmark specimen held in its jaws, REPORT_NOTES 6.24)')
     g = a.parse_args(); d = os.path.abspath(g.folder); fin = json.loads(g.finite) if g.finite else None; py = sys.executable
     old = json.load(open(os.path.join(d, 'suite.json'))) if g.resume and os.path.exists(os.path.join(d, 'suite.json')) else None
     rec = old or dict(started=time.strftime('%Y-%m-%dT%H:%M:%S'), parts={p: dict(state='waiting') for p in PARTS}, stretch_args=TO_BREAK)
@@ -206,7 +200,7 @@ def main():
             for rescued in (False, True):          # S10b 22 Dec (K: any setting must give a result): a piece that curls until the jaws would overlap is folded again with its ends held flat, and pulled from there
                 src = flat if has_flat() else d; cont = pull_state(out) == 'resume' and not refused(out)
                 if not cont and refusal(src): rc = 1; bad.append('%s: not pulled, because the relaxed fabric failed its own check (%s)' % (dr, refusal(src))); break
-                sargs = yarn(dr) + TO_BREAK + jaws(src) + (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []) + (['--accept-failed-source'] if munden_only(src) else [])
+                sargs = yarn(dr) + TO_BREAK + ([] if g.clamp_flat else CLAMPS) + (['--step', '0.02', '--tear-frac', '0.5'] if dr == 'wale' else []) + (['--clamp-flat', str(g.clamp_flat)] if g.clamp_flat else []) + ['--grip', repr(g.grip)] + (['--probe-every', str(g.probe_every)] if g.probe_every else []) + (['--accept-failed-source'] if munden_only(src) else [])
                 if refused(out) and src == d: rc = 1          # refused in an earlier session: do not run it again
                 elif g.pull_where == 'local': rc = run([py, '-u', os.path.join(HERE, 'stretch_test.py'), '--src', src, '--out', out] + sargs + (['--resume'] if cont else []), os.path.join(d, 'strain', dr + '.log'))
                 else: rc = kaggle_pull(src, out, sargs, g.pull_where == 'kaggle_gpu', cont)

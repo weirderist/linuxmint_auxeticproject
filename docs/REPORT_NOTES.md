@@ -3529,3 +3529,20 @@ because of the folds unfolding flat at the connection with the bar")
 - S15 26 Dec 19:06 SMALL CHECK OF THE SLIDING CLAMPS PASSED (auxetic-pack-1226171817-k; no ratio is read for the sign). In both pieces the held rows keep their place along the pull and their height exactly and slide across by up to 0.50 mm (jersey 12 x 12) and 0.19 mm (Pattern 1 24 x 20, only pulled to 0.1); the whole piece does not drift sideways (0.002 mm); the forces of the two clamps agree within 0.1 N; the piece stays between the clamps. Jersey: every step at rest. Pattern 1: no step at rest with 300 rounds, as expected; the protocol allows 1200.
   PUSHED: long Pattern 1 (auxetic-yarn-1226190401-k) alone in a session, its unpulled twin and the long jersey in another (auxetic-pack-1226190500-k), cap 12 h each, then --resume.
   CANCELLED FOR THE SLOT: t-miura-40-m5-cpu after 1.5 h (Claude-started). It had 6 of 10 guide stages, the relaxation and the pull still ahead (about 25 h or more, estimate), and K has put the test first. Its checkpoint is kept, so it can go on if a slot is left.
+- S15 27 Dec 01:36 PROTOCOL PULLS OF THE FIVE SMALL FABRICS JUDGED (auxetic-pack-1226190051-k, about 6 h; docs/PULL_PROTOCOL.md; scripts/tools/npr.py). 8 of 10 pulls ran; ALMOST EVERY STEP CAME TO REST: 100 % in jersey wales, rib both ways, garter, seed and random courses; seed wales 81 %, random wales 86 %.
+  | pull | clamping alone, width (whole piece) | first phase, whole free piece | ratio 0.25 / 0.5 / 1.0 / 1.5 / 2.0 | whole pull |
+  |---|---|---|---|---|
+  | jersey, wales | -0.5 % (-0.2) | PASSED: wider until 0.30, at most +4.3 % (middle +7.4 %, until 0.39) | -0.26 / +0.09 / - | one reading strain only |
+  | random, wales | -3.0 % (-3.2) | PASSED: wider until 0.26, at most +2.0 % (middle +4.1 %) | -0.16 / -0.04 / -0.04 | see below |
+  | seed, wales | -0.9 % (-0.7) | not by the criterion: up to +20.4 % at 0.09, but not at rest and with a gap at 0.04 | +0.07 / +0.27 / +0.26 | positive |
+  | rib, wales | -0.7 % (+0.9) | narrows | +0.02 / +0.22 / +0.22 | positive |
+  | rib, courses | 0.0 | keeps its width until 0.2 (+0.1 %), then narrows | +0.04 / +0.05 / +0.05 / +0.06 / +0.08 | positive |
+  | garter, courses | -0.2 % | narrows | +0.11 / +0.13 / +0.25 / +0.30 / +0.33 | positive |
+  | seed, courses | -0.1 % | narrows | +0.21 / +0.22 / +0.37 / +0.42 / +0.40 | positive |
+  | random, courses | -0.1 % | narrows | +0.04 / +0.05 / +0.09 / +0.11 / +0.15 | positive |
+  | jersey, courses; garter, wales | - | REFUSED: the ends overlap by 1.6 and 0.7 mm | | |
+  MY FORECAST OF 26 DEC 18:01 WAS WRONG for the last two: it gave a gap of +0.3 mm each, but left out the edge yarn, which the clamp holds too. They cannot be clamped as they lie.
+  RANDOM, WALES, PASSES THE SIGN RULE AS PROGRAMMED (-0.038 at 0.5, -0.039 at 1.0, 86 % at rest, jersey +0.088 at 0.5): the first pull of the project that does. IT IS NOT YET CALLED AUXETIC: the step at 0.5 is not at rest, and by point 8 of the protocol such a value does not decide; and the width jumps between -8.5 and +14.9 % from step to step after 0.3 (the piece snaps from one shape to the next), so two readings can hit by chance. DECIDED NOW, BEFORE ANY REPEAT: the same pull twice more with other step lengths (0.025 and 0.04) and jersey once with 0.025 (`push repeat`). Auxetic is said only if BOTH repeats pass the rule and none of their reading steps is unsettled; if one fails, the first pass is reported as not reproducible. No third repeat.
+  FORCE AT BREAK under the new clamps, printed beside, not adopted: garter courses 27.4 N (old clamps 27.0), seed courses 33.8 N (35.2), both breaks inside the free cloth.
+  PAGE: the Uniaxial Test now uses these clamps for every fabric (one row held, sliding, steps of 0.02 up to 0.1, 300 rounds a step so that a pull to the tear fits a session); when the ends overlap it still falls back to a piece with flat ends and says so. The table of final results keeps the old pulls. The running page is not touched; it reads the new program when it is started.
+  PUSHED INTO THE FREE SLOT at 01:34: the folded fabrics, 7 pulls (auxetic-pack-1227013333-k).

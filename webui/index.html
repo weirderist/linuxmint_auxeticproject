@@ -655,7 +655,7 @@ function simDefaults() {          /* S10b 22 Dec (K): optional parameters stay E
   for (const [k, id] of Object.entries(FLD)) if (!STRF.has(k)) $(id).value = '';
   const ph = { '#fTenac': CFG.yarn_tenacity.toFixed(1) + ' at Ne 10', '#fBreak': CFG.break_strain_pct, '#fBend': CFG.bend_scale.toFixed(4), '#fMu': CFG.mu, '#fTen': CFG.tension_cN, '#fRef': 0, '#fFoldTo': 1, '#fSmooth': 0, '#fBarRows': 1.4 };
   for (const [id, v] of Object.entries(ph)) $(id).placeholder = v;
-  $('#fBars').value = 'off'; $('#fClamp').value = 0;          /* K S8 19 Dec: clamps held as folded = the production pull (REPORT_NOTES 6.63) */ $('#fGrip').value = 2; $('#fDirs').value = 'wale,course'; }
+  $('#fBars').value = 'off'; $('#fClamp').value = 0;          /* K S8 19 Dec: clamps held as folded = the production pull (REPORT_NOTES 6.63) */ $('#fGrip').value = 1; $('#fDirs').value = 'wale,course'; }
 $('#bDefaults').onclick = () => { if (CFG) simDefaults(); updateSimButtons(); };
 let kagWas = '';
 function showKaggle(k) {
@@ -786,7 +786,7 @@ $('#bSim').onclick = async () => {
   prevRun = true; pollState();
 };
 $('#bForce').onclick = async () => {
-  const body = { where: $('#fWhere').value, directions: $('#fDirs').value, clamp_flat: Math.max(0, Math.round(+$('#fClamp').value || 0)), grip: Math.min(30, Math.max(0.5, +$('#fGrip').value || 2)), probe_every: Math.min(50, Math.max(0, Math.round(+$('#fProbe').value || 0))) };
+  const body = { where: $('#fWhere').value, directions: $('#fDirs').value, clamp_flat: Math.max(0, Math.round(+$('#fClamp').value || 0)), grip: Math.min(30, Math.max(0.5, +$('#fGrip').value || 1)), probe_every: Math.min(50, Math.max(0, Math.round(+$('#fProbe').value || 0))) };
   const lane = { thinkpad: 'this PC', kaggle_cpu: 'a Kaggle CPU session', kaggle_gpu: 'a Kaggle GPU session' }[body.where];
   if (!confirm('Uniaxial Test on "' + ((recOf(current) || {}).name || current) + '"? Pull along the ' + body.directions.replace(',', ' and ') + ' on ' + lane + (body.clamp_flat ? ', ends pressed flat in ' + body.clamp_flat + ' stages' : ', ends clamped as folded') + ', ' + body.grip + ' row(s) in each jaw' + '. A finished earlier pull moves to history/, an unfinished one continues.')) return;
   $('#bForce').disabled = true;
