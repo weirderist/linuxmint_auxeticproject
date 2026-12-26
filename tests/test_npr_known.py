@@ -63,7 +63,10 @@ def old(d):          # the earlier measures: strain and widths as stretch_report
 def run(case):
     name, ax, st, k0 = case; out, bad = [], 0
     with tempfile.TemporaryDirectory() as d:
-        write(d, ax, st, k0); q = npr.measure(d); true = {round(float(e), 3): t for e, _, t in st}; got = npr.read(q, AT); O = old(d) if '--old' in sys.argv else None
+        write(d, ax, st, k0); q = npr.measure(d); rel = st[0][1]*np.where(np.arange(3) == 1 - ax, .8, 1.); np.savetxt(os.path.join(d, 'relaxed_axis.csv'), np.c_[FLAT[:, 0], rel], delimiter=',', header='course,x,y,z', comments=''); z = npr.measure(d)          # a piece that the clamps alone made 25 % wider: reported apart, not as an effect of the pull
+        lim = .002 if name.startswith('pleats') else .01          # the Miura sheet is slanted and not turned onto its built axes here (a real pull is)
+        assert abs(z['clamp_width'] - .25) < lim and abs(z['clamp_length']) < lim and np.allclose(z['width'], 1.25*q['width'], atol=2*lim), (name, z['clamp_width'], z['clamp_length'])
+        true = {round(float(e), 3): t for e, _, t in st}; got = npr.read(q, AT); O = old(d) if '--old' in sys.argv else None
     assert len(got) >= 2, name
     for e, v, step, al, rest, share in got:
         ex = -true[round(e, 3)]/e; ok = abs(v - ex) <= LIMIT and rest and (abs(v) <= LIMIT if ex == 0 else v*ex > 0); bad += not ok; out.append('%-46s strain %.2f: exact %+.4f, measured %+.4f, all rows %+.4f  %s' % (name, e, ex, v, al, 'ok' if ok else 'WRONG'))
