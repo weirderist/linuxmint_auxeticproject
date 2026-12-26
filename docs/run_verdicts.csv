@@ -686,3 +686,5 @@ t-miura-40-m5-cpu,RUNNING,PACK 26 insurance goes on by --resume from guide stage
 t-jerseycontrol-36x40-m5-cpu,RUNNING,PACK 26 insurance: jersey control 36 x 40 with the same start (S15 26 Dec 17:35)
 ball-check-patternone-24,REFERENCE,PUSH TEST method check of the 3D thread: force balance failed (limit 10 %); nothing is read from it (26 Dec 18:22)
 ball-check-jersey-12,REFERENCE,PUSH TEST method check of the 3D thread: force balance failed (limit 10 %); nothing is read from it (26 Dec 18:22)
+ball-check2-patternone-24,RUNNING,PUSH TEST method check of the 3D thread repeated with a tighter stop (--gtol 1e-8); decides nothing (auxetic-pack-1226182522-k; 26 Dec 18:25)
+ball-check2-jersey-12,RUNNING,PUSH TEST method check repeated: flat jersey control (auxetic-pack-1226182522-k; 26 Dec 18:25)
