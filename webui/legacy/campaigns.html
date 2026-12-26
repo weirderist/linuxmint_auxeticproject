@@ -11,18 +11,17 @@
  <section class="card">
   <div class="card-h">
    <div class="titlerow"><h2 id="cname"></h2><span id="pill" class="pill idle">idle</span><span id="pdetail" class="mut small"></span></div>
-   <div class="btnrow"><button id="bStart" class="primary" title="campaign.py run --detach; finished runs are never repeated; a cut run resumes from its checkpoint">Start / Resume</button><button id="bStop" title="stop after the run in progress (STOP file)">Pause</button></div>
+   <div class="btnrow"><button id="bStart" class="primary">Start / Resume</button><button id="bStop">Pause</button></div>
   </div>
   <div id="msg"></div>
-  <div class="bar" id="bar" title=""></div>
+  <div class="bar" id="bar"></div>
   <div class="counts" id="barTxt"></div>
   <div class="small mut" id="eta"></div>
  </section>
  <section class="card"><div class="card-h"><span class="card-t">Summary</span></div><ul class="sum" id="sum"></ul></section>
  <section class="card">
   <div class="card-h"><span class="card-t">Runs</span></div>
-  <div class="tw" title="Flags: failed the run ended in failure; not settled the iteration limit was reached before the energy stopped changing; interpenetration the closest yarn approach is below 0.97 of the contact distance; no fold no fold above the threshold."><table id="tbl"></table></div>
-  <p class="note" id="tnote"></p>
+  <div class="tw"><table id="tbl"></table></div>
   <div id="detail"></div>
  </section>
  <section>
@@ -32,7 +31,6 @@
    <div class="card chart" id="ordercard"><div class="card-h"><span class="card-t">Metric against run order</span><select id="ymet" aria-label="metric"></select></div><div id="order"></div></div>
   </div>
  </section>
- <section><details class="box"><summary>What the columns mean</summary><div id="help" class="small"></div></details></section>
 </div>
 <section class="card"><div class="card-h"><span class="card-t">Datasets</span></div><div class="tw"><table id="dst" class="cols ds"></table></div></section>
 </main>

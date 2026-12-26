@@ -1,4 +1,4 @@
-import { createViewer, syncCameras, loadTubeBase, tubeMesh, fetchColors, legendHTML, legendTip, rid } from '/viewer_core.js';
+import { createViewer, syncCameras, loadTubeBase, tubeMesh, fetchColors, legendHTML, rid } from '/viewer_core.js';
 // Strain page for one campaign run: A = loop length (3D), B = axial strain of the relaxed fabric (3D or flat map), C = strain graph (SVG).
 // Both 3D viewers share one loaded geometry per variant (same position / normal / index arrays); only the colour attribute differs.
 const $ = s => document.querySelector(s);
@@ -27,7 +27,7 @@ async function showA(refit) {
     const c = await fetchColors(id, 'loop', v, 'tube');
     if (v !== aVariant) return;
     disposeMesh(meshA); meshA = tubeMesh(base, c.rgb); vA.show(meshA, refit || firstA); firstA = false;
-    $('#lA').innerHTML = legendHTML(c.legend); $('#lA').title = legendTip(c.legend); $('#lA').hidden = false; st.textContent = base.nv.toLocaleString() + ' vertices';
+    $('#lA').innerHTML = legendHTML(c.legend); $('#lA').hidden = false; st.textContent = base.nv.toLocaleString() + ' vertices';
   } catch (e) { st.textContent = ''; fail(e); }
 }
 async function showB() {
@@ -37,7 +37,7 @@ async function showB() {
     st.textContent = 'colouring…';
     const c = await fetchColors(id, 'strain', 'relaxed', 'tube', '&flip=' + (flipB ? 1 : 0) + '&clip=' + clipV());
     disposeMesh(meshB); meshB = tubeMesh(base, c.rgb); vB.show(meshB, firstB); firstB = false;
-    $('#lB').innerHTML = legendHTML(c.legend); $('#lB').title = legendTip(c.legend); $('#lB').hidden = false; st.textContent = base.nv.toLocaleString() + ' vertices';
+    $('#lB').innerHTML = legendHTML(c.legend); $('#lB').hidden = false; st.textContent = base.nv.toLocaleString() + ' vertices';
   } catch (e) { st.textContent = ''; fail(e); }
 }
 Promise.all([showA(true), showB()]);          // both viewers fit the same geometry, so their cameras start identical
@@ -70,7 +70,7 @@ async function drawMap() {
     for (let j = 0; j < nw; j += Math.max(1, Math.round(nw / 8))) s += '<text x="' + (pl + (j + .5) * cs) + '" y="' + (nc * cs + 12) + '" text-anchor="middle">' + j + '</text>';
     for (let ci = 0; ci < nc; ci += Math.max(1, Math.round(nc / 8))) s += '<text x="' + (pl - 4) + '" y="' + ((nc - 1 - ci + .7) * cs) + '" text-anchor="end">' + ci + '</text>';
     s += '<text x="' + (pl + nw * cs / 2) + '" y="' + (H - 2) + '" text-anchor="middle">wale (column, left to right)</text></svg>';
-    el.title = 'one cell = one loop (mean axial strain of its segments); course 0 = bottom row'; el.innerHTML = s + '<div class="legend lg-static">' + legendHTML(L) + '</div>';
+    el.innerHTML = s + '<div class="legend lg-static">' + legendHTML(L) + '</div>';
   } catch (e) { el.textContent = String(e.message || e); }
 }
 
@@ -90,7 +90,7 @@ async function drawGraph() {
   const el = $('#gr');
   try {
     const d = await getStrain(), W = 760, H = 300, st = d.stats;
-    $('#notes').innerHTML = esc(d.notes.join(' ')) + '<br>' + st.n.toLocaleString() + ' segments; strain min ' + pct(st.min) + ', mean ' + pct(st.mean) + ', max ' + pct(st.max) + '.';
+    $('#notes').innerHTML = st.n.toLocaleString() + ' segments; strain min ' + pct(st.min) + ', mean ' + pct(st.mean) + ', max ' + pct(st.max) + '.';
     const selL = $('#gSelL'), sel = $('#gSel');
     if (gMode === 'hist') {
       selL.hidden = true;
@@ -112,7 +112,7 @@ async function drawGraph() {
     s += '<polygon points="' + pts(hi).concat(pts(lo).reverse()).join(' ') + '" fill="var(--s1)" opacity=".15"/><polyline fill="none" stroke="var(--s1)" stroke-width="1" opacity=".5" stroke-dasharray="4 3" points="' + pts(mean).join(' ') + '"/>';
     s += '<polyline fill="none" stroke="var(--s1)" stroke-width="2" points="' + pts(ys).join(' ') + '"/>';
     ys.forEach((v, i) => { if (v != null) s += '<circle cx="' + f.X(i) + '" cy="' + f.Y(v * 100) + '" r="3.5" fill="var(--s1)"><title>' + (wale ? 'course ' : 'wale ') + i + ': ' + pct(v) + '</title></circle>'; });
-    el.innerHTML = s + '</svg><div class="small mut">Line: ' + (wale ? 'wale ' : 'course ') + k + '. Shaded band: range over all ' + (wale ? 'wales' : 'courses') + '; dashed: their mean. Each point is the mean strain of the segments of one loop.</div>';
+    el.innerHTML = s + '</svg><div class="small mut">Line: ' + (wale ? 'wale ' : 'course ') + k + '; band: range of all ' + (wale ? 'wales' : 'courses') + '; dashed: mean</div>';
   } catch (e) { el.textContent = String(e.message || e); }
 }
 for (const [b, m] of [['#gH', 'hist'], ['#gW', 'wale'], ['#gC', 'course']]) $(b).onclick = () => { gMode = m; for (const x of ['#gH', '#gW', '#gC']) $(x).classList.toggle('on', x === b); drawGraph(); };

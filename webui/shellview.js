@@ -26,7 +26,6 @@ function legendHTML(l) {
     '<div class="lg-ticks"><span>' + f(l.vmin) + '</span><span>' + f(l.ticks[1]) + '</span><span>' + f(l.vmax) + '</span></div>' +
     '<div class="lg-ticks lg-ends"><span>' + esc(e[0]) + '</span><span>' + esc(e[1]) + '</span></div>';          // the end words on their own row: same place on both sides (2026-11-28)
 }
-const legendTip = l => l.label + ' | data ' + (+l.data_min).toPrecision(4) + ' to ' + (+l.data_max).toPrecision(4) + (l.note ? ' | ' + l.note : '');
 const views = { A: createViewer($('#vA')), B: createViewer($('#vB')) }; syncCameras([views.A, views.B], () => $('#sync').checked);
 for (const v of [views.A, views.B]) { v.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); v.resize(); }          // shell meshes are small: render at up to 2x the CSS pixels so the 3D view is crisp on high-density screens
 const bases = {}; let runBsel = runB0 || SELS[1] || runA;
@@ -35,7 +34,7 @@ async function draw(which, r, field) {
   const st = $('#s' + which), lg = $('#l' + which), v = views[which]; st.textContent = 'loading';
   try {
     const b = await base(r, st), c = await colours(r, field, +$('#clip').value || 98), first = !v.__shown; v.show(tubeMesh(b, c.rgb), first); v.__shown = true;
-    lg.innerHTML = legendHTML(c.legend); lg.title = legendTip(c.legend); lg.hidden = false; st.textContent = '';
+    lg.innerHTML = legendHTML(c.legend); lg.hidden = false; st.textContent = '';
     $('#t' + which).textContent = r + ' · ' + (SHORT[field] || c.legend.label);
   } catch (e) { st.textContent = e.message; lg.hidden = true; }
 }

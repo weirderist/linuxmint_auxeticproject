@@ -105,4 +105,3 @@ export function legendHTML(l) {          // compact (2026-11-28, K): name, colou
   const g = l.stops.map(c => 'rgb(' + c.join(',') + ')').join(','), f = x => (+x).toPrecision(3), e = l.end_labels || ['low', 'high'];
   return '<b>' + l.label + '</b><div class="bar" style="background:linear-gradient(to right,' + g + ')"></div><div class="tk"><span>' + f(l.vmin) + '</span><span>' + f(l.ticks[1]) + '</span><span>' + f(l.vmax) + '</span></div><div class="tk"><span>' + e[0] + '</span><span>' + e[1] + '</span></div>';
 }
-export const legendTip = l => [l.centre != null ? 'centre = ' + (l.centre_label || 'as-built mean') : '', l.data_min != null ? 'data ' + (+l.data_min).toPrecision(4) + ' to ' + (+l.data_max).toPrecision(4) : '', l.note || ''].filter(Boolean).join(' | ');

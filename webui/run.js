@@ -27,7 +27,7 @@ function histogram() {
   const f = frame(760, 280, 48, 10, 10, 38, lo, lo + w * nb, 0, Math.max(...c), 'loop length / as-built mean loop length', 'loops');
   let s = f.s; c.forEach((n, i) => { s += '<rect x="' + f.X(lo + i * w) + '" y="' + f.Y(n) + '" width="' + Math.max(1, f.X(lo + (i + 1) * w) - f.X(lo + i * w) - 1) + '" height="' + (f.Y(0) - f.Y(n)) + '" fill="var(--chart-line)"><title>' + num(lo + i * w) + ' to ' + num(lo + (i + 1) * w) + ': ' + n + ' loops</title></rect>'; });
   s += '<line x1="' + f.X(1) + '" x2="' + f.X(1) + '" y1="10" y2="242" stroke="currentColor" stroke-dasharray="3 3" opacity=".6"/>';
-  el.innerHTML = s + '</svg><div class="small mut">' + v.length + ' loops; min ' + num(lo) + ', max ' + num(hi) + ', mean ' + num(v.reduce((a, b) => a + b, 0) / v.length) + '. Dashed line: 1 = the as-built mean loop length (' + num(loops.mean_loop_asbuilt) + ' ' + esc(loops.units === 'mm' ? 'mm' : 'length units') + ').</div>';
+  el.innerHTML = s + '</svg><div class="small mut">' + v.length + ' loops; min ' + num(lo) + ', max ' + num(hi) + ', mean ' + num(v.reduce((a, b) => a + b, 0) / v.length) + '. As-built mean loop length (' + num(loops.mean_loop_asbuilt) + ' ' + esc(loops.units === 'mm' ? 'mm' : 'length units') + ').</div>';
 }
 function profile() {
   const g = pRel ? loops.ratio_relaxed : loops.ratio_asbuilt, el = $('#prof'), sel = $('#pSel');
@@ -42,13 +42,13 @@ function profile() {
   const pts = a => a.map((v, i) => v == null || !Number.isFinite(v) ? null : f.X(i) + ',' + f.Y(v)).filter(Boolean);
   let s = f.s + '<polygon points="' + pts(hi).concat(pts(lo).reverse()).join(' ') + '" fill="var(--chart-line)" opacity=".15"/><polyline fill="none" stroke="var(--chart-line)" stroke-width="1" opacity=".5" stroke-dasharray="4 3" points="' + pts(mean).join(' ') + '"/><polyline fill="none" stroke="var(--chart-line)" stroke-width="2" points="' + pts(ys).join(' ') + '"/>';
   ys.forEach((v, i) => { if (v != null) s += '<circle cx="' + f.X(i) + '" cy="' + f.Y(v) + '" r="3.5" fill="var(--chart-line)"><title>' + (pWale ? 'course ' : 'wale ') + i + ': ' + num(v) + '</title></circle>'; });
-  el.innerHTML = s + '</svg><div class="small mut">Line: ' + (pWale ? 'wale ' : 'course ') + k + '. Band: range over all ' + (pWale ? 'wales' : 'courses') + '; dashed: their mean. Loops at the fabric edge have fewer neighbours and may differ.</div>';
+  el.innerHTML = s + '</svg><div class="small mut">Line: ' + (pWale ? 'wale ' : 'course ') + k + '; band: range of all ' + (pWale ? 'wales' : 'courses') + '; dashed: mean</div>';
 }
 function foldGraph(f) {
   const dir = f.direction, th = f.threshold_rad, el = $('#fold');
   $('#foldTxt').innerHTML = 'Fold direction (from the campaign metrics): <b>' + esc(dir || 'not recorded') + '</b>' + (f.amplitude != null ? '; amplitude ' + num(f.amplitude) + ' mm' : '') +
     (th != null ? '; classification threshold ' + th + ' rad of turning across the sheet (turn along courses ' + (f.turn_x_rad != null ? num(f.turn_x_rad) : '?') + ', along wales ' + (f.turn_y_rad != null ? num(f.turn_y_rad) : '?') + ')' : '') +
-    '.<br><span class="mut">' + esc(f.threshold_note) + ' ' + esc(f.note) + '</span>';
+    '.';
   const show = dir === 'course' ? ['course'] : dir === 'wale' ? ['wale'] : ['course', 'wale'];
   let h = '';
   for (const which of show) {
@@ -67,5 +67,5 @@ $('#pR').onclick = () => { pRel = true; $('#pR').classList.add('on'); $('#pA').c
 $('#pW').onclick = () => { pWale = true; $('#pW').classList.add('on'); $('#pC').classList.remove('on'); profile(); };
 $('#pC').onclick = () => { pWale = false; $('#pC').classList.add('on'); $('#pW').classList.remove('on'); profile(); };
 $('#pSel').onchange = profile;
-get('/loops').then(l => { loops = l; $('#notes').textContent = l.note; histogram(); profile(); }).catch(e => { $('#err').textContent = 'Loop data: ' + e.message; });
+get('/loops').then(l => { loops = l; histogram(); profile(); }).catch(e => { $('#err').textContent = 'Loop data: ' + e.message; });
 get('/fold').then(foldGraph).catch(e => { $('#fold').textContent = 'Fold profile: ' + e.message; });

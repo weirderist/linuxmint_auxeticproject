@@ -2,13 +2,11 @@
 // Campaigns page. No libraries: tables and inline-SVG charts are built by hand. Everything shown comes from /api/campaigns*, /api/datasets, /api/campaign-help.
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const code = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 let cur = null, data = null, sortKey = "run", sortDir = 1, selRun = null, busyAction = false;
 const SHOW = ["exit_code", "rel_dE_last", "min_dist_over_2R_end", "fold_direction", "fold_amplitude_mm", "fold_local_amplitude_mm", "wall_s"];
 const FOLD_Y = "fold_amplitude_mm";
-// display-only tightness columns, computed by the server from each run's CPI, WPI and Ne (definitions in the note under the table)
-const TIGHT = ["stitch_density", "tf_rel", "tf_c_rel", "tf_w_rel"], HEAD = { stitch_density: "S", tf_rel: "TF_rel", tf_c_rel: "TF_c_rel", tf_w_rel: "TF_w_rel" }, hname = h => HEAD[h] || h;
-function tnote() { const t = data.tightness; $("#tnote").textContent = ""; $("#tbl").title = t ? [t.label_stitch_density, t.label_tf_rel, t.label_tf_c_rel, t.label_tf_w_rel, t.constant_note, t.note].filter(Boolean).join(" | ") : ""; }          // tightness definitions in the tooltip
+// display-only tightness columns, computed by the server from each run's CPI, WPI and Ne
+const TIGHT = ["stitch_density", "tf_rel", "tf_c_rel", "tf_w_rel"], HEAD = { stitch_density: "stitches/in\u00b2", tf_rel: "tightness", tf_c_rel: "tightness, courses", tf_w_rel: "tightness, wales" }, hname = h => HEAD[h] || h;
 
 async function api(path, opt) {
   const r = await fetch(path, opt);
@@ -69,7 +67,7 @@ function header(ov, list) {
 function etaText(e) {
   if (!e) return "";
   if (e.estimate_s == null) return e.note;
-  return "Estimated time left: about " + dur(e.estimate_s) + "  (estimate). " + e.note;
+  return "Estimated time left: about " + dur(e.estimate_s) + "";
 }
 
 // ---------------------------------------------------------------- table
@@ -103,7 +101,7 @@ function table() {
   }
   const t = $("#tbl"); t.innerHTML = h + "</tbody>";
   t.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; if (!k) return; if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = 1; } table(); });
-  t.querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => openRun(tr.dataset.run)); tnote();
+  t.querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => openRun(tr.dataset.run));
 }
 async function openRun(id) {
   selRun = id; table();
@@ -115,7 +113,7 @@ async function openRun(id) {
       (j.reason ? '<div class="small"><b>Reason:</b> ' + esc(j.reason) + "</div>" : "") +
       '<div class="small links">' + [["/sim?run=", "Open in viewer"], ["/strain?run=", "Strain page"], ["/run?run=", "Run graphs"]].map(l => '<a href="' + l[0] + encodeURIComponent(j.campaign) + "/" + encodeURIComponent(j.run) + '" target="_blank" rel="noopener">' + l[1] + "</a>").join(" &middot; ") + "</div>" +
       '<div class="small mut">attempts ' + j.attempts + ", interruptions " + j.interrupted + ", exit code " + esc(j.exit_code == null ? "-" : j.exit_code) + ", wall time " + esc(j.wall_s == null ? "-" : dur(j.wall_s)) + "</div>" +
-      '<div class="row"><div class="col"><b>Parameters</b>' + kv(j.params) + (j.nominal ? '<b>Nominal tightness (display only)</b>' + kv({ "S (stitches per square inch)": j.nominal.stitch_density, "TF_rel (tex^0.5 per inch)": j.nominal.tf_rel, "TF_c_rel = sqrt(tex) x CPI": j.nominal.tf_c_rel, "TF_w_rel = sqrt(tex) x WPI": j.nominal.tf_w_rel }) : "") + '</div><div class="col col2"><b>Metrics</b>' + kv(j.metrics) + "</div></div>" +
+      '<div class="row"><div class="col"><b>Parameters</b>' + kv(j.params) + (j.nominal ? '<b>Nominal tightness</b>' + kv({ "S (stitches per square inch)": j.nominal.stitch_density, "TF_rel (tex^0.5 per inch)": j.nominal.tf_rel, "TF_c_rel = sqrt(tex) x CPI": j.nominal.tf_c_rel, "TF_w_rel = sqrt(tex) x WPI": j.nominal.tf_w_rel }) : "") + '</div><div class="col col2"><b>Metrics</b>' + kv(j.metrics) + "</div></div>" +
       "<b>Last 40 lines of relax.log</b><pre>" + esc(j.log_tail || "(no log yet)") + "</pre></div>";
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   } catch (e) { el.innerHTML = '<div class="card mt"><b>Error:</b> ' + esc(e.message) + "</div>"; }
@@ -150,7 +148,7 @@ function orderChart() {
 let resizeTimer = null;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (data) charts(); }, 150); });
 
-// ---------------------------------------------------------------- datasets, help
+// ---------------------------------------------------------------- datasets
 async function loadDatasets() {
   try {
     const d = await api("/api/datasets");
@@ -163,12 +161,6 @@ async function loadDatasets() {
         (msgs(x.errors.length, "error", x.errors) + msgs(x.warnings.length, "warning", x.warnings) || '<span class="mut small">none</span>') + "</td></tr>").join("") + "</tbody>";
   } catch (e) { $("#dst").innerHTML = "<tr><td>" + esc(e.message) + "</td></tr>"; }
 }
-async function loadHelp() {
-  try {
-    const j = await api("/api/campaign-help");
-    $("#help").innerHTML = "<p>" + code(j.intro) + '</p><div class="tw tall"><table class="cols"><tbody>' + j.rows.map(r => "<tr><td>" + code(r[0]) + "</td><td>" + code(r[1]) + "</td></tr>").join("") + "</tbody></table></div><p>" + code(j.caveats) + "</p>";
-  } catch (e) { $("#help").textContent = e.message; }
-}
 
 // ---------------------------------------------------------------- actions and refresh
 async function act(kind) {
@@ -179,8 +171,8 @@ async function act(kind) {
   } catch (e) { msg(e.message, true); }
   busyAction = false; setTimeout(refresh, 1500); refresh();
 }
-$("#bStart").onclick = () => { if (confirm("Start campaign '" + cur + "'? Finished runs are not repeated.")) act("start"); };
-$("#bStop").onclick = () => { if (confirm("Pause campaign '" + cur + "'? The run in progress will finish first; nothing is killed.")) act("stop"); };
+$("#bStart").onclick = () => { if (confirm("Start campaign '" + cur + "'?")) act("start"); };
+$("#bStop").onclick = () => { if (confirm("Pause campaign '" + cur + "'?")) act("stop"); };
 async function refresh() {
   try {
     const list = await loadList(); if (!cur) return;
@@ -194,5 +186,5 @@ async function refresh() {
     table(); charts();
   } catch (e) { msg(e.message, true); }
 }
-loadHelp(); loadDatasets(); refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+loadDatasets(); refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 20000);
 

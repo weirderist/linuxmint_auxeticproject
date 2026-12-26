@@ -56,7 +56,7 @@ check('3D views render at up to 2x the CSS pixels (device pixel ratio) in the sh
 # ---- strain legend wording (shell viewer)
 sv = PAGES['shellview.js']
 check('legend is compact (2026-11-28, K: it hid the shell): short name, bar, three ticks; strain ends are marked squeezed / stretched', "['squeezed', 'stretched']" in sv and "STRAIN.includes(l.field)" in sv and 'lg-plain' not in sv and 'lg-note' not in sv)
-check('legend keeps the end labels; the range note and the data minimum and maximum are in the tooltip', 'l.end_labels' in sv and 'legendTip' in sv and 'l.note' in sv and 'data_min' in sv and 'data_max' in sv)
+check('legend keeps the end labels; no explaining tooltip (K 26 Dec)', 'l.end_labels' in sv and 'legendTip' not in sv)
 check('legend markup order: name, colour bar, ticks', sv.index('lg-title') < sv.index('lg-bar') < sv.index('lg-ticks'))
 check('legend box is small: fixed width 230 px at most and extra-small text', re.search(r'\.lg \{[^}]*width: 230px', css) is not None and re.search(r'\.lg \{[^}]*font-size: var\(--fs-xs\)', css) is not None)
 try:
