@@ -695,3 +695,9 @@ pr-garter-12-*,RUNNING,PROTOCOL PULLS (docs/PULL_PROTOCOL.md): sliding clamps, o
 pr-rib-12-*,RUNNING,PROTOCOL PULLS (docs/PULL_PROTOCOL.md): sliding clamps, one row held, both directions (auxetic-pack-1226190051-k; pushed 26 Dec 19:02)
 pr-seed-12-*,RUNNING,PROTOCOL PULLS (docs/PULL_PROTOCOL.md): sliding clamps, one row held, both directions (auxetic-pack-1226190051-k; pushed 26 Dec 19:02)
 pr-random-12-*,RUNNING,PROTOCOL PULLS (docs/PULL_PROTOCOL.md): sliding clamps, one row held, both directions (auxetic-pack-1226190051-k; pushed 26 Dec 19:02)
+pr-check-jersey-12,REFERENCE,SLIDING CLAMPS: mechanical check passed: held rows slide across and hold along the pull and in height; no sign read (S15 26 Dec 19:03)
+pr-check-patternone-24,REFERENCE,SLIDING CLAMPS: mechanical check passed; no sign read; its steps did not come to rest with 300 rounds (S15 26 Dec 19:03)
+t-miura-40-m5-cpu,READY,PACK 26 insurance: cancelled after 1.5 h (S15 26 Dec 19:04) to free the slot for the pull protocol; the checkpoint of guide stage 4 of 10 is kept; only if a slot is left
+pr-patternonelong-48-wale,RUNNING,PROTOCOL: long Pattern 1, sliding clamps, one attempt (rule S15 26 Dec; auxetic-yarn-1226190401-k; pushed 26 Dec 19:04)
+pr-patternonelong-48-wale-twin,RUNNING,PROTOCOL: unpulled twin of the long Pattern 1 (auxetic-pack-1226190500-k; pushed 26 Dec 19:05)
+pr-jerseycontrollong-48-wale,RUNNING,PROTOCOL: jersey control of the long Pattern 1 (auxetic-pack-1226190500-k; pushed 26 Dec 19:05)
