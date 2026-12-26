@@ -668,3 +668,6 @@ pb-miura-20-course-bc-m5-gain6,REFERENCE,YARN RULE strength 6 (guide and rule un
 pb-patternone-24-wale-l0-gain1,REFERENCE,YARN RULE strength 1: NOT DECIDED (+0.26 at 0.5; 11 % settled; cut off at 0.67; judged S13 26 Dec 04:05)
 pb-patternone-24-wale-l0-gain3,REFERENCE,YARN RULE strength 3: NOT DECIDED (+0.11 / +0.04; 38 % settled; judged S13 26 Dec 04:05)
 pb-patternone-24-wale-l0-gain6,REFERENCE,YARN RULE strength 6: NOT DECIDED (+0.12 / +0.15; 22 % settled; judged S13 26 Dec 04:05)
+t-patternone-36x40-m5,RUNNING,PACK 26: large Pattern 1 36 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46; pushed S13 26 Dec 05:36 auxetic-pack-1226053623-k)
+t-miura-40-m5,RUNNING,PACK 26: large Miura 40 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46; pushed S13 26 Dec 05:36 auxetic-pack-1226053623-k)
+t-jerseycontrol-36x40-m5,RUNNING,PACK 26: jersey control 36 x 40; guide on the GPU (rules 25 Dec 10:38 and 10:46; pushed S13 26 Dec 05:36 auxetic-pack-1226053623-k)
