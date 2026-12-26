@@ -684,3 +684,5 @@ t-jerseycontrol-36x40-m5-c,DEAD,PACK 26: dropped with the GPU guide; cancelled S
 t-patternone-36x40-m5-cpu,RUNNING,PACK 26 insurance goes on by --resume from guide stage 7 of 10 (S15 26 Dec 17:33)
 t-miura-40-m5-cpu,RUNNING,PACK 26 insurance goes on by --resume from guide stage 4 of 10 (S15 26 Dec 17:34)
 t-jerseycontrol-36x40-m5-cpu,RUNNING,PACK 26 insurance: jersey control 36 x 40 with the same start (S15 26 Dec 17:35)
+ball-check-patternone-24,RUNNING,PUSH TEST method check (3D thread; coordinator 26 Dec): ball through a round hole into the folded Pattern 1 24 x 20; decides nothing (auxetic-pack-1226180525-k; pushed 26 Dec 18:06)
+ball-check-jersey-12,RUNNING,PUSH TEST method check: same on flat jersey 12 x 12 (control; auxetic-pack-1226180525-k)
