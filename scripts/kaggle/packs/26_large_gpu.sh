@@ -1,6 +1,7 @@
 # LARGE folding pieces: Pattern 1 36 x 40, Miura-ori 40 x 40, jersey 36 x 40. bash scripts/kaggle/packs/26_large_gpu.sh plan|push guide|cpu|final|pull [p1 miura jersey]          rule: REPORT_NOTES 25 Dec 10:38 and 10:46
 # cpu = the whole fold on the CPU with the production solver, as insurance (rule 25 Dec, evening; folders ...-cpu)
 # guide = the guided fold alone (FIRE), in one GPU session with two cards (the quota counts the session once): two pieces at a time, the third when a card is free, at most 11.5 h, ended after ONE round of the final relaxation (--outer 1), so that the checkpoint stands behind the last stage
+# S15 26 Dec: the GPU guide was judged NOT usable, so pull reads the CPU folds (-cpu)
 # final = goes on from there on the CPU (pn) to rest; pull = first part to 0.5, step 0.02 up to 0.1, then 0.05, jaws locked as the fabric lies, same steps for all; going on to higher strain: --resume with a higher --max-strain
 set -e
 M=${1:?plan or push}; W=${2:?guide, final or pull}; shift 2; R=webui/results; A=()
@@ -25,7 +26,7 @@ q['phase'] = np.array('final'); q['k'] = np.array(len(json.loads(str(q['elog']))
 g = sys.argv[1] + '/fold_source.json'; s = json.load(open(g)); s['args']['outer'] = 6000; json.dump(s, open(g, 'w'), indent=1)
 PY
     A+=(--run $d fold "$F --solver lbfgs --outer 6000 --resume");;
-  pull) for x in edge_ties.csv fab_axis.csv fab_edges.csv fab_nodes.csv fold_checkpoint.npz fold_source.json fold_summary.json meta.json relaxed_axis.csv relaxed_l0.csv relaxed_turns.csv relaxed_turns_l0.csv shell.npz state.json; do cp $R/$s-c/$x $d/; done; A+=(--run $d stretch "--direction $a $P");;
+  pull) for x in edge_ties.csv fab_axis.csv fab_edges.csv fab_nodes.csv fold_checkpoint.npz fold_source.json fold_summary.json meta.json relaxed_axis.csv relaxed_l0.csv relaxed_turns.csv relaxed_turns_l0.csv shell.npz state.json; do cp $R/$s-cpu/$x $d/; done; A+=(--run $d stretch "--direction $a $P");;
   esac; done
 H=12; C=--cpu; [ $W = guide ] && { H=11.5; C=; }
 if [ ${#A[@]} = 4 ]; then set -- python scripts/kaggle/yarn_kaggle.py push "${A[1]}" $C --hours $H --${A[2]} --job f "${A[3]}"; if [ $M = push ]; then "$@"; else echo "$@"; fi          # one piece alone: a pack needs two

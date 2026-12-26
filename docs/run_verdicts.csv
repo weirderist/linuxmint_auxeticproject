@@ -675,3 +675,12 @@ t-patternone-36x40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (p
 t-miura-40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (pn) from the GPU guide; usable rule 25 Dec 10:38 (pushed S14 26 Dec 12:48 auxetic-yarn-1226124658-k)
 t-jerseycontrol-36x40-m5-c,RUNNING,PACK 26: large piece going to rest on the CPU (pn) from the GPU guide; usable rule 25 Dec 10:38 (pushed S14 26 Dec 12:48 auxetic-yarn-1226124746-k)
 pr-check-*,RUNNING,ROLLER JAWS: mechanical check on two small pieces; no ratio is read (rule S15 26 Dec)
+t-patternone-36x40-m5-c,REFERENCE,PACK 26: at rest; stitch 0.37 x 0.44 of jersey; height 0.09 off the wide piece: GPU guide NOT usable (rule 25 Dec 10:38; judged S15 26 Dec 17:32); no pull from it
+t-patternone-36x40-m5,DEAD,PACK 26: GPU guide not usable (S15 26 Dec 17:32)
+t-miura-40-m5,DEAD,PACK 26: GPU guide not usable (S15 26 Dec 17:32)
+t-jerseycontrol-36x40-m5,DEAD,PACK 26: GPU guide not usable (S15 26 Dec 17:32)
+t-miura-40-m5-c,DEAD,PACK 26: dropped with the GPU guide; cancelled S15 26 Dec 17:32
+t-jerseycontrol-36x40-m5-c,DEAD,PACK 26: dropped with the GPU guide; cancelled S15 26 Dec 17:32
+t-patternone-36x40-m5-cpu,RUNNING,PACK 26 insurance goes on by --resume from guide stage 7 of 10 (S15 26 Dec 17:33)
+t-miura-40-m5-cpu,RUNNING,PACK 26 insurance goes on by --resume from guide stage 4 of 10 (S15 26 Dec 17:34)
+t-jerseycontrol-36x40-m5-cpu,RUNNING,PACK 26 insurance: jersey control 36 x 40 with the same start (S15 26 Dec 17:35)
