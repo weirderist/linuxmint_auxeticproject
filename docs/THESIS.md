@@ -44,6 +44,24 @@ Singal et al. (2024, p. 17) leave out a first full run and stretch the fabric ac
 - **The second phase** cannot be used yet: in six of the eight pulls its value is ill-conditioned, in the other two it rests on one and three points in the force range of the paper.
 - **The model shows the long phase of a folded fabric only weakly.** Liu's zigzag with full panels is wider than at rest from a strain of 0.7 to 5.2, every step settled, but by 4.6 % at most; its ratio is about one twentieth of the measured one and not larger than the scatter between runs. Jersey of 24 x 20 stitches, pulled in the same way, widens more (+16.2 % at 1.5), but only up to 2.4, so this pull shows no effect of the folds beyond the longer phase (`WRITEUP.md` 5.3).
 
+**The size test (K, 26 December).** K proposed to compare the flat fabric, as it was built, with the relaxed yarn mesh: what is missing in length is stored in folds and curl and can be pulled out again. Measured for every saved piece (`docs/SIZE_TEST.csv`, `scripts/tools/size_test.py`); share of the flat size, courses x wales:
+
+| Fabric | Total | of this, loops | of this, folds and curl |
+|---|---|---|---|
+| jersey 12 x 12 | 0.33 x 0.83 | 0.92 x 0.91 | 0.35 x 0.92 |
+| garter | 0.93 x 0.56 | 1.12 x 0.63 | 0.83 x 0.89 |
+| 1 x 1 rib | 0.62 x 0.99 | 0.67 x 1.05 | 0.92 x 0.94 |
+| seed | 1.23 x 1.12 | 1.25 x 1.14 | 0.99 x 0.99 |
+| random pattern | 0.62 x 0.72 | 0.98 x 0.79 | 0.63 x 0.90 |
+| Pattern 1, 24 x 20 | 0.37 x 0.46 | 1.00 x 0.91 | 0.37 x 0.50 |
+| Miura-ori, free ends | 0.23 x 0.79 | 1.01 x 0.93 | 0.23 x 0.86 |
+
+- **Shown:** curl and folds store length in every one of these fabrics except seed, where it is only 1 %. In Pattern 1 almost all of the shrinking is folding, in both directions, so it has the most to give back both ways. In rib and garter most of the shrinking is a change of the loops.
+- **More folding, more widening?** Rule fixed before looking: 32 pulls with free ends, one for each fabric and direction. The rank correlation between the width hidden in folds and the largest widening is +0.39 (p = 0.01), with the length of the auxetic phase +0.40 (p = 0.01). The rule asked for 0.5, so the link is **a weak trend and not shown**. It holds along the courses (+0.60, p = 0.01, 14 pulls) and not along the wales (-0.07, 18 pulls).
+- **What the size test cannot do alone.** It shows that length is stored, not that a pull in one direction opens the folds in the other. The jersey pieces of 24 and 48 courses hide 71 to 72 % of their width in curl and still narrow from the first step along the wales. A stored width is needed for this kind of auxetic effect, but it is not enough.
+
+**Wording that the evidence supports:** "Every curling or folding knit stores length in its curl and folds. While this length is pulled out, the fabric can become wider, and folded patterns that store length in both directions have the most to give." Not supported: "this proves that every fabric is auxetic".
+
 ## 5. Limits
 - The curl of jersey lies at the free edges. Its share in the result falls when the piece becomes larger, so the piece size must be stated with every value.
 - At very small strain a few edge stitches can decide the sign.

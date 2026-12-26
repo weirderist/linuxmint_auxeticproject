@@ -177,13 +177,32 @@ Two rules decide what a break force means. If fewer than 95 % of the stitches ar
 
 This is the mean of the momentary ratio −dε_T / dε_L, in which every part of the pull counts in proportion to the work done in it. At constant force it equals the usual ratio of the end strains. The elements of the formula are standard; their use for the two phases is the proposal of this project. A second value is computed without the outermost stitch line on each side, because these stitches can flare out. A value for the second phase is marked as not reliable if the strain in that phase is below 0.02 or if the ratio exceeds 1 in size (UNSOURCED limits).
 
-**When a fabric is called auxetic.** A relaxed piece is rolled at its edges or folded, and a roll that opens makes the piece wider as well. A free jersey piece of 12 x 12 stitches therefore has a negative ratio up to a strain of about 0.27 along the wales. This first phase is reported for every fabric by its length (section 5.4). To call a fabric auxetic as a whole is a different statement: it must stay wider beyond the strain at which a piece of plain jersey no longer does. For this a rule with a control was fixed before the first pull of the two fabrics that were knitted for this project (section 4.2). The strain is the change of the distance between the grips, the width is that of the outline at mid-length, and both are counted from the relaxed state. Along the wales the ratio is read at strains of 0.5 and 1.0, and also at 0.25 if the ends were relaxed flat; along the courses it is read at 1.5 and 2.0. A fabric is called auxetic only if
+**When a fabric is called auxetic.** A relaxed piece is rolled at its edges or folded, and a roll that opens makes the piece wider as well. A free jersey piece of 12 x 12 stitches therefore has a negative ratio up to a strain of about 0.27 along the wales. This first phase is reported for every fabric by its length (section 5.4). To call a fabric auxetic as a whole is a different statement: it must stay wider beyond the strain at which a piece of plain jersey no longer does. For this a rule with a control was fixed before the first pull of the two fabrics that were knitted for this project (section 4.2). Strain and width are measured as defined below. Along the wales the ratio is read at strains of 0.5 and 1.0, and also at 0.25 if the ends were relaxed flat; along the courses it is read at 1.5 and 2.0. A fabric is called auxetic only if
 
 1. the ratio is below −0.03 at every reading strain that the pull reaches, and it reaches at least two;
 2. at least half of the steps up to there have settled;
 3. a jersey piece of the same size, yarn and start has a ratio above +0.03 at the same strains.
 
-The limits are UNSOURCED. The rule was applied to 43 earlier pulls of jersey, rib, garter, seed and nine random patterns. It calls none of them auxetic: 22 have a positive ratio, 8 have no clear sign and 13 are not decided (`docs/REPORT_NOTES.md`, 24 December, 03:51 and free length; `scripts/tools/sign_rule.py`). This shows that the rule gives no false alarm. It does not show that the model can recognise an auxetic fabric.
+The limits are UNSOURCED. The rule was applied to 43 earlier pulls of jersey, rib, garter, seed and nine random patterns. It calls none of them auxetic: 22 have a positive ratio, 8 have no clear sign and 13 are not decided (`docs/REPORT_NOTES.md`, 24 December, 03:51 and free length; `scripts/tools/sign_rule.py`). This shows that the rule gives no false alarm. It does not show that the model can recognise an auxetic fabric. These counts were made with the earlier width measure; with the present one no pull of an ordinary knit is called auxetic either.
+
+**How the ratio is measured, and the test of the measurement.** Since 26 December one definition is used for the sign (`scripts/tools/npr.py`). The *width* is the distance between the outermost stitch centres of a row, seen from above, averaged over the middle half of the free rows. The *length* is the free length between the clamps. Both are compared with the relaxed piece between the clamps before the pull, and the ratio is minus the change of width over the change of length. The videos were measured in the same way: distance between the clamps, width at mid-length. Below a strain of 0.2 only the change of width is given, because there a small error of the width gives a large error of the ratio. A step that did not come to rest is marked and does not decide.
+
+The definition was tested on sheets whose ratio is known exactly, with limits fixed beforehand (`docs/REPORT_NOTES.md`, 26 December; `tests/test_npr_known.py`): an ideal Miura-ori sheet (geometry: Schenk and Guest 2013) pulled in both directions, a pleated sheet that narrows, one that keeps its width, and one whose rows only slip sideways. In a first run 7 of 22 readings missed the limit of 0.01, because the test sheet also stretched inside the clamps; after this error of the test was corrected, all 22 lie within 0.002. The earlier measure, the outline over the middle half of the piece, gave the right sign but too small a value: −0.27 instead of −0.53 for the Miura-ori pulled along its long side, +0.35 instead of +0.40 for the narrowing sheet. The test proves the measurement. It does not prove the clamps or the yarn model.
+
+All 181 saved pulls were read again (`docs/NPR_OLD_NEW.csv`). **No fabric becomes auxetic by the rule through the new definition.** The comparison with Singal et al. (2024) is not affected, because it uses the definition of that paper.
+
+| Pull | Strain | Earlier ratio | Present ratio | Verdict |
+|---|---|---|---|---|
+| Pattern 1, 24 x 20, wales | 0.5 / 1.0 | −0.04 / −0.01 | −0.09 / −0.03 | not decided |
+| Pattern 1, 48 x 20, wales | 0.5 | −0.06 | −0.18 | not decided, no step at rest |
+| jersey, 24 x 20 / 48 x 20, wales | 0.5 | +0.42 / +0.58 | +0.44 / +0.63 | positive |
+| Miura-ori, flat ends, courses | 1.5 / 2.0 | 0.00 / 0.00 | 0.00 / 0.00 | no sign |
+| Miura-ori, 20 x 40, courses | 1.5 / 2.0 | +0.02 / +0.01 | +0.04 / +0.04 | now positive (before: no sign) |
+| zigzag of Liu et al., full panels, courses | 1.5 / 2.0 | −0.01 / −0.01 | −0.01 / −0.01 | no sign |
+| zigzag of Liu et al., half panels, courses | 1.5 / 2.0 | +0.03 / +0.02 | +0.03 / +0.03 | now positive (before: no sign) |
+| jersey, 24 x 20, flat ends, courses | 1.5 / 2.0 | −0.11 / −0.06 | −0.26 / −0.17 | negative: the control itself widens, because its roll opens between the flat ends |
+
+The ratios of folded fabrics in section 5.3 and the lengths of the phase in section 5.4 are given with the earlier measure, unless stated otherwise.
 
 ### 3.7 Biaxial test with strip pulls
 
@@ -656,6 +675,8 @@ Peirce, F. T. (1937). The geometry of cloth structure. *Journal of the Textile I
 Poincloux, S., Adda-Bedia, M. and Lechenault, F. (2018). Geometry and elasticity of a knitted fabric. *Physical Review X* 8(2), 021075. doi:10.1103/PhysRevX.8.021075. (Preprint arXiv:1801.08355v2 read.)
 
 Seguin, A. and Crassous, J. (2021). Twist-controlled force amplification and spinning tension transition in yarn. Preprint arXiv:2110.04206v2.
+
+Schenk, M. and Guest, S. D. (2013). Geometry of Miura-folded metamaterials. *Proceedings of the National Academy of Sciences* 110(9), 3276-3281. doi:10.1073/pnas.1217998110.
 
 Singal, K., Dimitriyev, M. S., Gonzalez, S. E., Cachine, A. P., Quinn, S. and Matsumoto, E. A. (2024). Programming mechanics in knitted materials, stitch by stitch. *Nature Communications* 15, 2622. doi:10.1038/s41467-024-46498-z. (Preprint arXiv:2302.13467v2 with supplement read; raw data from the authors' public repository.)
 

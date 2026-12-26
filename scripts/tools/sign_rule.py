@@ -1,18 +1,18 @@
 """Does a pulled knit come out auxetic? The rule of docs/REPORT_NOTES.md, 24 Dec 2026, 03:45 and 03:50 (fixed before the runs), and nothing else.
-  python scripts/tools/sign_rule.py <pull folder> <pull folder of the jersey control | none> --read 0.5,1.0     (after stretch_report.py on both)
-Measure = the second method of the videos: strain = distance between the clamps, width = outline at mid-length, both from rest; ratio = -width / strain.
+  python scripts/tools/sign_rule.py <pull folder> <pull folder of the jersey control | none> --read 0.5,1.0
+Measure since 26 Dec 2026 (S15) = scripts/tools/npr.py, proven on sheets with a known ratio (tests/test_npr_known.py); earlier verdicts used the outline over the middle half: docs/NPR_OLD_NEW.csv holds both.
 AUXETIC only if the ratio is below -0.03 at every reading strain the pull reaches (at least two), at least half of the steps up to there settled, and the control is above +0.03 at the same strains as far as it reaches (at least one)."""
-import csv, json, sys
+import os, sys
 from pathlib import Path
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import npr
 
 BAND = 0.03          # UNSOURCED, fixed before the runs
 
 
 def curve(folder):
     """clamp strain, ratio and 'step settled', per step"""
-    f = Path(folder); rows = [r for r in csv.DictReader(ln for ln in open(f / 'nu_protocols.csv', encoding='utf-8') if ln[0] != '#')]; ok = [bool(r['converged']) for r in json.load(open(f / 'stretch_summary.json', encoding='utf-8'))['rows']]
-    n = min(len(rows), len(ok)); return np.array([float(r['eps_grip']) for r in rows[:n]]), np.array([float(r['eps_trans_midwidth']) for r in rows[:n]]), np.array(ok[:n])
+    q = npr.measure(folder); return q['strain'], q['width'], q['settled']
 
 
 def read(e, w, ok, at):
